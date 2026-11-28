@@ -6,20 +6,24 @@ import { ConfirmDialog } from '../../../components/admin/ui/Modal';
 import { LoadingState, ErrorState } from '../../../components/admin/ui/states';
 import { useAdminResource } from '../../../hooks/useAdminResource';
 import {
-  fetchBookOrder, updateBookOrder, updateBookOrderStatus,
+  fetchBookOrder, updateBookOrder, updateBookOrderStatus, convertBookOrder,
   addBookOrderPayment, removeBookOrderPayment, deleteBookOrder,
 } from '../../../features/books/bookService';
 import { S, formatDa } from '../../../features/books/strings';
 import { DELIVERY_MODES } from '../../../features/books/delivery';
 import { Pill, PAYMENT_TONES, CallStatusSelect, DeliveryStatusSelect, CopyPhone, deliveryKey } from './orderUi';
+import { shown } from './orderScope';
+import IncompleteOrderCard from './IncompleteOrderCard';
 
 const A = S.admin;
-const isDeletable = (o) => o.callStatus === 'cancelled' || o.deliveryStatus === 'returned';
+const isDeletable = (o) => o.kind === 'incomplete' || o.callStatus === 'cancelled' || o.deliveryStatus === 'returned';
 
 /** Le libellé d'une valeur d'événement de l'historique, selon son type. */
 function eventValue(type, value) {
   if (type === 'call_status') return A.callStatus[value] ?? value;
   if (type === 'delivery_status') return A.deliveryStatus[deliveryKey(value)] ?? value;
+  // `kind` (incomplète → commande) et la création d'une ligne incomplète.
+  if (type === 'kind' || value === 'incomplete') return A.orderKind[value] ?? value;
   // `status` et `created` d'avant le 2026-11-24 : l'ancien état unique.
   return A.callStatus[value] ?? A.legacyStatus[value] ?? value;
 }
@@ -86,6 +90,7 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
   };
 
   const remaining = Math.max(0, o.total - o.paidAmount);
+  const incomplete = o.kind === 'incomplete';
 
   return (
     <div className="space-y-5">
@@ -97,14 +102,14 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
       {/* 1. Le client et les deux états : tout ce qu'il faut pour l'appel. */}
       <div className="grid gap-4 md:grid-cols-2">
         <AdminCard title={A.customer}>
-          <p className="font-space text-lg font-bold text-slate-900">{o.customerName}</p>
+          <p className="font-space text-lg font-bold text-slate-900">{shown(o.customerName)}</p>
           <div className="mt-1 flex flex-wrap items-center gap-2 font-inter text-sm font-semibold text-slate-800">
             <CopyPhone phone={o.phone} />
             <a href={`tel:${o.phone}`} className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"><Phone size={13} />{A.call}</a>
           </div>
           {o.email && <a href={`mailto:${o.email}`} dir="ltr" className="block font-inter text-sm text-blue-700 hover:underline">{o.email}</a>}
           <dl className="mt-3 space-y-2 font-inter text-sm">
-            <div className="flex items-start gap-1.5"><MapPin size={14} className="mt-0.5 shrink-0 text-slate-400" /><dd>{o.wilaya} — {o.commune}{o.deliveryMode && <span className="text-slate-500"> · {A.deliveryModes[o.deliveryMode]}</span>}</dd></div>
+            <div className="flex items-start gap-1.5"><MapPin size={14} className="mt-0.5 shrink-0 text-slate-400" /><dd>{shown(o.wilaya)} — {shown(o.commune)}{o.deliveryMode && <span className="text-slate-500"> · {A.deliveryModes[o.deliveryMode]}</span>}</dd></div>
             {/* Plus demandée depuis le 2026-11-13 : seules les commandes plus anciennes en ont une. */}
             {o.address && <div><dt className="text-xs text-slate-500">{A.address}</dt><dd>{o.address}</dd></div>}
             {o.customerNote && <div><dt className="text-xs text-slate-500">{A.customerNote}</dt><dd>{o.customerNote}</dd></div>}
@@ -117,21 +122,40 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
               <span className="font-inter text-xs font-semibold text-slate-500">{A.columns.call}</span>
               <CallStatusSelect status={o.callStatus} disabled={busy} onChange={(callStatus) => run(() => updateBookOrderStatus(token, o.id, { callStatus }))} />
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="font-inter text-xs font-semibold text-slate-500">{A.columns.delivery}</span>
-              <DeliveryStatusSelect status={o.deliveryStatus} disabled={busy} onChange={(deliveryStatus) => run(() => updateBookOrderStatus(token, o.id, { deliveryStatus }))} />
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="font-inter text-xs font-semibold text-slate-500">{A.columns.payment}</span>
-              <Pill tone={PAYMENT_TONES[o.paymentStatus]}>{A.payment[o.paymentStatus]}</Pill>
-            </div>
+            {incomplete ? (
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-inter text-xs font-semibold text-slate-500">{A.columns.status}</span>
+                <Pill tone="bg-slate-100 text-slate-600 border-slate-200"><span dir="ltr" lang="fr">{A.orderKind.incomplete}</span></Pill>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-inter text-xs font-semibold text-slate-500">{A.columns.delivery}</span>
+                  <DeliveryStatusSelect status={o.deliveryStatus} disabled={busy} onChange={(deliveryStatus) => run(() => updateBookOrderStatus(token, o.id, { deliveryStatus }))} />
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-inter text-xs font-semibold text-slate-500">{A.columns.payment}</span>
+                  <Pill tone={PAYMENT_TONES[o.paymentStatus]}>{A.payment[o.paymentStatus]}</Pill>
+                </div>
+              </>
+            )}
           </div>
         </AdminCard>
       </div>
 
+      {/* 1bis. Une ligne incomplète : la compléter après l'appel, puis la convertir en commande. */}
+      {incomplete && (
+        <IncompleteOrderCard
+          order={o}
+          busy={busy}
+          onSave={(patch) => run(() => updateBookOrder(token, o.id, patch))}
+          onConvert={() => run(() => convertBookOrder(token, o.id))}
+        />
+      )}
+
       {/* 2. Les montants. */}
       <div className="grid grid-cols-2 gap-3 text-center md:grid-cols-4">
-        <div className="rounded-xl bg-slate-50 p-3"><p className="font-inter text-xs text-slate-500">{formatDa(o.unitPrice)} × <Num>{o.quantity}</Num></p><Num className="font-space text-lg font-bold">{formatDa(o.subtotal)}</Num></div>
+        <div className="rounded-xl bg-slate-50 p-3"><p className="font-inter text-xs text-slate-500">{formatDa(o.unitPrice)} × <Num>{o.quantity}</Num></p>{incomplete && <p className="font-inter text-[11px] text-slate-400">{A.incomplete.currentPrice}</p>}<Num className="font-space text-lg font-bold">{formatDa(o.subtotal)}</Num></div>
         <div className="rounded-xl bg-slate-50 p-3"><p className="font-inter text-xs text-slate-500">{S.order.delivery}</p>{o.deliveryFee === null ? <p className="font-inter text-sm text-slate-500">{A.deliveryUnset}</p> : <Num className="font-space text-lg font-bold">{formatDa(o.deliveryFee)}</Num>}</div>
         <div className="rounded-xl bg-emerald-50 p-3"><p className="font-inter text-xs text-emerald-700">{A.paid}</p><Num className="font-space text-lg font-bold text-emerald-700">{formatDa(o.paidAmount)}</Num></div>
         <div className="rounded-xl bg-amber-50 p-3"><p className="font-inter text-xs text-amber-700">{A.remaining}{' / '}{formatDa(o.total)}</p><Num className="font-space text-lg font-bold text-amber-700">{formatDa(remaining)}</Num></div>
@@ -159,7 +183,8 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
         <div className="mt-4"><button type="button" disabled={busy || (fee === null && note === null && mode === null)} onClick={saveDetails} className={btnPrimary}>{A.save}</button></div>
       </AdminCard>
 
-      {/* 4. Paiements. */}
+      {/* 4. Paiements — pas sur une ligne incomplète (rien n'est encore commandé). */}
+      {!incomplete && (
       <AdminCard title={A.payments}>
         {o.payments.length === 0 ? <p className="mb-4 font-inter text-sm text-slate-500">{A.noPayments}</p> : (
           <ul className="mb-4 divide-y divide-slate-100">
@@ -187,6 +212,7 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
           <div className="col-span-2 flex justify-end xl:col-span-4"><button type="submit" disabled={busy} className={btnPrimary}>{A.addPayment}</button></div>
         </form>
       </AdminCard>
+      )}
 
       {/* 5. Historique, replié : on le consulte, on ne le lit pas à chaque appel. */}
       <details className="group rounded-2xl border border-slate-200 bg-white p-4">
@@ -201,6 +227,8 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
                 <span className="text-slate-500">
                   {['status', 'call_status', 'delivery_status'].includes(e.type) && <span dir="ltr" lang="fr">{eventValue(e.type, e.from)} → {eventValue(e.type, e.to)}</span>}
                   {e.type === 'created' && <span dir="ltr" lang="fr">{eventValue(e.type, e.to)}</span>}
+                  {e.type === 'kind' && <span dir="ltr" lang="fr">{eventValue(e.type, e.from)} → {eventValue(e.type, e.to)}</span>}
+                  {['customer_name', 'wilaya', 'commune', 'quantity'].includes(e.type) && <span>{shown(e.from)} ← {shown(e.to)}</span>}
                   {e.type === 'delivery_mode' && (A.deliveryModes[e.to] ?? '—')}
                   {['payment', 'refund', 'delivery_fee'].includes(e.type) && (e.to ? formatDa(e.to) : A.deliveryUnset)}
                 </span>

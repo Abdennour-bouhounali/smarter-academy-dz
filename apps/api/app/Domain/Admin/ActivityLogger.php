@@ -232,6 +232,9 @@ class ActivityLogger
     /** La LIBRAIRIE (livres papier) : fiche livre, commande, paiement. Voir docs/architecture/BOOKS_STORE.md. */
     public const BOOK_SAVED = 'book.saved';
 
+    /** Le prix d'un livre (Book::changePrice) : ancien → nouveau ; les commandes reçues gardent le leur. */
+    public const BOOK_PRICE_CHANGED = 'book.price_changed';
+
     public const BOOK_ORDER_STATUS = 'book_order.status_changed';
 
     public const BOOK_ORDER_UPDATED = 'book_order.updated';
@@ -241,6 +244,9 @@ class ActivityLogger
     public const BOOK_ORDER_PAYMENT_REMOVED = 'book_order.payment_removed';
 
     public const BOOK_ORDER_DELETED = 'book_order.deleted';
+
+    /** Une commande incomplète devenue commande par l'administration (BOOKS_STORE.md §2). */
+    public const BOOK_ORDER_CONVERTED = 'book_order.converted';
 
     /** Les gestionnaires de la librairie : jamais le mot de passe dans le journal. */
     public const BOOK_MANAGER_CREATED = 'book_manager.created';

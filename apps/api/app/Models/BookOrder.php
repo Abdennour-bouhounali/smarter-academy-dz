@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,9 +16,25 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * Deux états indépendants, corrigibles librement (2026-11-24) : l'appel
  * (`call_status`) et le colis (`delivery_status`, NULL tant qu'il n'est pas expédié).
+ *
+ * Deux GENRES de ligne (2026-11-28, `kind`) : `order`, une vraie commande, et `incomplete`,
+ * un formulaire rempli mais jamais envoyé (téléphone valide au moins) — pour rappeler le
+ * visiteur. Une ligne incomplète n'entre dans aucun chiffre ; elle devient une commande
+ * quand le visiteur envoie le formulaire ou quand l'administration la convertit.
+ *
+ * Une commande est TERMINÉE (`isEnded`, scope `ended`) quand le colis est livré ou retourné,
+ * ou l'appel annulé : elle quitte la page des commandes pour celle des terminées. Les états
+ * restant libres, la corriger la ramène.
  */
 class BookOrder extends Model
 {
+    // Le genre de la ligne (kind).
+    public const KIND_ORDER = 'order';
+
+    public const KIND_INCOMPLETE = 'incomplete';
+
+    public const KINDS = [self::KIND_ORDER, self::KIND_INCOMPLETE];
+
     // L'appel de confirmation (call_status).
     public const CALL_NEW = 'new';
 
@@ -43,9 +60,12 @@ class BookOrder extends Model
     public const DELIVERY_STATUSES = [self::SHIPPED, self::IN_TRANSIT, self::DELIVERED, self::RETURNED];
 
     protected $fillable = [
-        'reference', 'book_id', 'customer_name', 'phone', 'email', 'wilaya', 'commune',
+        'reference', 'kind', 'draft_token', 'book_id', 'customer_name', 'phone', 'email', 'wilaya', 'commune',
         'address', 'customer_note', 'quantity', 'unit_price', 'delivery_fee', 'delivery_mode', 'call_status', 'delivery_status', 'admin_note',
     ];
+
+    /** Le défaut de la colonne, aussi en mémoire avant le premier rechargement. */
+    protected $attributes = ['kind' => self::KIND_ORDER];
 
     protected function casts(): array
     {
@@ -69,6 +89,42 @@ class BookOrder extends Model
     public function events(): HasMany
     {
         return $this->hasMany(BookOrderEvent::class);
+    }
+
+    public function scopeOrders(Builder $query): Builder
+    {
+        return $query->where('kind', self::KIND_ORDER);
+    }
+
+    public function scopeIncomplete(Builder $query): Builder
+    {
+        return $query->where('kind', self::KIND_INCOMPLETE);
+    }
+
+    /** Terminée : livrée, retournée ou annulée — le pendant SQL de isEnded(). */
+    public function scopeEnded(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->whereIn('delivery_status', [self::DELIVERED, self::RETURNED])
+            ->orWhere('call_status', self::CALL_CANCELLED));
+    }
+
+    /** En cours : ni livrée, ni retournée, ni annulée (`delivery_status` NULL compris). */
+    public function scopeNotEnded(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->where(fn (Builder $d) => $d->whereNull('delivery_status')->orWhereNotIn('delivery_status', [self::DELIVERED, self::RETURNED]))
+            ->where('call_status', '!=', self::CALL_CANCELLED));
+    }
+
+    public function isIncomplete(): bool
+    {
+        return $this->kind === self::KIND_INCOMPLETE;
+    }
+
+    public function isEnded(): bool
+    {
+        return in_array($this->delivery_status, [self::DELIVERED, self::RETURNED], true) || $this->call_status === self::CALL_CANCELLED;
     }
 
     public function subtotal(): int
@@ -108,9 +164,9 @@ class BookOrder extends Model
         return $this->call_status !== self::CALL_CANCELLED && $this->delivery_status !== self::RETURNED;
     }
 
-    /** Seule une commande annulée ou retournée peut être supprimée. */
+    /** Seule une commande annulée ou retournée — ou une ligne incomplète — peut être supprimée. */
     public function isDeletable(): bool
     {
-        return ! $this->isLive();
+        return $this->isIncomplete() || ! $this->isLive();
     }
 }

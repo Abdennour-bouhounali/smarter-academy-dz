@@ -116,6 +116,8 @@ Route::prefix('v1')->group(function () {
         Route::post('/messages', [BookStoreController::class, 'message'])->middleware('throttle:book-messages');
         Route::get('/{slug}', [BookStoreController::class, 'show']);
         Route::post('/{slug}/orders', [BookStoreController::class, 'order'])->middleware('throttle:book-orders');
+        // Le formulaire rempli mais pas envoyé : une commande INCOMPLÈTE (téléphone valide requis).
+        Route::post('/{slug}/orders/draft', [BookStoreController::class, 'draft'])->middleware('throttle:book-order-drafts');
     });
 
     // ── Webhooks de fournisseur de paiement ─────────────────────────────
@@ -732,6 +734,9 @@ Route::prefix('v1')->group(function () {
         Route::post('/books', [AdminBookController::class, 'store']);
         Route::get('/books/{id}', [AdminBookController::class, 'show'])->whereNumber('id');
         Route::put('/books/{id}', [AdminBookController::class, 'update'])->whereNumber('id');
+        // Le prix : UNE action, son historique (BOOKS_STORE.md §2ter).
+        Route::get('/books/{id}/prices', [AdminBookController::class, 'prices'])->whereNumber('id');
+        Route::post('/books/{id}/price', [AdminBookController::class, 'changePrice'])->whereNumber('id');
         Route::get('/book-orders', [AdminBookOrderController::class, 'index']);
         Route::get('/book-orders/stats', [AdminBookOrderController::class, 'stats']);
         // Notifications du tableau de bord sur l'appareil du compte connecté (BOOKS_STORE.md
@@ -745,6 +750,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/book-orders/{id}', [AdminBookOrderController::class, 'show'])->whereNumber('id');
         Route::patch('/book-orders/{id}', [AdminBookOrderController::class, 'update'])->whereNumber('id');
         Route::patch('/book-orders/{id}/status', [AdminBookOrderController::class, 'updateStatus'])->whereNumber('id');
+        // Une commande incomplète devient une commande (nom, wilaya et commune requis).
+        Route::post('/book-orders/{id}/convert', [AdminBookOrderController::class, 'convert'])->whereNumber('id');
         Route::post('/book-orders/{id}/payments', [AdminBookOrderController::class, 'addPayment'])->whereNumber('id');
         Route::delete('/book-orders/{id}', [AdminBookOrderController::class, 'destroy'])->whereNumber('id');
         Route::delete('/book-order-payments/{id}', [AdminBookOrderController::class, 'removePayment'])->whereNumber('id');

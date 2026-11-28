@@ -204,6 +204,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('book-orders', fn (Request $request) => [
             Limit::perMinutes(10, 8)->by('book-order-ip:'.$request->ip()),
         ]);
+        // Les brouillons du formulaire de commande (commandes incomplètes, BOOKS_STORE.md §3) :
+        // envoyés au fil de la saisie, d'où un plafond plus haut, sur un compteur À PART.
+        RateLimiter::for('book-order-drafts', fn (Request $request) => [
+            Limit::perMinutes(10, 30)->by('book-order-draft-ip:'.$request->ip()),
+        ]);
         RateLimiter::for('book-messages', fn (Request $request) => [
             Limit::perMinutes(10, 5)->by('book-message-ip:'.$request->ip()),
         ]);

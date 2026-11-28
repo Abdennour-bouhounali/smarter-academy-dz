@@ -10,6 +10,7 @@ import { useDocumentMeta } from '../../../hooks/useDocumentMeta';
 import { fetchAdminBooks, saveAdminBook } from '../../../features/books/bookService';
 import { S, formatDa } from '../../../features/books/strings';
 import { Pill } from './orderUi';
+import BookPriceBox from './BookPriceBox';
 
 const A = S.admin;
 const BLANK = { slug: '', title: '', subtitle: '', author: '', summary: '', price: 0, coverImage: '', status: 'draft', sortOrder: 0, content: {}, gallery: [] };
@@ -40,9 +41,11 @@ export default function AdminBookCatalog() {
     setBusy(true);
     setProblem(null);
     try {
+      // Le prix d'un livre existant ne change QUE par « تغيير السعر » (BookPriceBox, son historique) :
+      // il n'est envoyé qu'à la création.
       await saveAdminBook(token, editing.id, {
         slug: editing.slug, title: editing.title, subtitle: editing.subtitle || null, author: editing.author || null,
-        summary: editing.summary || null, price: Number(editing.price), coverImage: editing.coverImage || null,
+        summary: editing.summary || null, ...(editing.id ? {} : { price: Number(editing.price) }), coverImage: editing.coverImage || null,
         status: editing.status, sortOrder: Number(editing.sortOrder) || 0,
         content: extra.content ?? {}, gallery: extra.gallery ?? [],
       });
@@ -82,7 +85,7 @@ export default function AdminBookCatalog() {
         open={!!editing}
         onClose={() => setEditing(null)}
         title={editing?.id ? editing.title : A.newBook}
-        size="lg"
+        size={editing?.id ? 'xl' : 'lg'}
         footer={(
           <>
             <button type="button" className={btnSecondary} onClick={() => setEditing(null)}>إلغاء</button>
@@ -90,6 +93,12 @@ export default function AdminBookCatalog() {
           </>
         )}
       >
+        {editing?.id && (
+          <BookPriceBox
+            book={editing}
+            onChanged={(book) => { setEditing((b) => ({ ...b, price: book.price })); reload(); }}
+          />
+        )}
         {editing && (
           <form id="book-form" onSubmit={save} className="grid gap-4 md:grid-cols-2">
             {problem && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 font-inter text-sm text-rose-700 md:col-span-2">{problem}</p>}
@@ -97,7 +106,13 @@ export default function AdminBookCatalog() {
             <div><label className={label}>{A.slug}</label><input required dir="ltr" pattern="[a-z0-9]+(-[a-z0-9]+)*" className={input} value={editing.slug} onChange={set('slug')} /></div>
             <div><label className={label}>{A.bookSubtitle}</label><input className={input} value={editing.subtitle ?? ''} onChange={set('subtitle')} /></div>
             <div><label className={label}>{A.author}</label><input className={input} value={editing.author ?? ''} onChange={set('author')} /></div>
-            <div><label className={label}>{A.price}</label><input required type="number" min="0" dir="ltr" className={input} value={editing.price} onChange={set('price')} /></div>
+            {!editing.id && (
+              <div>
+                <label className={label}>{A.price}</label>
+                <input required type="number" min="0" dir="ltr" className={input} value={editing.price} onChange={set('price')} />
+                <p className="mt-1 font-inter text-xs text-slate-500">{A.priceBox.newBookHint}</p>
+              </div>
+            )}
             <div>
               <label className={label}>الحالة</label>
               <select className={input} value={editing.status} onChange={set('status')}><option value="draft">{A.draft}</option><option value="published">{A.published}</option></select>

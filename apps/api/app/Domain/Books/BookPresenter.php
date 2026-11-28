@@ -7,6 +7,7 @@ use App\Models\BookMessage;
 use App\Models\BookOrder;
 use App\Models\BookOrderEvent;
 use App\Models\BookOrderPayment;
+use App\Models\BookPrice;
 
 /** La forme JSON des objets de la librairie — un seul endroit, public et admin. */
 final class BookPresenter
@@ -48,6 +49,8 @@ final class BookPresenter
         $data = [
             'id' => $order->id,
             'reference' => $order->reference,
+            // `order` | `incomplete` (formulaire rempli, jamais envoyé — BOOKS_STORE.md §2).
+            'kind' => $order->kind ?? BookOrder::KIND_ORDER,
             'book' => $order->book ? ['id' => $order->book->id, 'title' => $order->book->title, 'slug' => $order->book->slug] : null,
             'customerName' => $order->customer_name,
             'phone' => $order->phone,
@@ -93,6 +96,22 @@ final class BookPresenter
         }
 
         return $data;
+    }
+
+    /** Une ligne de l'historique du prix ; `until` = la date de la ligne suivante, null = en vigueur. */
+    public static function price(BookPrice $row, $until): array
+    {
+        $by = $row->author;
+
+        return [
+            'id' => $row->id,
+            'price' => $row->price,
+            'from' => $row->effective_from,
+            'until' => $until,
+            'current' => $until === null,
+            'by' => $by ? (trim(($by->first_name ?? '').' '.($by->last_name ?? '')) ?: $by->email) : null,
+            'note' => $row->note,
+        ];
     }
 
     public static function message(BookMessage $m): array

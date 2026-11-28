@@ -121,7 +121,8 @@ class AdminPush
     public static function orderPayload(BookOrder $order): array
     {
         // « الجزائر - Alger » → « الجزائر » (le libellé enregistré garde les deux noms).
-        $wilaya = trim(explode(' - ', (string) $order->wilaya)[0]);
+        // Une ligne incomplète devenue commande a toujours sa wilaya ; « — » par prudence.
+        $wilaya = trim(explode(' - ', (string) $order->wilaya)[0]) ?: '—';
         $copies = $order->quantity === 1 ? 'نسخة واحدة' : $order->quantity.' نسخ';
         // Argent : « دج » collé, sans espace de milliers (règle de la plateforme).
         $amount = ($order->unit_price * $order->quantity).'دج';

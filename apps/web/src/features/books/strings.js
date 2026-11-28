@@ -74,6 +74,8 @@ export const S = {
     communeEmpty: 'لا توجد بلدية بهذا الاسم في هذه الولاية',
     // L'adresse n'est plus demandée (2026-11-13) : la dernière ligne du formulaire dit qu'on appelle pour elle.
     callNote: 'نتصل بك لتأكيد الطلب والعنوان',
+    // La commande incomplète (2026-11-28) : dit au visiteur que ce qu'il tape est gardé AVANT l'envoi.
+    draftNotice: 'نحفظ ما تكتبه هنا لنتّصل بك إن لم يكتمل طلبك.',
     phonePlaceholder: '05 / 06 / 07 …',
     errors: {
       name: 'اكتب اسمك الكامل (3 أحرف على الأقل)',
@@ -182,9 +184,16 @@ export const S = {
       returned: 'Retours',
       copies: 'Exemplaires livrés',
       expected: 'CA attendu',
+      // La valeur des livres seule, sans la livraison (2026-11-28) : attendue, puis livrée.
+      booksExpected: 'Livres attendus (hors livraison)',
+      booksDelivered: 'Livrés :',
       collected: 'Encaissé',
       toCollect: 'Livré non encaissé',
+      // Les formulaires jamais envoyés : comptés à part, hors de tout autre chiffre.
+      incomplete: 'Incomplètes (non envoyées)',
     },
+    // Le genre d'une ligne (kind) — l'historique d'une commande incomplète devenue commande.
+    orderKind: { order: 'Commande', incomplete: 'Incomplète' },
     // L'appel de confirmation — call_status.
     callStatus: {
       new: 'Nouvelle (en attente)',
@@ -222,13 +231,28 @@ export const S = {
       note: 'ملاحظة',
       payment: 'تسجيل دفعة',
       refund: 'تسجيل استرجاع',
+      kind: 'تحويل إلى طلب',
+      customer_name: 'الاسم',
+      wilaya: 'الولاية',
+      commune: 'البلدية',
+      quantity: 'الكمية',
     },
     columns: { ref: 'الطلب', customer: 'الزبون', book: 'الكتاب', wilaya: 'الولاية', qty: 'الكمية', total: 'المجموع', status: 'الحالة', call: 'الاتصال', delivery: 'التوصيل', payment: 'الدفع', date: 'التاريخ' },
     columnsMenu: 'الأعمدة',
-    deliveredTitle: 'الطلبات المسلَّمة',
-    deliveredSubtitle: 'كل طلب وصل إلى صاحبه.',
-    returnedTitle: 'الطلبات المرتجعة',
-    returnedSubtitle: 'كل طرد عاد دون أن يُستلم.',
+    endedTitle: 'الطلبات المنتهية',
+    endedSubtitle: 'المسلَّمة والمرتجعة والملغاة. تصحيح حالة الطلب يعيده إلى صفحة الطلبات.',
+    incompleteTitle: 'الطلبات غير المكتملة',
+    incompleteSubtitle: 'زوّار كتبوا رقم هاتفهم في النموذج دون إرساله: اتصل بهم لإتمام الطلب.',
+    noIncomplete: 'لا توجد طلبات غير مكتملة.',
+    // La fiche d'une ligne incomplète : la compléter, puis la convertir.
+    incomplete: {
+      title: 'إتمام الطلب',
+      hint: 'لم يُرسل الزبون النموذج. أكمل الاسم والولاية والبلدية بعد الاتصال به، ثم حوّله إلى طلب.',
+      convert: 'تحويل إلى طلب',
+      confirmConvert: 'تحويل هذا الطلب غير المكتمل إلى طلب؟ يُثبَّت عليه سعر الكتاب الحالي.',
+      missing: 'أكمل أولًا: ',
+      currentPrice: 'بسعر الكتاب الحالي، يُثبَّت عند التحويل',
+    },
     copyPhone: 'نسخ الرقم',
     phoneCopied: 'نُسخ الرقم',
     openFullPage: 'فتح في صفحة',
@@ -264,7 +288,7 @@ export const S = {
     remove: 'حذف',
     confirmRemovePayment: 'حذف هذه الدفعة؟',
     deleteOrder: 'حذف الطلب',
-    confirmDelete: 'حذف هذا الطلب نهائيًا؟ (متاح للطلبات الملغاة أو المرتجعة فقط)',
+    confirmDelete: 'حذف هذا الطلب نهائيًا؟ (متاح للطلبات الملغاة أو المرتجعة أو غير المكتملة فقط)',
     call: 'اتصال',
     // Livre
     newBook: 'كتاب جديد',
@@ -281,6 +305,27 @@ export const S = {
     contentJsonHint: 'الإحصائيات، المراحل، النقاط القوية، الأسئلة الشائعة، روابط القنوات.',
     ordersCount: 'الطلبات',
     openPublic: 'عرض الصفحة',
+    // Le prix et son historique (2026-11-28, BOOKS_STORE.md §2ter).
+    priceBox: {
+      title: 'السعر',
+      current: 'السعر الحالي',
+      change: 'تغيير السعر',
+      newPrice: 'السعر الجديد (دج)',
+      note: 'سبب التغيير (اختياري)',
+      rule: 'الطلبات المستلمة تحتفظ بسعرها، والطلبات الجديدة وحدها تأخذ السعر الجديد.',
+      confirm: (from, to) => `تغيير السعر من ${from} إلى ${to}؟`,
+      same: 'هذا هو السعر الحالي.',
+      history: 'سجلّ السعر',
+      from: 'من',
+      until: 'إلى',
+      inForce: 'ساري',
+      by: 'بواسطة',
+      orders: 'الطلبات',
+      copies: 'النسخ',
+      liveValue: 'قيمة الكتب (الطلبات القائمة)',
+      empty: 'لا يوجد سجلّ بعد.',
+      newBookHint: 'يُحدَّد سعر الكتاب الجديد هنا، ثم يتغيّر من بطاقة الكتاب.',
+    },
     invalidJson: 'صيغة JSON غير صحيحة.',
     // Messages
     msgStatus: { new: 'جديدة', in_progress: 'قيد المعالجة', replied: 'تم الرد', closed: 'مغلقة', archived: 'مؤرشفة' },

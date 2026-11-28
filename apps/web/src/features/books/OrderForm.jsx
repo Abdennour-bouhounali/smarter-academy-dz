@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Minus, Plus, CheckCircle2, Loader2, MapPin, Home, Store } from 'lucide-react';
-import { fetchWilayas, submitBookOrder } from './bookService';
+import { fetchWilayas, sendBookOrderDraft, submitBookOrder } from './bookService';
 import { S, formatDa } from './strings';
 import SearchSelect from './SearchSelect';
 import { filterOptions } from './dzSearch';
 import { normalizePhone, validateOrder } from './orderValidation';
 import { trackPixel, trackPurchase } from './metaPixel';
 import { DELIVERY_MODES, deliveryFeeFor, orderTotal } from './delivery';
+import { draftPayload, newDraftToken } from './orderDraft';
 
 // Le libellé est DANS le champ (petit, en haut) au lieu d'une ligne au-dessus : le formulaire
 // entier tient sur l'écran d'un téléphone de 360 × 600 sans défiler (2026-11-26).
@@ -15,6 +16,10 @@ const lbl = 'pointer-events-none absolute start-3 top-1.5 font-inter text-xs fon
 const errCls = 'mt-1 font-inter text-xs font-medium text-rose-600';
 
 const EMPTY = { customerName: '', phone: '', email: '', wilaya: '', commune: '', customerNote: '', quantity: 1, deliveryMode: 'home', website: '' };
+// Le formulaire neuf : son jeton (commande incomplète, BOOKS_STORE.md §4) voyage avec le brouillon.
+const fresh = () => ({ ...EMPTY, draftToken: newDraftToken() });
+// Le brouillon part au serveur ~1,5 s après la dernière frappe (et à la fermeture de la page).
+const DRAFT_DELAY = 1500;
 // Un champ refusé par le serveur (422) → la clé de SON message arabe.
 const SERVER_FIELD = { customerName: 'name', phone: 'phone', wilaya: 'wilaya', commune: 'commune', quantity: 'quantity' };
 const FIELD_ORDER = ['customerName', 'phone', 'wilaya', 'commune'];
@@ -24,8 +29,9 @@ const draftKey = (slug) => `sa-book-order:${slug}`;
 function readDraft(slug) {
   try {
     const raw = window.sessionStorage.getItem(draftKey(slug));
-    return raw ? { ...EMPTY, ...JSON.parse(raw), website: '' } : EMPTY;
-  } catch { return EMPTY; }
+    const saved = raw ? { ...EMPTY, ...JSON.parse(raw), website: '' } : fresh();
+    return saved.draftToken ? saved : { ...saved, draftToken: newDraftToken() };
+  } catch { return fresh(); }
 }
 function writeDraft(slug, form) {
   try {
@@ -56,6 +62,11 @@ function clearDraft(slug) {
  * - Le bouton BAT 3 fois quand le formulaire devient complet — jamais sur un
  *   formulaire vide, jamais sous `prefers-reduced-motion` (conseil 2026-11-13).
  * `website` est le pot de miel (champ caché) : un humain ne le remplit pas.
+ * - Commande INCOMPLÈTE (2026-11-28) : dès que le téléphone est valide, ce qui est tapé part
+ *   au serveur (`sendBookOrderDraft`) ~1,5 s après la dernière frappe et une fois à la
+ *   fermeture / mise en arrière-plan de la page — jamais deux fois le même contenu, jamais
+ *   après l'envoi, sans rien d'affiché (une ligne discrète le dit). L'envoi réel porte le même
+ *   `draftToken` : la ligne incomplète devient la commande.
  */
 export default function OrderForm({ book }) {
   const [form, setForm] = useState(() => readDraft(book.slug));
@@ -81,6 +92,36 @@ export default function OrderForm({ book }) {
   }, []);
 
   useEffect(() => { if (!done) writeDraft(book.slug, form); }, [book.slug, form, done]);
+
+  // La commande incomplète : silencieuse, sans double envoi, arrêtée pendant et après l'envoi.
+  const formRef = useRef(form);
+  const lastDraftRef = useRef(null);
+  const draftOffRef = useRef(false);
+  useEffect(() => { formRef.current = form; }, [form]);
+  useEffect(() => { draftOffRef.current = busy || Boolean(done); }, [busy, done]);
+  const flushDraft = useCallback(() => {
+    if (draftOffRef.current) return;
+    const payload = draftPayload(formRef.current, formRef.current.draftToken);
+    if (!payload) return;
+    const key = JSON.stringify(payload);
+    if (key === lastDraftRef.current) return;
+    lastDraftRef.current = key;
+    sendBookOrderDraft(book.slug, payload);
+  }, [book.slug]);
+  useEffect(() => {
+    if (done) return undefined;
+    const timer = setTimeout(flushDraft, DRAFT_DELAY);
+    return () => clearTimeout(timer);
+  }, [form, done, flushDraft]);
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === 'hidden') flushDraft(); };
+    window.addEventListener('pagehide', flushDraft);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.removeEventListener('pagehide', flushDraft);
+      document.removeEventListener('visibilitychange', onHide);
+    };
+  }, [flushDraft]);
 
   // Le formulaire (long) est remplacé par le court message de succès : sans ce défilement, le
   // client se retrouve plus bas, sur la FAQ, et ne voit pas la confirmation (2026-11-25).
@@ -179,6 +220,7 @@ export default function OrderForm({ book }) {
       refs[FIELD_ORDER.find((k) => localErrors[k])]?.current?.focus();
       return;
     }
+    draftOffRef.current = true; // plus de brouillon pendant l'envoi réel
     setBusy(true);
     setError(null);
     try {
@@ -190,11 +232,13 @@ export default function OrderForm({ book }) {
         email: form.email || null,
         customerNote: form.customerNote || null,
       });
-      trackPixel('Lead', { content_name: book.title, content_ids: [book.slug], content_type: 'product', value: book.price * (Number(form.quantity) || 1), currency: 'DZD', num_items: Number(form.quantity) || 1 });
+      // `subtotal` : le prix FIGÉ par le serveur (la page peut garder un ancien prix en cache 5 min).
+      trackPixel('Lead', { content_name: book.title, content_ids: [book.slug], content_type: 'product', value: result.subtotal ?? book.price * (Number(form.quantity) || 1), currency: 'DZD', num_items: Number(form.quantity) || 1 });
       trackPurchase(book, form.quantity, result);
       clearDraft(book.slug);
       setDone({ reference: result.reference, total: result.total ?? null, deliveryFee: result.deliveryFee ?? null });
-      setForm(EMPTY);
+      lastDraftRef.current = null;
+      setForm(fresh());
       setTouched({});
     } catch (caught) {
       const mapped = {};
@@ -405,7 +449,12 @@ export default function OrderForm({ book }) {
       {/* Les champs FACULTATIFS sont repliés derrière un lien : chaque champ visible de plus
           coûte des commandes, surtout sur téléphone. Ouverts d'office s'ils sont déjà remplis. */}
       <div className="-mb-2 flex items-center justify-between gap-3 font-inter text-xs">
-        <p className="flex min-w-0 items-center gap-1 text-slate-500"><MapPin size={12} aria-hidden="true" className="shrink-0" />{S.order.callNote}</p>
+        {/* La ligne discrète de la commande incomplète, SOUS la note d'appel : les deux tiennent dans
+            la hauteur du lien voisin (44 px), sans ligne de plus sur téléphone. */}
+        <div className="min-w-0 text-slate-500">
+          <p className="flex min-w-0 items-center gap-1"><MapPin size={12} aria-hidden="true" className="shrink-0" />{S.order.callNote}</p>
+          <p>{S.order.draftNotice}</p>
+        </div>
         {!showMore && (
           <button type="button" onClick={() => setMoreOpen(true)} aria-expanded={false} aria-controls="bo-more" className="flex min-h-11 flex-none items-center font-semibold text-blue-700 hover:underline">
             {S.order.optionalMore}
