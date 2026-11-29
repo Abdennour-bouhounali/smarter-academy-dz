@@ -516,7 +516,9 @@ the options; root-courts passes none, divisor-isles has its own rail):
   the height of his feet; `gate(lane).userData.dress(state)` gets `'idle' | 'taken' | 'picked' | 'right' | 'other'`.
   `lanes` is the spacing (2.5 on the rail), `labelY` the height of the page numbers (4.3), `lead` how far ahead a gate
   and an obstacle are DRAWN when they reach him (a prow meets its buoy; the judging does not move). The HUD gets
-  `gr-run--<name>` and `data-gr-skin`; on `river` the numbers are navy tags, ≥ 25 px at 1366×768.
+  `gr-run--<name>` and `data-gr-skin`; on `river` the numbers are navy tags, ≥ 25 px at 1366×768. The « ready » and
+  « over » cards carry the skin too (2026-11-29): the pyramids world dresses them, and the pause, as its light Nile sheets
+  (`nilePyramids.css`), never the kit's night-blue card.
 - `hazards: { mesh(), every?: 1, cost?: 1, react?: 0.9 }` — one obstacle in one lane, HALFWAY between two gates
   (`hazardPlan`): any lane, the right one included (where it sits says nothing of the answer), never closer than `react`
   seconds to a gate, none if the speed forbids it. In his lane it costs `cost` hearts and shakes the rider
@@ -1317,6 +1319,17 @@ predictions (§2ter-1 « A situation lived on the islands ») — opens directly
 - **A typed remainder box holds the slip it exists to catch**: `slot('r', …, w)` takes as many digits as the remainder
   written one plank too few (`r + b`) — a box of 2 digits read « 126 » as « 12 » and answered « the sum is wrong » instead
   of « too big » (`qisma-iqlidiya-baqi`, 2750 ÷ 64). Tested in that lesson's `forges.test.js`.
+- **The tiles stand in an order of their own** (unit 9 gate B, 2026-11-29: the right tile was FIRST in every column —
+  « take the top one » sealed a rule without mathematics). `kit/forge.js › tileOrder(forge)` shuffles each column by a seed
+  drawn from the forge's key and the column's id (the same order on every screen and every walk; walks find a tile by its
+  `data-rf-tile` id, never by its place); when the one rule that holds still came first in EVERY column, the first column
+  of two tiles or more turns by one. Tested over every v2 lesson (`kit/tileOrder.test.js`).
+- **The last step reads one line a row** (unit 9 gate B): several lines stand one under the other, right-aligned, in
+  reading order (no two columns); a line's printed words never wrap; a choice inside a line keeps its options on one row,
+  only the line's LAST choice (the reasons) may lay its options on two rows (`ruleForge.css`, scoped to `.rf-root`). The
+  pyramids' last-step figure is drawn at 14 px labels; a whole side is written OUTSIDE its line, beyond its pieces'
+  lengths (`segment.labelGap`, GeoFigure).
+- **The log says how many older lines left it**: « ↑ n » beside its title (`data-rf-log-more`).
 - **The evidence fits its column** (2026-11-19: at 1840×900, in the last step and the sealed step of the forges whose cases
   are SENTENCES — lessons `qisma-iqlidiya-baqi`, `qisma-iqlidiya-hasr` — eight long sentences ran below the window). The log
   never scrolls and is never cut: (1) a sentence row holds two lines at most (`.rf-line--sentence > span`, line clamp; its
