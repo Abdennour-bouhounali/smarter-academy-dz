@@ -158,7 +158,7 @@ export function riverFigure(river) {
 // ───────────────────────────── stage 5: the shadows (drawn meshes, never the shadow map — B2, B5) ─────────────────────────────
 
 // the shadow's law moved to the kit (2026-11-29, design UNIT9_L4 §5.0 K4′): re-exported, unchanged
-export { shadowLength, shadowTip, sunVector } from '../kit/sun';
+export { shadowTip, sunVector } from '../kit/sun';
 
 // ───────────────────────────── THE ONE ORDER's three facts (§2.1) ─────────────────────────────
 
@@ -183,8 +183,7 @@ export const against = (typed, truth) => compare(typed, truth);
 
 // ───────────────────────────── the scale rule (§1.5, gate B6) ─────────────────────────────
 
-// the rope's speed moved to the kit with the slide (2026-11-29, `kit/slide.js`): re-exported, unchanged
-export { ROPE, knotRate } from '../kit/slide';
+// the rope's speed moved to the kit with the slide (2026-11-29, `kit/slide.js`)
 
 /** The slowest top speed (3 to 30 knots a second) that carries the stage's LONGEST rope in 8 s at most. */
 export function topRate(longest) {

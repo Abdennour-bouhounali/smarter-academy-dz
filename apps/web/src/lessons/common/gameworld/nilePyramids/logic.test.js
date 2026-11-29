@@ -12,7 +12,6 @@ import {
   pyramidHeight,
   riverWidth,
   riverFigure,
-  shadowLength,
   shadowTip,
   sunVector,
   typedLength,
@@ -21,9 +20,10 @@ import {
   topRate,
   frameDistance,
   labelScale,
-  ROPE,
   write,
 } from './logic';
+import { ROPE } from '../kit/slide';
+import { shadowLength } from '../kit/sun';
 import { fourth, minus, over, times } from '../kit/exact';
 import { chainHolds } from '../kit/authoring/test/ratios';
 

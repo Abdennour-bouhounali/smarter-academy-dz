@@ -101,9 +101,12 @@ export const MINARET_SHADOW = {
     };
     /** Drag on the live scene: the view turns (the answer box, if focused, keeps the focus). */
     const orbit = async (x, y) => {
-      const yaw0 = (await state(p)).orbit?.yaw ?? 0;
       await p.mouse.move(x, y);
       await p.mouse.down();
+      await p.mouse.move(x + 1, y);
+      await p.waitForTimeout(150);
+      // the yaw once the drag has started (the orbit starts where the camera stands: an older orbit's yaw means nothing — D95)
+      const yaw0 = (await state(p)).orbit?.yaw ?? 0;
       for (let k = 1; k <= 10; k += 1) await p.mouse.move(x + k * 22, y - k * 3);
       await p.mouse.up();
       await p.waitForTimeout(900);

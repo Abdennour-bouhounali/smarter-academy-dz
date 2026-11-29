@@ -10,9 +10,7 @@ describe('kit/slide and kit/sun — moved from nilePyramids, re-exported there (
   it('the pyramids world gives the SAME functions (re-exports, never copies)', () => {
     for (const k of ['slide', 'knotsOf', 'slideStep', 'slideTap', 'slidePoint', 'tied'])
       expect(gestures[k]).toBe(kitSlide[k]);
-    expect(logic.ROPE).toBe(kitSlide.ROPE);
-    expect(logic.knotRate).toBe(kitSlide.knotRate);
-    for (const k of ['shadowLength', 'shadowTip', 'sunVector']) expect(logic[k]).toBe(kitSun[k]);
+    for (const k of ['shadowTip', 'sunVector']) expect(logic[k]).toBe(kitSun[k]);
   });
 
   it('a mark is one metre by default: the pyramids rope is unchanged', () => {

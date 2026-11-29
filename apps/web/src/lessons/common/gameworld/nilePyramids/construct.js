@@ -34,7 +34,7 @@ import { CONSTRUCT_TEXT } from './constructText';
 
 export const MISSES_MAX = 3;
 /** A guess (a stone at a knot, a side to a knot) may be tried this many times. */
-export const GUESS_TRIES = 2;
+const GUESS_TRIES = 2;
 
 /** Each mode: its round start, its reducer, the mirror's construction, and the fields of a construction (the sand
  *  draws the state's: the mirror's row is laid into them). */
