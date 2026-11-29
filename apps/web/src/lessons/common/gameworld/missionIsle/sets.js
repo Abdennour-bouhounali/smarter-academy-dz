@@ -4,9 +4,11 @@
  * mission opens, removes it when it closes. A set is a world piece: it draws and moves what the mission's LAW (pure, in
  * the lesson's folder) decides; it names no lesson. A set gives the isle:
  *   step(dt, phase), camera(phase), walkable(x, z), sunVec(), colliders, setMode({ scene, act, ready }), run(spec),
- *   snapshot() / restore(snap), putDown(), toggleRays(), dispose()
+ *   snapshot() / restore(snap), putDown(), toggleRays(), dispose(); optionally `pace` (Zero's walking pace, 1 by
+ *   default) and `shadowBox()` (the sun's shadow box around a small set)
  * and publishes its state as `state.sceneSet` (read by the mission runner's scene HUD).
  */
+import { CakeSet } from './sets/cake';
 import { MinaretSet } from './sets/minaret';
 
-export const SETS = Object.freeze({ minaret: MinaretSet });
+export const SETS = Object.freeze({ minaret: MinaretSet, cake: CakeSet });

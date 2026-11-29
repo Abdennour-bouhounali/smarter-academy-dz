@@ -1,8 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createElement } from 'react';
-import { renderToString } from 'react-dom/server';
-import { validateGeoFigure, layoutGeoFigure, rightAngleSquare, vectorArrow, figureQuality, ellipseHalves } from './geoFigure';
-import GeoFigure from './GeoFigure';
+import { validateGeoFigure, layoutGeoFigure, rightAngleSquare, vectorArrow, figureQuality } from './geoFigure';
 
 const TRIANGLE = {
   points: { A: [0, 4], B: [-2, 0], C: [3, 0], M: [-1, 2], N: [1.5, 2] },
@@ -132,39 +129,5 @@ describe('geoFigure — la figure déclarative', () => {
     const [vx, , vw] = L.viewBox;
     expect(vx + vw).toBeGreaterThanOrEqual(x + (6 * 7.4) / 2);
     expect(vx).toBeLessThanOrEqual(0);
-  });
-});
-
-describe('geoFigure — les ellipses (unité 9, la base d’un cône ou d’un cylindre en perspective)', () => {
-  const CONE = {
-    points: { O: [0, 0], S: [0, 38], A: [20, 0], B: [-20, 0] },
-    segments: [['S', 'A'], ['S', 'B']],
-    ellipses: [{ center: 'O', rx: 20, ry: 5, back: true }, { center: 'O', rx: 15, ry: 3.75, tone: 'indigo', dashed: true }],
-    ariaLabel: 'مخروط وأسطوانة',
-  };
-  it('une ellipse correcte ne produit aucune erreur ; un centre inconnu, un demi-axe nul ou un ton inconnu, oui', () => {
-    expect(validateGeoFigure(CONE)).toEqual([]);
-    const errs = validateGeoFigure({ ...CONE, ellipses: [{ center: 'Z', rx: 0, ry: 2, tone: 'pink' }] }).join('|');
-    expect(errs).toMatch(/ellipses\[0\] : point inconnu « Z »/);
-    expect(errs).toMatch(/rx > 0 et ry > 0/);
-    expect(errs).toMatch(/ton inconnu « pink »/);
-  });
-  it('l’ellipse entre dans le cadre : sous la base, son bord avant n’est pas coupé', () => {
-    const L = layoutGeoFigure(CONE, { size: 300, pad: 0 });
-    // la hauteur couvre de y = −5 (le bas de l’ellipse) à 38 : 43 unités, la largeur 40
-    expect(L.height).toBeCloseTo(300, 5);
-    expect(L.width).toBeCloseTo((40 / 43) * 300, 5);
-    expect(L.P.O[1]).toBeCloseTo((38 / 43) * 300, 5);
-  });
-  it('les deux moitiés : l’arrière en haut à l’écran, l’avant en bas, de l’extrémité gauche à la droite', () => {
-    const h = ellipseHalves([100, 50], 40, 10);
-    expect(h.back).toBe('M 60 50 A 40 10 0 0 1 140 50');
-    expect(h.front).toBe('M 60 50 A 40 10 0 0 0 140 50');
-  });
-  it('dessinée : `back` = un arrière en pointillés et un avant plein ; sinon une ellipse entière', () => {
-    const out = renderToString(createElement(GeoFigure, CONE));
-    expect(out.match(/data-geo-ellipse/g)).toHaveLength(2);
-    expect(out).toMatch(/<g data-geo-ellipse="true"><path d="M [^"]+ 1 [^"]+"[^>]*stroke-dasharray="5 4"[^>]*><\/path><path d="M [^"]+ 0 [^"]+"(?![^>]*stroke-dasharray)[^>]*>/);
-    expect(out).toMatch(/<ellipse [^>]*stroke-dasharray="5 4" data-geo-ellipse="true"/);
   });
 });

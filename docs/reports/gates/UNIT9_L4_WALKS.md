@@ -1,5 +1,10 @@
 # Unit 9 lesson 4 — the walks of `wadiya-idmajiya-talis` « أدمج تعلّماتي » (2026-11-29)
 
+> **The cut to two missions (owner, 2026-11-29)**: the canal (« أنبوب فوق القناة ») and the ironing board (« طاولة الكيّ »)
+> are DELETED with their walks (`lib/missions/canalPipe.mjs`, `ironingBoard.mjs`), and the bank's card (« mission 5 ») with
+> its walk in `lib/missions/home.mjs`. The rows below that name them are the history of the four-mission build; the walks
+> of the two built missions are at the end of this page (« The two built missions »).
+
 One agent, alone in the tree, dev server :5198, `E2E_BASE=http://localhost:5198 E2E_SIZE=1366x768`, one walk at a time.
 Screenshots: the session scratchpad `x4/` (the last full batch in `x4/final/`). Nothing committed.
 
@@ -84,3 +89,19 @@ screens of this batch (walks only), the endless levels 3–8 on screen (unit-tes
   reach formulas (`kit/bankSitting.js`); `l5-001` is a sheet about a plot, a rotation and scientific notation in the bank of
   a Thalès lesson.
 - Scale-check: the recap panel is two-thirds empty (by design of the model).
+
+## The two built missions (2026-11-29, after the cut; dev server :5193 of the worktree, 1366×768, one walk at a time)
+
+| Walk | Command (`node apps/web/e2e/…`) | Result |
+|---|---|---|
+| mission 2, paper only (the world never touched) | `WORLD=0 mission.mjs wadiya-idmajiya-talis cake-cover <out>` | 109 ok, 0 FAIL (re-run after the last fix) |
+| mission 2, the sandbox (layers 9 and 10, the glass through the axis and flat, the cover lifted, the three tapes, orbit while typing) + half-way leave and resume | `VIA_HOME=1 mission.mjs wadiya-idmajiya-talis cake-cover <out>` | 162 ok, 0 FAIL |
+| mission 1, paper only | `WORLD=0 …minaret-shadow` | 79 ok, 0 FAIL |
+| mission 1, `VIA_HOME=1` | | 116 ok, 0 FAIL |
+| the home (two cards, recap, exam door, endless door) | `missionHome.mjs wadiya-idmajiya-talis <out>` | 16 ok, 0 FAIL |
+| the board (two stations) · the endless game · the lesson's addresses (two cards) | `missionBoard.mjs` · `missionRun.mjs` · `missionLesson.mjs` + the lesson id | NO DEFECT ×3 |
+| the exam sitting, every sheet | `missionSitting.mjs wadiya-idmajiya-talis <out>` | 1993 ok, 0 FAIL, 119 s (parts `five`/`copies` not run) |
+| unit 1: missions 1, 2; its home (two cards); its address; its board | `mission.mjs wadiya-idmajiya-aadad 1|2`, `missionHome.mjs`, `missionLesson.mjs`, `missionBoard.mjs` | NO DEFECT ×5 |
+
+Found on the way: a hot reload of a TEST file (Tailwind scans it) reloads the walked page — the first paper-only run stopped
+at « cut »; the walk's orbit check read the yaw of an earlier orbit (fixed in the walk: the yaw after the drag starts).

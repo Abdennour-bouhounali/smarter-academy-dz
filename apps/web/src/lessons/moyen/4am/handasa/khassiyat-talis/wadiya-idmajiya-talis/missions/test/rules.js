@@ -2,13 +2,11 @@
  * The rules every mission of « أدمج تعلّماتي » (unit 9) is tested against (design « For the build briefs » 9) — test code
  * only. A mission test gives its RIGHT values step by step and its distractors; these helpers play them and check:
  *   - every wrong value gets a FACT (D15), never « خطأ » in a fact;
- *   - no fact, sheet or figure label of a step holds a value that step or a later step asks for the first time;
+ *   - no fact or sheet of a step holds a value that step or a later step asks for the first time;
  *   - no right choice differs from a wrong one by its length (within 30 %: words of a sentence, characters of a formula);
- *   - every figure is a valid GeoFigure spec, its labels plain text;
  *   - no string holds a number the design forbids.
  */
 import { expect } from 'vitest';
-import { validateGeoFigure } from '../../../../../../../common/components/geoFigure';
 import { write } from '../../../../../../../common/gameworld/kit/exact';
 
 /** A number as it stands in a text, plain (« 26,5 ») or LaTeX (« 26{,}5 »), never a piece of a longer number. */
@@ -25,30 +23,6 @@ export const stepOf = (mission, id) => mission.steps.find((s) => s.id === id);
 export function play(mission, id, v = {}, choice = null, ctx = { vals: {}, data: [], plan: [], fails: 0 }) {
   const r = stepOf(mission, id).check(v, ctx, choice);
   return { ...r, said: typeof r.fact === 'function' ? r.fact(null) : r.fact };
-}
-
-/** The labels a figure prints. */
-export const labelsOf = (fig) =>
-  Array.isArray(fig)
-    ? fig.flatMap(labelsOf)
-    : fig
-      ? [...(fig.segments ?? []).map((s) => s.label), ...(fig.angles ?? []).map((a) => a.label)].filter(Boolean)
-      : [];
-
-/**
- * A figure is a GeoFigure spec (the ellipses of delta B8 aside, until the shared validator knows them), its labels
- * plain — or an ARRAY of specs, the main drawing and its insets (`UNIT9_L4_ENGINE_NOTES.md` §3).
- */
-export function expectFigure(fig, where) {
-  if (Array.isArray(fig)) {
-    expect(fig.length, where).toBeGreaterThan(0);
-    fig.forEach((f, i) => expectFigure(f, `${where}[${i}]`));
-    return;
-  }
-  const { ellipses, ...rest } = fig;
-  expect(validateGeoFigure(rest), where).toEqual([]);
-  (ellipses ?? []).forEach((e) => expect(Object.keys(fig.points), where).toContain(e.center));
-  labelsOf(fig).forEach((l) => expect(l, where).not.toMatch(/\$|\\/));
 }
 
 /**

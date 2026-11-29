@@ -28,13 +28,10 @@
  * Unité 13 « الدوران - الزوايا - المضلّعات المنتظمة » : un arc CENTRÉ `arcs: [{ center: 'O', from: 'M', to: 'M2', sweep: 'ccw',
  * arrow: true, label: '70°' }]` (le chemin de M vers M′ autour de O, l'arc intercepté d'un angle inscrit) ; `angles[].arrow`
  * (une pointe au bout `to` : le sens du دوران) ; `circles: [{ center: 'O', radius: 3 }]` (un rayon en unités de la figure).
- * Unité 9 « أدمج تعلّماتي » (2026-11-28) : une ELLIPSE `ellipses: [{ center: 'O', rx: 20, ry: 5, back: true, dashed, tone }]` —
- * un cercle vu en perspective (la base d'un cône, d'un cylindre) ; `rx`, `ry` en unités de la figure ; `back` trace la
- * moitié ARRIÈRE (le haut de l'ellipse à l'écran) en pointillés et la moitié avant en trait plein.
  */
 export const GEO_FIGURE_KEYS = Object.freeze([
   'points', 'segments', 'lines', 'rays', 'polygons', 'rightAngles', 'angles', 'labels', 'hidden',
-  'ariaLabel', 'maxWidth', 'caption', 'vectors', 'grid', 'axes', 'arcs', 'circles', 'ellipses', 'labelGaps',
+  'ariaLabel', 'maxWidth', 'caption', 'vectors', 'grid', 'axes', 'arcs', 'circles', 'labelGaps',
 ]);
 export const GEO_TONES = Object.freeze(['slate', 'indigo', 'rose', 'emerald', 'amber', 'sky', 'violet']);
 const DIRS = { n: [0, 1], s: [0, -1], e: [1, 0], w: [-1, 0], ne: [0.71, 0.71], nw: [-0.71, 0.71], se: [0.71, -0.71], sw: [-0.71, -0.71] };
@@ -72,10 +69,6 @@ export function validateGeoFigure(fig) {
     need(c.center, `circles[${i}]`); tone(c.tone, `circles[${i}]`);
     if (c.radius != null) { if (!(Number(c.radius) > 0)) errors.push(`circles[${i}] : radius > 0`); } else { need(c.through, `circles[${i}]`); if (c.center === c.through) errors.push(`circles[${i}] : center = through`); }
   });
-  (fig.ellipses ?? []).forEach((e, i) => {
-    need(e.center, `ellipses[${i}]`); tone(e.tone, `ellipses[${i}]`);
-    if (!(Number(e.rx) > 0) || !(Number(e.ry) > 0)) errors.push(`ellipses[${i}] : rx > 0 et ry > 0`);
-  });
   (fig.hidden ?? []).forEach((n) => need(n, 'hidden'));
   if (typeof fig.ariaLabel !== 'string' || !/[؀-ۿ]/.test(fig.ariaLabel)) errors.push('ariaLabel arabe obligatoire');
   return errors;
@@ -112,10 +105,6 @@ export function layoutGeoFigure(fig, { size = 300, pad = 34 } = {}) {
   for (const c of fig.circles ?? []) {
     const o = pts[c.center]; const r = circleRadius(c, pts);
     extra.push([o[0] - r, o[1]], [o[0] + r, o[1]], [o[0], o[1] - r], [o[0], o[1] + r]);
-  }
-  for (const e of fig.ellipses ?? []) {
-    const o = pts[e.center]; const rx = Number(e.rx); const ry = Number(e.ry);
-    extra.push([o[0] - rx, o[1]], [o[0] + rx, o[1]], [o[0], o[1] - ry], [o[0], o[1] + ry]);
   }
   const allX = [...xs, ...extra.map((p) => p[0])];
   const allY = [...ys, ...extra.map((p) => p[1])];
@@ -273,17 +262,6 @@ export function semicirclePoints(a, b, sweep = 'cw', n = 16) {
 export function semicirclePath(a, b, sweep = 'cw') {
   const r = len(sub(b, a)) / 2;
   return `M ${a[0]} ${a[1]} A ${r} ${r} 0 0 ${sweep === 'cw' ? 1 : 0} ${b[0]} ${b[1]}`;
-}
-
-/**
- * Les deux MOITIÉS d'une ellipse (coordonnées SVG, y vers le bas) de centre `o` et de demi-axes `rx`, `ry` (px) : `back`
- * la moitié du haut à l'écran (l'arrière d'un cercle vu d'au-dessus), `front` celle du bas — de l'extrémité gauche à la
- * droite.
- */
-export function ellipseHalves(o, rx, ry) {
-  const a = `M ${o[0] - rx} ${o[1]} A ${rx} ${ry} 0 0`;
-  const b = `${o[0] + rx} ${o[1]}`;
-  return { back: `${a} 1 ${b}`, front: `${a} 0 ${b}` };
 }
 
 /** Le rayon d'un cercle de la figure : `radius` (unités de la figure) ou la distance centre → `through`. */

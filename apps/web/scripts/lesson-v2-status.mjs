@@ -75,7 +75,7 @@ async function statusOf(entry) {
   add('S2 world: named in the pack', Boolean(flags.world), flags.world ?? 'no world');
   // THE LAST LESSON OF A UNIT (« أدمج تعلّماتي », world « mission-isle », docs/reports/INTEGRATION_LESSON_PLAN.md) is not a
   // lesson of keys: no forge, no trainer, no knowledge map, no instrument. It is judged on its missions (data files of
-  // `missions/`, each with its test), its island's content, its bank, its walk — and, like every lesson, on the board
+  // `missions/`, each with its test), its island's content, its recap, its walk — and, like every lesson, on the board
   // and the class test.
   const missions = flags.world === 'mission-isle';
   const notHere = (part) => add(part, null, "not for a unit's last lesson", true);
@@ -95,10 +95,9 @@ async function statusOf(entry) {
       parts.length ? `missing ${parts.join(', ')}` : '',
     );
     const index = read(path.join(world, 'index.js')) ?? '';
-    add(
-      "M3 the bank mission and the unit's recap are declared",
-      /\bbank:\s*\{/.test(index) && /\brecap:\s*\[/.test(index),
-    );
+    // « finished » = the lesson's missions (owner, 2026-11-29: two missions; the bank's card is gone — the bank is the
+    // exam sitting, a door of the home)
+    add("M3 the unit's recap is declared", /\brecap:\s*\[/.test(index));
   }
   const missing = missions ? [] : WORLD_FILES.filter((f) => !fs.existsSync(path.join(world, `${f}.js`)));
   if (!missions)

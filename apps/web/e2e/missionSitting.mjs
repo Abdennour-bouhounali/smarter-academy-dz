@@ -5,8 +5,7 @@
  * of EVERY level of the lesson's bank, opened from its level, its statement, figure and answer boxes checked against the
  * disk, nothing scrolled or cut, 12 px — the part `sheets`. The parts `five` and `copies` walk « تقدّمي » and the
  * islands' promotion screens, which the island of the missions does not have: they are not run here (the walk prints
- * « NOT a full run » — say so in a report). A sheet ANSWERED and handed in from the island is mission 5's, in
- * `missionHome.mjs <lesson>` (`lib/missions/home.mjs › bankMission`).
+ * « NOT a full run » — say so in a report).
  */
 import { entryOf } from './lib/missions/data.mjs';
 import { sittingWalk } from './lib/sittingWalk.mjs';

@@ -4,9 +4,9 @@ import { lesson } from '../world';
 import { groupsOf, railOf } from '../../../../../../../features/classSession/lessonScripts';
 
 describe('« أدمج تعلّماتي » unit 9 — the lesson on the board', () => {
-  it("is made of the lesson's four missions, one station each, in the lesson's order", () => {
+  it("is made of the lesson's two missions, one station each, in the lesson's order", () => {
     expect(SCRIPT.title).toBe('أدمج تعلّماتي');
-    expect(SCRIPT.steps.map((s) => s.kind)).toEqual(['mission', 'mission', 'mission', 'mission']);
+    expect(SCRIPT.steps.map((s) => s.kind)).toEqual(['mission', 'mission']);
     expect(SCRIPT.steps.map((s) => s.mission)).toEqual(lesson.missions.map((m) => m.id));
     expect(SCRIPT.steps.map((s) => s.id)).toEqual(lesson.missions.map((m) => m.id));
     SCRIPT.steps.forEach((s, i) => {
@@ -25,7 +25,7 @@ describe('« أدمج تعلّماتي » unit 9 — the lesson on the board', (
       expect(s.needs[0]).toContain('ورقة');
       expect(s.needs[2]).toBe(`${lesson.missions[i].minutes} دقيقة`);
     });
-    expect(lesson.missions.map((m) => m.minutes)).toEqual([30, 25, 25, 30]);
+    expect(lesson.missions.map((m) => m.minutes)).toEqual([30, 25]);
   });
 
   it('a cue is one short oral question: no Latin, no formula, 70 characters at most; no « DA », no « wrong »', () => {
@@ -42,13 +42,12 @@ describe('« أدمج تعلّماتي » unit 9 — the lesson on the board', (
 
   it('names no tool in a cue before the class has read the situation: the first station asks for the reading', () => {
     expect(SCRIPT.steps[0].question).toContain('يقرأ الوضعية');
-    // the converse is the class's choice in mission 4: no cue names it
     for (const s of SCRIPT.steps) expect(`${s.cue} ${s.question}`).not.toMatch(/العكسية|فيثاغورس|طالس/);
   });
 
   it("the board's rail and groups can be drawn from it", () => {
-    expect(railOf(SCRIPT)).toHaveLength(4);
+    expect(railOf(SCRIPT)).toHaveLength(2);
     expect(railOf(SCRIPT).filter((r) => r.first)).toHaveLength(1);
-    expect(groupsOf(SCRIPT).flatMap((g) => g.steps)).toEqual([0, 1, 2, 3]);
+    expect(groupsOf(SCRIPT).flatMap((g) => g.steps)).toEqual([0, 1]);
   });
 });

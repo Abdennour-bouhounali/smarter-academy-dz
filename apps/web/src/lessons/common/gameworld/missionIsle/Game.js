@@ -480,6 +480,7 @@ export class MissionIsleGame extends WorldRuntime {
   /** Around a set, the sun's shadow map covers the whole yard (what carries mathematics is drawn, never this map). */
   shadowBox() {
     if (!this.sceneSet) return super.shadowBox();
+    if (this.sceneSet.shadowBox) return this.sceneSet.shadowBox();
     return (this.setBox ??= { half: 46, near: 1, far: 260, distance: 120, at: { x: SET_AT.x, z: SET_AT.z } });
   }
   /** Over the Nile the far bank and its pyramids stay in sight (the isle's default fog hides all beyond 300 m). */
@@ -505,7 +506,15 @@ export class MissionIsleGame extends WorldRuntime {
   }
   updateHero(dt) {
     if (this.sceneSet?.hold) this.input.take('jump');
+    // a set of small things (the bakery's stall) walks Zero at its own pace: his step is scaled after the runtime's
+    const pace = this.sceneSet?.pace ?? 1;
+    const h = this.hero;
+    const [x, z] = [h.pos.x, h.pos.z];
     super.updateHero(dt);
+    if (pace !== 1) {
+      h.pos.x = x + (h.pos.x - x) * pace;
+      h.pos.z = z + (h.pos.z - z) * pace;
+    }
   }
   fov() {
     return this.state.phase === 'run' ? 60 : 55;
@@ -577,31 +586,15 @@ export class MissionIsleGame extends WorldRuntime {
     super.openSitting(level);
   }
 
-  /** The mission served from the bank: one sheet of the lesson's bank in exam form (the kit's sitting), whatever the ladder. */
-  openBank() {
-    this.audio.unlock();
-    const level = this.lesson.bank.level;
-    this.openHub({ type: 'sitting', level, weak: this.exam.weak?.[level] ?? [], n: (this.exam.sittings ?? 0) + 1 });
-  }
   quitSitting() {
     this.home();
   }
-  finishSitting(level, mark, total, weak) {
-    super.finishSitting(level, mark, total, weak);
-    if (level !== this.lesson.bank.level) return;
-    // the bank mission is done once a sheet was handed in; its stars are the sitting's
-    const stars = this.exam.best?.[level]?.stars ?? 0;
-    const before = this.done[this.lesson.bank.id];
-    this.done = {
-      ...this.done,
-      [this.lesson.bank.id]: { stars: Math.max(before?.stars ?? 0, stars), times: (before?.times ?? 0) + 1 },
-    };
-    const all = this.allDone();
-    this.set({ missions: this.done, stars: this.starsOf(), stage: this.stageOf(), finished: all });
-    this.save();
-  }
+  /**
+   * « finished » = the lesson's missions done (owner, 2026-11-29: two missions per integration lesson; the bank's card,
+   * a third or fifth « mission », is gone — the bank is the exam sitting « الامتحان الأبيض », a door of the home).
+   */
   allDone() {
-    return [...this.lesson.missions.map((m) => m.id), this.lesson.bank.id].every((id) => this.done[id]);
+    return this.lesson.missions.every((m) => this.done[m.id]);
   }
 
   // ── a mission ──

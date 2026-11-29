@@ -299,7 +299,7 @@ The world of a unit's LAST lesson (`docs/reports/INTEGRATION_LESSON_PLAN.md`). I
 (`kit/WorldRuntime.js`) and the same shell (`kit/LessonWorld.jsx`), and is registered in `worlds.js › WORLDS`
 as `mission-isle`. What differs from « أرخبيل القواسم »: one island (the oasis depot, `divisorIsles/Depot.js`, the
 only file it takes from the other world), no road, no key, no title screen, the robot does not walk — the phase is
-`home` (the lesson's missions, the exam door, the recap, drawn by `MissionIsle.jsx › Home`) or `mission`. The kit's
+`home` (the lesson's missions — one card each, TWO per lesson since 2026-11-29, no bank card: « finished » = the missions, `Game.js › allDone` —, the exam door, the recap, drawn by `MissionIsle.jsx › Home`) or `mission`. The kit's
 doors it has no use for lead home (`openMap`, `closeMap`, `roam`, `quitSitting`). A mission is DATA of the lesson and
 is played by `gameworld/missions/MissionRunner.jsx`, ONE engine for every mission (step kinds `data`, `goal`, `tries`,
 `connect`, `plan`, `work`, `review`; `resume` for a mission left half-way); the
@@ -322,7 +322,7 @@ depot is built (every use is `this.depot?.`), a static Nile from `nilePyramids/s
 palms, three stepped pyramids, the physical sky; fog 600–5000 m) stands behind, and the robot and camera take its spot
 (`Game.js › spot`). The home lays more than three cards in as many columns of 14,5rem (`data-mi-cards`). The new pieces
 are LIGHT, in the palette `--w-*` (given on `.ms-root`); the runner's older panels are still the night ones.
-`GeoFigure` draws ellipses `{ center, rx, ry, back?, dashed?, tone? }` (`back`: the back half dashed).
+`GeoFigure`'s ellipses (B8) were deleted on 2026-11-29 with the figure missions that drew them; the figure panel (B3) and figure choices (B4) stay in the runner, read by no mission today.
 Its home has a third door when the lesson gives `lesson.endless` (`{ title, say, levels, gates, round(level, rand) }`):
 the unit's ENDLESS GAME — lesson 1's gate run design for design (rail of light, arches, board, camera, `di-dash`
 screen), with no end and faster — the phase is `run`; the lesson gives
@@ -331,9 +331,9 @@ the rounds (an order, three options, one right, a fact per wrong option), the wo
 **A BUILT mission (2026-11-29, the owner's rules: « every exercise of « أدمج تعلّماتي » is BUILT »; « the student sees the
 exercise exactly like the exam, with all the numbers, and support that with the world »; « the world never blocks the
 student … he could absolutely not use the world »; « at any moment … turn around the world … just with the mouse ».
-PROTOTYPE: unit 9's mission 1 only — design `UNIT9_L4_WADIYA_IDMAJIYA_TALIS_DESIGN.md` §3.1 v6–v7, as built
-`docs/reports/gates/UNIT9_L4_PROTOTYPE.md`).** A mission whose data say `set: { id, law }` gets a 3D SET on the near bank
-(`missionIsle/sets.js › SETS`, one class per set — `sets/minaret.js`), built by `Game.openSet` when it opens, disposed when
+Unit 9's two missions — design `UNIT9_L4_WADIYA_IDMAJIYA_TALIS_DESIGN.md` §3.1 v6–v7 and v9.1, as built
+`docs/reports/gates/UNIT9_L4_PROTOTYPE.md` and the design's « As built — mission 2 »).** A mission whose data say `set: { id, law }` gets a 3D SET on the near bank
+(`missionIsle/sets.js › SETS`, one class per set — `sets/minaret.js` (the yard), `sets/cake.js` (the bakery stall: a counter in metres, the transparent cone as ONE transparent mesh drawn after the opaque ones, the glass's cut as a `THREE.Plane` in the materials' `clippingPlanes` with `renderer.localClippingEnabled`, the cut FACE drawn as exact geometry from the law — never a stencil; Zero scaled to the set's `STALL.zero`, walking at its `pace`, the sun's box its `shadowBox()`)), built by `Game.openSet` when it opens, disposed when
 it closes. The set names no lesson: it DRAWS what the mission's LAW decides (a pure module of the lesson's folder:
 positions, the sun at each hour, every shadow as exact polygons, the lit points and the lines a tape can take, the marks,
 the refusals, the statement's labels, where his built answer lands). **Two independent things side by side**: the PAPER
@@ -347,8 +347,7 @@ held); the verdict is the check's. The runner keeps `skip(ctx)` and a check's `b
 of the first build were removed by the owner's rule. The scene's HUD is LIGHT (`.ms-root--light`). Hooks:
 `data-ms-scene`, `data-ms-tape`, `data-ms-tape-read`, `data-ms-hour`, `data-ms-ghost`, `data-ms-string`, `data-ms-ray`,
 `data-ms-orbit`, `data-ms-orbit-hint`, `data-ms-to-scene`, `data-ms-to-paper`; `window.__set` (dev: read the state and the
-labels, PLACE Zero at a lit point facing a way — never an answer). The half-way save keeps `snapshot.set` (the hour, the
-string, the ghost) and `world.restoreSet` rebuilds the yard.
+labels, PLACE Zero at a lit point facing a way — never an answer). The half-way save keeps `snapshot.set` (the yard: the hour, the string, the ghost; a set that publishes `sceneSet.snap` — the stall — keeps that) and `world.restoreSet` rebuilds the set. A mission may give `sandbox: { ask, tour }` (the scene's instruction and the first-time bubble); the scene HUD shows the sun's arc only when the set has a sun (`sceneSet.sun !== false`), « الأشعّة » only when it has rays, « اترك … » as `sceneSet.holdSay`, the tape's unit `tape.unit`.
 **The way into the yard, shown once (owner, 2026-11-29: « the student may not know the ability to move inside the world »;
 `missions/tour.js`, generic: every mission with `set`).** At the mission's start a gold ring (the warm accent of the light
 palette, pulsing; still under reduced motion) stands on « إلى الساحة » with a bubble under it (« ادخل ساحة التمرين: غيّر ساعة
