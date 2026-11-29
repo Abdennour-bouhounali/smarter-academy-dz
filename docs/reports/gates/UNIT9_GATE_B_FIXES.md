@@ -52,7 +52,7 @@ walk lesson-aksiya-talis-hub      @ 1366x768:  226 ok, 0 FAIL, 30 s
 walk lesson-aksiya-talis-trainer  @ 1366x768:  609 ok, 0 FAIL, 57 s   (after the last trainer fix)
 walk lesson-aksiya-talis-board    @ 1366x768:  197 ok, 0 FAIL, 14 s
      aksiya-talis launch                       181 ok, 0 FAIL, PASSED
-walk lesson-aksiya-talis-sitting  @ 1366x768: 2290 ok, 2 FAIL, 198 s  (the two known: bank sheet l3-009 — the owner decides)
+walk lesson-aksiya-talis-sitting  @ 1366x768: 2290 ok, 2 FAIL, 198 s  (the two known: bank sheet l3-009 — the owner decides; replaced 2026-11-29, LESSON_V2_MASTER_PLAN.md step 27)
 walk lesson-inshaat-talis-story   @ 1366x768: 1306 ok, 0 FAIL, 130 s  (after the recall card fix)
 walk lesson-inshaat-talis-hub     @ 1366x768:  250 ok, 0 FAIL, 32 s
 walk lesson-inshaat-talis-trainer @ 1366x768:  930 ok, 0 FAIL, 88 s

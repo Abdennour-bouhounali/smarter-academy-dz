@@ -18,7 +18,7 @@
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { R, C, P, q, solve2 } from './helpers.mjs';
+import { R, C, q } from './helpers.mjs';
 
 const ratio = (a, b) => q(a).div(b);
 const num = (a, b, d) => q(a).mul(q(d)).div(q(b));
@@ -44,7 +44,8 @@ const sq = (a) => q(a).mul(a);
 const degRound = (rad) => String(Math.round((rad * 180) / Math.PI));
 
 /* Valeurs intermédiaires recalculées */
-const L3_009 = solve2(1, 1, 75, 1, '-1.5', 0);                         // OA + OB = 75 ; OA − 1,5 OB = 0
+const L3_009_AB = add(50, 40);                                         // AB = AM + MB
+const L3_009_AC = add(63, 54);                                         // AC = AN + NC
 const L4_005_AC = sqrtQ(sub(sq('7.5'), sq('4.5')));                  // Pythagore
 const L4_006_LK = num(30, add(30, 20), 30);                           // AK/AB = LK/BC, BC = AK
 const L4_006_LC = sub(q(20).mul(add(30, 20)).div(30), 20);            // AC = AL·AB/AK, LC = AC − AL
@@ -163,12 +164,12 @@ export const ORACLE = {
   'ex-4am-aksiya-talis-l3-008:q2': R(ratio(4, 12)),
   'ex-4am-aksiya-talis-l3-008:q3': R(ratio(3, 9)),
   'ex-4am-aksiya-talis-l3-008:q5': R(num(4, 12, sqrtQ(add(sq(9), sq(12))))),
-  'ex-4am-aksiya-talis-l3-009:q1': P(L3_009[0], L3_009[1]),
-  'ex-4am-aksiya-talis-l3-009:q2': R(L3_009[0]),
-  'ex-4am-aksiya-talis-l3-009:q3': R(L3_009[1]),
-  'ex-4am-aksiya-talis-l3-009:q4': R(ratio(L3_009[0], L3_009[1])),
-  'ex-4am-aksiya-talis-l3-009:q5': R(ratio(54, 36)),
-  'ex-4am-aksiya-talis-l3-009:q6': yes(par(L3_009[0], q(L3_009[1]).neg(), 54, -36)),
+  'ex-4am-aksiya-talis-l3-009:q1': R(L3_009_AB),
+  'ex-4am-aksiya-talis-l3-009:q2': R(L3_009_AC),
+  'ex-4am-aksiya-talis-l3-009:q3': R(ratio(50, L3_009_AB)),
+  'ex-4am-aksiya-talis-l3-009:q4': R(ratio(63, L3_009_AC)),
+  'ex-4am-aksiya-talis-l3-009:q5': yes(par(50, L3_009_AB, 63, L3_009_AC)),
+  'ex-4am-aksiya-talis-l3-009:q6': R(num(50, L3_009_AB, L3_009_AC)),
   'ex-4am-aksiya-talis-l3-010:q1': R(ratio(2, 5)),
   'ex-4am-aksiya-talis-l3-010:q2': R(ratio(3, '7.5')),
   'ex-4am-aksiya-talis-l3-010:q3': C(sameOrder(-2, 5, 3, '7.5') ? 'A' : 'B'),
@@ -305,7 +306,7 @@ export const FIGURES = {
   'ex-4am-aksiya-talis-l3-006': { lengths: [['A', 'D', 6], ['D', 'C', 8], ['B', 'F', 1.5], ['B', 'E', 2], ['A', 'B', 8], ['B', 'C', 6]], perp: [['A', 'B', 'B', 'C'], ['A', 'D', 'D', 'C']], between: [['A', 'E', 'B'], ['B', 'F', 'C']], parallel: [['A', 'C', 'E', 'F']] },
   'ex-4am-aksiya-talis-l3-007': { lengths: [['A', 'M', 7], ['A', 'B', 9], ['A', 'N', 10], ['A', 'C', 13]], between: [['A', 'M', 'B'], ['A', 'N', 'C']], notParallel: [['M', 'N', 'B', 'C']] },
   'ex-4am-aksiya-talis-l3-008': { lengths: [['A', 'D', 9], ['D', 'C', 12], ['B', 'E', 4], ['B', 'F', 3], ['A', 'B', 12], ['B', 'C', 9]], perp: [['A', 'B', 'B', 'C'], ['A', 'D', 'D', 'C']], between: [['A', 'E', 'B'], ['B', 'F', 'C']], parallel: [['E', 'F', 'A', 'C']] },
-  'ex-4am-aksiya-talis-l3-009': { lengths: [['O', 'A', 45], ['O', 'B', 30], ['O', 'C', 54], ['O', 'D', 36]], between: [['A', 'O', 'B'], ['C', 'O', 'D']], parallel: [['A', 'C', 'B', 'D']] },
+  'ex-4am-aksiya-talis-l3-009': { lengths: [['A', 'M', 50], ['M', 'B', 40], ['A', 'N', 63], ['N', 'C', 54]], between: [['A', 'M', 'B'], ['A', 'N', 'C']], notParallel: [['M', 'N', 'B', 'C']] },
   'ex-4am-aksiya-talis-l3-010': { lengths: [['A', 'B', 5], ['A', 'B′', 2], ['A', 'C', 7.5], ['A', 'C′', 3]], between: [['B', 'A', 'B′'], ['A', 'C′', 'C']], notParallel: [['B', 'C', 'B′', 'C′']] },
   'ex-4am-aksiya-talis-l4-001': { lengths: [['A', 'B', 11], ['B', 'E', 22], ['A', 'C', 15], ['C', 'F', 45]], between: [['A', 'B', 'E'], ['A', 'C', 'F']], notParallel: [['B', 'C', 'E', 'F']] },
   'ex-4am-aksiya-talis-l4-002': { ratios: [['O', 'J', 'O', 'A', '1/3'], ['O', 'K', 'O', 'D', '1/3'], ['O', 'B', 'O', 'C', '1']], between: [['B', 'O', 'C'], ['O', 'J', 'A'], ['O', 'K', 'D']], parallel: [['J', 'K', 'A', 'D']] },

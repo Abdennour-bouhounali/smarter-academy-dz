@@ -668,8 +668,11 @@ and its look (`NAVIGATION_REBUILD_PLAN.md`).
      `UNIT9_L4_WADIYA_IDMAJIYA_TALIS_DESIGN.md` v9.1). Unit 1's integration lesson lost its third mission (owner).
      Gate A twice or more on each design, gate B twice on lessons 2–3 (`docs/reports/gates/`); walks at 1366×768:
      every part of lessons 2 and 3 green, both missions green on paper only and in the world, lesson 1 re-walked.
-     OPEN: lesson 2's sitting fails on bank sheet `l3-009` (a system answered by a point, off-topic — the owner
-     decides); the integration lesson's two missions await the owner's play; weak points listed in each walk report.
+     Lesson 2's bank sheet `l3-009` (a system answered by a point, off-topic, the sitting could not draw it): the owner
+     said « remove it » (2026-11-29); the exam format's 10 sheets per level being a hard rule (`validate-exercises.mjs
+     --strict`, `EXAM_PER_LEVEL`), the id was kept and the sheet REPLACED by one on the lesson's subject (ABC, AM = 50,
+     MB = 40, AN = 63, NC = 54 mm: « not parallel », then the AN that makes them parallel — rational and choice steps
+     only), its oracle entry recomputed; the sitting walk is to be re-run on it. The integration lesson's two missions await the owner's play; weak points listed in each walk report.
   26. [~] **4AM unit 9, lesson 1 `talis-hisab-atwal` on the world « الأهرامات » (`nile-pyramids`, branch
      `feat/thales-pyramids`, 2026-11-24) — wave 2, the pack and the satellites; the old version deleted.** Its
      `lesson.pack.js` (world, knowledge, coach P1 🔑 · P2 📐 · P3 🔍, board, `phone: false`), its new `lesson.config.js`

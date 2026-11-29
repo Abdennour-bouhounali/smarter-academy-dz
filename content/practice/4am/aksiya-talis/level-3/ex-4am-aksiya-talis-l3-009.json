@@ -3,76 +3,82 @@
   "lessonCode": "aksiya-talis",
   "level": 3,
   "metadata": {
-    "title": "على منوال BEM 2024 — جملة ثم (AC)//(BD)",
-    "estimatedMinutes": 13,
+    "title": "أيّ طول يجعل المستقيمين متوازيين؟",
+    "estimatedMinutes": 9,
     "tags": [
-      "جملة معادلتين",
-      "وضعية الفراشة",
+      "قيم مضبوطة",
+      "عدم التوازي",
       "الخاصية العكسية"
     ],
     "source": {
       "type": "platform_addition",
-      "reason": "bem_modelled",
+      "reason": "practice_generation",
       "learningPoint": "4am_aksiya-talis_P1",
-      "modelledOn": "BEM 2024 I-4"
+      "modelledOn": "ex-16"
     },
     "exam": {
-      "kind": "modelled",
-      "badge": "على منوال BEM 2024",
+      "kind": "adapted",
+      "badge": null,
       "heading": "التمرين",
       "points": "03"
     }
   },
   "statement": {
-    "content": "في الشكل المقابل (وحدة الطول هي الميليمتر): المستقيمان $(AB)$ و $(CD)$ متقاطعان في النقطة $O$ ، حيث $O$ بين $A$ و $B$ وبين $C$ و $D$ ، و $OC = 54$ ، $OD = 36$ ، $OA + OB = 75$ و $OA = 1{,}5 \\times OB$ .",
+    "content": "$ABC$ مثلث (وحدة الطول هي الميليمتر)، $M$ نقطة من $[AB]$ و $N$ نقطة من $[AC]$ حيث: $AM = 50$ ، $MB = 40$ ، $AN = 63$ و $NC = 54$ .",
     "figure": {
       "points": {
-        "O": [
+        "A": [
           0.0,
           0.0
         ],
-        "A": [
-          -42.286167935366,
-          15.390906449655
-        ],
         "B": [
-          28.190778623577,
-          -10.26060429977
+          -3.803564355666,
+          -8.15677008333
+        ],
+        "M": [
+          -2.113091308703,
+          -4.531538935183
         ],
         "C": [
-          -34.710530923073,
-          -41.366399928425
+          4.944633662366,
+          -10.603801108329
         ],
-        "D": [
-          23.140353948715,
-          27.577599952283
+        "N": [
+          2.662495048966,
+          -5.709739058331
         ]
       },
       "segments": [
-        [
-          "A",
-          "B"
-        ],
         {
-          "from": "O",
+          "from": "A",
+          "to": "M",
+          "label": "50"
+        },
+        {
+          "from": "M",
+          "to": "B",
+          "label": "40"
+        },
+        {
+          "from": "A",
+          "to": "N",
+          "label": "63"
+        },
+        {
+          "from": "N",
           "to": "C",
           "label": "54"
         },
-        {
-          "from": "O",
-          "to": "D",
-          "label": "36"
-        },
         [
-          "A",
+          "B",
           "C"
         ],
         [
-          "B",
-          "D"
+          "M",
+          "N"
         ]
       ],
-      "ariaLabel": "المستقيمان (AB) و (CD) متقاطعان في O، و O بين A و B وبين C و D؛ OC = 54 و OD = 36",
+      "ariaLabel": "مثلث ABC، M من [AB] و N من [AC]؛ AM = 50 و MB = 40 و AN = 63 و NC = 54",
       "maxWidth": 300
     }
   },
@@ -80,93 +86,71 @@
     {
       "id": "q1",
       "step": "01",
-      "statement": "حل الجملة التالية: $\\begin{cases} x + y = 75 \\\\ x - 1{,}5y = 0 \\end{cases}$",
-      "learningPoints": [
-        {
-          "code": "4am_aksiya-talis_P1",
-          "role": "primary"
-        }
-      ],
-      "counted": false,
-      "difficulty": 2,
-      "cognitiveDemand": "apply",
-      "answerType": "point",
-      "answerFormat": "اكتب الثنائية $(x ; y)$ : قيمة $x$ ثم قيمة $y$",
-      "expectedAnswer": {
-        "x": "45",
-        "y": "30"
-      },
-      "misconceptionSignatures": [
-        {
-          "value": {
-            "x": "30",
-            "y": "45"
-          },
-          "id": "MISC-JUMLA-TARTIB"
-        }
-      ],
-      "hints": [
-        {
-          "id": "h1",
-          "type": "look",
-          "content": "من المعادلة الثانية: $x = 1{,}5y$ ."
-        },
-        {
-          "id": "h2",
-          "type": "direction",
-          "content": "عوّض $x$ في المعادلة الأولى."
-        }
-      ],
-      "feedback": {
-        "correct": "$2{,}5y = 75$ ومنه $y = 30$ ثم $x = 45$ .",
-        "incorrect": "عبّر عن $x$ بدلالة $y$ من المعادلة الثانية ثم عوّض في الأولى."
-      },
-      "solution": {
-        "lines": [
-          "من المعادلة الثانية: $x = 1{,}5y$",
-          "نعوّض في الأولى: $1{,}5y + y = 75$ أي $2{,}5y = 75$ ومنه $y = 30$",
-          "ثم $x = 1{,}5 \\times 30 = 45$",
-          "إذن حل الجملة هو الثنائية:"
-        ],
-        "result": "(45 ; 30)"
-      },
-      "work": "optional",
-      "timeSeconds": 240
-    },
-    {
-      "id": "q2",
-      "step": "02",
       "sub": "ا",
-      "statement": "أوجد الطول $OA$ (يمكنك الاستعانة بالسؤال 01).",
+      "statement": "احسب الطول $AB$ .",
       "learningPoints": [
         {
           "code": "4am_aksiya-talis_P1",
           "role": "primary"
         }
       ],
-      "counted": false,
       "difficulty": 1,
       "cognitiveDemand": "apply",
       "answerType": "rational",
       "answerFormat": "عدد: الطول بـ mm",
-      "expectedAnswer": "45",
+      "expectedAnswer": "90",
       "hints": [
         {
           "id": "h1",
           "type": "look",
-          "content": "$OA$ و $OB$ يحققان معادلتي الجملة."
+          "content": "$M$ بين $A$ و $B$ ."
         }
       ],
       "feedback": {
-        "correct": "$OA = 45\\,\\mathrm{mm}$ .",
-        "incorrect": "ضع $x = OA$ و $y = OB$ : الشرطان هما معادلتا الجملة."
+        "correct": "$AB = 50 + 40 = 90\\,\\mathrm{mm}$ .",
+        "incorrect": "النقطة $M$ بين $A$ و $B$ : الطول $AB$ مجموع طولين."
       },
       "solution": {
         "lines": [
-          "نضع $x = OA$ و $y = OB$ : $OA + OB = 75$ و $OA - 1{,}5\\,OB = 0$ هما جملة السؤال 01.",
-          "إذن $OA = x$"
+          "$AB = AM + MB = 50 + 40$"
         ],
-        "result": "OA = 45\\,\\mathrm{mm}"
+        "result": "AB = 90\\,\\mathrm{mm}"
+      },
+      "work": "optional",
+      "timeSeconds": 60
+    },
+    {
+      "id": "q2",
+      "step": "01",
+      "sub": "ب",
+      "statement": "احسب الطول $AC$ .",
+      "learningPoints": [
+        {
+          "code": "4am_aksiya-talis_P1",
+          "role": "primary"
+        }
+      ],
+      "difficulty": 1,
+      "cognitiveDemand": "apply",
+      "answerType": "rational",
+      "answerFormat": "عدد: الطول بـ mm",
+      "expectedAnswer": "117",
+      "hints": [
+        {
+          "id": "h1",
+          "type": "look",
+          "content": "$N$ بين $A$ و $C$ ."
+        }
+      ],
+      "feedback": {
+        "correct": "$AC = 63 + 54 = 117\\,\\mathrm{mm}$ .",
+        "incorrect": "النقطة $N$ بين $A$ و $C$ : الطول $AC$ مجموع طولين."
+      },
+      "solution": {
+        "lines": [
+          "$AC = AN + NC = 63 + 54$"
+        ],
+        "result": "AC = 117\\,\\mathrm{mm}"
       },
       "work": "optional",
       "timeSeconds": 60
@@ -174,46 +158,8 @@
     {
       "id": "q3",
       "step": "02",
-      "sub": "ب",
-      "statement": "أوجد الطول $OB$ .",
-      "learningPoints": [
-        {
-          "code": "4am_aksiya-talis_P1",
-          "role": "primary"
-        }
-      ],
-      "counted": false,
-      "difficulty": 1,
-      "cognitiveDemand": "apply",
-      "answerType": "rational",
-      "answerFormat": "عدد: الطول بـ mm",
-      "expectedAnswer": "30",
-      "hints": [
-        {
-          "id": "h1",
-          "type": "look",
-          "content": "الطول $OB$ هو المجهول الثاني للجملة."
-        }
-      ],
-      "feedback": {
-        "correct": "$OB = 30\\,\\mathrm{mm}$ .",
-        "incorrect": "ضع $y = OB$ : الشرطان هما معادلتا الجملة."
-      },
-      "solution": {
-        "lines": [
-          "$OB = y$"
-        ],
-        "result": "OB = 30\\,\\mathrm{mm}"
-      },
-      "work": "optional",
-      "timeSeconds": 60
-    },
-    {
-      "id": "q4",
-      "step": "03",
       "sub": "ا",
-      "lead": "هل المستقيمان $(AC)$ و $(BD)$ متوازيان؟",
-      "statement": "احسب النسبة $\\dfrac{OA}{OB}$ .",
+      "statement": "احسب النسبة $\\dfrac{AM}{AB}$ .",
       "learningPoints": [
         {
           "code": "4am_aksiya-talis_P1",
@@ -224,88 +170,95 @@
       "cognitiveDemand": "apply",
       "answerType": "rational",
       "answerFormat": "كسر أو عدد عشري (قيمة مضبوطة)",
-      "expectedAnswer": "3/2",
+      "expectedAnswer": "5/9",
       "misconceptionSignatures": [
         {
-          "value": "2/3",
+          "value": "9/5",
           "id": "MISC-TALIS-NISBA-MAQLUBA"
+        },
+        {
+          "value": "5/4",
+          "id": "MISC-TALIS-QITAA-BADAL-DILA"
         }
       ],
       "hints": [
         {
           "id": "h1",
           "type": "look",
-          "content": "$OA$ و $OB$ طولان يُقاسان من النقطة $O$ على المستقيم نفسه."
+          "content": "$AM$ و $AB$ طولان يُقاسان من النقطة $A$ على المستقيم نفسه."
         },
         {
           "id": "h2",
           "type": "direction",
-          "content": "اقسم $OA$ على $OB$ ثم اختزل الكسر (قيمة مضبوطة، دون تدوير)."
+          "content": "اقسم $AM$ على $AB$ ثم اختزل الكسر (قيمة مضبوطة، دون تدوير)."
         }
       ],
       "feedback": {
-        "correct": "$\\dfrac{OA}{OB} = \\dfrac{45}{30} = \\dfrac{3}{2}$ .",
-        "incorrect": "النسبة $\\dfrac{OA}{OB}$ : الطول $OA$ على الطول $OB$ ، وكلاهما من النقطة $O$ ؛ اكتبها كسرا مضبوطا."
+        "correct": "$\\dfrac{AM}{AB} = \\dfrac{50}{90} = \\dfrac{5}{9}$ .",
+        "incorrect": "النسبة $\\dfrac{AM}{AB}$ : الطول $AM$ على الطول $AB$ ، وكلاهما من النقطة $A$ ؛ اكتبها كسرا مضبوطا."
       },
       "solution": {
         "lines": [
-          "$\\dfrac{OA}{OB} = \\dfrac{45}{30} = \\dfrac{3}{2}$"
+          "$\\dfrac{AM}{AB} = \\dfrac{50}{90} = \\dfrac{5}{9}$"
         ],
-        "result": "\\dfrac{OA}{OB} = \\dfrac{3}{2}"
+        "result": "\\dfrac{AM}{AB} = \\dfrac{5}{9}"
+      },
+      "timeSeconds": 90
+    },
+    {
+      "id": "q4",
+      "step": "02",
+      "sub": "ب",
+      "statement": "احسب النسبة $\\dfrac{AN}{AC}$ .",
+      "learningPoints": [
+        {
+          "code": "4am_aksiya-talis_P1",
+          "role": "primary"
+        }
+      ],
+      "difficulty": 1,
+      "cognitiveDemand": "apply",
+      "answerType": "rational",
+      "answerFormat": "كسر أو عدد عشري (قيمة مضبوطة)",
+      "expectedAnswer": "7/13",
+      "misconceptionSignatures": [
+        {
+          "value": "13/7",
+          "id": "MISC-TALIS-NISBA-MAQLUBA"
+        },
+        {
+          "value": "7/6",
+          "id": "MISC-TALIS-QITAA-BADAL-DILA"
+        }
+      ],
+      "hints": [
+        {
+          "id": "h1",
+          "type": "look",
+          "content": "$AN$ و $AC$ طولان يُقاسان من النقطة $A$ على المستقيم نفسه."
+        },
+        {
+          "id": "h2",
+          "type": "direction",
+          "content": "اقسم $AN$ على $AC$ ثم اختزل الكسر (قيمة مضبوطة، دون تدوير)."
+        }
+      ],
+      "feedback": {
+        "correct": "$\\dfrac{AN}{AC} = \\dfrac{63}{117} = \\dfrac{7}{13}$ .",
+        "incorrect": "النسبة $\\dfrac{AN}{AC}$ : الطول $AN$ على الطول $AC$ ، وكلاهما من النقطة $A$ ؛ اكتبها كسرا مضبوطا."
+      },
+      "solution": {
+        "lines": [
+          "$\\dfrac{AN}{AC} = \\dfrac{63}{117} = \\dfrac{7}{13}$"
+        ],
+        "result": "\\dfrac{AN}{AC} = \\dfrac{7}{13}"
       },
       "timeSeconds": 90
     },
     {
       "id": "q5",
       "step": "03",
-      "sub": "ا",
-      "statement": "احسب النسبة $\\dfrac{OC}{OD}$ .",
-      "learningPoints": [
-        {
-          "code": "4am_aksiya-talis_P1",
-          "role": "primary"
-        }
-      ],
-      "difficulty": 1,
-      "cognitiveDemand": "apply",
-      "answerType": "rational",
-      "answerFormat": "كسر أو عدد عشري (قيمة مضبوطة)",
-      "expectedAnswer": "3/2",
-      "misconceptionSignatures": [
-        {
-          "value": "2/3",
-          "id": "MISC-TALIS-NISBA-MAQLUBA"
-        }
-      ],
-      "hints": [
-        {
-          "id": "h1",
-          "type": "look",
-          "content": "$OC$ و $OD$ طولان يُقاسان من النقطة $O$ على المستقيم نفسه."
-        },
-        {
-          "id": "h2",
-          "type": "direction",
-          "content": "اقسم $OC$ على $OD$ ثم اختزل الكسر (قيمة مضبوطة، دون تدوير)."
-        }
-      ],
-      "feedback": {
-        "correct": "$\\dfrac{OC}{OD} = \\dfrac{54}{36} = \\dfrac{3}{2}$ .",
-        "incorrect": "النسبة $\\dfrac{OC}{OD}$ : الطول $OC$ على الطول $OD$ ، وكلاهما من النقطة $O$ ؛ اكتبها كسرا مضبوطا."
-      },
-      "solution": {
-        "lines": [
-          "$\\dfrac{OC}{OD} = \\dfrac{54}{36} = \\dfrac{3}{2}$"
-        ],
-        "result": "\\dfrac{OC}{OD} = \\dfrac{3}{2}"
-      },
-      "timeSeconds": 90
-    },
-    {
-      "id": "q6",
-      "step": "03",
-      "sub": "ب",
-      "statement": "استنتج: هل $(AC) \\parallel (BD)$ ؟ علّل.",
+      "statement": "هل المستقيمان $(MN)$ و $(BC)$ متوازيان؟ علّل.",
       "learningPoints": [
         {
           "code": "4am_aksiya-talis_P1",
@@ -319,13 +272,13 @@
         {
           "id": "A",
           "content": "نعم",
-          "isCorrect": true
+          "isCorrect": false,
+          "misconceptionId": "MISC-TALIS-AKS-BIDUN-TASAWI"
         },
         {
           "id": "B",
           "content": "لا",
-          "isCorrect": false,
-          "misconceptionId": "MISC-TALIS-BAYN-FAQAT"
+          "isCorrect": true
         }
       ],
       "hints": [
@@ -333,25 +286,68 @@
           "id": "h1",
           "type": "look",
           "content": "قارن النسبتين بقيمهما المضبوطة (الجداء المتصالب)، لا بقيم مقرّبة ولا بمظهر الشكل."
+        }
+      ],
+      "feedback": {
+        "correct": "$50 \\times 117 = 5850$ و $90 \\times 63 = 5670$ : النسبتان مختلفتان، إذن $(MN)$ و $(BC)$ غير متوازيين.",
+        "incorrect": "نسبتان مختلفتان تثبتان أن المستقيمين غير متوازيين: قارنهما بالجداء المتصالب."
+      },
+      "solution": {
+        "lines": [
+          "$50 \\times 117 = 5850$ و $90 \\times 63 = 5670$ ، إذن $\\dfrac{AM}{AB} \\neq \\dfrac{AN}{AC}$ .",
+          "لو كان $(MN) \\parallel (BC)$ لكانت النسبتان متساويتين حسب خاصية طالس،",
+          "إذن المستقيمان $(MN)$ و $(BC)$ غير متوازيين."
+        ]
+      },
+      "timeSeconds": 90
+    },
+    {
+      "id": "q6",
+      "step": "04",
+      "statement": "تبقى $M$ في مكانها ونحرّك $N$ على $[AC]$ . احسب الطول $AN$ الذي يجعل $(MN) \\parallel (BC)$ .",
+      "learningPoints": [
+        {
+          "code": "4am_aksiya-talis_P1",
+          "role": "primary"
+        }
+      ],
+      "difficulty": 2,
+      "cognitiveDemand": "apply",
+      "answerType": "rational",
+      "answerFormat": "عدد: الطول بـ mm",
+      "expectedAnswer": "65",
+      "misconceptionSignatures": [
+        {
+          "value": "1053/5",
+          "id": "MISC-TALIS-NISBA-MAQLUBA"
+        }
+      ],
+      "hints": [
+        {
+          "id": "h1",
+          "type": "look",
+          "content": "إذا كان $(MN) \\parallel (BC)$ فإن $\\dfrac{AN}{AC} = \\dfrac{AM}{AB}$ (خاصية طالس)."
         },
         {
           "id": "h2",
           "type": "direction",
-          "content": "تحقّق أيضا من ترتيب النقط على المستقيمين المتقاطعين."
+          "content": "عوّض بالأطوال المعلومة ثم احسب $AN$ بالجداء المتصالب."
         }
       ],
       "feedback": {
-        "correct": "$\\dfrac{OA}{OB} = \\dfrac{OC}{OD} = 1{,}5$ و $O$ بين النقطتين في كل مرة: $(AC) \\parallel (BD)$ .",
-        "incorrect": "الخاصية العكسية تتطلب شرطين معا: تساوي النسبتين بقيم مضبوطة، وترتيب النقط نفسه على المستقيمين."
+        "correct": "$AN = \\dfrac{5 \\times 117}{9} = 65\\,\\mathrm{mm}$ .",
+        "incorrect": "النسبتان المتساويتان: طول على الطول الموافق له، من الرأس $A$ في كل نسبة."
       },
       "solution": {
         "lines": [
-          "بما أن النقط $A$ ، $O$ ، $B$ و $C$ ، $O$ ، $D$ في استقامية وبنفس الترتيب،",
-          "و بما أن: $\\dfrac{OA}{OB} = \\dfrac{OC}{OD} = \\dfrac{3}{2}$",
-          "فإن المستقيمين $(AC)$ و $(BD)$ متوازيان حسب خاصية طالس العكسية."
-        ]
+          "ليكون $(MN) \\parallel (BC)$ ، مع $M$ من $[AB]$ و $N$ من $[AC]$ (الترتيب نفسه)، يجب أن يكون:",
+          "$\\dfrac{AN}{AC} = \\dfrac{AM}{AB}$ أي $\\dfrac{AN}{117} = \\dfrac{5}{9}$",
+          "$AN = \\dfrac{5 \\times 117}{9}$"
+        ],
+        "result": "AN = 65\\,\\mathrm{mm}"
       },
-      "timeSeconds": 90
+      "work": "optional",
+      "timeSeconds": 150
     }
   ]
 }

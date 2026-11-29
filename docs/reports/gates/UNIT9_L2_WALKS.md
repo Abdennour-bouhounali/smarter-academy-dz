@@ -66,6 +66,9 @@ after their green run, apart from docs).
 - **Sitting: `l3-009` cannot be sat** — its step q1 is `answerType: "point"` (« حل الجملة x + y = 75 … »: a system of
   equations, not this lesson's content), which the sitting has no widget for; 49 of 50 sheets read. A bank defect for the
   owner (never rewritten), and a missing sitting widget (412 `point` steps across the 4AM banks).
+  **Resolved 2026-11-29 (owner: « remove it »):** the sheet was replaced under the same id (10 sheets per level is a hard
+  rule of the exam format) by a sheet on the converse of Thalès with rational and choice steps only — see
+  `LESSON_V2_MASTER_PLAN.md` §4ter-0 step 27. The sitting walk was not re-run since.
 - The kit's `Card` of the mission is still the navy glass (not touched).
 - `walk.mjs` was not Prettier-clean before; not in the format lists.
 - X2 (lines 21 px apart in the experiment): never drawn in the small mirror (excluded by the forge's builder); its meeting
