@@ -165,4 +165,67 @@ describe('the scene HUD of a built mission (SceneHud)', () => {
     expect(out).toContain('اترك الشريط');
     expect(out).not.toContain('خطأ');
   });
+  it('the way into the yard: « إلى الورقة » carries the ring and its bubble only while the tour is there', async () => {
+    const { default: SceneHud } = await import('./SceneHud');
+    const { TOUR_SAYS } = await import('./tour');
+    const hud = (tour) =>
+      html(
+        <SceneHud
+          set={set}
+          ask="."
+          stage={3}
+          stages={10}
+          left={1}
+          coins={0}
+          measured={[]}
+          onClose={() => {}}
+          onPaper={() => {}}
+          tour={tour}
+        />,
+      );
+    const on = hud('paper');
+    expect(on).toMatch(/data-ms-to-paper="true" data-ms-beacon="on"/);
+    expect(on).toContain('data-ms-tour-bubble="paper"');
+    expect(on).toContain(TOUR_SAYS.paper);
+    const off = hud('done');
+    expect(off).not.toContain('data-ms-beacon');
+    expect(off).not.toContain('data-ms-tour-bubble');
+  });
+});
+
+describe('looking back and around (Look.jsx)', () => {
+  it('the chips of the passed stages, the read-only card of one, the legend of the points', async () => {
+    const { StepChips, PastCard, PointLegend } = await import('./Look');
+    const { MINARET_SHADOW } = await import(
+      '../../../moyen/4am/handasa/khassiyat-talis/wadiya-idmajiya-talis/missions/minaretShadow'
+    );
+    const chips = html(<StepChips stages={[1, 2, 3]} current={4} peek={3} onPeek={() => {}} />);
+    expect(chips).toContain('data-ms-steps="1,2,3"');
+    expect(chips).toMatch(/is-on[^>]*data-ms-peek="3"/);
+    const hour = MINARET_SHADOW.steps.find((s) => s.id === 'hourPick');
+    const card = html(
+      <PastCard
+        stage={3}
+        current={5}
+        steps={[hour]}
+        sit={MINARET_SHADOW}
+        ctx={{}}
+        lines={[{ id: 'hourPick', text: 'أستعمل ظلّ الساعة العاشرة.' }]}
+        data={[]}
+        goals={[]}
+        plan={[]}
+        past={{ hourPick: 'قيل هنا.' }}
+        onBack={() => {}}
+      />,
+    );
+    expect(card).toContain('data-ms-past="3"');
+    expect(card).toContain('أيّ ظلّ للعصا');
+    expect(card).toContain('أستعمل ظلّ الساعة العاشرة.');
+    expect(card).toContain('قيل هنا.');
+    expect(card).toContain('عُد إلى الخطوة 5');
+    expect(card).not.toMatch(/<input/); // read-only: nothing to type in it
+    const legend = html(<PointLegend points={MINARET_SHADOW.points.slice(0, 3)} lit="S" onSpot={() => {}} />);
+    expect(legend).toContain('data-ms-legend="K,S,E"');
+    expect(legend).toMatch(/is-lit[^>]*data-ms-point="S"/);
+  });
 });

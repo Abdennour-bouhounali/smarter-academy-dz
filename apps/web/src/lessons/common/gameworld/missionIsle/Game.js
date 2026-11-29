@@ -756,4 +756,8 @@ Object.assign(MissionIsleGame.prototype, {
   sceneViewReset() {
     this.sceneSet?.resetView();
   },
+  /** A letter of the statement tapped in the legend « النقاط »: its place pulses in the yard and comes into sight. */
+  sceneSpot(id) {
+    return this.sceneSet?.spotPoint?.(id) ?? false;
+  },
 });

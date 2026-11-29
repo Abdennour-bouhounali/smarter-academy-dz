@@ -129,6 +129,7 @@ export class MinaretSet {
     const p = this.game.camera.position;
     const d = p.clone().sub(C);
     const o = this.orbit;
+    o.at = null;
     o.dist = Math.max(12, Math.min(62, d.length()));
     o.yaw = Math.atan2(d.x, d.z);
     o.pitch = Math.max(0.04, Math.min(1.25, Math.asin(d.y / o.dist)));
@@ -140,7 +141,64 @@ export class MinaretSet {
   /** « المشهد من البداية »: the mission's own shot again. */
   resetView() {
     this.orbit.on = false;
+    this.orbit.at = null;
     this.publish();
+  }
+  /** Where a letter of the statement stands in the yard (the set's frame); L, before the string is tied, where it will. */
+  spotAt(id) {
+    const half = this.Y.shaft.half;
+    const lh = this.L.visible ? this.L.position.y : this.law.STRING.up.at / 10;
+    const at = {
+      K: this.labelK.position,
+      S: this.labelS.position,
+      W: this.labelW.position,
+      E: this.labelE.position,
+      L: new THREE.Vector3(half + 0.3, lh + 0.75, 0),
+    }[id];
+    return at ? at.clone() : null;
+  }
+  /**
+   * THE POINTS, EXPLAINED (owner, 2026-11-29: « hovering or clicking a letter … highlights that point in the world »): its
+   * place pulses in gold for a few seconds and the view turns so that it is in sight — the mouse's orbit, centred on the
+   * point, from the street (the wall's letters from the minaret's side). Never an answer: a letter and where it is.
+   */
+  spotPoint(id) {
+    const at = this.spotAt(id);
+    if (!at) return false;
+    if (!this.spotM) {
+      this.spotM = new THREE.Mesh(
+        new THREE.RingGeometry(0.62, 0.86, 40),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, depthTest: false, toneMapped: false }),
+      );
+      this.spotM.renderOrder = 90;
+      this.group.add(this.spotM);
+    }
+    this.spotM.position.copy(at);
+    this.spotM.visible = true;
+    this.spotT = 3.2;
+    this.spotId = id;
+    const o = this.orbit;
+    o.at = new THREE.Vector3(this.O.x + at.x, Math.max(2.5, Math.min(at.y, 14)), this.O.z + at.z);
+    o.yaw = at.x > this.Y.wall.x - 2 ? -0.8 : 0.8;
+    o.pitch = 0.32;
+    o.dist = at.y > 14 ? 34 : 24;
+    o.on = true;
+    this.sky = 0;
+    this.establish = 0;
+    this.publish();
+    return true;
+  }
+  stepSpot(dt) {
+    if (!(this.spotT > 0)) return;
+    this.spotT -= dt;
+    const m = this.spotM;
+    m.quaternion.copy(this.game.camera.quaternion);
+    m.scale.setScalar(1 + 0.35 * Math.abs(Math.sin(this.game.time * 4)));
+    m.material.opacity = Math.min(1, this.spotT / 0.6);
+    if (this.spotT <= 0) {
+      m.visible = false;
+      this.publish();
+    }
   }
 
   // ───────────────────────────── the yard ─────────────────────────────
@@ -1202,6 +1260,7 @@ export class MinaretSet {
         turns: this.turns ?? 0,
         checked: this.checkedIds ?? [],
         orbit: { on: Boolean(this.orbit?.on), turned: Boolean(this.orbit?.turned), yaw: this.orbit?.yaw ?? 0 },
+        spot: this.spotT > 0 ? this.spotId : null,
         // where the string and the ghost stand now (marks of 0,1 m; the string's height in metres) — for the walks' eyes
         stringH: this.str.phase === 'up' ? Math.round(this.str.h * 10) / 10 : null,
         stringAt: h?.kind === 'string' && h.s ? knotsOf(h.s) : null,
@@ -1213,6 +1272,7 @@ export class MinaretSet {
   // ───────────────────────────── each frame ─────────────────────────────
   step(dt, ph) {
     if (this.sweep) this.stepSweep(dt);
+    this.stepSpot(dt);
     if (this.establish > 0) this.establish -= dt;
     if (this.sky > 0) this.sky -= dt;
     const t = this.game.time;
@@ -1287,7 +1347,7 @@ export class MinaretSet {
     const c = (this.cam ??= { pos: new THREE.Vector3(), look: new THREE.Vector3() });
     if (this.orbit.on) {
       const o = this.orbit;
-      const C = this.orbitCentre();
+      const C = o.at ?? this.orbitCentre();
       c.pos.set(
         C.x + Math.sin(o.yaw) * Math.cos(o.pitch) * o.dist,
         C.y + Math.sin(o.pitch) * o.dist,

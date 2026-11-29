@@ -95,6 +95,15 @@ export const MINARET_SHADOW = {
     { id: 'stairs', text: `السلّم ${tex(M1S.stairs)} درجة`, say: `${tex(M1S.stairs)}: عدد درجات السلّم.` },
     { id: 'riser', text: `الدرجة ${m(M1S.riser)}`, say: `${m(M1S.riser)}: ارتفاع درجة واحدة.` },
   ],
+  // THE POINTS, EXPLAINED (the legend « النقاط », opened from the paper; owner, 2026-11-29): one line each, from the
+  // statement and the steps' own sentences, never a number; a point met only at a later step is listed from it (`from`)
+  points: [
+    { id: 'K', text: 'مركز قاعدة المئذنة، على الأرض.' },
+    { id: 'S', text: 'قمّة المئذنة المدبّبة، فوق $K$ مباشرة.' },
+    { id: 'E', text: 'على جدار المدرسة: فيها ينتهي ظلّ القمّة $S$.' },
+    { id: 'W', text: 'قدم الجدار تحت $E$، على الأرض.', from: 'kw' },
+    { id: 'L', text: 'على $[KS]$ في مستوى $E$.', from: 'kl' },
+  ],
   goals: [
     { id: 'height', label: '(ا)', text: 'ارتفاع المئذنة $KS$' },
     { id: 'fit', label: '(ب)', text: 'هل النتيجة ملائمة؟' },

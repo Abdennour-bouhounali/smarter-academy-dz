@@ -1319,3 +1319,233 @@
   font-weight: 700;
   box-shadow: 0 6px 16px rgba(30, 36, 52, 0.18);
 }
+/*
+ * THE WAY INTO THE YARD, shown once (`tour.js`, owner 2026-11-29): a ring in the world's warm accent (gold) on
+ * « إلى الساحة », then on « إلى الورقة », and a bubble under it. It takes no click and covers nothing he needs: it stands
+ * under the header's left end, away from the robot, the statement and the answer box (world.css « WHERE THE MESSAGES
+ * STAND »). Reduced motion: a still ring.
+ */
+.ms-beacon-at {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.ms-beacon-at > button {
+  transition:
+    box-shadow 0.6s,
+    background-color 0.6s,
+    color 0.6s;
+}
+.ms-root .ms-beacon-at > .ms-beacon {
+  border-color: rgb(var(--w-gold-ink));
+  background: rgb(var(--w-gold));
+  color: #3b2a06;
+  box-shadow:
+    0 0 0 3px rgb(var(--w-ground)),
+    0 0 0 6px rgb(var(--w-gold-ink) / 0.85),
+    0 0 18px 8px rgb(var(--w-gold) / 0.7);
+  animation: ms-beacon 1.5s ease-in-out infinite;
+}
+@keyframes ms-beacon {
+  50% {
+    box-shadow:
+      0 0 0 3px rgb(var(--w-ground)),
+      0 0 0 11px rgb(var(--w-gold-ink) / 0.3),
+      0 0 32px 16px rgb(var(--w-gold) / 0.5);
+  }
+}
+.ms-tour {
+  position: absolute;
+  top: calc(100% + 1.1rem);
+  left: -0.5rem;
+  z-index: 6;
+  width: 26rem;
+  padding: 0.55rem 1rem 0.6rem;
+  border-radius: 0.9rem;
+  border: 2px solid rgb(var(--w-gold-ink) / 0.85);
+  background: rgb(var(--w-ground));
+  color: rgb(var(--w-ink));
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.55;
+  text-align: right;
+  white-space: normal;
+  box-shadow: 0 10px 26px rgba(30, 36, 52, 0.25);
+  pointer-events: none;
+  animation: ms-scene-in 0.35s ease-out;
+}
+.ms-tour::before {
+  content: '';
+  position: absolute;
+  top: -0.6rem;
+  left: 2.6rem;
+  width: 1rem;
+  height: 1rem;
+  background: rgb(var(--w-ground));
+  border-top: 2px solid rgb(var(--w-gold-ink) / 0.85);
+  border-left: 2px solid rgb(var(--w-gold-ink) / 0.85);
+  transform: rotate(45deg);
+}
+.ms-tour.is-leaving {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ms-root .ms-beacon-at > .ms-beacon,
+  .ms-tour {
+    animation: none;
+  }
+}
+
+/*
+ * LOOKING BACK AND AROUND (Look.jsx, review.js; owner 2026-11-29): the chips of the passed steps beside the counter, the
+ * card of one of them READ-ONLY over the middle of the paper (the answer box below stays as he left it), the legend
+ * « النقاط » at the head of the statement. Light: the sheet's palette; every text he reads ≥ 18 px.
+ */
+.ms-chips {
+  display: inline-flex;
+  flex: none;
+  gap: 0.2rem;
+}
+.ms-chips__one {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgb(var(--w-cyan-ink) / 0.6);
+  background: rgb(var(--w-cyan) / 0.25);
+  color: rgb(var(--w-cyan-ink));
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+.ms-chips__one:hover {
+  background: rgb(var(--w-cyan) / 0.55);
+}
+.ms-chips__one.is-now {
+  border-style: dashed;
+}
+.ms-chips__one.is-on {
+  background: rgb(var(--w-gold));
+  border-color: rgb(var(--w-gold-ink));
+  color: #3b2a06;
+}
+.ms-past {
+  margin-bottom: auto; /* at the top of the middle column: the robot and the answer box below stay in sight */
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0.6rem 1rem 0.7rem;
+  border-radius: 0.9rem;
+  border: 2px solid rgb(var(--w-gold-ink) / 0.7);
+  background: rgb(var(--w-ground) / 0.97);
+  color: rgb(var(--w-ink));
+  box-shadow: 0 10px 26px rgba(30, 36, 52, 0.22);
+  animation: ms-scene-in 0.3s ease-out;
+}
+.ms-past__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.ms-past__head b {
+  font-size: 1.2rem;
+  color: rgb(var(--w-gold-ink));
+}
+.ms-past__step + .ms-past__step {
+  border-top: 1px dashed rgb(var(--w-ink) / 0.25);
+  padding-top: 0.3rem;
+}
+.ms-root .ms-past p {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+.ms-root .ms-past .ms-past__ask {
+  font-weight: 800;
+}
+.ms-past__lines {
+  margin: 0.15rem 0 0;
+  padding: 0 1rem 0 0;
+  font-size: 1.125rem;
+  line-height: 1.7;
+}
+.ms-past__lines.is-many {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.4rem;
+}
+.ms-past__lines li[dir='ltr'] {
+  text-align: right;
+}
+.ms-root .ms-past .ms-past__said {
+  color: rgb(var(--w-gold-ink));
+  font-weight: 700;
+}
+.ms-paper h3 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+.ms-legend-open {
+  font-size: 1.125rem;
+}
+/* the legend stands at the top-left of the middle column, beside « ورقتي »: the statement stays whole, and the point it
+   shows (the view turns to bring it to the screen's centre) is never under it */
+.ms-legend {
+  position: absolute;
+  top: 12rem;
+  left: 20.8rem;
+  z-index: 3;
+  display: grid;
+  gap: 0.2rem;
+  width: 20rem;
+  margin: 0;
+  padding: 0.5rem;
+  list-style: none;
+  border-radius: 0.9rem;
+  background: rgb(var(--w-ground) / 0.97);
+  border: 1.5px solid rgb(var(--w-cyan-ink) / 0.45);
+  box-shadow: 0 10px 26px rgba(30, 36, 52, 0.22);
+}
+.ms-root--long .ms-legend {
+  left: 18.2rem;
+}
+.ms-legend__pt {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.1rem 0.4rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: rgb(var(--w-ink));
+  font: inherit;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  text-align: right;
+  cursor: pointer;
+}
+.ms-legend__pt b {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 1.9rem;
+  border-radius: 0.4rem;
+  background: rgb(29 78 216 / 0.92);
+  color: #fff;
+}
+.ms-legend__pt:hover,
+.ms-legend__pt.is-lit {
+  background: rgb(var(--w-gold) / 0.45);
+}
