@@ -35,7 +35,6 @@ const CONE = {
     ['S', 'A'],
     ['S', 'B'],
   ],
-  ellipses: [{ center: 'O', rx: 20, ry: 5, back: true }],
   hidden: ['O', 'S', 'A', 'B'],
   ariaLabel: 'الغطاء',
 };
@@ -87,7 +86,7 @@ describe('choices (B4) and sentences (B10)', () => {
     expect(tex).toContain('katex');
     const fig = html(<Choice c={{ id: 'tri', figure: CONE }} onPick={() => {}} />);
     expect(fig).toMatch(/class="ms-btn ms-btn--ghost ms-btn--fig" data-ms-name="tri" data-ms-choice-fig=""/);
-    expect(fig).toContain('data-geo-ellipse');
+    expect(fig).toContain('<svg');
     expect(fig).not.toMatch(/<figure/); // a button holds phrasing content only
     const words = html(<Choice c={{ id: 's', text: 'المثلّث $SLE$' }} onPick={() => {}} />);
     expect(words).toContain('katex');

@@ -89,3 +89,19 @@ screens of this batch (walks only), the endless levels 3–8 on screen (unit-tes
   reach formulas (`kit/bankSitting.js`); `l5-001` is a sheet about a plot, a rotation and scientific notation in the bank of
   a Thalès lesson.
 - Scale-check: the recap panel is two-thirds empty (by design of the model).
+
+## The two built missions (2026-11-29, after the cut; dev server :5193 of the worktree, 1366×768, one walk at a time)
+
+| Walk | Command (`node apps/web/e2e/…`) | Result |
+|---|---|---|
+| mission 2, paper only (the world never touched) | `WORLD=0 mission.mjs wadiya-idmajiya-talis cake-cover <out>` | 109 ok, 0 FAIL (re-run after the last fix) |
+| mission 2, the sandbox (layers 9 and 10, the glass through the axis and flat, the cover lifted, the three tapes, orbit while typing) + half-way leave and resume | `VIA_HOME=1 mission.mjs wadiya-idmajiya-talis cake-cover <out>` | 162 ok, 0 FAIL |
+| mission 1, paper only | `WORLD=0 …minaret-shadow` | 79 ok, 0 FAIL |
+| mission 1, `VIA_HOME=1` | | 116 ok, 0 FAIL |
+| the home (two cards, recap, exam door, endless door) | `missionHome.mjs wadiya-idmajiya-talis <out>` | 16 ok, 0 FAIL |
+| the board (two stations) · the endless game · the lesson's addresses (two cards) | `missionBoard.mjs` · `missionRun.mjs` · `missionLesson.mjs` + the lesson id | NO DEFECT ×3 |
+| the exam sitting, every sheet | `missionSitting.mjs wadiya-idmajiya-talis <out>` | 1993 ok, 0 FAIL, 119 s (parts `five`/`copies` not run) |
+| unit 1: missions 1, 2; its home (two cards); its address; its board | `mission.mjs wadiya-idmajiya-aadad 1|2`, `missionHome.mjs`, `missionLesson.mjs`, `missionBoard.mjs` | NO DEFECT ×5 |
+
+Found on the way: a hot reload of a TEST file (Tailwind scans it) reloads the walked page — the first paper-only run stopped
+at « cut »; the walk's orbit check read the yaw of an earlier orbit (fixed in the walk: the yaw after the drag starts).

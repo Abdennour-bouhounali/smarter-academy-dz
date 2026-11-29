@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { MEMO } from './memo';
 import { SCRIPT } from './script';
-import { M1S, M3, compare, equal, minus, over, plus, read, times, write } from '../missions/numbers';
+import { M1S, M2S, compare, equal, minus, over, plus, read, times, write } from '../missions/numbers';
 import { MOMENTS } from '../../../../../../../features/classSession/boardLessons';
 import { openingFacts, partKeys } from '../../../../../../../features/classSession/lessonMemos';
 import { validateGeoFigure } from '../../../../../../common/components/geoFigure';
@@ -200,7 +200,7 @@ describe('أدمج تعلّماتي (unit 9) — the written memo', () => {
     const src = readFileSync(new URL('./memo.js', import.meta.url), 'utf8');
     expect(src).toMatch(/from '\.\.\/missions\/numbers'/);
     // the numbers of three characters and more (a one- or two-digit number may stand anywhere: a minute, a mission's rank)
-    const shownOf = [M1S.KS, M1S.balcony, M1S.face, M3.h, M3.V, M3.wrong.VD, M3.wrong.hFlip, M1S.wrong.KS17]
+    const shownOf = [M1S.KS, M1S.balcony, M1S.face, M2S.h, M2S.V, M2S.wrong.VD, M2S.wrong.hFlip, M1S.wrong.KS17]
       .map((x) => write(x))
       .filter((x) => x.length >= 3);
     expect(shownOf.length).toBeGreaterThanOrEqual(7);
@@ -214,17 +214,17 @@ describe('أدمج تعلّماتي (unit 9) — the written memo', () => {
     const T = (x) => write(x).replace(',', '{,}');
     expect(see[0]).toContain(`KW = ${T(M1S.face)} + ${T(M1S.half)} = ${T(M1S.KW)}$`);
     expect(see[0]).toContain(`KS = ${T(M1S.E)} + ${T(M1S.LS)} = ${T(M1S.KS)}$`);
-    expect(see[1]).toContain(`h = ${T(M3.h)}$`);
-    expect(see[1]).toContain(`\\approx ${M3.Vround}$`);
+    expect(see[1]).toContain(`h = ${T(M2S.h)}$`);
+    expect(see[1]).toContain(`\\approx ${M2S.Vround}$`);
     // mission 1: the right height tops the balcony; mission 2: the cake touches, smaller than its cover
     expect(compare(M1S.balcony, M1S.KS)).toBeLessThan(0);
-    expect(M3.fit(write(M3.h))).toBe('touch');
-    expect(compare(M3.V, M3.cover)).toBeLessThan(0);
+    expect(M2S.fit(write(M2S.h))).toBe('touch');
+    expect(compare(M2S.V, M2S.cover)).toBeLessThan(0);
     // the sequence says the missions' results
     expect(MEMO.sequence[1]).toContain(write(M1S.KW));
     expect(MEMO.sequence[1]).toContain(write(M1S.KS));
     expect(MEMO.sequence[1]).toContain(write(M1S.balcony));
-    expect(MEMO.sequence[2]).toContain(write(M3.h));
+    expect(MEMO.sequence[2]).toContain(write(M2S.h));
   });
 
   it('anticipates the real mistakes of the two missions, each refuted by a fact of its situation', () => {
@@ -244,10 +244,10 @@ describe('أدمج تعلّماتي (unit 9) — the written memo', () => {
     // the wall forgotten: KS = LS, whose 10:00 ray lands at the wall's FOOT (x = KW)
     expect(equal(over(M1S.LS, M1S.slope10), M1S.KW)).toBe(true);
     // the diameter: a cake larger than its cover; h over SO: the cake pierces
-    expect(compare(M3.wrong.VD, M3.cover)).toBeGreaterThan(0);
-    expect(M3.fit(write(M3.wrong.hFlip))).toBe('pierce');
+    expect(compare(M2S.wrong.VD, M2S.cover)).toBeGreaterThan(0);
+    expect(M2S.fit(write(M2S.wrong.hFlip))).toBe('pierce');
     const says = MEMO.anticipated.map((a) => a.says).join(' ');
-    for (const x of [M1S.wrong.KS17, M1S.LS, M3.wrong.VD, M3.wrong.hFlip])
+    for (const x of [M1S.wrong.KS17, M1S.LS, M2S.wrong.VD, M2S.wrong.hFlip])
       expect(says).toContain(write(x).replace(',', '{,}'));
   });
 
@@ -310,9 +310,9 @@ describe('أدمج تعلّماتي (unit 9) — the written memo', () => {
     // extension 2: under the cover of mission 2, the tallest cake is smaller than the cover, whatever the mould
     for (const D of MEMO.extendCheck.moulds) {
       const r = over(D, 2);
-      expect(compare(r, M3.R)).toBeLessThan(0);
-      const h = over(times(M3.H, minus(M3.R, r)), M3.R);
-      expect(compare(times(times(r, r), h), M3.cover)).toBeLessThan(0);
+      expect(compare(r, M2S.R)).toBeLessThan(0);
+      const h = over(times(M2S.H, minus(M2S.R, r)), M2S.R);
+      expect(compare(times(times(r, r), h), M2S.cover)).toBeLessThan(0);
     }
   });
 

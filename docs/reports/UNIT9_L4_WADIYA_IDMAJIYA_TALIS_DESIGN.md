@@ -1219,3 +1219,38 @@ statement's labels), `numbers.js › M1S`, `minaretShadow.js`. Steps: data · go
   $E$، و $KLEW$ مستطيل ») and writes « (LE) ∥ (KW) » with KL and LE.
 - **Not built**: the top view « منظر من الأعلى »; the French copy of the move (`scripts/engine-patch.mjs`, another tree);
   the board's memo still holds v3's numbers of mission 1 (24,5, not 26,5) — to correct with missions 2–4.
+
+## As built — the cut to two missions and mission 2 « الكعكة تحت الغطاء » (2026-11-29; branch `feat/l4-cake-cover`)
+
+**The cut (its own commit).** Deleted: `missions/canalPipe.js`, `ironingBoard.js` and their tests; `figures.js` and its test
+(the cake no longer reads a figure); `numbers.js › M1` (v3's paper), `M2`, `M4` (`M3` renamed `M2S`); the walk players
+`e2e/lib/missions/canalPipe.mjs`, `ironingBoard.mjs`; the board's two stations, the memo's two openings (`side`, `cross`)
+and every line of the canal and the board (the memo now reads mission 1's BUILT numbers `M1S`: 26,5, not v3's 24,5); the
+bank card « mission 5 » with its walk (`lib/missions/home.mjs`) — and in the engine `Game.js › openBank` and the bank's
+`finishSitting` handler (no lesson has a `bank` any more, so they are DELETED rather than guarded as B12 proposed),
+`MissionIsle.jsx › Home` builds one card per mission, `allDone` = the missions, the status script's M3 = the recap. Unit 1
+(`wadiya-idmajiya-aadad`): its third mission (the bank card) deleted, its two missions unchanged, its home two cards,
+`journey … stages: 2`, its subtitle « مهمّتان … ». Also deleted with the figure missions: GeoFigure's `ellipses` (B8, its
+validator, its drawing, its tests). Kept: the runner's figure panel (B3) and figure choices (B4) — generic, read by no
+mission today; `check:unused` does not flag them.
+
+**Mission 2, built as v9.1** — `missions/cakeCover.law.js` (the pure law, 20 tests), `missions/cakeCover.js` (the data, 12
+tests), `missionIsle/sets/cake.js` (the stall), `e2e/lib/missions/cakeCover.mjs` (the walk). What differs from the page:
+- **The set is not extracted into `sets/base.js` (R1)**: the cake set has its own orbit (mission 1's code, at the stall's
+  scale); `sets/minaret.js` is untouched. A shared base stays a refactor for later.
+- **Sara stands behind the counter at the right of the cover** (not behind it: she hid S), her board at its left.
+- **The outline of the planned cake** is dashed at its true place (M on the cover at the touching height, as an exam
+  figure draws it); « ؟ » stands on [IO]; the tape has no line on any unknown, so nothing of it is measurable.
+- **The glass's face** is drawn from the law in the plane: through the axis, the triangle SAA′ (tinted), SOA (amber),
+  the cake's rectangle when there is one, the outline MNN′M′ dashed, (IM) ∥ (OA) with two ticks each, the right angles
+  at O, I, N; horizontal, the cover's circle at the glass's height and the cake's (15) under its top.
+- **Zero is scaled to 1,2 m** (`STALL.zero`) and walks at 0,42 of the isle's pace in the stall (`Game.js › updateHero`,
+  `pace`); the sun's shadow box is the set's (`shadowBox()`).
+- **Step 4's options** were shortened to one form (« مقطع أفقيّ: دائرتان متداخلتان », « المقطع المحوري: مثلّث ومستطيل »,
+  « منظر من الأعلى: دائرتان ») — the length rule of `test/rules.js`.
+- **The consequences**: h baked (touch: a glint at M; pierce: the glass cracks at 9,5; « ؟ » becomes his number), V poured
+  (the line of his h on the mould's outside, the batter at V ÷ 225, a puddle when it overflows), V′ written above the
+  cover (« 15200/3 π cm³ »), the classmate's cake of radius 30 on the tray, orange and wider than the cover.
+- **Runner and HUD, generic**: a set may publish its own snapshot (`sceneSet.snap`); a mission may give
+  `sandbox: { ask, tour }`; the HUD hides the sun's arc and « الأشعّة » for a set without them and says « اترك … » from
+  `sceneSet.holdSay`.

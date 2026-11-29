@@ -480,6 +480,7 @@ export class MissionIsleGame extends WorldRuntime {
   /** Around a set, the sun's shadow map covers the whole yard (what carries mathematics is drawn, never this map). */
   shadowBox() {
     if (!this.sceneSet) return super.shadowBox();
+    if (this.sceneSet.shadowBox) return this.sceneSet.shadowBox();
     return (this.setBox ??= { half: 46, near: 1, far: 260, distance: 120, at: { x: SET_AT.x, z: SET_AT.z } });
   }
   /** Over the Nile the far bank and its pyramids stay in sight (the isle's default fog hides all beyond 300 m). */
@@ -505,7 +506,15 @@ export class MissionIsleGame extends WorldRuntime {
   }
   updateHero(dt) {
     if (this.sceneSet?.hold) this.input.take('jump');
+    // a set of small things (the bakery's stall) walks Zero at its own pace: his step is scaled after the runtime's
+    const pace = this.sceneSet?.pace ?? 1;
+    const h = this.hero;
+    const [x, z] = [h.pos.x, h.pos.z];
     super.updateHero(dt);
+    if (pace !== 1) {
+      h.pos.x = x + (h.pos.x - x) * pace;
+      h.pos.z = z + (h.pos.z - z) * pace;
+    }
   }
   fov() {
     return this.state.phase === 'run' ? 60 : 55;

@@ -392,16 +392,19 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
   // A MISSION LEFT HALF-WAY IS KEPT (his world save, private): at each step forward what his copy holds is handed to the
   // world; the card offers « أكمل من حيث توقّفت » next time. The clock goes on from where it was.
   const over = tourKept(tour);
-  const setSnap = set
-    ? {
-        hour: set.hour ?? 10,
-        amina: set.amina,
-        data: set.data,
-        string: set.string === 'tied',
-        ghost: set.ghost === 'on-E' ? 'on-E' : null,
-        turns: set.turns ?? 0,
-      }
-    : null;
+  // a set that publishes its own snapshot (`set.snap`, the cake's stall) keeps it; the minaret's yard is read field by field
+  const setSnap = set?.snap
+    ? set.snap
+    : set
+      ? {
+          hour: set.hour ?? 10,
+          amina: set.amina,
+          data: set.data,
+          string: set.string === 'tied',
+          ghost: set.ghost === 'on-E' ? 'on-E' : null,
+          turns: set.turns ?? 0,
+        }
+      : null;
   const snapshot = {
     i,
     data,
@@ -437,6 +440,7 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
     measured.length,
     set?.string,
     set?.ghost,
+    set?.snapKey,
     over,
   ]);
   const takeBack = () => {
@@ -709,7 +713,7 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
       >
         <SceneHud
           set={set}
-          ask="ساحة التمرين: الساعة والشريط ومثلّث العصا والخيط بين يديك."
+          ask={sit.sandbox?.ask ?? 'ساحة التمرين: الساعة والشريط ومثلّث العصا والخيط بين يديك.'}
           onPaper={() => setAway(false)}
           tour={tour}
           stage={stage}
@@ -798,7 +802,7 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
               إلى الساحة
             </button>
             {(tour === 'scene' || tour === 'fade') && (
-              <TourBubble text={TOUR_SAYS.scene} at="scene" leaving={tour === 'fade'} />
+              <TourBubble text={sit.sandbox?.tour ?? TOUR_SAYS.scene} at="scene" leaving={tour === 'fade'} />
             )}
           </span>
         )}

@@ -11,7 +11,7 @@
  * Fields drawn as plain text by `BoardMemo.jsx` (goal, idea, trap, can, stands, the openings, the phases, the sequence,
  * what a teacher asks back, support, extend, next) hold no formula, no Latin letter; the others may.
  */
-import { M1S, M3, minus, over, plus, tex, times, write } from '../missions/numbers';
+import { M1S, M2S, minus, over, plus, tex, times, write } from '../missions/numbers';
 
 /** No-break space BEFORE each comma between two formulas (a formula never breaks from its comma). */
 const SEP = '\u00a0، ';
@@ -139,7 +139,7 @@ export const MEMO = {
     three: [
       `$${F('LS', t(M1S.KW))} = ${F(t(M1S.stick), t(M1S.five))}$ ثمّ $KS = ${t(M1S.E)} + ${t(M1S.wrong.LS17)} = ${t(M1S.wrong.KS17)}$: الحساب صحيح، فلماذا المئذنة أخفض من الشرفة؟`,
       `لماذا نكتب $KW = ${t(M1S.face)} + ${t(M1S.half)}$، لا $KW = ${t(M1S.face)}$؟`,
-      `$V = \\pi \\times ${t(M3.D)}^2 \\times ${t(M3.h)} = ${t(M3.wrong.VD)}\\pi$: الحساب صحيح، فلماذا الكعكة أكبر من غطائها؟`,
+      `$V = \\pi \\times ${t(M2S.D)}^2 \\times ${t(M2S.h)} = ${t(M2S.wrong.VD)}\\pi$: الحساب صحيح، فلماذا الكعكة أكبر من غطائها؟`,
     ],
   },
   // ── goal and success criteria: what can be SEEN on the student's sheet ──
@@ -150,11 +150,11 @@ export const MEMO = {
     },
     {
       can: 'يرسم المقطع المحوري للمجسّمين، ويكتب منه معادلة بُعد، ثمّ يحسب حجمًا بدلالة العدد بي وقيمته المقرّبة.',
-      see: `في المهمّة 2 يكتب $${F(`${t(M3.H)} - h`, t(M3.H))} = ${F(t(M3.r), t(M3.R))}$، ثمّ $h = ${t(M3.h)}$ و $${t(M3.r)}^2 \\times ${t(M3.h)} = ${t(M3.V)}$، أي $V = ${t(M3.V)}\\pi \\approx ${M3.Vround}$.`,
+      see: `في المهمّة 2 يكتب $${F(`${t(M2S.H)} - h`, t(M2S.H))} = ${F(t(M2S.r), t(M2S.R))}$، ثمّ $h = ${t(M2S.h)}$ و $${t(M2S.r)}^2 \\times ${t(M2S.h)} = ${t(M2S.V)}$، أي $V = ${t(M2S.V)}\\pi \\approx ${M2S.Vround}$.`,
     },
     {
       can: 'يحكم على نتيجته بحقيقة من الوضعية ويكتب ذلك في جملة.',
-      see: `في المهمّة 1 $${t(M1S.stairs)} \\times ${t(M1S.riser)} = ${t(M1S.balcony)}$ و $${t(M1S.balcony)} < ${t(M1S.KS)}$؛ وفي المهمّة 2 $${t(M3.V)} < ${t(M3.cover)}$: النتيجتان ملائمتان.`,
+      see: `في المهمّة 1 $${t(M1S.stairs)} \\times ${t(M1S.riser)} = ${t(M1S.balcony)}$ و $${t(M1S.balcony)} < ${t(M1S.KS)}$؛ وفي المهمّة 2 $${t(M2S.V)} < ${t(M2S.cover)}$: النتيجتان ملائمتان.`,
     },
   ],
   stands:
@@ -231,13 +231,13 @@ export const MEMO = {
     },
     {
       kind: 'miss',
-      says: `«$V = \\pi \\times ${t(M3.D)}^2 \\times ${t(M3.h)} = ${t(M3.wrong.VD)}\\pi$».`,
+      says: `«$V = \\pi \\times ${t(M2S.D)}^2 \\times ${t(M2S.h)} = ${t(M2S.wrong.VD)}\\pi$».`,
       assess: 'هل تكون الكعكة أكبر من الغطاء الذي فوقها؟',
       advance: 'العدد الذي في النصّ قطر القالب أم نصف قطره؟',
     },
     {
       kind: 'miss',
-      says: `«$${F('h', t(M3.H))} = ${F(t(M3.r), t(M3.R))}$، إذن $h = ${t(M3.wrong.hFlip)}$».`,
+      says: `«$${F('h', t(M2S.H))} = ${F(t(M2S.r), t(M2S.R))}$، إذن $h = ${t(M2S.wrong.hFlip)}$».`,
       assess: 'بهذا الارتفاع، أين تقع حافّة الكعكة العليا من الغطاء؟',
       advance: 'أيّ جزء من المحور يقابل نصف قطر الكعكة في المثلّث الصغير؟',
     },
@@ -246,9 +246,9 @@ export const MEMO = {
   sequence: [
     'الحصّة الأولى، المهمّة 1: يُقرأ النصّ كلّه، ثمّ المعطيات الإحدى عشرة، ثمّ اختيار ظلّ العصا الذي قيس في ساعة ظلّ المئذنة.',
     `ثمّ المسافة ${w(M1S.KW)} من مركز القاعدة إلى الجدار، والمستطيل والمثلّث فوق ظلّ الجدار، والمساواة، فالطول ${w(M1S.LS)} ثمّ ارتفاع المئذنة ${w(M1S.KS)}، ثمّ ارتفاع الشرفة ${w(M1S.balcony)} وجملة الملاءمة.`,
-    `الحصّة الثانية، المهمّة 2: نصف قطر الكعكة، ثمّ المقطع المحوري، ثمّ المساواة والارتفاع ${w(M3.h)}، ثمّ الحجمان والمقارنة بينهما.`,
+    `الحصّة الثانية، المهمّة 2: نصف قطر الكعكة، ثمّ المقطع المحوري، ثمّ المساواة والارتفاع ${w(M2S.h)}، ثمّ الحجمان والمقارنة بينهما.`,
   ],
-  connect: `وضعيتان وطريقة واحدة: نختار المثلّث أو المقطع الذي ينمذج الوضعية، ونكتب لماذا المستقيمان متوازيان، ثمّ المساواة (مجهولها قد يكون جزءًا من ضلع: $SI = ${t(M3.H)} - h$)، ثمّ نحكم على النتيجة بحقيقة من الوضعية (${[`${t(M1S.balcony)} < ${t(M1S.KS)}`, `${t(M3.V)} < ${t(M3.cover)}`].map((f) => `$${f}$`).join(SEP)}).`,
+  connect: `وضعيتان وطريقة واحدة: نختار المثلّث أو المقطع الذي ينمذج الوضعية، ونكتب لماذا المستقيمان متوازيان، ثمّ المساواة (مجهولها قد يكون جزءًا من ضلع: $SI = ${t(M2S.H)} - h$)، ثمّ نحكم على النتيجة بحقيقة من الوضعية (${[`${t(M1S.balcony)} < ${t(M1S.KS)}`, `${t(M2S.V)} < ${t(M2S.cover)}`].map((f) => `$${f}$`).join(SEP)}).`,
   // ── what is written, the short check, support and extension ──
   written: [
     'أقرأ نصّ الوضعية كلّه، وأكتب المعطيات: كلّ عدد بوحدته، وكلّ شرط بلا عدد (شاقولي، مستوية، متوازيتان).',

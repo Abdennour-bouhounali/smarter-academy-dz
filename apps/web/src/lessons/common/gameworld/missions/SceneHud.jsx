@@ -94,7 +94,7 @@ export default function SceneHud({
       <div className="ms-scene__ask" data-ms-ask>
         <Instruction key={ask} text={ask} />
       </div>
-      <SunArc t={set.sunT ?? 0} hour={set.hour} />
+      {set.sun !== false && <SunArc t={set.sunT ?? 0} hour={set.hour} />}
       <aside className={`ms-scene__book ${book ? 'is-open' : ''}`} data-ms-book-tab={book ? 'open' : 'folded'}>
         <button type="button" className="ms-scene__tab" data-ms-book-open onClick={() => setBook((b) => !b)}>
           <NotebookPen size={20} aria-hidden="true" /> ورقتي: المعطيات ({measured.length})
@@ -145,23 +145,29 @@ export default function SceneHud({
         )}
         {set.tape && (
           <span className="ms-scene__read" data-ms-tape={set.tape.id} data-ms-tape-read={set.tape.read}>
-            الشريط يقرأ <b dir="ltr">{set.tape.read} m</b>
+            الشريط يقرأ{' '}
+            <b dir="ltr">
+              {set.tape.read} {set.tape.unit ?? 'm'}
+            </b>
           </span>
         )}
         {set.hold && (
           <button type="button" className="ms-btn" data-ms-put-down onClick={onPutDown}>
-            {set.hold === 'tape' ? 'اترك الشريط' : set.hold === 'string' ? 'اترك الخيط' : 'اترك المثلّث'}
+            {set.holdSay ??
+              (set.hold === 'tape' ? 'اترك الشريط' : set.hold === 'string' ? 'اترك الخيط' : 'اترك المثلّث')}
           </button>
         )}
-        <button
-          type="button"
-          className={`ms-btn ${set.rays ? 'is-on' : ''}`}
-          data-ms-rays={set.rays ? 'on' : 'off'}
-          aria-pressed={Boolean(set.rays)}
-          onClick={onRays}
-        >
-          <Sun size={18} aria-hidden="true" /> الأشعّة
-        </button>
+        {set.rays !== undefined && (
+          <button
+            type="button"
+            className={`ms-btn ${set.rays ? 'is-on' : ''}`}
+            data-ms-rays={set.rays ? 'on' : 'off'}
+            aria-pressed={Boolean(set.rays)}
+            onClick={onRays}
+          >
+            <Sun size={18} aria-hidden="true" /> الأشعّة
+          </button>
+        )}
       </div>
       {set.fact && !sheet && (
         <p key={set.fact.id} className={`ms-scene__fact is-${set.fact.tone}`} data-ms-fact data-ms-world-fact>

@@ -81,7 +81,7 @@ export const M1S = {
   },
 };
 
-// ───────────────────────────── mission 2 — « الكعكة تحت الغطاء » ─────────────────────────────
+// ───────────────────────────── mission 2 BUILT — « الكعكة تحت الغطاء » (design v9.1, v9.2) ─────────────────────────────
 const H3 = read('38');
 const R3 = read('20');
 const D3 = read('30');
@@ -89,7 +89,7 @@ const r3 = over(D3, 2);
 const h3 = over(times(H3, minus(R3, r3)), R3);
 const V3 = times(times(r3, r3), h3);
 
-export const M3 = {
+export const M2S = {
   H: H3,
   R: R3,
   D: D3,
@@ -118,6 +118,8 @@ export const M3 = {
     hPiece: over(times(H3, R3), plus(R3, r3)),
     /** the cover as a cylinder */
     coverCyl: times(times(R3, R3), H3),
+    /** the diameter in the equality: (38 − h) / 38 = 30 / 20 → h = −19 (never written: « لا ارتفاع سالب ») */
+    hDiam: minus(H3, over(times(H3, D3), R3)),
   },
   /** The cover's radius at height `t`: the cake of height t fits when 15 is under it. */
   radiusAt: (t) => over(times(R3, minus(H3, t)), H3),
