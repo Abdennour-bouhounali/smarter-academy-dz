@@ -100,7 +100,12 @@ export function stakeFigure(f, names, { show = ['VA', 'VB', 'VC', 'VD'], ask = [
     const whole = (key, p, q) => {
       const [x, y] = [num(f[own[key]]), num(f[outer[key]])];
       return x > 0 && y > 0 && x > y && (show.includes(key) || ask.includes(key))
-        ? { label: `${p}${q} = ${ask.includes(key) ? '?' : write(len[key])}`, labelGap: 17 }
+        ? {
+            label: `${p}${q} = ${ask.includes(key) ? '?' : write(len[key])}`,
+            // outside the angle the two lines make: away from the other line's stake
+            labelSide: awayFrom(P[q], P[key === 'VA' || key === 'VC' ? names.B : names.A]),
+            labelGap: 30,
+          }
         : {};
     };
     const segments = [

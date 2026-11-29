@@ -152,6 +152,10 @@ describe('the names of a figure stand clear of its lengths (the trainer walk, 20
       expect(validateGeoFigure(spec)).toEqual([]);
       // a whole length that holds the other stake carries its NAME (gate B: « 56 » beside [WJ] read WJ = 56)
       const n = NAMES[0];
+      // …and no two lengths on each other (gate B: « 19SM = 16 »)
+      const { lengths: ls } = boxes(spec);
+      for (const [i, a] of ls.entries())
+        for (const b of ls.slice(i + 1)) expect(meet(a, b), `${a.k} ~ ${b.k}`).toBe(false);
       const num = (x) => Number(read(x).n) / Number(read(x).d);
       for (const [big, small, P] of [
         ['c', 'a', n.C],
