@@ -94,6 +94,12 @@
   background: rgb(var(--w-gold, 242 179 61) / 0.18);
   color: var(--cx-gold-ink);
 }
+/* 📏's record card: what x is, then the three ropes — two lines apart, a fraction never on the other's root */
+.np-cx .np-cx__record--two {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
 .np-cx .np-cx__choices,
 .np-cx .np-cx__tools,
 .np-cx .np-cx__marks {
@@ -104,6 +110,11 @@
 }
 .np-cx .np-cx__marks {
   justify-content: flex-start;
+}
+.np-cx .np-cx__end {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
 }
 .np-cx .rf-btn {
   font-size: 1.08rem;
@@ -377,10 +388,76 @@
   stroke: var(--cx-violet-ink);
   stroke-width: 1.4;
 }
+/* the edge he laid on the line — the one the world draws along (gate B1) */
+.np-cx .np-cx__square-edge {
+  stroke: var(--cx-violet-ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+/* the slide: the set-square moves along the ruler from one mark to the next */
+.np-cx .np-cx__square {
+  transition: transform 0.42s ease-in-out;
+}
+/* a preview while a choice is hovered or focused: the same set-square, lighter, dashed */
+.np-cx .np-cx__square.is-ghost polygon {
+  fill: rgb(var(--w-violet, 196 170 250) / 0.25);
+  stroke-dasharray: 5 4;
+}
+.np-cx .np-cx__square.is-ghost .np-cx__square-edge {
+  stroke-dasharray: 8 5;
+}
+/* the ruler the set-square slides on: plain wood, no graduation */
+.np-cx .np-cx__ruler {
+  fill: rgb(var(--w-gold, 242 179 61) / 0.3);
+  stroke: var(--cx-gold-ink);
+  stroke-width: 1.2;
+}
+/* a line waits for the set-square to pass its mark */
+.np-cx .np-cx__drawn {
+  transition: opacity 0.3s ease-in;
+}
+.np-cx .np-cx__drawn.is-waiting {
+  opacity: 0;
+}
+.np-cx .np-cx__rope.is-ghost {
+  stroke-dasharray: 7 6;
+  opacity: 0.6;
+}
+.np-cx .np-cx__leader-m {
+  stroke: var(--cx-gold-ink);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+/* the count of a run of marks, at its end (« 5 », « 5 × 2 ») */
+.np-cx .np-cx__run {
+  fill: var(--cx-cyan-ink);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: rgb(255 255 255 / 0.92);
+  stroke-width: 3px;
+}
+.np-cx .np-cx__num-name {
+  font-family: KaTeX_Math, 'Times New Roman', serif;
+  font-style: italic;
+}
+/* the two lines the edge can be laid on: large, side by side */
+.np-cx .np-cx__edge-btn {
+  min-width: 6.5rem;
+  font-size: 1.2rem;
+  justify-content: center;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .np-cx .np-cx__square,
+  .np-cx .np-cx__drawn {
+    transition: none;
+  }
+}
 .np-cx .np-cx__compass .np-cx__legs {
   fill: none;
   stroke: var(--cx-violet-ink);
-  stroke-width: 2.6;
+  stroke-width: 3.4;
   stroke-linejoin: round;
 }
 .np-cx .np-cx__arc {
@@ -399,6 +476,7 @@
 }
 .np-cx .np-cx__opening {
   fill: var(--cx-violet-ink);
+  font-weight: 900;
 }
 .np-cx .np-cx__tick {
   stroke: var(--cx-gold-ink);
@@ -484,6 +562,13 @@
 }
 .np-cx .np-cx__word.is-knot {
   fill: var(--cx-blue);
+}
+/* ── a line of evidence: the act that tells it apart ── */
+.np-cxl .np-line__act {
+  color: rgb(var(--w-ink, 43 33 24));
+  font-size: 1.08rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 /* ── the mirror's case ── */
 .np-cxm .np-cxm__facts {

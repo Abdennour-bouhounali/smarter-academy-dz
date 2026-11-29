@@ -4,9 +4,12 @@
 // fact it expects is computed HERE (./exact.mjs) from what the round GIVES — the segment, the record's ratio, the ropes,
 // the apprentice's construction drawn on the sand — and from what the walk itself built; `window.__inquiry` is read for
 // the state of the controls only (the stage, the opening, the counts), never for a row's truth (defects.md C1).
-// The world's law, as the design states it (§3.1) and the walk re-computes it: a ray leaves A in the 3-4-5 direction
-// (a line square to (AB) through a mark at distance s lands at 4/5 × s); two parallels through A and B carry marks of
+// The world's law, as the design states it (§3.1) and the walk re-computes it: a ray leaves A in the 3-4-5 direction;
+// the set-square's EDGE is laid on (P_jB) or on (AB) and the world draws ALONG it from every other mark — parallels to
+// (P_jB), or parallels to (AB) that never cut it (gate B1, 2026-11-29); two parallels through A and B carry marks of
 // one opening; on [Ox) OC = a, OD = b, on [Oy) OE = c, the rays square.
+// Shots of the stages a gate must see (UNIT9_L3_GATE_B § D): 🪢 the join, the set-square's preview, the slide's end,
+// the reopen; ⚖️ the marks and the prediction, the second stone; 📏 the hypotenuse taken, the join, the pass, the read.
 // Each player ends before its last « التالي » (`playExperiment` clicks it). WRITTEN 2026-11-29, NOT RUN YET.
 import { inquiryFits, tellsNothing, WRONG_WORD as WRONG } from '../checks.mjs';
 import { cmp, eq, mul, q, sub, write } from './exact.mjs';
@@ -98,20 +101,25 @@ export function fanOf(len, steps, join, square) {
   const L = q(len);
   const marks = steps.reduce((acc, o) => [...acc, add(acc.at(-1) ?? '0', String(o))], []);
   const sj = marks[join - 1];
-  const meets = marks.map((s, i) => (i + 1 === join ? L : square === 'join' ? div(mul(L, s), sj) : mul(s, '4/5')));
-  const inside = meets.filter((x) => cmp(x, '0') > 0 && cmp(x, L) < 0).sort(cmp);
+  // the edge on (AB): the line through a mark runs along (AB) — it meets it nowhere (null)
+  const meets = marks.map((s, i) => (i + 1 === join ? L : square === 'join' ? div(mul(L, s), sj) : null));
+  const met = meets.filter((x) => x != null);
+  const inside = met.filter((x) => cmp(x, '0') > 0 && cmp(x, L) < 0).sort(cmp);
   const cuts = [q('0'), ...inside, L];
   const parts = cuts.slice(1).map((x, i) => sub(x, cuts[i]));
+  const apart = meets.length - met.length;
   return {
     meets,
     parts,
     count: parts.length,
-    equal: parts.every((p) => eq(p, parts[0])),
-    beyond: meets.filter((x) => cmp(x, L) > 0).length,
+    equal: apart === 0 && parts.every((p) => eq(p, parts[0])),
+    beyond: met.filter((x) => cmp(x, L) > 0).length,
+    apart,
   };
 }
 /** The prediction of R1: M1 before the knot below L / n, between the two knots (closed), or after. */
 function placeOf(len, n, x) {
+  if (x == null) return 'never';
   const lo = q(len).n / (q(len).d * BigInt(n));
   if (cmp(x, String(lo)) < 0) return 'before';
   if (cmp(x, String(lo + 1n)) > 0) return 'after';
@@ -125,8 +133,9 @@ async function setOpening(page, want, label) {
   }
   throw new Error(`construct: ${label} — the opening never reached ${want}`);
 }
-/** His own fan on the sand: n steps of `opening`, the mark `join` joined to B, the set-square on `square`. */
-async function buildFan(ctx, label, { n, opening, join, square, undo = false, space = false }) {
+/** His own fan on the sand: n steps of `opening`, the mark `join` joined to B, the set-square's edge on `square`.
+ *  `look`: shoot the join, the set-square's preview (a choice focused) and the slide's end. */
+async function buildFan(ctx, label, { n, opening, join, square, undo = false, space = false, look = false }) {
   const { page, w } = ctx;
   await setOpening(page, opening, label);
   for (let k = 0; k < n + (undo ? 1 : 0); k += 1) {
@@ -148,10 +157,34 @@ async function buildFan(ctx, label, { n, opening, join, square, undo = false, sp
   );
   await click(page, '[data-iq-join]');
   await until(page, (s) => s.stage === 'join', null, `${label}: the marks to join`);
+  if (look) await shot(ctx, `${ctx.name}-join`);
   await click(page, `[data-iq-mark="${join}"]`);
   await until(page, (s) => s.stage === 'square', null, `${label}: the set-square`);
+  // the choice names the line its EDGE goes on; focusing it lays the set-square there on the sand before he picks
+  w.check(
+    (await page.locator(`${CX} [data-cx-preview]`).count()) === 0,
+    `${label}: no set-square on the sand before a choice is pointed at`,
+  );
+  for (const on of look ? ['base', 'join'] : [square]) {
+    await page.focus(`${CX} [data-iq-square="${on}"]`);
+    await page.waitForTimeout(80);
+    w.check(
+      (await page.locator(`${CX} [data-cx-preview="${on}"][data-cx-edge-on="${on}"]`).count()) === 1 &&
+        (await page.locator(`${CX} [data-cx-tool="ruler"]`).count()) === 1,
+      `${label}: focusing « ${on} » lays the set-square's edge there, on a ruler (the preview)`,
+    );
+    if (look) await shot(ctx, `${ctx.name}-square-${on}`);
+  }
   await click(page, `[data-iq-square="${square}"]`);
   await until(page, (s) => s.stage === 'predict', null, `${label}: the prediction`);
+  // the world slides it along the ruler through every other mark, drawing each line as it passes
+  await page.waitForSelector(`${CX} [data-cx-slid][data-cx-edge-on="${square}"]`, { timeout: 15000 });
+  w.check(
+    (await page.locator(`${CX} [data-cx-line].is-waiting`).count()) === 0 &&
+      (await page.locator(`${CX} [data-cx-line]`).count()) === n - 1,
+    `${label}: the slide drew ${n - 1} lines, one from every mark but the joined one`,
+  );
+  if (look) await shot(ctx, `${ctx.name}-slid`);
 }
 
 async function divideRounds(ctx, spec) {
@@ -170,6 +203,7 @@ async function divideRounds(ctx, spec) {
       await fits(ctx, `${ctx.name}-given`);
     } else if (r.keep != null) {
       // the kept construction (his right one): the world refuses his first opening, takes another, lays the n steps
+      await shot(ctx, `${ctx.name}-reopen`);
       const kept = (await st(page)).opening;
       await click(page, '[data-iq-step]');
       w.check(
@@ -188,21 +222,33 @@ async function divideRounds(ctx, spec) {
       await factsAre(ctx, tag, { equal: now.equal ? 'yes' : 'no', count: now.count }, truth, truth);
       await fits(ctx, `${ctx.name}-keep`);
     } else {
-      // R1: first the set-square on (AB) (perpendiculars), then the right fan
+      // R1: first the set-square's edge on (AB) (lines along it, which never cut [AB]), then the right fan
       const wrong = fanOf(len, Array(r.n).fill(opening), r.n, 'base');
-      await buildFan(ctx, `${tag}, the set-square on (AB)`, { n: r.n, opening, join: r.n, square: 'base', undo: true });
+      await buildFan(ctx, `${tag}, the edge on (AB)`, {
+        n: r.n,
+        opening,
+        join: r.n,
+        square: 'base',
+        undo: true,
+        look: true,
+      });
       await fits(ctx, `${ctx.name}-predict`);
       const t1 = placeOf(len, r.n, wrong.meets[0]);
       await click(page, `[data-iq-predict="${t1}"]`);
       await factsAre(
         ctx,
-        `${tag}, the set-square on (AB)`,
-        { parts: wrong.parts.map((p) => write(p)).join(';'), equal: wrong.equal ? 'yes' : 'no', count: wrong.count },
+        `${tag}, the edge on (AB)`,
+        {
+          parts: wrong.parts.map((p) => write(p)).join(';'),
+          equal: wrong.equal ? 'yes' : 'no',
+          count: wrong.count,
+          apart: wrong.apart,
+        },
         t1,
         t1,
       );
       await shot(ctx, `${ctx.name}-unequal`);
-      await again(ctx, `${tag}, the set-square on (AB)`);
+      await again(ctx, `${tag}, the edge on (AB)`);
       await until(page, (s) => s.stage === 'steps' && s.steps.length === 0, null, `${tag}: the sand again`);
       const right = fanOf(len, Array(r.n).fill(opening), r.n, 'join');
       await buildFan(ctx, `${tag}, the parallels`, { n: r.n, opening, join: r.n, square: 'join', space: true });
@@ -246,15 +292,24 @@ async function setLine(page, P, count, side, label) {
   const now = await attr(page, `[data-iq-line="${P}"]`, 'data-iq-marks');
   if (now !== `${count}:${side}`) throw new Error(`construct: ${label} — the line of ${P} shows « ${now} »`);
 }
-/** One construction of his on the two parallels, his prediction, the world's facts. `say` forces a prediction. */
-async function marksTry(ctx, r, label, a, b, say = null) {
-  const { page } = ctx;
+/** One construction of his on the two parallels, his prediction, the world's facts. `say` forces a prediction;
+ *  `look` shoots the marks and the prediction. */
+async function marksTry(ctx, r, label, a, b, say = null, look = false) {
+  const { page, w } = ctx;
   await until(page, (s) => s.stage === 'marks', null, `${label}: the marks`);
   const unit = Number(r.opening ?? 3);
   await setLine(page, 'A', a[0], a[1], label);
   await setLine(page, 'B', b[0], b[1], label);
+  // each run of marks writes its count at its end on the sand (gate N2)
+  w.check(
+    (await page.locator(`${CX} [data-cx-run="F:${a[0]}"]`).count()) === 1 &&
+      (await page.locator(`${CX} [data-cx-run="E:${b[0]}"]`).count()) === 1,
+    `${label}: the sand writes ${a[0]} at F's run and ${b[0]} at E's`,
+  );
+  if (look) await shot(ctx, `${ctx.name}-marks`);
   await click(page, '[data-iq-join]');
   await until(page, (s) => s.stage === 'predict', null, `${label}: the prediction`);
+  if (look) await shot(ctx, `${ctx.name}-predict`);
   const m = meetOf(r.seg.len, { count: a[0], unit, side: a[1] }, { count: b[0], unit, side: b[1] });
   const held = m.x != null && eq(m.x, recordAt(r.seg.len, r.p, r.q, r.where));
   const predicted = say ?? m.meet;
@@ -286,9 +341,30 @@ async function ratioRounds(ctx, spec) {
         `${tag}: no knot of [AB] is the record's place (${write(rec)}, computed here)`,
       );
       await shot(ctx, `${ctx.name}-guess`);
+      // a second stone (gate N24): from where the first stands, one knot toward B — the other side of the record
+      w.expect(
+        (await page.locator(`${CX} [data-iq-retry]`).count()) === 1,
+        `${tag}: after one stone, another may be planted`,
+      );
+      await click(page, '[data-iq-retry]');
+      await until(page, (s) => s.stage === 'guess', null, `${tag}: the stone again`);
+      await click(page, '[data-iq-knot="1"]');
+      await click(page, '[data-iq-plant]');
+      const k2 = knot + 1;
+      await factsAre(ctx, `${tag}, the second stone`, {
+        ratio: ratioText(div(String(k2), sub(r.seg.len, String(k2)))),
+      });
+      w.check((await page.locator(`${CX} [data-iq-retry]`).count()) === 0, `${tag}: two stones, then « التالي » alone`);
+      await shot(ctx, `${ctx.name}-guess-2`);
     } else if (r.given) {
       // the apprentice's two openings: his stone by its ratio MA / MB against the record's p / q
       const g = r.given;
+      // each run says its marks × its opening on the sand (gate N2)
+      w.check(
+        (await page.locator(`${CX} [data-cx-run="F:${g.a[0]}x${g.a[1]}"]`).count()) === 1 &&
+          (await page.locator(`${CX} [data-cx-run="E:${g.b[0]}x${g.b[1]}"]`).count()) === 1,
+        `${tag}: the apprentice's openings written on the sand (${g.a[0]} × ${g.a[1]}, ${g.b[0]} × ${g.b[1]})`,
+      );
       const m = meetOf(
         r.seg.len,
         { count: g.a[0], unit: g.a[1], side: g.a[2] },
@@ -308,7 +384,7 @@ async function ratioRounds(ctx, spec) {
       if (r.where === 'in' && !exchanged.has('in')) {
         // the exchanged marks (q from A, p from B): a point between A and B, not the record's
         exchanged.add('in');
-        const t = await marksTry(ctx, r, `${tag}, the marks exchanged`, [r.q, 'up'], [r.p, 'down']);
+        const t = await marksTry(ctx, r, `${tag}, the marks exchanged`, [r.q, 'up'], [r.p, 'down'], null, true);
         w.check(!t.held, `${tag}: the marks exchanged put the point elsewhere (${t.ratio})`);
         await shot(ctx, `${ctx.name}-exchanged`);
         await again(ctx, tag);
@@ -364,17 +440,57 @@ export function planOf(ropes, join, read) {
   const record2 = mul(mul(div(ropes.b, ropes.a), div(ropes.b, ropes.a)), c2);
   return { x2, held: eq(x2, record2), longer: cmp(k, '1') > 0, c2 };
 }
-async function planTry(ctx, r, label, join, read) {
-  const { page } = ctx;
+/** One plan: the join, the prediction, the pass, the read. `look` shoots the join (its rope previewed), the pass (its
+ *  end previewed) and the read; the record card (what x is) stands on every stage (gate B2). */
+async function planTry(ctx, r, label, join, read, look = false) {
+  const { page, w } = ctx;
+  const card = async (stage) =>
+    w.check(
+      (await page.locator(`${CX} [data-iq-record-card]`).count()) === 1,
+      `${label}: the record card says what x is (${stage})`,
+    );
   await until(page, (s) => s.stage === 'join', null, `${label}: the join`);
+  await card('join');
+  // the ropes named on the sand: « a = … », « b = … », « c = … »
+  w.check(
+    (await page.locator(`${CX} [data-cx-rope-name]`).count()) === 3,
+    `${label}: the three ropes carry their names on the sand`,
+  );
+  if (look) {
+    await page.focus(`${CX} [data-iq-join-to="${join}"]`);
+    await page.waitForTimeout(80);
+    w.check(
+      (await page.locator(`${CX} [data-cx-preview="${join}"]`).count()) === 1,
+      `${label}: focusing « صِل E بـ ${join} » shows the rope there`,
+    );
+    await shot(ctx, `${ctx.name}-join`);
+  }
   await click(page, `[data-iq-join-to="${join}"]`);
   await until(page, (s) => s.stage === 'predict', null, `${label}: the prediction`);
   const p = planOf(r.ropes, join, read);
   const say = p.longer ? 'longer' : 'shorter';
   await click(page, `[data-iq-predict="${say}"]`);
   await until(page, (s) => s.stage === 'parallel', null, `${label}: the set-square`);
+  await card('the pass');
+  w.check(
+    (await page.locator(`${CX} [data-cx-edge-on="E${join}"]`).count()) === 1 &&
+      (await page.locator(`${CX} [data-cx-tool="ruler"]`).count()) === 1,
+    `${label}: the set-square's edge on (E${join}), a ruler on [Ox)`,
+  );
+  if (look) {
+    await page.focus(`${CX} [data-iq-parallel]`);
+    await page.waitForTimeout(80);
+    w.check(
+      (await page.locator(`${CX} [data-cx-preview="pass"]`).count()) === 1,
+      `${label}: focusing « مرّر الكوس » shows where the slide ends`,
+    );
+    await shot(ctx, `${ctx.name}-pass`);
+  }
   await click(page, '[data-iq-parallel]');
   await until(page, (s) => s.stage === 'read', null, `${label}: x to read`);
+  await page.waitForSelector(`${CX} [data-cx-slid]`, { timeout: 15000 });
+  await card('the read');
+  if (look) await shot(ctx, `${ctx.name}-read`);
   await click(page, `[data-iq-read="${read}"]`);
   await factsAre(ctx, label, { shape: p.held ? 'yes' : 'no' }, say, say);
   const x = await attr(page, '[data-iq-x]', 'data-iq-x');
@@ -420,6 +536,7 @@ async function fourthRounds(ctx, spec) {
         let m = 0n;
         while (cmp(String((m + 1n) * (m + 1n)), c2) <= 0) m += 1n;
         const said = await attr(page, '[data-iq-hyp-between]', 'data-iq-hyp-between');
+        await shot(ctx, `${ctx.name}-hyp-taken`);
         w.check(
           said === String(m),
           `${tag}: the hypotenuse between the knots ${m} and ${m + 1n} (computed here; « ${said} »)`,
@@ -428,7 +545,7 @@ async function fourthRounds(ctx, spec) {
       }
       if (i === 1) {
         // the first plan: E joined to D (the inverted product), then the right join read on EF — two plans that miss
-        const d = await planTry(ctx, r, `${tag}, E joined to D`, 'D', 'OF');
+        const d = await planTry(ctx, r, `${tag}, E joined to D`, 'D', 'OF', true);
         w.check(!d.held, `${tag}: E joined to D — not the garden's shape`);
         await shot(ctx, `${ctx.name}-joinD`);
         await again(ctx, tag);

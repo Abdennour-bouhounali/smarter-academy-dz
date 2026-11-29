@@ -7,6 +7,7 @@
  * for drawing only. A number is written by `SvgNum` (a fraction over a real bar, a root with its sign — never « p/q »,
  * defects D41); a point beyond the frame is an edge arrow with its distance. `dir="ltr"`: A stands on the left.
  */
+import { useEffect, useState } from 'react';
 import { approx, write } from '../kit/exact';
 import { lenApprox, lenRead } from './surd';
 import { COS, SIN, divideMeasure, knotsOf, marksOf, rayOf } from './constructDivide';
@@ -36,12 +37,63 @@ function frameOf(pts, { padX = PAD, padTop = PAD, padBottom = PAD } = {}) {
 
 const f1 = (v) => v.toFixed(1);
 const pts = (list) => list.map((p) => p.map(f1).join(',')).join(' ');
+const unit = (d) => {
+  const l = Math.hypot(d[0], d[1]) || 1;
+  return [d[0] / l, d[1] / l];
+};
+
+/** The walks run the forge fast (`window.__forgeFast`, as kit/RuleForge.jsx): the slide then takes a few frames. */
+const FAST = () => import.meta.env.DEV && typeof window !== 'undefined' && window.__forgeFast;
+const SLIDE_MS = 560;
+
+/**
+ * THE SLIDE (gate B1): once he has laid the set-square, the world slides it along the ruler through each mark, one
+ * by one. Returns how many marks it has passed (0 … n) for the construction `key`; it starts again when the key
+ * changes, and jumps to the end when motion is reduced. Before mounting (a render on the server) it is 0: every line
+ * is in the markup, waiting.
+ */
+function useSlide(key, n, on) {
+  const [t, setT] = useState({ key: null, i: 0 });
+  useEffect(() => {
+    if (!on) return undefined;
+    const still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (still || n === 0) {
+      setT({ key, i: n });
+      return undefined;
+    }
+    let i = 0;
+    setT({ key, i: 0 });
+    const id = setInterval(
+      () => {
+        i += 1;
+        setT({ key, i });
+        if (i >= n) clearInterval(id);
+      },
+      FAST() ? 30 : SLIDE_MS,
+    );
+    return () => clearInterval(id);
+  }, [key, n, on]);
+  return t.key === key ? t.i : 0;
+}
+
+/** A ruler laid along the line from p toward q (no graduation: the world measures nothing), on the side `side` (±1). */
+function Ruler({ p, q, side = 1, width = 13 }) {
+  const u = unit([q[0] - p[0], q[1] - p[1]]);
+  const n = [-u[1] * side * width, u[0] * side * width];
+  return (
+    <polygon
+      points={pts([p, q, [q[0] + n[0], q[1] + n[1]], [p[0] + n[0], p[1] + n[1]]])}
+      className="np-cx__ruler"
+      data-cx-tool="ruler"
+    />
+  );
+}
 
 /**
  * A number of the world on the sand: « 47 », « 6,5 », a fraction over a real bar, a root « 6√41 » over its
  * denominator. `v` is the exact text (`kit/exact.js › write`, `surd.js › lenWrite`).
  */
-function SvgNum({ x, y, v, className = 'np-cx__num', size = NUM }) {
+function SvgNum({ x, y, v, className = 'np-cx__num', size = NUM, prefix = '', anchor = 'middle' }) {
   const { q, r } = lenRead(String(v));
   const neg = q.n < 0n;
   const n = neg ? -q.n : q.n;
@@ -50,16 +102,18 @@ function SvgNum({ x, y, v, className = 'np-cx__num', size = NUM }) {
   const top = r === 1n ? `${neg ? '−' : ''}${n}` : `${neg ? '−' : ''}${n === 1n ? '' : n}√${r}`;
   if (decimal || q.d === 1n) {
     const plain = decimal ? write(q).replace('-', '−') : top;
+    // a name before the number (« a = 15 », « c = √41 »), read left to right (defects D61)
     return (
       <text
         x={f1(x)}
         y={f1(y + size * 0.35)}
-        textAnchor="middle"
+        textAnchor={anchor}
         direction="ltr"
         className={className}
         fontSize={size}
         data-cx-num={v}
       >
+        {prefix && <tspan className="np-cx__num-name">{prefix}</tspan>}
         {plain}
       </text>
     );
@@ -67,6 +121,11 @@ function SvgNum({ x, y, v, className = 'np-cx__num', size = NUM }) {
   const w = Math.max(String(top).length, String(q.d).length) * size * 0.62 + 4;
   return (
     <g className={className} data-cx-num={v} data-frac>
+      {prefix && (
+        <text x={f1(x - w / 2 - 3)} y={f1(y + size * 0.35)} textAnchor="end" direction="ltr" fontSize={size}>
+          {prefix}
+        </text>
+      )}
       <text x={f1(x)} y={f1(y - 3)} textAnchor="middle" direction="ltr" fontSize={size}>
         {top}
       </text>
@@ -134,18 +193,21 @@ function Ground({ id, children, label, mode }) {
   );
 }
 
-/** A set-square laid along the line from p toward q (its long leg on the line), on the side `side` (±1). */
-function SetSquare({ p, q, side = 1, at = 0.5, size = 74 }) {
-  const d = [q[0] - p[0], q[1] - p[1]];
-  const l = Math.hypot(...d) || 1;
-  const u = [d[0] / l, d[1] / l];
-  const n = [-u[1] * side, u[0] * side];
-  const o = [p[0] + d[0] * at - (u[0] * size) / 2, p[1] + d[1] * at - (u[1] * size) / 2];
+/**
+ * A set-square with its EDGE on a line: the right angle at `at` (a point of the line), the edge running along `u`
+ * (a unit direction), the body on the side `n` (a unit normal). The edge on the line is drawn bold: it is the edge he
+ * laid, the one the world draws along. `to` moves it (a CSS translation, so the slide is seen); `ghost` draws it as
+ * a preview.
+ */
+function SetSquare({ at, u, n, size = 88, to = null, ghost = false, hook = {} }) {
+  const o = at;
   const a = [o[0] + u[0] * size, o[1] + u[1] * size];
   const b = [o[0] + n[0] * size * 0.55, o[1] + n[1] * size * 0.55];
+  const move = to ? { transform: `translate(${f1(to[0] - at[0])}px, ${f1(to[1] - at[1])}px)` } : undefined;
   return (
-    <g className="np-cx__square" data-cx-tool="square">
+    <g className={`np-cx__square ${ghost ? 'is-ghost' : ''}`} data-cx-tool="square" style={move} {...hook}>
       <polygon points={pts([o, a, b])} />
+      <line x1={f1(o[0])} y1={f1(o[1])} x2={f1(a[0])} y2={f1(a[1])} className="np-cx__square-edge" />
       <polyline
         points={pts([
           [o[0] + u[0] * 12, o[1] + u[1] * 12],
@@ -156,6 +218,14 @@ function SetSquare({ p, q, side = 1, at = 0.5, size = 74 }) {
       />
     </g>
   );
+}
+
+/** The normal to `u` on the side of point `away` opposite… or toward it (`toward`): a unit vector. */
+function sideOf(u, from, away, toward = false) {
+  const n = [-u[1], u[0]];
+  const d = (away[0] - from[0]) * n[0] + (away[1] - from[1]) * n[1];
+  const s = d > 0 === toward ? 1 : -1;
+  return [n[0] * s, n[1] * s];
 }
 
 /** The point where the segment from p to q leaves the sand, if it does (for an edge arrow). */
@@ -184,7 +254,7 @@ function tickGroups(parts) {
   });
 }
 
-export function DivideSand({ round, s, kept = null, onMark = null }) {
+export function DivideSand({ round, s, kept = null, onMark = null, preview = null }) {
   const { A, B, len } = round.seg;
   const L = approx(len);
   const sign = rayOf(round) === 'down' ? -1 : 1;
@@ -202,7 +272,8 @@ export function DivideSand({ round, s, kept = null, onMark = null }) {
     [tipLen * u[0], tipLen * u[1]],
     [0, sign * 2],
   ];
-  if (m && s.stage === 'shown') for (const { x } of m.meets) if (approx(x) <= 2.5 * L) box.push([approx(x), 0]);
+  if (m && s.stage === 'shown')
+    for (const { x } of m.meets) if (x != null && approx(x) <= 2.5 * L) box.push([approx(x), 0]);
   const F = frameOf(box, { padTop: sign > 0 ? 40 : 70, padBottom: sign > 0 ? 70 : 40 });
   const a = F.at([0, 0]);
   const b = F.at([L, 0]);
@@ -211,11 +282,43 @@ export function DivideSand({ round, s, kept = null, onMark = null }) {
   const gap = marks.length > 1 ? Math.min(...marks.map((d, i) => d - (marks[i - 1] ?? 0))) * F.k : 99;
   const named = (k) => gap >= 26 || k === 1 || k === marks.length || k === s.join;
   const [lo, hi] = knotsOf(round);
-  const knotTicks = !round.given && round.keep == null;
+  // the knots of the prediction, until the world answers: then the parts' ticks alone stand on [AB] (gate N5)
+  const knotTicks = !round.given && round.keep == null && s.stage !== 'shown';
   const below = sign > 0 ? 1 : -1; // the side of (AB) away from the ray
   const id = `np-cx-d${round.id ?? ''}`;
+
+  // ── the set-square: its edge on (P_jB) or on (AB), slid along a ruler laid on the ray (gate B1) ──
+  const edgeOn = lines ? s.square : preview && s.join != null ? preview : null;
+  const shown = s.stage === 'shown';
+  const startAt = edgeOn === 'join' ? P[s.join - 1] : a;
+  const edgeU = edgeOn === 'join' ? unit([b[0] - startAt[0], b[1] - startAt[1]]) : [1, 0];
+  // its body away from A (for (AB): away from the ray), so the lines it draws stay in sight
+  const bodyN = edgeOn === 'join' ? sideOf(edgeU, startAt, a) : [0, -below];
+  // the order it passes the marks: from where it was laid, the nearest first
+  const order = !edgeOn
+    ? []
+    : edgeOn === 'join'
+      ? [
+          ...Array.from({ length: s.join - 1 }, (_, i) => s.join - 1 - i),
+          ...Array.from({ length: marks.length - s.join }, (_, i) => s.join + 1 + i),
+        ]
+      : Array.from({ length: marks.length }, (_, i) => i + 1).filter((k) => k !== s.join);
+  const slideKey = `${round.id ?? ''}:${s.i}:${s.steps.join('.')}:${s.join}:${s.square}`;
+  const passed = useSlide(slideKey, order.length, lines && s.stage === 'predict');
+  const reached = shown ? order.length : lines ? passed : 0;
+  const where = reached > 0 ? P[order[reached - 1] - 1] : startAt;
+  const drawn = new Set(order.slice(0, reached));
+  const rulerFrom = F.at([-3 * u[0], -3 * u[1]]);
+  const rulerTo = F.at([(last + 3) * u[0], (last + 3) * u[1]]);
+  // the ruler under the ray, on the side away from the set-square's body
+  const rulerSide = (() => {
+    const r = unit([rulerTo[0] - rulerFrom[0], rulerTo[1] - rulerFrom[1]]);
+    return -r[0] * bodyN[1] + r[1] * bodyN[0] > 0 ? -1 : 1;
+  })();
+
   return (
     <Ground id={id} label={CONSTRUCT_TEXT.sheet.divide(A, B)} mode="divide">
+      {edgeOn && marks.length > 0 && <Ruler p={rulerFrom} q={rulerTo} side={rulerSide} />}
       {/* the ray, given; the marks ride on it */}
       <line
         x1={f1(a[0])}
@@ -238,30 +341,24 @@ export function DivideSand({ round, s, kept = null, onMark = null }) {
           return (
             <g key={t} className="np-cx__knot" data-cx-knot={t}>
               <line x1={f1(p[0])} x2={f1(p[0])} y1={f1(p[1] - 7)} y2={f1(p[1] + 7)} />
-              {/* once the world writes the parts under (AB), the knots keep their ticks and give their place to the
-                  parts' lengths (the two labels collided, the walk 2026-11-29) */}
-              {s.stage !== 'shown' && (
-                <>
-                  {i > 0 && (
-                    <line
-                      x1={f1(p[0])}
-                      x2={f1(p[0] + 6)}
-                      y1={f1(p[1] + below * 9)}
-                      y2={f1(p[1] + below * (drop - 12))}
-                      className="np-cx__leader"
-                    />
-                  )}
-                  <text
-                    x={f1(p[0] + side * 4)}
-                    y={f1(p[1] + below * drop + 5)}
-                    textAnchor={side < 0 ? 'end' : 'start'}
-                    fontSize={NUM}
-                    direction="ltr"
-                  >
-                    {t}
-                  </text>
-                </>
+              {i > 0 && (
+                <line
+                  x1={f1(p[0])}
+                  x2={f1(p[0] + 6)}
+                  y1={f1(p[1] + below * 9)}
+                  y2={f1(p[1] + below * (drop - 12))}
+                  className="np-cx__leader"
+                />
               )}
+              <text
+                x={f1(p[0] + side * 4)}
+                y={f1(p[1] + below * drop + 5)}
+                textAnchor={side < 0 ? 'end' : 'start'}
+                fontSize={NUM}
+                direction="ltr"
+              >
+                {t}
+              </text>
             </g>
           );
         })}
@@ -280,14 +377,21 @@ export function DivideSand({ round, s, kept = null, onMark = null }) {
           data-cx-rope={s.join}
         />
       )}
-      {/* the set-square and the lines it lets down from every other mark */}
+      {/* the lines drawn along the edge from every other mark, one by one as the set-square passes; stopped short of
+          (AB) until the world answers */}
       {m &&
         m.meets.map(({ k, x }) => {
           if (k === s.join) return null;
           const from = P[k - 1];
-          const to = F.at([approx(x), 0]);
-          const shown = s.stage === 'shown';
-          const end = shown ? clipTo(from, to) : [from[0] + (to[0] - from[0]) * 0.8, from[1] + (to[1] - from[1]) * 0.8];
+          let end;
+          if (x == null) {
+            // along (AB): it never meets it — drawn to the sand's edge
+            const far = [W - 8, from[1]];
+            end = shown ? far : [from[0] + (far[0] - from[0]) * 0.8, from[1]];
+          } else {
+            const to = F.at([approx(x), 0]);
+            end = shown ? clipTo(from, to) : [from[0] + (to[0] - from[0]) * 0.8, from[1] + (to[1] - from[1]) * 0.8];
+          }
           return (
             <line
               key={k}
@@ -295,17 +399,24 @@ export function DivideSand({ round, s, kept = null, onMark = null }) {
               y1={f1(from[1])}
               x2={f1(end[0])}
               y2={f1(end[1])}
-              className="np-cx__drawn"
+              className={`np-cx__drawn ${drawn.has(k) ? '' : 'is-waiting'}`}
               data-cx-line={k}
             />
           );
         })}
-      {s.square != null && s.join != null && (s.stage === 'predict' || s.stage === 'shown') && (
+      {edgeOn && startAt && (
         <SetSquare
-          p={s.square === 'join' ? P[s.join - 1] : a}
-          q={b}
-          side={s.square === 'join' ? sign : -sign}
-          at={s.square === 'join' ? 0.55 : 0.72}
+          at={startAt}
+          u={edgeU}
+          n={bodyN}
+          to={where}
+          ghost={!lines}
+          hook={{
+            'data-cx-edge-on': edgeOn,
+            'data-cx-preview': lines ? undefined : edgeOn,
+            'data-cx-slide': lines ? reached : undefined,
+            'data-cx-slid': lines && reached >= order.length ? '' : undefined,
+          }}
         />
       )}
       {/* the compass: its two legs over the next step, the opening written at its hinge */}
@@ -313,7 +424,7 @@ export function DivideSand({ round, s, kept = null, onMark = null }) {
         <Compass from={P.at(-1) ?? a} u={[u[0], -u[1]]} r={s.opening * F.k} side={-sign} opening={s.opening} />
       )}
       {/* the points on (AB) once the world has let the lines down */}
-      {m && s.stage === 'shown' && <DivideShown m={m} F={F} L={L} below={below} />}
+      {m && shown && <DivideShown m={m} F={F} L={L} below={below} />}
       {[a, b].map((p, i) => (
         <circle key={i} cx={f1(p[0])} cy={f1(p[1])} r="5" className="np-cx__dot" />
       ))}
@@ -338,15 +449,20 @@ export function DivideSand({ round, s, kept = null, onMark = null }) {
   );
 }
 
-/** The compass over one step: legs from `from` to the next mark, the arc it scratches, the opening at its hinge. */
+/**
+ * The compass over one step: legs from `from` to the next mark, the arc it scratches, the opening at its hinge. Drawn
+ * tall (its hinge well above the step) and its opening large, beside a column that is mostly empty (gate N15).
+ */
 function Compass({ from, u, r, side, opening }) {
   const to = [from[0] + u[0] * r, from[1] + u[1] * r];
   const n = [-u[1] * side, u[0] * side];
   const mid = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
-  const h = [mid[0] + n[0] * Math.max(r * 0.8, 22), mid[1] + n[1] * Math.max(r * 0.8, 22)];
+  // tall enough to be seen, never so tall that its opening leaves the sand
+  const tall = Math.min(Math.max(r * 0.95, 58), 76);
+  const h = [mid[0] + n[0] * tall, mid[1] + n[1] * tall];
   const ang = Math.atan2(u[1], u[0]);
   const arc = (t) => [from[0] + r * Math.cos(ang + t), from[1] + r * Math.sin(ang + t)];
-  const [p0, p1] = [arc(-0.28), arc(0.28)];
+  const [p0, p1] = [arc(-0.34), arc(0.34)];
   return (
     <g className="np-cx__compass" data-cx-tool="compass">
       <path
@@ -354,14 +470,16 @@ function Compass({ from, u, r, side, opening }) {
         className="np-cx__arc"
       />
       <polyline points={pts([from, h, to])} className="np-cx__legs" />
-      <circle cx={f1(h[0])} cy={f1(h[1])} r="5" className="np-cx__hinge" />
-      <circle cx={f1(to[0])} cy={f1(to[1])} r="4" className="np-cx__next" />
+      <circle cx={f1(h[0])} cy={f1(h[1])} r="7" className="np-cx__hinge" />
+      <circle cx={f1(to[0])} cy={f1(to[1])} r="5" className="np-cx__next" />
       <text
-        x={f1(h[0] + n[0] * 18)}
-        y={f1(h[1] + n[1] * 18 + 5)}
+        x={f1(Math.min(W - 18, Math.max(18, h[0] + n[0] * 24)))}
+        y={f1(Math.min(H - 8, Math.max(26, h[1] + n[1] * 24 + 8)))}
         textAnchor="middle"
-        fontSize={NUM}
+        fontSize={24}
+        direction="ltr"
         className="np-cx__opening"
+        data-cx-opening={opening}
       >
         {opening}
       </text>
@@ -372,6 +490,8 @@ function Compass({ from, u, r, side, opening }) {
 function DivideShown({ m, F, L, below }) {
   const cuts = [0, ...m.inside.map(approx), L];
   const groups = tickGroups(m.parts);
+  // the lines that ran along (AB) cut nothing: [AB] stays one piece, written as it is (no tick)
+  const apart = m.apart?.length > 0;
   return (
     <g data-cx-shown="divide">
       {m.parts.map((v, i) => {
@@ -381,21 +501,23 @@ function DivideShown({ m, F, L, below }) {
         const room = x1[0] - x0[0];
         return (
           <g key={i} data-cx-part={v}>
-            {Array.from({ length: groups[i] }, (_, t) => (
-              <line
-                key={t}
-                x1={f1(mx - (groups[i] - 1) * 3 + t * 6)}
-                x2={f1(mx - (groups[i] - 1) * 3 + t * 6)}
-                y1={f1(x0[1] - 7)}
-                y2={f1(x0[1] + 7)}
-                className="np-cx__tick"
-              />
-            ))}
+            {!apart &&
+              Array.from({ length: groups[i] }, (_, t) => (
+                <line
+                  key={t}
+                  x1={f1(mx - (groups[i] - 1) * 3 + t * 6)}
+                  x2={f1(mx - (groups[i] - 1) * 3 + t * 6)}
+                  y1={f1(x0[1] - 7)}
+                  y2={f1(x0[1] + 7)}
+                  className="np-cx__tick"
+                />
+              ))}
             {room >= 30 && <SvgNum x={mx} y={x0[1] + below * 30} v={v} />}
           </g>
         );
       })}
       {m.meets.map(({ k, x }) => {
+        if (x == null) return null;
         const xv = approx(x);
         const p = F.at([xv, 0]);
         if (!F.inside(p)) return <EdgeArrow key={k} at={[W - 22, p[1]]} dir={1} v={x} />;
@@ -403,7 +525,19 @@ function DivideShown({ m, F, L, below }) {
         return (
           <g key={k} className="np-cx__meet" data-cx-meet={k}>
             <circle cx={f1(p[0])} cy={f1(p[1])} r="6" />
-            {k === 1 && <Letter x={p[0]} y={p[1] - below * 16} name="M" k={1} className="is-gold" />}
+            {/* M₁ under its point, below the parts' lengths, on a short leader — never on the line from P₁ (gate N5) */}
+            {k === 1 && (
+              <>
+                <line
+                  x1={f1(p[0])}
+                  x2={f1(p[0])}
+                  y1={f1(p[1] + below * 9)}
+                  y2={f1(p[1] + below * 44)}
+                  className="np-cx__leader-m"
+                />
+                <Letter x={p[0]} y={p[1] + below * 62 + (below > 0 ? 0 : 14)} name="M" k={1} className="is-gold" />
+              </>
+            )}
           </g>
         );
       })}
@@ -448,15 +582,37 @@ export function RatioSand({ round, s }) {
       </g>
     );
   };
+  // the apprentice's two openings differ: each run says « marks × opening » at its end (gate N2)
+  const twoOpenings = s.a.unit !== s.b.unit;
   const marksOn = (at, l, name) => {
     const sg = l.side === 'down' ? -1 : 1;
     const out = [];
+    // rings that never touch: a radius under half the step on the sand (an opening of 2 knots is about 13 px)
+    const step = l.unit * F.k;
+    const r = Math.max(2.6, Math.min(4.2, step / 2 - 2.6));
     for (let i = 1; i <= l.count; i += 1) {
       const p = along(at, sg * i * l.unit);
-      out.push(<circle key={i} cx={f1(p[0])} cy={f1(p[1])} r={i === l.count ? 6 : 4.5} className="np-cx__ring" />);
+      out.push(
+        <circle key={i} cx={f1(p[0])} cy={f1(p[1])} r={f1(i === l.count ? r + 1.4 : r)} className="np-cx__ring" />,
+      );
     }
     const e = along(at, sg * l.count * l.unit);
     out.push(<Letter key="n" x={e[0] + 16} y={e[1] + 6} name={name} className="is-mark" />);
+    // the count of the run, written at its end, on the side away from its letter (gate N2)
+    out.push(
+      <text
+        key="c"
+        x={f1(e[0] - 12)}
+        y={f1(e[1] + 6)}
+        textAnchor="end"
+        direction="ltr"
+        fontSize={NUM}
+        className="np-cx__run"
+        data-cx-run={`${name}:${l.count}${twoOpenings ? `x${l.unit}` : ''}`}
+      >
+        {twoOpenings ? CONSTRUCT_TEXT.ratio.run(l.count, l.unit) : l.count}
+      </text>,
+    );
     return out;
   };
   const E = along(L, (s.b.side === 'down' ? -1 : 1) * s.b.count * s.b.unit);
@@ -533,7 +689,8 @@ function GuessSand({ round, s, id }) {
     ticks.push(
       <g key={t} className={`np-cx__knot ${big ? 'is-big' : ''}`}>
         <line x1={f1(p[0])} x2={f1(p[0])} y1={f1(p[1] - (big ? 9 : 5))} y2={f1(p[1] + (big ? 9 : 5))} />
-        {big && (
+        {/* one number under the stone: a knot's own label near it gives way (« 25 » was written twice, gate N15) */}
+        {big && Math.abs(t - knot) > 2 && (
           <text x={f1(p[0])} y={f1(p[1] + 32)} textAnchor="middle" fontSize={NUM}>
             {t}
           </text>
@@ -570,16 +727,20 @@ function GuessSand({ round, s, id }) {
 
 // ─────────────────────────────────────────── fourth ───────────────────────────────────────────
 
-/** A dimension line beside a segment of a ray (from p to q, offset by n), its value written in its middle. */
-function Dim({ p, q, n, v, tone = '' }) {
+/**
+ * A dimension line beside a segment of a ray (from p to q, offset by n), its value written in its middle — with the
+ * rope's NAME before it (« a = 15 », gate B2), read left to right; on the left of a ray it ends before the line.
+ */
+function Dim({ p, q, n, v, name = '', tone = '' }) {
   const [p1, q1] = [
     [p[0] + n[0], p[1] + n[1]],
     [q[0] + n[0], q[1] + n[1]],
   ];
   const mid = [(p1[0] + q1[0]) / 2, (p1[1] + q1[1]) / 2];
-  const lab = [mid[0] + Math.sign(n[0]) * 22, mid[1] + Math.sign(n[1]) * 16];
+  const left = n[0] < 0;
+  const lab = left ? [mid[0] - 8, mid[1]] : [mid[0] + Math.sign(n[0]) * 22, mid[1] + Math.sign(n[1]) * 16];
   return (
-    <g className={`np-cx__dim ${tone}`} data-cx-dim={v}>
+    <g className={`np-cx__dim ${tone}`} data-cx-dim={v} data-cx-rope-name={name || undefined}>
       <line x1={f1(p1[0])} y1={f1(p1[1])} x2={f1(q1[0])} y2={f1(q1[1])} />
       {[p1, q1].map((e, i) => (
         <line
@@ -590,15 +751,19 @@ function Dim({ p, q, n, v, tone = '' }) {
           y2={f1(e[1] + (n[1] ? 5 : 0))}
         />
       ))}
-      <SvgNum x={lab[0]} y={lab[1]} v={v} />
+      <SvgNum x={lab[0]} y={lab[1]} v={v} prefix={name ? `${name} = ` : ''} anchor={left ? 'end' : 'middle'} />
     </g>
   );
 }
 
-export function FourthSand({ round, s, onRead = null }) {
+export function FourthSand({ round, s, onRead = null, preview = null }) {
   const id = `np-cx-f${round.id ?? ''}`;
-  if (round.guess) return <GardenSand round={round} s={s} id={id} />;
   const ro = round.ropes;
+  const join = s.join;
+  const past = ['read', 'shown'].includes(s.stage);
+  // the slide of the set-square along the ruler, from the joined point to the other one (gate B1, the same care)
+  const passed = useSlide(`${round.id ?? ''}:${s.i}:${join}`, 1, !round.guess && s.stage === 'read');
+  if (round.guess) return <GardenSand round={round} s={s} id={id} />;
   const c = ropeC(ro);
   const [av, bv, cv] = [approx(ro.a), approx(ro.b), lenApprox(c)];
   const ofC = lenApprox(fourthMeasure(ro, 'C').OF);
@@ -620,8 +785,6 @@ export function FourthSand({ round, s, onRead = null }) {
   const D = F.at([bv, 0]);
   const laid = s.stage !== 'hyp';
   const E = F.at([0, cv]);
-  const join = s.join;
-  const past = ['read', 'shown'].includes(s.stage);
   const m = join ? fourthMeasure(ro, join) : null;
   const Fp = m ? F.at([0, lenApprox(m.OF)]) : null;
   const J = join === 'C' ? C : D;
@@ -629,8 +792,18 @@ export function FourthSand({ round, s, onRead = null }) {
   const segAt = { OF: [O, Fp], EF: [E, Fp], DF: [D, Fp], OD: [O, D] };
   const picked = s.stage === 'shown' ? (s.row?.read ?? s.read) : null;
   const legs = ro.legs;
+  // the set-square: its edge on (EJ), its body away from O; the ruler under [Ox)
+  const tool = join && ['parallel', 'read', 'shown'].includes(s.stage);
+  const edgeU = join ? unit([E[0] - J[0], E[1] - J[1]]) : [0, -1];
+  const bodyN = join ? sideOf(edgeU, J, O) : [1, 0];
+  // its right angle a little up the line from [Ox): the body stays above the axis, clear of the letters C and D
+  const up = (p) => [p[0] + edgeU[0] * 44, p[1] + edgeU[1] * 44];
+  const reached = s.stage === 'shown' ? 1 : s.stage === 'read' ? passed : 0;
+  const rulerFrom = [O[0] - 10, O[1]];
+  const rulerTo = [X[0] - 14, X[1]];
   return (
     <Ground id={id} label={CONSTRUCT_TEXT.sheet.fourth} mode="fourth">
+      {tool && <Ruler p={rulerFrom} q={rulerTo} side={1} width={11} />}
       {/* the two rays from O, square (the set-square) */}
       <line
         x1={f1(O[0])}
@@ -667,8 +840,9 @@ export function FourthSand({ round, s, onRead = null }) {
               <>
                 <polygon points={pts([O, L1, L2])} />
                 <Letter x={(L1[0] + L2[0]) / 2 + 16} y={(L1[1] + L2[1]) / 2 - 8} name="h" className="is-gold" />
-                {!laid && <SvgNum x={(O[0] + L1[0]) / 2} y={O[1] + 22} v={String(legs[0])} />}
-                {!laid && <SvgNum x={O[0] - 24} y={(O[1] + L2[1]) / 2} v={String(legs[1])} />}
+                {/* the legs keep their numbers while the triangle shows: « √41 » is their hypotenuse (gate N6) */}
+                <SvgNum x={(O[0] + L1[0]) / 2 + 8} y={O[1] - 14} v={String(legs[0])} />
+                <SvgNum x={O[0] + 20} y={(O[1] + L2[1]) / 2} v={String(legs[1])} anchor="start" />
                 {laid && (
                   <path
                     d={`M${f1(F.at([cv, 0])[0])},${f1(O[1])} A${f1(cv * F.k)},${f1(cv * F.k)} 0 0 0 ${f1(O[0])},${f1(E[1])}`}
@@ -682,20 +856,52 @@ export function FourthSand({ round, s, onRead = null }) {
       )}
       {laid && (
         <>
-          <Dim p={O} q={C} n={[0, 24]} v={String(ro.a)} />
-          <Dim p={O} q={D} n={[0, 54]} v={String(ro.b)} />
-          <Dim p={O} q={E} n={[-34, 0]} v={c} />
+          <Dim p={O} q={C} n={[0, 24]} v={String(ro.a)} name="a" />
+          <Dim p={O} q={D} n={[0, 54]} v={String(ro.b)} name="b" />
+          <Dim p={O} q={E} n={[-34, 0]} v={c} name="c" />
         </>
+      )}
+      {/* hovering « صِل E بـ … » shows the rope there before he joins */}
+      {s.stage === 'join' && (preview === 'C' || preview === 'D') && (
+        <line
+          x1={f1(E[0])}
+          y1={f1(E[1])}
+          x2={f1((preview === 'C' ? C : D)[0])}
+          y2={f1((preview === 'C' ? C : D)[1])}
+          className="np-cx__rope is-ghost"
+          data-cx-preview={preview}
+        />
       )}
       {join && (
         <line x1={f1(E[0])} y1={f1(E[1])} x2={f1(J[0])} y2={f1(J[1])} className="np-cx__rope" data-cx-rope={join} />
       )}
-      {s.stage === 'parallel' && <SetSquare p={E} q={J} side={1} at={0.35} />}
       {past && Fp && (
-        <>
-          <line x1={f1(K[0])} y1={f1(K[1])} x2={f1(Fp[0])} y2={f1(Fp[1])} className="np-cx__drawn" data-cx-parallel />
-          <SetSquare p={Fp} q={K} side={-1} at={0.6} />
-        </>
+        <line
+          x1={f1(K[0])}
+          y1={f1(K[1])}
+          x2={f1(Fp[0])}
+          y2={f1(Fp[1])}
+          className={`np-cx__drawn ${reached ? '' : 'is-waiting'}`}
+          data-cx-parallel
+        />
+      )}
+      {/* hovering « مرّر الكوس » shows where the slide ends */}
+      {tool && s.stage === 'parallel' && preview === 'pass' && (
+        <SetSquare at={up(K)} u={edgeU} n={bodyN} size={92} ghost hook={{ 'data-cx-preview': 'pass' }} />
+      )}
+      {tool && (
+        <SetSquare
+          at={up(J)}
+          size={92}
+          u={edgeU}
+          n={bodyN}
+          to={up(reached ? K : J)}
+          hook={{
+            'data-cx-edge-on': `E${join}`,
+            'data-cx-slide': past ? reached : undefined,
+            'data-cx-slid': past && reached >= 1 ? '' : undefined,
+          }}
+        />
       )}
       {s.stage === 'read' &&
         Fp &&
@@ -728,7 +934,8 @@ export function FourthSand({ round, s, onRead = null }) {
       <Letter x={O[0] - 16} y={O[1] + 22} name="O" />
       <Letter x={C[0]} y={C[1] - 12} name="C" />
       <Letter x={D[0]} y={D[1] - 12} name="D" />
-      {laid && <Letter x={E[0] + 18} y={E[1] + 6} name="E" />}
+      {/* E left of [Oy): on its right the arc and the rope cross it (gate N6) */}
+      {laid && <Letter x={E[0] - 16} y={E[1] + 6} name="E" />}
       {past && Fp && <Letter x={Fp[0] + 18} y={Fp[1] + 6} name="F" className="is-gold" />}
     </Ground>
   );

@@ -4,7 +4,8 @@
  * (`construct.js › constructFigure` — never a second renderer), and at `done` the world's measure under it, in the
  * mode's own words (parts, a point and its ratio, a built length) — never a gauge, never a plank.
  *   ConstructMirror({ c, stage, tight })   the case in the mirror
- *   ConstructLine({ c, children })         one line of evidence: a thumbnail without letters, its head, its tag
+ *   ConstructLine({ c, children })         one line of evidence: a thumbnail without letters, its head, the act
+ *                                          that tells it apart (`c.act`, optional), its tag
  * `forgeParts.jsx` dispatches to them when `c.kind === 'construct'` (the main session's registration).
  */
 import GeoFigure from '../../components/GeoFigure';
@@ -22,6 +23,8 @@ const frac = (a, b) => `\\dfrac{${a}}{${b}}`;
 function caseFacts(c, T = CONSTRUCT_TEXT) {
   if (c.mode === 'divide') {
     const { A, B } = c.seg;
+    // the edge on (AB): its lines never cut [AB]
+    if (c.apart?.length) return [T.fact.apart(A, B)];
     return [T.fact.parts(c.count, A, B), c.equal ? T.fact.equal : T.fact.unequal];
   }
   if (c.mode === 'ratio') {
@@ -57,7 +60,8 @@ export const constructCaseId = (c) =>
 
 export function ConstructMirror({ c, stage, tight = false }) {
   const done = stage === 'done';
-  const fig = constructFigure(c);
+  // asked, not answered: the lines stop short of (AB) until he has said what his rule says (gate N14)
+  const fig = constructFigure(c, { open: !done });
   // the figure is never narrower than its 12 px label floor (forge.css › --np-fig-k): a landscape `ratio` case read
   // its lengths at 11,4 px in the mirror's 19,5rem (the walk, 2026-11-29)
   const k = sheetFigure(fig)?.k ?? 0;
@@ -103,6 +107,12 @@ export function ConstructLine({ c, children }) {
             </span>
           )}
         </div>
+        {/* the act that tells two cases apart (gate N3): « $E$ بـ $C$ ، $x = OF$ » */}
+        {c.act && (
+          <div className="np-line__act">
+            <MathText>{c.act}</MathText>
+          </div>
+        )}
         <div className="np-line__foot">
           <small className="np-line__tag">
             <MathText>{c.tag ?? caseFacts(c)[0]}</MathText>

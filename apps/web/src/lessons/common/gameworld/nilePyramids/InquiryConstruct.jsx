@@ -19,11 +19,11 @@
  *           `data-iq-x`, `data-iq-shape`, `data-iq-mirror`; `data-iq-next`, `data-iq-again`, `data-iq-mirror-go`.
  * `window.__inquiry` exposes the state (what he did and what the world showed — never a record's answer).
  */
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import MathText from '../../components/MathText';
 import { approx, read } from '../kit/exact';
 import { lenOver, lenTex } from './surd';
-import { initConstruct, constructReducer, constructResult, canNext, MISSES_MAX } from './construct';
+import { initConstruct, constructReducer, constructResult, canNext, canRetry, MISSES_MAX } from './construct';
 import { choicesOf as divideChoices, knotsOf } from './constructDivide';
 import { choicesOf as ratioChoices } from './constructRatio';
 import { choicesOf as fourthChoices, fourthMeasure, knotBelow, isWhole, ropeC } from './constructFourth';
@@ -84,6 +84,14 @@ const Say = ({ children }) => (
   </p>
 );
 
+/** Hover and focus of a choice that places a tool: the sand shows the tool there before he picks (gate B1). */
+const previewOf = (act, v) => ({
+  onMouseEnter: () => act.preview?.(v),
+  onFocus: () => act.preview?.(v),
+  onMouseLeave: () => act.preview?.(null),
+  onBlur: () => act.preview?.(null),
+});
+
 function Choices({ list, label, act }) {
   return (
     <div className="np-cx__choices">
@@ -120,13 +128,21 @@ function Dial({ label, value, onStep, hook, valueHook }) {
   );
 }
 
-/** The end of a round: « التالي » when it may close; else « ابدأ من جديد » (or, after the third miss, the mirror). */
+/** The end of a round: « التالي » when it may close (and, after a first guess, « جرّب عقدة أخرى »); else
+ *  « ابدأ من جديد » (or, after the third miss, the mirror). */
 function RoundEnd({ spec, s, T, act }) {
   if (canNext(spec, s))
     return (
-      <button type="button" className="rf-btn rf-btn--main" onClick={act.next} data-iq-next>
-        {T.fact.next}
-      </button>
+      <div className="np-cx__end">
+        <button type="button" className="rf-btn rf-btn--main" onClick={act.next} data-iq-next>
+          {T.fact.next}
+        </button>
+        {canRetry(spec, s) && (
+          <button type="button" className="rf-btn" onClick={act.retry} data-iq-retry>
+            {T.fact.retry}
+          </button>
+        )}
+      </div>
     );
   if (s.misses >= MISSES_MAX)
     return (
@@ -181,6 +197,7 @@ function DivideColumn({ spec, s, T, act }) {
       before: D.choice.before(lo),
       between: D.choice.between(lo, hi),
       after: D.choice.after(hi),
+      never: D.choice.never,
       stay: D.choice.stay,
       move: D.choice.move,
       yes: D.choice.yes,
@@ -238,24 +255,25 @@ function DivideColumn({ spec, s, T, act }) {
     return (
       <>
         <Say>{D.square}</Say>
-        <div className="np-cx__choices">
-          <button
-            type="button"
-            className="rf-btn np-cx__choice"
-            onClick={() => act.square('join')}
-            data-iq-square="join"
-          >
-            <MathText>{D.btn.onJoin(s.join, B)}</MathText>
-          </button>
-          <button
-            type="button"
-            className="rf-btn np-cx__choice"
-            onClick={() => act.square('base')}
-            data-iq-square="base"
-          >
-            <MathText>{D.btn.onBase(A, B)}</MathText>
-          </button>
+        {/* the two lines by the round's own letters; hovering or focusing one lays the set-square there on the sand */}
+        <div className="np-cx__choices np-cx__edges">
+          {[
+            ['join', D.btn.onJoin(s.join, B)],
+            ['base', D.btn.onBase(A, B)],
+          ].map(([on, text]) => (
+            <button
+              key={on}
+              type="button"
+              className="rf-btn np-cx__choice np-cx__edge-btn"
+              onClick={() => act.square(on)}
+              data-iq-square={on}
+              {...previewOf(act, on)}
+            >
+              <MathText>{text}</MathText>
+            </button>
+          ))}
         </div>
+        <p className="np-cx__note">{D.slide}</p>
         <button type="button" className="rf-btn" onClick={act.undo} data-iq-undo>
           {D.btn.undo}
         </button>
@@ -264,11 +282,13 @@ function DivideColumn({ spec, s, T, act }) {
   if (s.stage === 'predict')
     return (
       <>
-        <Say>{r.given ? D.predictGiven(r.n) : r.keep != null ? D.predictMove(A, B) : D.predict(A, B)}</Say>
+        {/* the apprentice's round: its question is the lead (gate N1) */}
+        {!r.given && <Say>{r.keep != null ? D.predictMove(A, B) : D.predict(A, B)}</Say>}
         <Choices list={divideChoices(r)} label={label} act={act} />
       </>
     );
   const row = s.row;
+  const apart = row.apart?.length > 0;
   return (
     <Facts
       row={row}
@@ -276,16 +296,21 @@ function DivideColumn({ spec, s, T, act }) {
         'data-iq-parts': row.parts.join(';'),
         'data-iq-equal': row.equal ? 'yes' : 'no',
         'data-iq-count': row.count,
+        'data-iq-apart': apart ? row.apart.length : undefined,
       }}
-      lines={[
-        hitLine(row, T),
-        { text: T.fact.parts(row.count, A, B) },
-        {
-          text: `${row.equal ? T.fact.equal : T.fact.unequal}${row.beyond.length ? ` ${T.fact.beyond(B)}` : ''}`,
-          tone: row.equal ? 'is-ok' : 'is-off',
-        },
-        row.stay != null && { text: row.stay ? T.fact.stay : T.fact.moved },
-      ]}
+      lines={
+        apart
+          ? [hitLine(row, T), { text: T.fact.apart(A, B), tone: 'is-off' }]
+          : [
+              hitLine(row, T),
+              { text: T.fact.parts(row.count, A, B) },
+              {
+                text: `${row.equal ? T.fact.equal : T.fact.unequal}${row.beyond.length ? ` ${T.fact.beyond(B)}` : ''}`,
+                tone: row.equal ? 'is-ok' : 'is-off',
+              },
+              row.stay != null && { text: row.stay ? T.fact.stay : T.fact.moved },
+            ]
+      }
     />
   );
 }
@@ -383,7 +408,8 @@ function RatioColumn({ spec, s, T, act }) {
     return (
       <>
         {card}
-        <Say>{r.given ? R.given(A, B) : R.predict(A, B)}</Say>
+        {/* the apprentice's round: its question is the lead (gate N1) */}
+        {!r.given && <Say>{R.predict(A, B)}</Say>}
         <Choices list={ratioChoices(r)} label={label} act={act} />
       </>
     );
@@ -454,7 +480,7 @@ function FourthColumn({ spec, s, T, act }) {
   if (s.stage === 'guess')
     return (
       <>
-        <Dial label={F4.plan} value={s.knot} onStep={act.knot} hook="data-iq-knot" valueHook="data-iq-guess" />
+        <Dial label={F4.dial} value={s.knot} onStep={act.knot} hook="data-iq-knot" valueHook="data-iq-guess" />
         <button type="button" className="rf-btn rf-btn--main" onClick={act.draw} data-iq-draw>
           {F4.btn.draw} <kbd>Space</kbd>
         </button>
@@ -480,6 +506,17 @@ function FourthColumn({ spec, s, T, act }) {
   }
   const ro = r.ropes;
   const c = ropeC(ro);
+  // the record card on every stage (gate B2): what x is, and which rope is a, b, c (c is h until the hypotenuse is taken)
+  const card = (
+    <div className="np-cx__record np-cx__record--two" data-iq-record-card>
+      <span>
+        <MathText>{F4.record}</MathText>
+      </span>
+      <span>
+        <MathText>{F4.ropes(N(ro.a), N(ro.b), ro.legs && s.stage === 'hyp' ? 'h' : N(c))}</MathText>
+      </span>
+    </div>
+  );
   // the hypotenuse taken by the compass: its exact length and the two knots the rope stands between
   const hypNote =
     ro.legs && s.stage !== 'hyp' && s.stage !== 'shown' ? (
@@ -490,6 +527,7 @@ function FourthColumn({ spec, s, T, act }) {
   if (s.stage === 'hyp')
     return (
       <>
+        {card}
         <Say>{F4.hyp}</Say>
         <button type="button" className="rf-btn rf-btn--main" onClick={act.hyp} data-iq-hyp>
           {F4.btn.hyp}
@@ -499,6 +537,7 @@ function FourthColumn({ spec, s, T, act }) {
   if (s.stage === 'join')
     return (
       <>
+        {card}
         {hypNote}
         <Say>{F4.join}</Say>
         <div className="np-cx__choices">
@@ -509,6 +548,7 @@ function FourthColumn({ spec, s, T, act }) {
               className="rf-btn np-cx__choice"
               onClick={() => act.joinTo(X)}
               data-iq-join-to={X}
+              {...previewOf(act, X)}
             >
               <MathText>{F4.btn.joinTo(X)}</MathText>
             </button>
@@ -519,16 +559,25 @@ function FourthColumn({ spec, s, T, act }) {
   if (s.stage === 'predict')
     return (
       <>
+        {card}
         {hypNote}
-        <Say>{r.given ? `${F4.given(r.given.join)} ${F4.predict}` : F4.predict}</Say>
+        {/* the apprentice's join is the lead (gate N1); the question stays here */}
+        <Say>{F4.predict}</Say>
         <Choices list={fourthChoices()} label={(v) => F4.choice[v]} act={act} />
       </>
     );
   if (s.stage === 'parallel')
     return (
       <>
-        <Say>{F4.pass}</Say>
-        <button type="button" className="rf-btn rf-btn--main" onClick={act.pass} data-iq-parallel>
+        {card}
+        <Say>{F4.pass(s.join)}</Say>
+        <button
+          type="button"
+          className="rf-btn rf-btn--main"
+          onClick={act.pass}
+          data-iq-parallel
+          {...previewOf(act, 'pass')}
+        >
           {F4.btn.pass} <kbd>Space</kbd>
         </button>
       </>
@@ -546,6 +595,7 @@ function FourthColumn({ spec, s, T, act }) {
     const said = saidOf(fourthMeasure(ro, s.join).longer, s.predicted);
     return (
       <>
+        {card}
         <p className={`np-cx__fact ${said.tone}`} {...said.hook}>
           <MathText>{said.text}</MathText>
         </p>
@@ -569,19 +619,22 @@ function FourthColumn({ spec, s, T, act }) {
   const row = s.row;
   const between = isWhole(row.x) ? null : T.fact.between(knotBelow(row.x));
   return (
-    <Facts
-      row={row}
-      hooks={{ 'data-iq-x': row.x, 'data-iq-shape': row.held ? 'yes' : 'no' }}
-      lines={[
-        row.mirror ? hitLine(row, T) : saidOf(row.truth === 'longer', row.predicted),
-        { text: `$x = ${row.read} = ${N(row.x)}$${between ? ` — ${between}` : ''}` },
-        {
-          // two formulas, never one broken across two lines; c / x as ONE number, never a fraction of a fraction
-          text: `$${frac('a', 'b')} = ${frac(N(row.a), N(row.b))}$ ، $${frac('c', 'x')} = ${lenTex(lenOver(row.c, row.x))}$`,
-        },
-        { text: row.held ? T.fact.shape : T.fact.noShape, tone: row.held ? 'is-ok' : 'is-off' },
-      ]}
-    />
+    <>
+      {card}
+      <Facts
+        row={row}
+        hooks={{ 'data-iq-x': row.x, 'data-iq-shape': row.held ? 'yes' : 'no' }}
+        lines={[
+          row.mirror ? hitLine(row, T) : saidOf(row.truth === 'longer', row.predicted),
+          { text: `$x = ${row.read} = ${N(row.x)}$${between ? ` — ${between}` : ''}` },
+          {
+            // two formulas, never one broken across two lines; c / x as ONE number, never a fraction of a fraction
+            text: `$${frac('a', 'b')} = ${frac(N(row.a), N(row.b))}$ ، $${frac('c', 'x')} = ${lenTex(lenOver(row.c, row.x))}$`,
+          },
+          { text: row.held ? T.fact.shape : T.fact.noShape, tone: row.held ? 'is-ok' : 'is-off' },
+        ]}
+      />
+    </>
   );
 }
 
@@ -589,17 +642,24 @@ function FourthColumn({ spec, s, T, act }) {
 
 const COLUMNS = { divide: DivideColumn, ratio: RatioColumn, fourth: FourthColumn };
 
-function leadOf(spec, s, T) {
+/** The lead: the round's own sentence. A round where he only predicts (the apprentice's, or one that keeps his first
+ *  construction) says what is ALREADY built — never the order of the whole construction (gate N1). */
+export function leadOf(spec, s, T) {
   const r = spec.rounds[s.i];
-  if (spec.mode === 'divide') return T.divide.lead(r.seg.A, r.seg.B);
-  if (spec.mode === 'ratio')
-    return r.guess
-      ? T.ratio.guess({ name: r.name, A: r.seg.A, B: r.seg.B, p: r.p, q: r.q })
-      : T.ratio.lead(r.seg.A, r.seg.B);
-  return r.guess ? T.fourth.guess([r.guess.garden[0], r.guess.garden[1], r.guess.plan]) : T.fourth.lead;
+  if (spec.mode === 'divide') {
+    if (r.given) return T.divide.predictGiven(r.n);
+    if (r.keep != null) return T.divide.keepLead(r.seg.A);
+    return T.divide.lead(r.seg.A, r.seg.B);
+  }
+  if (spec.mode === 'ratio') {
+    if (r.guess) return T.ratio.guess({ name: r.name, A: r.seg.A, B: r.seg.B, p: r.p, q: r.q });
+    return r.given ? T.ratio.given(r.seg.A, r.seg.B) : T.ratio.lead(r.seg.A, r.seg.B);
+  }
+  if (r.guess) return T.fourth.guess([r.guess.garden[0], r.guess.garden[1], r.guess.plan]);
+  return r.given ? T.fourth.given(r.given.join) : T.fourth.lead;
 }
 
-export function ConstructView({ spec, state: s, act }) {
+export function ConstructView({ spec, state: s, act, preview = null }) {
   const T = constructText(spec);
   const r = spec.rounds[s.i];
   const Column = COLUMNS[spec.mode];
@@ -618,9 +678,11 @@ export function ConstructView({ spec, state: s, act }) {
       </p>
       <div className="np-cx__row">
         <div className="np-cx__sand">
-          {spec.mode === 'divide' && <DivideSand round={r} s={s} kept={kept} onMark={act.join} />}
+          {spec.mode === 'divide' && (
+            <DivideSand round={r} s={s} kept={kept} onMark={act.join} preview={s.stage === 'square' ? preview : null} />
+          )}
           {spec.mode === 'ratio' && <RatioSand round={r} s={s} />}
-          {spec.mode === 'fourth' && <FourthSand round={r} s={s} onRead={act.read} />}
+          {spec.mode === 'fourth' && <FourthSand round={r} s={s} onRead={act.read} preview={preview} />}
         </div>
         <div className="np-cx__col">
           <Strip spec={spec} s={s} T={T} />
@@ -643,7 +705,11 @@ const KEYS = {
 
 export function Construct({ spec, play, onDone }) {
   const [state, dispatch] = useReducer((s, a) => constructReducer(spec, s, a), spec, initConstruct);
-  expose({ kind: 'construct', ...state });
+  // the tool shown where a hovered or focused choice would lay it (cleared with every stage)
+  const [hover, setHover] = useState({ at: null, v: null });
+  const at = `${state.i}:${state.stage}`;
+  const preview = hover.at === at ? hover.v : null;
+  expose({ kind: 'construct', ...state, preview });
   const send = (a, sound = 'pick') => {
     play(sound);
     dispatch(a);
@@ -667,6 +733,8 @@ export function Construct({ spec, play, onDone }) {
     pass: () => send({ type: 'pass' }, 'lane'),
     read: (seg) => send({ type: 'read', seg }),
     again: () => send({ type: 'again' }, 'ui'),
+    retry: () => send({ type: 'retry' }, 'ui'),
+    preview: (v) => setHover({ at, v }),
     next() {
       const after = constructReducer(spec, state, { type: 'next' });
       if (after.done) onDone(constructResult(after));
@@ -702,5 +770,5 @@ export function Construct({ spec, play, onDone }) {
   useEffect(() => {
     if (state.stage === 'shown' && state.row) play(state.row.held ? 'key' : 'fail');
   }, [state.stage, state.row]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <ConstructView spec={spec} state={state} act={act} />;
+  return <ConstructView spec={spec} state={state} act={act} preview={preview} />;
 }

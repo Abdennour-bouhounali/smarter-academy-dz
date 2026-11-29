@@ -24,13 +24,16 @@ const pt = (x, y) => ({ x: read(x), y: read(y) });
 const cutX = (p, d) => (read(d.y).n === 0n ? null : write(minus(p.x, times(p.y, over(d.x, d.y)))));
 const sumsOf = (steps) => steps.reduce((acc, o) => [...acc, (acc.at(-1) ?? 0) + o], []);
 
-/** The fan built by hand: marks on the ray (4/5, ±3/5) from A, the rope from mark j to B, the set-square's lines. */
+/**
+ * The fan built by hand: marks on the ray (4/5, ±3/5) from A, the rope from mark j to B, the set-square's lines —
+ * drawn along the EDGE he laid: on (P_jB) they are parallel to (P_jB), on (AB) parallel to (AB) (gate B1).
+ */
 function fanByHand(L, steps, join, square, sign = 1) {
   const s = sumsOf(steps);
   const P = s.map((d) => pt(times(d, '4/5'), times(sign * d, '3/5')));
   const B = pt(L, 0);
   const dir =
-    square === 'join' ? { x: minus(B.x, P[join - 1].x), y: minus(B.y, P[join - 1].y) } : { x: read(0), y: read(1) };
+    square === 'join' ? { x: minus(B.x, P[join - 1].x), y: minus(B.y, P[join - 1].y) } : { x: read(1), y: read(0) };
   return P.map((p, i) => (i + 1 === join ? write(L) : cutX(p, dir)));
 }
 /** The two parallels by hand: F on A's line, E on B's line, direction (3/5, 4/5); where (EF) cuts (AB). */
@@ -86,12 +89,14 @@ describe('construct / divide — the fan from one ray (key 🪢)', () => {
     expect(eq(s.row.meets[6].x, fanByHand(L, Array(7).fill(5), 6, 'join')[6])).toBe(true);
     expect(s.row.meets[6].x).toBe('329/6');
     expect(s.row).toMatchObject({ equal: true, held: false, truth: 'after' });
-    // the set-square on (AB), opening 5: 4, 8, … 24, then 23
-    s = run(DIVIDE_SPEC, fan(Array(7).fill(5), 7, 'base', 'before'));
-    expect(s.row.inside).toEqual(fanByHand(L, Array(7).fill(5), 7, 'base').slice(0, 6));
-    expect(s.row.inside).toEqual(['4', '8', '12', '16', '20', '24']);
-    expect(s.row.parts).toEqual(['4', '4', '4', '4', '4', '4', '23']);
-    expect(s.row).toMatchObject({ count: 7, equal: false, held: false, truth: 'before', right: true });
+    // the edge of the set-square on (AB), opening 5: the lines run along (AB) — none cuts [AB]
+    s = run(DIVIDE_SPEC, fan(Array(7).fill(5), 7, 'base', 'never'));
+    expect(fanByHand(L, Array(7).fill(5), 7, 'base').slice(0, 6)).toEqual(Array(6).fill(null));
+    expect(s.row.meets.slice(0, 6).map((m) => m.x)).toEqual(Array(6).fill(null));
+    expect(s.row.inside).toEqual([]);
+    expect(s.row.parts).toEqual(['47']);
+    expect(s.row.apart).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(s.row).toMatchObject({ count: 1, equal: false, held: false, truth: 'never', right: true, beyond: [] });
     // six steps: six parts of 47/6
     s = run(DIVIDE_SPEC, fan(Array(6).fill(5), 6, 'join', 'after'));
     expect(s.row.parts.every((p) => eq(p, over(L, 6)))).toBe(true);
@@ -104,18 +109,24 @@ describe('construct / divide — the fan from one ray (key 🪢)', () => {
     expect(s.row).toMatchObject({ equal: false, held: false, truth: 'between' });
   });
 
-  it('the prediction about M1 is true of every construction: perpendiculars land at 4/5 of an opening', () => {
+  it('the prediction about M1 is true of every construction: before, between, after the knots, or never', () => {
+    // the edge on (AB): whatever the opening, the line through P1 never cuts [AB]
     for (let o = 2; o <= 9; o += 1) {
-      const s = run(DIVIDE_SPEC, fan(Array(7).fill(o), 7, 'base', 'before'));
-      const x = times(o, '4/5');
+      const s = run(DIVIDE_SPEC, fan(Array(7).fill(o), 7, 'base', 'never'));
+      expect(s.row.meets[0].x).toBe(null);
+      expect(s.row).toMatchObject({ truth: 'never', right: true });
+    }
+    // the edge on (P_jB): M1 at 47 × s1 / sj — before the knot 6 when P1 is joined… after 7 when the steps grow
+    for (const [steps, j] of [
+      [Array(7).fill(5), 7],
+      [Array(6).fill(5), 6],
+      [[9, 2, 2, 2, 2, 2, 2], 7],
+    ]) {
+      const x = over(times(47, steps[0]), sumsOf(steps)[j - 1]);
+      const s = run(DIVIDE_SPEC, fan(steps, j, 'join', 'between'));
       expect(eq(s.row.meets[0].x, x)).toBe(true);
       expect(s.row.truth).toBe(compare(x, 6) < 0 ? 'before' : compare(x, 7) > 0 ? 'after' : 'between');
     }
-    expect(run(DIVIDE_SPEC, fan(Array(7).fill(8), 7, 'base', 'between')).row).toMatchObject({
-      truth: 'between',
-      right: true,
-    }); // 6,4
-    expect(run(DIVIDE_SPEC, fan(Array(7).fill(9), 7, 'base', 'after')).row.meets[0].x).toBe('7,2');
     // a point exactly on knot 6 falls in the middle choice (closed): 47 × 6 / 47
     const s = run(DIVIDE_SPEC, fan([6, 9, 9, 9, 9, 5], 6, 'join', 'between'));
     expect(s.row.meets[0].x).toBe('6');
@@ -131,8 +142,13 @@ describe('construct / divide — the fan from one ray (key 🪢)', () => {
             const r = divideMeasure(L, steps, j, sq);
             const hand = fanByHand(L, steps, j, sq);
             expect(r.meets.map((x) => x.x)).toEqual(hand);
-            const inside = hand.filter((x) => compare(x, 0) > 0 && compare(x, L) < 0).sort((a, b) => compare(a, b));
+            const inside = hand
+              .filter((x) => x != null && compare(x, 0) > 0 && compare(x, L) < 0)
+              .sort((a, b) => compare(a, b));
             expect(r.inside).toEqual(inside);
+            // a line along (AB) never cuts it: the fan is never « equal »
+            expect(r.apart).toEqual(hand.map((x, i) => (x == null ? i + 1 : null)).filter((k) => k != null));
+            if (r.apart.length) expect(r.equal).toBe(false);
             const total = r.parts.reduce((acc, p) => plus(acc, p), read(0));
             expect(eq(total, L)).toBe(true); // the parts fill [AB]
           }
@@ -222,19 +238,20 @@ describe('construct / divide — the fan from one ray (key 🪢)', () => {
     expect(canNext(DIVIDE_SPEC, t)).toBe(true);
   });
 
-  it("R2's truth is computed: a kept construction that held by chance (perpendiculars on 28) moves with another opening", () => {
-    const spec = {
-      ...DIVIDE_SPEC,
-      rounds: [
-        { id: 'R1', seg: { A: 'A', B: 'B', len: '28' }, n: 7 },
-        { id: 'R2', seg: { A: 'A', B: 'B', len: '28' }, n: 7, keep: 'R1' },
-      ],
-    };
-    let s = run(spec, fan(Array(7).fill(5), 7, 'base', 'before'));
-    expect(s.row).toMatchObject({ held: true, parts: Array(7).fill('4') });
-    s = run(spec, [{ type: 'next' }, { type: 'open', d: -1 }, { type: 'step' }, { type: 'predict', v: 'stay' }], s);
-    expect(s.row).toMatchObject({ stay: false, truth: 'move', right: false });
-    expect(s.row.inside[0]).toBe(write(times(4, '4/5')));
+  it("R2's truth is computed from the kept construction: every other opening keeps the seven points (the parallels)", () => {
+    for (let o = 2; o <= 9; o += 1) {
+      if (o === 5) continue;
+      let s = run(DIVIDE_SPEC, [...fan(Array(7).fill(5), 7, 'join', 'between'), { type: 'next' }]);
+      s = run(
+        DIVIDE_SPEC,
+        [...Array(Math.abs(o - 5)).fill({ type: 'open', d: Math.sign(o - 5) }), { type: 'step' }],
+        s,
+      );
+      s = run(DIVIDE_SPEC, [{ type: 'predict', v: 'move' }], s);
+      expect(s.row.marks.at(-1)).toBe(7 * o);
+      expect(s.row).toMatchObject({ stay: true, truth: 'stay', right: false, held: true });
+      expect(s.row.inside).toEqual(Array.from({ length: 6 }, (_, k) => write(over(times(47, k + 1), 7))));
+    }
   });
 
   it('R3, the apprentice: steps 3, 3, 3, 4 on [CD] = 26, P4 joined, the parallels — 6, 6, 6, 8', () => {
@@ -574,7 +591,7 @@ describe('constructFigure — a case drawn by GeoFigure', () => {
   const cases = [
     ...rowsOf(DIVIDE_SPEC, fan(Array(7).fill(5), 6, 'join', 'after')),
     ...rowsOf(DIVIDE_SPEC, fan([2, 9, 9, 9, 9, 9, 9, 9, 9], 1, 'join', 'after')), // points far beyond the frame
-    ...rowsOf(DIVIDE_SPEC, fan(Array(7).fill(5), 7, 'base', 'before')),
+    ...rowsOf(DIVIDE_SPEC, fan(Array(7).fill(5), 7, 'base', 'never')),
     ...rowsOf(RATIO_SPEC, [{ type: 'plant' }]),
     ...run(RATIO_SPEC, [...marks([5, 'up'], [4, 'up']), { type: 'predict', v: 'in' }], toRound(1)).rows,
     ...run(RATIO_SPEC, [...marks([5, 'up'], [5, 'up']), { type: 'predict', v: 'parallel' }], toRound(1)).rows,
@@ -591,6 +608,15 @@ describe('constructFigure — a case drawn by GeoFigure', () => {
       for (const sg of fig.segments ?? []) if (sg.label) expect(sg.label).not.toMatch(/[/√]/);
       const small = constructFigure(c, { small: true });
       expect(small.hidden.sort()).toEqual(Object.keys(small.points).sort());
+      // asked, not answered (the mirror before his answer, gate N14): no point of (AB) is drawn nor named
+      const open = constructFigure(c, { open: true });
+      expect(validateGeoFigure(open), `${c.mode} ${c.round} open`).toEqual([]);
+      if (c.mode === 'divide')
+        for (const [name, [, y]] of Object.entries(open.points)) {
+          if (name.startsWith('M')) expect(open.hidden).toContain(name);
+          if (name.startsWith('M') && c.square === 'join') expect(Math.abs(y)).toBeGreaterThan(0);
+        }
+      if (c.mode === 'ratio' && !c.guess) expect(open.points[c.name]).toBeUndefined();
     }
     expect(() => constructFigure({ mode: 'nope' })).toThrow();
   });

@@ -373,7 +373,9 @@ describe('the right rule meets the design’s two attacks — a « yes » and a 
   });
   it('the numbers of the attacks are the design’s', () => {
     expect(F1_HARD[0].parts).toEqual(Array(6).fill('29/6'));
-    expect(F1_HARD[1].parts).toEqual([...Array(5).fill('3,2'), '13']);
+    // the edge on (AB): the lines from the other marks run beside [AB] and never cut it (gate B1, 2026-11-29)
+    expect(F1_HARD[1].parts).toEqual(['29']);
+    expect(F1_HARD[1].apart).toHaveLength(5);
     expect([F2_HARD[0].MA, F2_HARD[0].MB, F2_HARD[1].x]).toEqual(['18', '21', '195/14']);
     expect(NUMBERS.nisba.attack.L).toMatchObject({ MA: '48,75', MB: '87,75' });
     expect([F3_HARD[0].x, F3_HARD[1].x]).toEqual(['5,625', '140/13']);

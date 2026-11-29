@@ -13,7 +13,8 @@
  * THE FLOW of a round. A try ends on the world's facts. A construction of HIS that misses the record offers
  * « ابدأ من جديد » (every try stays a row of evidence); after the third miss the mirror builds the record's
  * construction in front of him (a row marked `mirror`). A round of the world (`given`, `keep`, a guess) ends with
- * « التالي » whatever he said. The result is `{ rows }`: every try, his and the mirror's.
+ * « التالي » whatever he said. The result is `{ rows }`: every try, his and the mirror's. A guess (round 0 of `ratio`
+ * and `fourth`) may be tried a second time (`retry`, gate N24): he sees the other side of the record.
  */
 import {
   divideStart,
@@ -32,6 +33,8 @@ import { lenApprox, lenWrite } from './surd';
 import { CONSTRUCT_TEXT } from './constructText';
 
 export const MISSES_MAX = 3;
+/** A guess (a stone at a knot, a side to a knot) may be tried this many times. */
+export const GUESS_TRIES = 2;
 
 /** Each mode: its round start, its reducer, the mirror's construction, and the fields of a construction (the sand
  *  draws the state's: the mirror's row is laid into them). */
@@ -66,6 +69,12 @@ export function initConstruct(spec) {
   return { ...s, ...M.start(spec, 0, s) };
 }
 
+/** May he try the guess of this round again? (once shown, not on the record, fewer than GUESS_TRIES tries) */
+export function canRetry(spec, s) {
+  if (s.stage !== 'shown' || !s.row?.guess || s.row.held) return false;
+  return s.rows.filter((r) => r.guess && r.round === s.i).length < GUESS_TRIES;
+}
+
 /** May « التالي » close this round? (a miss of his own construction sends him back to his sand) */
 export function canNext(spec, s) {
   if (s.stage !== 'shown' || !s.row) return false;
@@ -82,6 +91,12 @@ export function constructReducer(spec, s, a) {
     if (s.i + 1 >= spec.rounds.length) return { ...s, kept, done: true };
     const t = { ...s, kept, i: s.i + 1, misses: 0, row: null };
     return { ...t, ...M.start(spec, s.i + 1, t) };
+  }
+  if (a.type === 'retry') {
+    if (!canRetry(spec, s)) return s;
+    // the stone (or the side) stays where he put it: he moves it from there
+    const t = { ...s, row: null };
+    return { ...t, ...M.start(spec, s.i, t), knot: s.row.knot };
   }
   if (a.type === 'again') {
     if (s.stage !== 'shown' || canNext(spec, s)) return s;
@@ -117,14 +132,15 @@ const RAY_V = [4 / 5, 3 / 5];
  * `components/GeoFigure.jsx`, drawn by the forge's mirror, its lines of evidence, the trainer, the board and the
  * revision page. It draws the construction and its points; no tool (the tools are the experiment's own layer). A
  * length is written on the figure only when it is a whole or a decimal (a fraction is never written « p/q »; the
- * mirror writes it under the figure). `small` hides every letter (a thumbnail).
+ * mirror writes it under the figure). `small` hides every letter (a thumbnail). `open`: the case is ASKED, not yet
+ * answered — the lines stop short of (AB) and its points are not drawn (the experiment's rule, gate N14).
  */
-export function constructFigure(c, { small = false } = {}) {
+export function constructFigure(c, { small = false, open = false } = {}) {
   const fig =
     c.mode === 'divide'
-      ? divideFigure(c)
+      ? divideFigure(c, open)
       : c.mode === 'ratio'
-        ? ratioFigure(c)
+        ? ratioFigure(c, open)
         : c.mode === 'fourth'
           ? fourthFigure(c)
           : null;
@@ -137,7 +153,7 @@ export function constructFigure(c, { small = false } = {}) {
   return fig;
 }
 
-function divideFigure(c) {
+function divideFigure(c, open = false) {
   const { A, B, len } = c.seg;
   const L = approx(len);
   const sign = c.ray === 'down' ? -1 : 1;
@@ -156,12 +172,21 @@ function divideFigure(c) {
       segments.push({ from: P, to: B, tone: 'amber', bold: true });
       return;
     }
+    const at = points[P];
+    const Mk = sub('M', k);
+    if (x == null) {
+      // the edge on (AB): the line runs along (AB) from the mark, and never meets it
+      points[Mk] = [at[0] + L * (open ? 0.35 : 0.5), at[1]];
+      segments.push({ from: P, to: Mk, tone: 'emerald', dashed: true });
+      hidden.push(Mk);
+      return;
+    }
     const xv = approx(x);
     if (xv > 2.5 * L) return;
-    const Mk = sub('M', k);
-    points[Mk] = [xv, 0];
+    // asked, not answered: the line stops at 80 % of its way to (AB), and its foot is not drawn
+    points[Mk] = open ? [at[0] + (xv - at[0]) * 0.8, at[1] * 0.2] : [xv, 0];
     segments.push({ from: P, to: Mk, tone: 'emerald', dashed: true });
-    if (k !== 1) hidden.push(Mk);
+    if (k !== 1 || open) hidden.push(Mk);
   });
   const last = sub('P', s.length);
   // the marks between the first and the last are drawn, unnamed
@@ -175,7 +200,7 @@ function divideFigure(c) {
   };
 }
 
-function ratioFigure(c) {
+function ratioFigure(c, open = false) {
   const { A, B, len } = c.seg;
   const L = approx(len);
   const points = { [A]: [0, 0], [B]: [L, 0] };
@@ -196,7 +221,9 @@ function ratioFigure(c) {
   );
   const lines = [];
   const m = c.meet ? c : { ...c, ...ratioMeasure(len, c.a, c.b) };
-  if (m.x != null && Math.abs(approx(m.x)) <= 2.5 * L) {
+  // asked, not answered: (EF) is the rope from E to F only — where it meets (AB) is the answer
+  if (open) segments.push({ from: 'E', to: 'F', tone: 'amber' });
+  else if (m.x != null && Math.abs(approx(m.x)) <= 2.5 * L) {
     points[c.name] = [approx(m.x), 0];
     lines.push({ through: ['E', 'F'], tone: 'amber' });
   } else lines.push({ through: ['E', 'F'], tone: 'amber', dashed: true });
@@ -239,10 +266,11 @@ function fourthFigure(c) {
   const points = { O: [0, 0], C: [a, 0], D: [b, 0], E: [0, cc], F: [0, OF], x: [right, 0], y: [0, top] };
   const [J, K] = c.join === 'C' ? ['C', 'D'] : ['D', 'C'];
   const seg = { OF: ['O', 'F'], EF: ['E', 'F'], DF: ['D', 'F'], OD: ['O', 'D'] }[c.read ?? 'OF'];
+  // x is a LENGTH, never an error: the world's gold (amber), as on the sand; the joining rope is sky (gate N16)
   const segments = [
-    { from: 'E', to: J, tone: 'amber', bold: true },
+    { from: 'E', to: J, tone: 'sky', bold: true },
     { from: K, to: 'F', tone: 'emerald', dashed: true },
-    { from: seg[0], to: seg[1], tone: 'rose', bold: true, label: plainNumber(lenWrite(c.x ?? c.OF)) },
+    { from: seg[0], to: seg[1], tone: 'amber', bold: true, label: plainNumber(lenWrite(c.x ?? c.OF)) },
   ];
   return {
     points,

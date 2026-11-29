@@ -132,7 +132,9 @@ const LINE_TILES = [
   },
   {
     id: 'b2',
-    label: `نصل آخر علامة بـ ${L('B')}، ونرسم من غيرها عموديات على ${L('(AB)')}`,
+    // the edge of the set-square on (AB): the world draws along it — parallels to (AB), the experiment's one rule of
+    // the edge (gate B1, 2026-11-29; they were « perpendiculars » while the set-square drew by its other leg)
+    label: `نصل آخر علامة بـ ${L('B')}، ونرسم من غيرها موازيات لـ ${L('(AB)')}`,
     test: (c) => c.join === c.steps.length && c.square === 'base',
   },
   // every mark joined to B: no construction of the experiment is that — the rule never sees its parts equal
@@ -156,6 +158,7 @@ const J1 = judge({
 const eqWord = (yes) => (yes ? 'متساوية' : 'غير متساوية');
 /** What the world measured on a fan, in plain words: « 7 قطع متساوية », « 6 قطع متساوية ونقطة بعد B ». */
 function partsWords(c) {
+  if (c.apart?.length) return `مستقيمات لا تقطع ${L(`[${c.seg.A}${c.seg.B}]`)}`;
   const two = c.count === 2;
   const word = two ? (c.equal ? 'متساويتان' : 'غير متساويتين') : eqWord(c.equal);
   return `${counted(c.count, PARTS)} ${word}${c.beyond.length ? ` ونقطة بعد ${L(c.seg.B)}` : ''}`;
@@ -167,7 +170,7 @@ const stepsWords = (c) =>
 const linesWords = (c) => {
   const { A, B } = c.seg;
   const on = c.square === 'join' ? `$(P_{${c.join}}${B})$` : `$(${A}${B})$`;
-  return `$P_{${c.join}}$ موصولة بـ $${B}$ والكوس على ${on}`;
+  return `$P_{${c.join}}$ موصولة بـ $${B}$ وحافّة الكوس على ${on}`;
 };
 const DIVIDE_HEAD = { given: 'رمل المتدرّب', keep: 'فتحة أخرى' };
 function divideHead(c) {
@@ -176,6 +179,7 @@ function divideHead(c) {
 }
 function divideTag(c) {
   if (c.held) return 'متساوية';
+  if (c.apart?.length) return `لا تقطع $[${c.seg.A}${c.seg.B}]$`;
   if (!c.equal) return 'غير متساوية';
   return c.beyond.length ? `نقطة بعد $${c.seg.B}$` : counted(c.count, PARTS);
 }
@@ -423,12 +427,20 @@ function marksPair(c) {
 }
 const ratioTag = (c) =>
   c.ratio == null ? 'لا يقطع' : `$\\tfrac{${c.name}${c.seg.A}}{${c.name}${c.seg.B}} = ${tfrac(c.ratio)}$`;
+/** Where (EF) put the point of a case (MathText): « $M$ بين $A$ و $B$ », « $N$ بعد $B$ », « $J$ قبل $A$ ». */
+function pointWhere(c) {
+  const { A, B } = c.seg;
+  if (c.ratio == null) return `$(EF)$ لا يقطع $(${A}${B})$`;
+  const place = c.meet === 'in' ? `بين $${A}$ و $${B}$` : c.meet === 'beyondB' ? `بعد $${B}$` : `قبل $${A}$`;
+  return `$${c.name}$ ${place}`;
+}
 /** A construction of the mode `ratio` as a case of ⚖️: `held` = the point is the record's. */
 export function ratioCase(row) {
   const c = { ...row, kind: 'construct', of: K2 };
   return {
     ...c,
-    head: c.world === 'given' ? 'بناء المتدرّب' : `$${c.name}$ على $(${c.seg.A}${c.seg.B})$`,
+    // where the point fell: two cases of one record are told apart by it (gate N3)
+    head: c.world === 'given' ? 'بناء المتدرّب' : pointWhere(c),
     tag: ratioTag(c),
   };
 }
@@ -661,6 +673,8 @@ export function fourthCase(row) {
     ...c,
     // three formulas glued to their commas by no-break spaces: a line never starts with « · » (the walk, 2026-11-29)
     head: c.world === 'given' ? 'بناء المتدرّب' : `$a = ${c.a}$\u00a0، $b = ${c.b}$\u00a0، $c = ${lenTex(c.c)}$`,
+    // what he did, which tells two plans on the same ropes apart (gate N3)
+    act: `$E$ بـ $${c.join}$ ، $x = ${c.read}$`,
     tag: c.held ? 'بشكل الحديقة' : 'ليس بشكلها',
   };
 }
@@ -798,7 +812,9 @@ const forge3 = {
     ...THALES_TEXT,
     title: 'لوح المخطّطات',
     log: 'مخطّطاتك',
-    frame: `على ${L('[Ox)')} ${L('OC = a')} و ${L('OD = b')}، وعلى ${L('[Oy)')} ${L('OE = c')}؛ والموازي يمرّ بالنقطة الأخرى:`,
+    // through MathText, a word between every two formulas (gate N7: « على [Ox) OC = a » read « a[Ox) »)
+    frame:
+      'على $[Ox)$ النقطتان $C$ و $D$ حيث $OC = a$ و $OD = b$، وعلى $[Oy)$ النقطة $E$ حيث $OE = c$؛ والموازي يمرّ بالنقطة الأخرى:',
     buildLead:
       'اختر بطاقة من كلّ عمود. المرآة تقرأ قاعدتك على كلّ مخطّط بنيتَه، وعلى بناء المتدرّب، ثمّ تقارن بشكل الحديقة.',
     testing: 'المرآة تمرّ على مخطّطاتك واحدًا واحدًا…',
