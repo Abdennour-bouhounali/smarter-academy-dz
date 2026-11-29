@@ -48,9 +48,12 @@ export default function GateRunHud({ run: r, game, content }) {
       {T.leave}
     </button>
   );
+  // the world's skin also on its two cards: a world dresses them in its own colours (the Nile: light sheets — gate B)
+  const skin = game.gateRun?.o?.skin?.name;
+  const cardClass = skin ? `gr-run gr-run--card gr-run--${skin}` : 'gr-run gr-run--card';
   if (r.stage === 'ready')
     return (
-      <section className="gr-run gr-run--card" data-gr-run="ready">
+      <section className={cardClass} data-gr-run="ready" data-gr-skin={skin}>
         <div className="gr-card">
           <Zap size={56} aria-hidden="true" />
           <h2>{T.title}</h2>
@@ -66,7 +69,7 @@ export default function GateRunHud({ run: r, game, content }) {
   if (r.stage === 'over') {
     const end = r.won ? T.won : T.lost;
     return (
-      <section className="gr-run gr-run--card" data-gr-run="over" data-gr-won={r.won ? '1' : '0'}>
+      <section className={cardClass} data-gr-run="over" data-gr-won={r.won ? '1' : '0'} data-gr-skin={skin}>
         <div className="gr-card">
           <Trophy size={64} aria-hidden="true" />
           <h2>{end.title}</h2>
@@ -91,7 +94,6 @@ export default function GateRunHud({ run: r, game, content }) {
     );
   }
   const paused = r.stage === 'paused';
-  const skin = game.gateRun?.o?.skin?.name;
   const hazards = r.bumps != null;
   return (
     <section

@@ -151,6 +151,8 @@ describe('the felucca’s legs of « الخاصية العكسية لخاصية 
     for (const w of waves(30))
       for (const line of roundOf(w).why) {
         expect(line).not.toMatch(/خطأ|خاطئ|غلط|undefined|NaN|null/);
+        // the two numbers compared, never a method's name (gate B: « الجداءان مختلفان » told 🧭's rule on leg 1)
+        if (w.type !== 'product') expect(line).not.toMatch(/الجداء|\\times/);
         const rest = line.replace(/\$[^$]*\$/g, '');
         plain(rest);
         expect(rest, line).not.toMatch(/\d\s*\/\s*\d/);

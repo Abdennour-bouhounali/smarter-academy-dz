@@ -382,6 +382,12 @@ export function StoryCard({ kind, game }) {
               data-np-verdict={verdict.ok ? 'ok' : 'miss'}
             >
               <GeoFigure {...verdict.figure} caption={C.trueScale} maxWidth="100%" />
+              {/* what the rope reads on the figure, one sentence a point (`mission.verdictReads`) */}
+              {(verdict.reads ?? []).map((t) => (
+                <p key={t} className="np-card__read" data-np-verdict-read>
+                  <MathText>{t}</MathText>
+                </p>
+              ))}
             </div>
           ) : (
             m.figure && (

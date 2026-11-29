@@ -69,6 +69,9 @@ const ROAD = facts(
 );
 
 export const STORY_TEXT = {
+  /** This lesson's own title and end (gate B: the world's were lesson 1's story and a builder's note). */
+  subtitle: 'ثلاثة مراسٍ على النيل: قنوات ومسارات يجب أن تتوازى. تغرس الأوتاد، والحبل يحكم، ثمّ تبرهن أنت.',
+  end: { text: 'القنوات والمسارات متوازية، وبرهنتَ ذلك بالأعداد دون أن تمدّها.' },
   /** The whole instruction of each step, by its id (the shared contract § 5; it stays on screen — defects.md B14). */
   objective: {
     measureAM: measure('A', 'على $[AB]$', 'M', '، واتركه هناك: هذا وتد الفلّاحين'),

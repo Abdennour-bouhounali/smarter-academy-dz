@@ -200,31 +200,26 @@ const ARRIVE = { field: SAY.field, workshop: SAY.workshop, plateau: SAY.plateau 
 const triesOf = (game, step) => (game.log ?? []).filter((l) => l.kind === 'judge' && l.step === step);
 const lastOn = (game, step) => [...triesOf(game, step)].reverse().find((l) => l.fact === 'on') ?? null;
 const last = (game, step) => [...triesOf(game, step)].pop() ?? null;
-const factOf = (step, fact) => STORY_TEXT.fact[step]?.[fact] ?? STORY_TEXT.fact[fact];
+
+/** The apprentice's track against the old one, in one word of the fact he saw (both keys are sealed at the plateau). */
+const trackWord = (fact) => (fact === 'on' ? 'يوازي القديم.' : 'يلتقي القديم إذا مُدّ.');
 
 /** The card « من المرسى السابق »: what the stage before gave — facts he saw, at most three lines. */
 function recall(game, id) {
   const out = [];
   if (id === 'workshop') {
     const a = lastOn(game, 'plantN');
-    if (a)
-      out.push(
-        `القناة الأولى: $AM = ${n(FD.AM)}$ م، و $AN = ${n(abs(a.knot))}$ م نحو الضفّة. ${factOf('plantN', 'on')}`,
-      );
+    // ONE short line a canal (gate B: eight lines of 14 px repeated the stage's facts word for word); the key 🔁 is
+    // sealed when he reads it: « توازي » is his word now
+    if (a) out.push(`القناة الأولى: $AM = ${n(FD.AM)}$ ، $AN = ${n(abs(a.knot))}$ — توازي الضفّة.`);
     const b = lastOn(game, 'plantQ');
-    if (b)
-      out.push(
-        `القناة الثانية: $AP = ${n(FD.AP)}$ م و $AQ = ${n(abs(b.knot))}$ م، وراء $A$. ${factOf('plantQ', 'on')}`,
-      );
+    if (b) out.push(`القناة الثانية: $AP = ${n(FD.AP)}$ ، $AQ = ${n(abs(b.knot))}$ وراء $A$ — توازي الأولى.`);
   }
   if (id === 'plateau') {
     const d = last(game, 'measureOD');
-    if (d)
-      out.push(
-        `مسار المتدرّب: $OC = ${n(YD.OC)}$ م و $OD = ${n(abs(d.knot ?? YD.OD))}$ م. ${factOf('measureOD', d.fact)}`,
-      );
+    if (d) out.push(`مسار المتدرّب: $OC = ${n(YD.OC)}$ ، $OD = ${n(abs(d.knot ?? YD.OD))}$ — ${trackWord(d.fact)}`);
     const e = lastOn(game, 'plantD2');
-    if (e) out.push(`وتدك: $OD' = ${n(abs(e.knot))}$ م. ${factOf('plantD2', 'on')}`);
+    if (e) out.push(`وتدك: $OD' = ${n(abs(e.knot))}$ — مسارك يوازي القديم.`);
   }
   return out.slice(-3);
 }

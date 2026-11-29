@@ -139,6 +139,10 @@ const OBJECTIVE = {
 
 /** The words of the story, over the world's (`strings.js › withStory`). */
 const TEXT = {
+  /** This lesson's own title and end (gate B: the world's were lesson 1's story and a builder's note). */
+  subtitle:
+    'ثلاثة مراسٍ على النيل: تقسّم حقلًا قطعًا متساوية، وتعيّن نقطة بنسبة معلومة، وتبني طولًا مجهولًا، بالمدوّر والكوس.',
+  end: { text: 'بنيتَ بالمدوّر والكوس ما لم تقِسه: القطع المتساوية، والنقطة بنسبتها، والطول المجهول.' },
   docks: ['حقل النيل', 'ورشة البنّائين', 'عرض النيل', 'حجر القمّة', 'رمال الهضبة'],
   objective: OBJECTIVE,
   fact: {
@@ -210,7 +214,21 @@ const builtOf = (p, q, sides) => {
  * (BC), and through it the channel parallel to (AB) down to (AC), where the rope reads TA and TC (UA and UC). A GeoFigure
  * spec (y up: A at the origin, C along the x axis, B above A).
  */
-export function missionVerdict(v = {}) {
+export const missionVerdict = (v = {}) => verdictOf(v).figure;
+
+/**
+ * What the rope reads on (AC) for each point he built, one sentence each, written UNDER the verdict's figure (gate B,
+ * 2026-11-29: four lengths on (AC) piled at C — « C63 » — and T, U were named nowhere): « من S قناة توازي (AB) إلى T:
+ * AT = 21 ، TC = 6. »
+ */
+export const missionReads = (v = {}) =>
+  verdictOf(v).reads.map(({ names: [, , X, Y], at, MA, MB }) =>
+    at == null
+      ? `$${X}$: المستقيم الذي يصل العلامتين يوازي $(BC)$، فلا نقطة.`
+      : `من $${X}$ قناة توازي $(AB)$ إلى $${Y}$: $A${Y} = ${lenTex(MA)}$ ، $${Y}C = ${lenTex(MB)}$.`,
+  );
+
+function verdictOf(v) {
   const [AB, AC] = [approx(MI.AB), approx(MI.AC)];
   const P = { A: [0, 0], B: [0, AB], C: [AC, 0] };
   const segments = [
@@ -252,8 +270,9 @@ export function missionVerdict(v = {}) {
     segments.push(
       { from: F1, to: E1, dashed: true },
       { from: X, to: Y, tone: 'amber', bold: true },
-      { from: 'A', to: Y, label: pt.MA },
-      { from: 'C', to: Y, label: pt.MB },
+      // the lengths the rope reads are written UNDER the figure (`missionReads`), never four numbers piled at C
+      { from: 'A', to: Y },
+      { from: 'C', to: Y },
     );
     reads.push({ names, ...pt });
   };
@@ -261,12 +280,17 @@ export function missionVerdict(v = {}) {
   build(builtOf(v.wp, v.wq, v.ws), ['G', 'H', 'W', 'U']);
   if (!reads.some((r) => r.at != null)) segments.push({ from: 'A', to: 'C', label: MI.AC });
   return {
-    points: P,
-    segments,
-    lines: [{ through: ['B', 'C'], dashed: true }],
-    rightAngles: [['B', 'A', 'C']],
-    labels,
-    ariaLabel: 'الحقل كما بنيتَه: الموازيان والعلامات والقناتان',
+    figure: {
+      points: P,
+      segments,
+      lines: [{ through: ['B', 'C'], dashed: true }],
+      rightAngles: [['B', 'A', 'C']],
+      labels,
+      // the marks' ends carry no name: the verdict speaks of S, W and where their channels meet (AC), T and U
+      hidden: ['E', 'F', 'G', 'H'].filter((k) => P[k]),
+      ariaLabel: 'الحقل كما بنيتَه: الموازيان والعلامات والقناتان',
+    },
+    reads,
   };
 }
 
@@ -351,6 +375,8 @@ const MISSION = {
   },
   /** The card's figure redrawn true to scale from his lines 2 and 5, right or wrong (D16). */
   verdict: (v) => missionVerdict(v),
+  /** …and under it, what the rope reads on (AC) for each point he built. */
+  verdictReads: (v) => missionReads(v),
 };
 
 export const STORY = {

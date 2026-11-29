@@ -20,7 +20,7 @@
  * The SAME generators are the practice ladder's (`practice.js`): a leg is the first level of the node of its key.
  */
 import { pick, shuffle } from '../../../../../../common/gameworld/kit/random';
-import { compare, equal, K1, K2, minus, over, plus, tex as tx, times, write } from './math';
+import { compare, equal, K1, K2, minus, over, plus, read, tex as tx, times, write } from './math';
 
 /** k < 1 for `stake`, `reduce`, `expand` — q of 11 or 13, none written by the bank (run.test.js reads it). */
 export const KS = [
@@ -102,10 +102,20 @@ export const THINK = { stake: 9, reduce: 9, expand: 9, product: 10 };
 export const SPARE = 5;
 
 const prod = (a, b) => `$${tx(a)} \\times ${tx(b)} = ${tx(times(a, b))}$`;
-/** The fact of a gate x on a / b = c / d: its two cross products, equal or different. */
-function crossFact(eq, x, right) {
+/** A fraction as written in the box line, and — when it reduces — its irreducible form: « 24/39 = 8/13 ». */
+const fracFact = (n, d) => {
+  const r = read(over(n, d));
+  const own = `\\dfrac{${tx(n)}}{${tx(d)}}`;
+  const low = `\\dfrac{${r.n}}{${r.d}}`;
+  return String(r.n) === String(n) && String(r.d) === String(d) ? own : `${own} = ${low}`;
+};
+/**
+ * The fact of a gate x on a / b = c / d: the two fractions it makes, each reduced — the two numbers he compares, side by
+ * side. Never a method's name nor « the products differ » (gate B, 2026-11-29: the river told 🧭's rule before its forge).
+ */
+function crossFact(eq, x) {
   const [a, b, c, d] = eq.map((v) => (v == null ? x : v));
-  return `مع $${tx(x)}$ في الخانة: ${prod(a, d)} و ${prod(b, c)}، ${right ? 'الجداءان متساويان' : 'الجداءان مختلفان'}.`;
+  return `مع $${tx(x)}$ في الخانة: $${fracFact(a, b)}$ و $${fracFact(c, d)}$.`;
 }
 
 /**
@@ -182,7 +192,7 @@ export const GENERATORS = {
       String(b * p),
       write(over(b * q, p)),
     ];
-    return waveOf(rand, base, pool, (x, right) => crossFact(eq, x, right), big ? HALF : WHOLE);
+    return waveOf(rand, base, pool, (x) => crossFact(eq, x), big ? HALF : WHOLE);
   },
 
   /** 🔁 a ratio reduced, as a proof writes it: « a / b = □ / q » (a = p × m, b = q × m). */
@@ -197,7 +207,7 @@ export const GENERATORS = {
     const base = { type: 'reduce', key: K1, say: 'أكمل', tex: fracs(eq), data: { eq }, pairs };
     // the factor itself, a − q (« the same gap »), a − (b − q)
     const pool = [String(m), String(a - q), String(a - (b - q))];
-    return waveOf(rand, base, pool, (x, right) => crossFact(eq, x, right), WHOLE);
+    return waveOf(rand, base, pool, (x) => crossFact(eq, x), WHOLE);
   },
 
   /** 🧭 a cross product: « x × y » (x, y ≤ 41, the answer three digits at most). */
@@ -241,7 +251,7 @@ export const GENERATORS = {
     const base = { type: 'expand', key: K2, say: 'أكمل', tex: fracs(eq), data: { eq }, pairs };
     // the gap added (a + d − b), the factor alone (d ÷ b), a + the factor
     const pool = [String(a + d - b), String(m), String(a + m)];
-    return waveOf(rand, base, pool, (x, right) => crossFact(eq, x, right), WHOLE);
+    return waveOf(rand, base, pool, (x) => crossFact(eq, x), WHOLE);
   },
 };
 

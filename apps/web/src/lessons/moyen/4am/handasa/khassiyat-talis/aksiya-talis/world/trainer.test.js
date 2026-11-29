@@ -139,7 +139,7 @@ describe('the names of a figure stand clear of its lengths (the trainer walk, 20
     const lengths = spec.segments
       .filter((g) => g.label != null)
       .map((g) => {
-        const [x, y] = L.segmentLabel(g.from, g.to, g.labelSide, g.label);
+        const [x, y] = L.segmentLabel(g.from, g.to, g.labelSide, g.label, g.labelGap);
         return { k: `${g.from}${g.to}:${g.label}`, x, y: y - 4.5, hw: (String(g.label).length * 7.4) / 2, hh: 7 };
       });
     return { names, lengths, L };
@@ -150,6 +150,12 @@ describe('the names of a figure stand clear of its lengths (the trainer walk, 20
     for (const opts of [{}, { show: ['VA', 'VB', 'VC'], hide: ['D'] }, { ask: ['VD'] }]) {
       const spec = stakeFigure(f, NAMES[0], opts);
       expect(validateGeoFigure(spec)).toEqual([]);
+      // a whole length that holds the other stake carries its NAME (gate B: « 56 » beside [WJ] read WJ = 56)
+      const n = NAMES[0];
+      const vc = spec.segments.find((g) => g.from === n.V && g.to === n.C);
+      const num = (x) => Number(read(x).n) / Number(read(x).d);
+      if (vc?.label && vc.label !== '?' && num(f.c) > num(f.a) && num(f.a) > 0)
+        expect(vc.label.startsWith(`${n.V}${n.C} = `), vc.label).toBe(true);
       const { names, lengths, L } = boxes(spec);
       for (const n of names) {
         for (const b of [...lengths, ...names.filter((m) => m !== n)])

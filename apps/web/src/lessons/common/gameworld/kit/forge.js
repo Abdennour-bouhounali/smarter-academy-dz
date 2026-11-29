@@ -34,6 +34,8 @@
  *   text               the wording of this forge (the screen lists the keys it reads)
  * A case always carries `held`: what the world really does with it.
  */
+import { rng, shuffle } from './random';
+
 export const PREDICT_NEED = 3;
 /** The lines of evidence the screen shows at once. */
 export const EVIDENCE_MAX = 8;
@@ -78,6 +80,47 @@ export const complete = (forge, rule) =>
   Boolean(rule) && forge.slots.every((s) => s.options.some((o) => o.id === rule[s.id]));
 export const optionOf = (forge, slotId, id) =>
   forge.slots.find((s) => s.id === slotId)?.options.find((o) => o.id === id) ?? null;
+/**
+ * THE ORDER OF THE TILES on the screen (gate B of unit 9, 2026-11-29: the right tile stood FIRST in every column, the
+ * order the lesson wrote them — « take the top one of each column » sealed a rule without any mathematics). Each column
+ * is shuffled by a seed drawn from the forge's key and the column's id: the same forge shows the same order on every
+ * screen and every walk (walks find a tile by its id, never by its place). When the right tile (the one rule that holds,
+ * found by trying every combination) still came first in EVERY column, the first column of two tiles or more turns by one.
+ * → { [slotId]: options in screen order }
+ */
+export function tileOrder(forge) {
+  const seedOf = (text) => {
+    let h = 2166136261;
+    for (const ch of String(text)) h = Math.imul(h ^ ch.codePointAt(0), 16777619);
+    return h >>> 0;
+  };
+  const order = Object.fromEntries(
+    forge.slots.map((s) => [s.id, shuffle(rng(seedOf(`${forge.key}|${s.id}`)), s.options)]),
+  );
+  const right = holdingRule(forge);
+  if (right && forge.slots.every((s) => order[s.id][0]?.id === right[s.id])) {
+    const turn = forge.slots.find((s) => s.options.length > 1)?.id;
+    if (turn) order[turn] = [...order[turn].slice(1), order[turn][0]];
+  }
+  return order;
+}
+/** The one rule that holds (`forge.isTheRule`), found by trying every combination of tiles; null when none or too many. */
+function holdingRule(forge) {
+  if (typeof forge.isTheRule !== 'function') return null;
+  const total = forge.slots.reduce((n, s) => n * s.options.length, 1);
+  if (!total || total > 4096) return null;
+  let rules = [{}];
+  for (const s of forge.slots) rules = rules.flatMap((r) => s.options.map((o) => ({ ...r, [s.id]: o.id })));
+  return (
+    rules.find((r) => {
+      try {
+        return forge.isTheRule(r);
+      } catch {
+        return false;
+      }
+    }) ?? null
+  );
+}
 /** The rule as a short key, slot by slot: « r:zero ». */
 export const ruleKey = (forge, rule) => forge.slots.map((s) => rule?.[s.id] ?? '').join(':');
 /** The rule run on cases, in order: each agrees or not; `bad` = the first case that contradicts it (or −1). */

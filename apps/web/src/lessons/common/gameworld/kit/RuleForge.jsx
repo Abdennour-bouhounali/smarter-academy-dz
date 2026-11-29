@@ -38,6 +38,7 @@ import {
   ruleKey,
   runOn,
   testsOf,
+  tileOrder,
   streak,
   sealRecord,
   boxName,
@@ -110,6 +111,8 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
   const [results, setResults] = useState([]);
   const [show, setShow] = useState(() => ({ c: cases[0], stage: 'ask', guess: null }));
   const [rule, setRule] = useState(() => emptyRule(forge));
+  // the tiles in a stable order of their own, never the order the lesson wrote them (forge.js › tileOrder)
+  const tiles = useMemo(() => tileOrder(forge), [forge]);
   const [tries, setTries] = useState(0);
   const [run, setRun] = useState(null); // test: { marks, bad, upto }
   const [atk, setAtk] = useState(null); // attack: { list, i, said }
@@ -385,6 +388,8 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
   const room = logRoom.sig === logSig ? logRoom.n : all.length;
   const from = Math.max(0, (fi >= 0 ? fi : all.length - 1) - room + 1);
   const lines = all.slice(from, from + room);
+  // how many older lines are out of the column (the evidence's last EVIDENCE_MAX, then the room)
+  const older = from + (testing ? 0 : Math.max(0, rows.length - all.length));
   const markOf = (row) => (testing ? run.marks.slice(0, run.upto).find((m) => idOf(m) === idOf(row)) : null);
   const inMirror = phase === 'predict' || phase === 'attack' || (phase === 'build' && help?.kind === 'experiment');
   const eq = done && c ? T.eq?.(c) : null;
@@ -448,7 +453,16 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
         {phase === 'inquiry' && <parts.Inquiry spec={inquiry} game={game} onDone={afterInquiry} />}
 
         <aside className="rf-log" data-rf-log hidden={phase === 'inquiry'}>
-          <h3>📖 {T.log}</h3>
+          <h3>
+            📖 {T.log}
+            {/* older lines left the column to make room: say how many (gate B of unit 9 — « five of his eight rows and
+                nothing says the others exist ») */}
+            {older > 0 && (
+              <small className="rf-log__more" data-rf-log-more={older}>
+                ↑ {older}
+              </small>
+            )}
+          </h3>
           <ul ref={listRef}>
             {lines.map((row) => {
               const m = markOf(row);
@@ -604,7 +618,7 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
                   {forge.slots.map((s) => (
                     <div key={s.id}>
                       <h4>{s.label}</h4>
-                      {s.options.map((o) => (
+                      {(tiles[s.id] ?? s.options).map((o) => (
                         <button
                           key={o.id}
                           type="button"

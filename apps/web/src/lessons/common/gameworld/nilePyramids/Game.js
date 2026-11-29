@@ -1857,7 +1857,7 @@ export class NilePyramidsGame extends WorldRuntime {
       const A = this.L1.plateau.A;
       this.cine = { pos: new THREE.Vector3(A.x - 20, 70, A.z + 150), look: new THREE.Vector3(A.x + 90, 30, A.z) };
       this.stickyCine = true;
-    } else if (step.seg) this.say(this.T.say.tied(step.seg, step.target), 4);
+    } else if (step.seg) this.say(this.T.say.tied(step.seg, step.target, this.registerOf()?.title), 4);
     this.set({ rope: null, verdict, sight: false, register: this.registerOf() });
     this.save();
     this.refreshObjective();
@@ -2144,7 +2144,7 @@ export class NilePyramidsGame extends WorldRuntime {
       this.log.push({ stage: this.stageNow().id, step: stepId, kind: 'mission', fact: out === 'ok' ? 'ok' : out });
       if (out === 'ok') this.done[stepId] = '1';
       this.save();
-      return { figure, fact: out === 'ok' ? null : out, ok: out === 'ok' };
+      return { figure, reads: m.verdictReads?.(vals) ?? [], fact: out === 'ok' ? null : out, ok: out === 'ok' };
     }
     const h = m.height?.(vals);
     const fly = typedLength(h) ? order('flight', h, PLATEAU.h) : null;

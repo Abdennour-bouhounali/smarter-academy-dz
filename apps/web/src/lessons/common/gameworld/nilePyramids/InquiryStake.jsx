@@ -167,6 +167,11 @@ function register(spec, s, fig, drawn) {
   const dn = dTex(n, fig.landing);
   if (r.swing) {
     rows.push(`${n.C}${n.D} = ${texLen(numText(r.swing))}`);
+    // the landings of ONE rope stay, each with its length (gate B: on the second, « OD₁ = 37,8 » left the card)
+    for (let j = 0; j < (s.j ?? 0); j += 1) {
+      const earlier = stepFig(spec, { ...s, j });
+      rows.push(`${n.O}${dTex(n, earlier.landing)} = ${texLen(numText(earlier.OD))}`);
+    }
     if (drawn) rows.push(`${n.O}${dn} = ${texLen(numText(fig.OD))}`);
   } else if (fig.OD != null) rows.push(`${n.O}${dn} = ${texLen(numText(fig.OD))}`);
   if (spec.mode === 'extend') {

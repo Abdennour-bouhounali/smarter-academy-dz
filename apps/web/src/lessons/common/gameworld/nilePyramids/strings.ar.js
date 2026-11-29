@@ -19,7 +19,7 @@ export const WORLD_TEXT = {
   turn: { body: 'أدِر هاتفك لتلعب.' },
   end: {
     title: 'وصلتَ إلى آخر مرسى',
-    text: 'هذه نسخة أولى من العالم: مراحله تُبنى تباعًا.',
+    text: 'كلّ مراسي هذه الرحلة صارت لك.',
     stay: 'أتجوّل على الضفّة',
   },
   /** The five docks, in the order of play (§1.1). No name says a rule (`review.md` §A.4). */
@@ -99,7 +99,8 @@ export const WORLD_TEXT = {
     above: 'زيرو فوق القمّة.',
   },
   say: {
-    tied: (seg, n) => `$${seg} = ${n}$ م. سجّلته في سجلّ الحقل.`,
+    // `where`: the title of the panel he sees (the yard's is « مخطّط البنّائين », never « سجلّ الحقل » — gate B)
+    tied: (seg, n, where = 'سجلّ الحقل') => `$${seg} = ${n}$ م. سجّلته في ${where}.`,
     built: 'البنّاؤون يضعون المدماك.',
     star: 'توقّعك أصاب من المرّة الأولى.',
     water: 'الماء هنا: لا يقطعه الحبل ولا تمشي فيه.',
