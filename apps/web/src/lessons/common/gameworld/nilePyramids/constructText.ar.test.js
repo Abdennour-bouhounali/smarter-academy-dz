@@ -149,7 +149,7 @@ describe('the Arabic words of the experiment `construct`', () => {
     );
     expect(T.divide.reopen(7)).toBe('اختر فتحة أخرى للمدوّر: يعقد البنّاؤون بها الخطوات السبع على نصف المستقيم الآخر.');
     expect(T.divide.predictGiven(4)).toBe('هذا بناء المتدرّب. هل قطعه الأربع متساوية؟');
-    expect(T.divide.predict('A', 'B')).toBe('أين يقع $M_1$ حيث يقطع المستقيمُ المارّ بـ $P_1$ القطعةَ $[AB]$؟');
+    expect(T.divide.predict('A', 'B')).toBe('أين يقطع المستقيمُ المارّ بـ $P_1$ القطعةَ $[AB]$؟');
     expect(T.ratio.lead('A', 'B')).toBe(
       'على الموازي من $A$ وعلى الموازي من $B$ علامات بالمدوّر. اختر عددها وجهتها على كلّ واحد، ثمّ صِل آخر علامتين.',
     );

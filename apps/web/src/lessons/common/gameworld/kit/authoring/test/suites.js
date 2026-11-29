@@ -667,8 +667,10 @@ export function describeForges(opts) {
         it('says every rule and applies it in words; every moment of the forge is worded', () => {
           const rows = rowsOf(key, firstRoad);
           const Tx = F.text;
+          // the rule he sealed, the frame and the last step's facts are written through MathText (RuleForge.jsx,
+          // Tablet.jsx): a ratio there is a real fraction; tiles, chips and headings stay plain
           for (const rule of allRules(F)) {
-            plain(F.ruleText(rule));
+            said(F.ruleText(rule));
             for (const c of [...rows, ...F.attacks(rule, rows)]) said(F.explain(rule, c));
             for (const s of F.slots)
               plain(
@@ -683,14 +685,15 @@ export function describeForges(opts) {
             plain(s.label);
             for (const o of s.options) plain(o.label);
           }
-          for (const k of ['title', 'log', 'yes', 'no', 'frame', 'buildLead', 'testing', 'agreed', 'fire', 'survived'])
+          for (const k of ['title', 'log', 'yes', 'no', 'buildLead', 'testing', 'agreed', 'fire', 'survived'])
             plain(Tx[k]);
+          said(Tx.frame);
           for (const k of ['wordsHint', 'experiment', 'useOk']) if (Tx[k] != null) plain(Tx[k]);
           for (const yes of [true, false]) {
             plain(Tx.says(yes));
             plain(Tx.broken(yes));
           }
-          for (const x of Object.values(Tx.use ?? {})) plain(x);
+          for (const x of Object.values(Tx.use ?? {})) said(x);
         });
 
         it('the robot helps without ever giving the rule: three more pairs of cases, never a choice of rules', () => {
@@ -1068,7 +1071,7 @@ export const PROVEN_LIMITS = {
   tile: 32, // the longest tile of a forge
   slotHeading: 35, // a column's heading
   chip: 54, // the chip of a picked tile
-  slots: [1, 4], // columns of tiles (trusted.md: 2 to 4; ONE walked 2026-11-29 — aksiya-talis 🧭, its frame and tiles)
+  slots: [1, 4], // columns of tiles (trusted.md: 2 to 4; ONE walked 2026-11-29 — a one-slot frame of « الأهرامات », its tiles)
   tilesPerSlot: 4,
   buildLead: 135, // the lead above the tiles
   ruleText: 145, // his rule as one sentence
@@ -1086,7 +1089,13 @@ export const PROVEN_LIMITS = {
   boardOptions: 6, // cards on an « ask »
   boardCue: 70,
 };
-const len = (s) => [...String(s).replace(/[\u2066\u2069]/g, '')].length;
+// what the screen shows: a formula counts its letters and digits, not its LaTeX (`$\\dfrac{MA}{MB}$` is « MAMB »)
+const len = (s) =>
+  [
+    ...String(s)
+      .replace(/[\u2066\u2069]/g, '')
+      .replace(/\$([^$]*)\$/g, (_, m) => m.replace(/\\[a-zA-Z]+/g, '').replace(/[{}]/g, '')),
+  ].length;
 
 /**
  * THE LIMITS — a lesson's data against what the walks proved (`trusted.md`, SKILL.md §6).

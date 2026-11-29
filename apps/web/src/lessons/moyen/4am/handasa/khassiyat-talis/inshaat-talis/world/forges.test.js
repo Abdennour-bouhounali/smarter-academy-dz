@@ -492,8 +492,10 @@ describe('every moment of a forge is worded — plain where the screen writes pl
       expect(agreementErrors(s), s).toEqual([]);
       expect(looseComma(s), s).toBe(false);
     }
+    // the rule he sealed, the frame, the last step's facts and a memo's trap are written through MathText (RuleForge.jsx,
+    // Tablet.jsx, KnowledgePage.jsx): a ratio there is a real fraction, never letters with « / »
     for (const rule of allRules(F)) {
-      plain(F.ruleText(rule));
+      said(F.ruleText(rule));
       for (const s of F.slots)
         plain(
           chipOf(
@@ -512,7 +514,6 @@ describe('every moment of a forge is worded — plain where the screen writes pl
       'log',
       'yes',
       'no',
-      'frame',
       'buildLead',
       'testing',
       'agreed',
@@ -527,7 +528,8 @@ describe('every moment of a forge is worded — plain where the screen writes pl
       plain(T.says(y));
       plain(T.broken(y));
     }
-    for (const x of Object.values(T.use)) plain(x);
+    said(T.frame);
+    for (const x of Object.values(T.use)) said(x);
     for (const k of ['frame', 'buildLead', 'agreed', 'testing', 'experiment', 'wordsHint'])
       expect(T[k], `${key} ${k}`).not.toMatch(TILE_WORDS);
   });

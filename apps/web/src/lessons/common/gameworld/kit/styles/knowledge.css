@@ -157,21 +157,24 @@
   font-weight: 800;
   line-height: 1.35;
 }
+/* every card is OPAQUE: its tint is laid on the sheet's own ground, so a link runs BEHIND it, never across its words
+   (the walks of « الأهرامات », 2026-11-29: the links crossed the translucent mistake, guide and locked cards) */
 .di-knode {
+  --di-knode-base: var(--sh-surface, rgb(var(--w-ground)));
   border-radius: 1.4rem;
 }
 .di-knode--guide {
   border-color: rgb(var(--w-green-ink) / 0.6);
-  background: linear-gradient(rgb(var(--w-cyan-ink) / 0.14), rgb(var(--w-ground)));
+  background: linear-gradient(rgb(var(--w-cyan-ink) / 0.14), rgb(var(--w-ground))), rgb(var(--w-ground));
 }
 .di-knode--mistake {
   border-color: rgb(var(--w-orange-ink) / 0.8);
-  background: linear-gradient(rgb(var(--w-orange-ink) / 0.14), rgb(var(--w-orange-ink) / 0.14));
+  background: linear-gradient(rgb(var(--w-orange-ink) / 0.14), rgb(var(--w-orange-ink) / 0.14)), rgb(var(--w-ground));
 }
 .di-knode.is-locked {
   border-style: dashed;
   border-color: rgb(var(--w-ink) / 0.25);
-  background: rgb(var(--w-ink) / 0.05);
+  background: linear-gradient(rgb(var(--w-ink) / 0.05), rgb(var(--w-ink) / 0.05)), var(--di-knode-base);
   color: rgb(var(--w-soft));
   box-shadow: none;
 }
@@ -183,7 +186,7 @@
 }
 .di-knode.is-gold {
   border-color: rgb(var(--w-gold-ink));
-  background: linear-gradient(#9a6a12, rgb(var(--w-gold-ink) / 0.14));
+  background: linear-gradient(#9a6a12, rgb(var(--w-gold-ink) / 0.14)), rgb(var(--w-ground));
 }
 .di-knode__tick {
   position: absolute;

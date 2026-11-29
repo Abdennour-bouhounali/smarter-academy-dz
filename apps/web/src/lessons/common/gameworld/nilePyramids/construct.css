@@ -328,6 +328,10 @@
   stroke: var(--cx-ink);
   stroke-width: 2;
 }
+.np-cx .np-cx__knot line.np-cx__leader {
+  stroke-width: 1;
+  opacity: 0.6;
+}
 .np-cx .np-cx__knot.is-big line {
   stroke-width: 2.4;
 }

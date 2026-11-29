@@ -17,9 +17,6 @@ export {
   approx,
   compare,
   equal,
-  fourth,
-  isDecimal,
-  isInteger,
   minus,
   over,
   plus,
@@ -28,18 +25,8 @@ export {
   times,
   write,
 } from '../../../../../../common/gameworld/kit/exact';
-export {
-  lenApprox,
-  lenCompare,
-  lenEqual,
-  lenOver,
-  lenRead,
-  lenRoot,
-  lenTex,
-  lenTimes,
-  lenWrite,
-} from '../../../../../../common/gameworld/nilePyramids/surd';
-export { listAr, ltr } from '../../../../../../common/gameworld/kit/authoring/numbers';
+export { lenCompare, lenTex, lenWrite } from '../../../../../../common/gameworld/nilePyramids/surd';
+export { ltr } from '../../../../../../common/gameworld/kit/authoring/numbers';
 
 export const K1 = 'taqsim-qita';
 export const K2 = 'nuqtat-nisba';

@@ -881,18 +881,33 @@
   margin-top: 2.6rem; /* room for « اضغط هنا » above the first step */
 }
 
-/* a classmate's copy: its lines are tapped; the faulty one turns red once found */
+/* a classmate's copy: its lines are tapped; the faulty one turns red once found. Its sheet is CLOSE-SET, and so is the
+   order under it while he corrects: the figure above takes the room they leave (its drawings stood about 170 px high,
+   the walks of 2026-11-29) */
+.ms-root .ms-model.ms-review {
+  padding: 0.4rem 1rem;
+}
+.ms-review h3 {
+  margin: 0;
+}
 .ms-review ol {
   margin: 0;
   padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.15rem;
+}
+.ms-review ~ .ms-act {
+  padding-block: 0.3rem;
+}
+.ms-review ~ .ms-act .ms-sheet {
+  gap: 0.3rem;
 }
 .ms-review__line {
   width: 100%;
-  padding: 0.2rem 0.8rem;
+  padding: 0 0.8rem;
+  line-height: 1.5;
   border: 2px solid transparent;
   border-radius: 0.6rem;
   background: #f4efe0;

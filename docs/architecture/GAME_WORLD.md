@@ -1128,6 +1128,10 @@ Nothing in the game world scrolls — not the page, not a card, not a panel — 
 >   formula (`\textcolor{#fbbf24}{…}`) is re-inked by `.rf-root .katex [style*=…]`. A new experiment uses the palette;
 >   the brand blue of shapes (`#2f7df6`, `#3b5bdb`) is written as it is. A world part drawn on the sheet (its `Line`)
 >   uses ink colours. The islands' workshop notebook (`Workshop.jsx`, a `.rf-root`) carries `data-rf-skin="isles"`.
+>   The knowledge map's cards are OPAQUE (a tint laid on the sheet's ground, `knowledge.css`): a link runs behind them.
+>   On the Nile (2026-11-29) the world's own dialogs — the mission card and the box at noon (46rem wide), the one
+>   order's card, the end of the story, a practice result — are the same papyrus sheet (`nilePyramids.css « THE WORLD'S
+>   DIALOGS »`, keyed by `data-gameworld='nile-pyramids'`); the other worlds' dialogs are still the kit's night glass.
 > - **Three beats, shown as the key being made:** « جرّب » (the experiment or the predictions), « انقش قاعدتك »
 >   (tiles, the mirror on his own lines, then its attacks), « اختم مفتاحك » (the last step). A forge with no experiment
 >   and no prediction shows two.
@@ -1217,7 +1221,11 @@ predictions (§2ter-1 « A situation lived on the islands ») — opens directly
 - **A sentence is never shown with its answer.** A case that is a sentence is asked alone; its bridge is built after the
   answer (`forgeParts › Mirror`).
 - **Formulas go through `MathText`.** An equality inside a sentence of a forge is written `$…$`; the screen renders the
-  question, the attack, the last step and the rule applied to a case with it.
+  question, the attack, the last step and the rule applied to a case with it — and, since 2026-11-29, the FRAME
+  (`text.frame`), the last step's facts (`text.use`), the rule he sealed (`ruleText`, on its tablet) and a memo's trap on
+  the knowledge page. A ratio there is a real fraction (`$\dfrac{MA}{MB}$`), never letters with « / ». Tiles, chips and
+  headings stay PLAIN text (a built fraction does not hold in a tile of two lines at the 12 px floor): there « OC/OA » is
+  the lightest correct notation; an option may carry `tex`, the fraction form the sealed rule uses.
 - **On a phone** the forge does not zoom itself (one scale): it has a compact layout in `kit/ruleForge.css`, and its list
   and its panel slide inside themselves.
 - **12 px floor at every size** (2026-11-18 — not a phone-only rule): no visible text of the kit, the forge or the class

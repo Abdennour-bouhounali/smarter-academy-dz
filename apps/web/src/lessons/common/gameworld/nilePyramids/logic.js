@@ -239,7 +239,7 @@ export const labelScale = (px, fov = 60, viewH = 768) =>
  * Where a story's ground stands at each dock: its ANCHOR (the ground's point [0, 0], in world x, z) and the flat FREE
  * AREA around it, in the ground's own metres — `u` downstream along the bank (the world's −z), `v` inland (+x). No
  * scenery that stays on a story's ground (the pyramids, the summit's ramp, the docks) stands inside an area, and no two
- * areas meet. A point, and the whole reach of a slide, stays inside its stage's area (`groundFit`).
+ * areas meet. A point, and the whole reach of a slide, stays inside its stage's area (`test/groundFit.js`).
  */
 export const GROUND_AREAS = Object.freeze({
   field: Object.freeze({ x: 60, z: -10, u: [-65, 75], v: [-55, 140] }),
@@ -250,7 +250,7 @@ export const GROUND_AREAS = Object.freeze({
 });
 
 /** The facts of a judged try — ONE vocabulary for every lesson: under · on · over (the words are the story's). */
-export const JUDGED = Object.freeze(['under', 'on', 'over']);
+const JUDGED = Object.freeze(['under', 'on', 'over']);
 
 /** The ground a story gives a stage (`story.ground[stageId]`), or null: lesson 1's stage then plays as it always has. */
 export const groundOf = (story, stageId) => story?.ground?.[stageId] ?? null;
@@ -322,7 +322,7 @@ export function carryFact(F, S, X, Y) {
  * its line, solved exactly — sign(k*) = sign(c₁ − c₀) · sign(cross(Y − X, toward − from)); for `lots`: the truth's sign.
  * A knot 0, or a line with no knot that is on, has no side.
  */
-export function wrongSide(step, pts, knot) {
+function wrongSide(step, pts, knot) {
   if (SIGN(String(knot)) === 0) return false;
   const j = step.judge;
   let truthSign;
@@ -398,30 +398,4 @@ export function carryShape(F, S, X, Y) {
   const d1 = Math.hypot(footF.u - f.u, footF.v - f.v);
   const n = d1 > 0 ? { u: (footF.u - f.u) / d1, v: (footF.v - f.v) / d1 } : { u: 0, v: 0 };
   return { f, footF, s, footS: foot(s), end: { u: s.u + n.u * d1, v: s.v + n.v * d1 }, d1 };
-}
-
-/**
- * Does a story's ground stand inside its dock's free area (`GROUND_AREAS`)? Every point, the table, and the whole reach of
- * every slide (its `max` towards `toward`, its `back` behind `from`) — the names of what stands outside ([] when it fits).
- */
-export function groundFit(stageId, ground) {
-  const a = GROUND_AREAS[stageId];
-  if (!a) throw new Error(`nilePyramids: the world has no stage « ${stageId} »`);
-  const out = [];
-  const inside = (q) => q.u >= a.u[0] && q.u <= a.u[1] && q.v >= a.v[0] && q.v <= a.v[1];
-  const fl = (p) => {
-    const q = exactUV(p);
-    return { u: approx(q.u), v: approx(q.v) };
-  };
-  const pts = ground.points ?? {};
-  for (const [k, p] of Object.entries(pts)) if (!inside(fl(p))) out.push(k);
-  for (const s of ground.steps ?? []) {
-    if (s.kind !== 'slide' || !pts[s.from] || !pts[s.toward]) continue;
-    const [A, B] = [fl(pts[s.from]), fl(pts[s.toward])];
-    const L = Math.hypot(B.u - A.u, B.v - A.v) || 1;
-    const at = (k) => ({ u: A.u + ((B.u - A.u) * k) / L, v: A.v + ((B.v - A.v) * k) / L });
-    if (s.max != null && !inside(at(approx(s.max)))) out.push(`${s.id}:max`);
-    if (s.back != null && !inside(at(-approx(s.back)))) out.push(`${s.id}:back`);
-  }
-  return out;
 }

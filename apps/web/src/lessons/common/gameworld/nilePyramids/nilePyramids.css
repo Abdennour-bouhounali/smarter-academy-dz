@@ -297,3 +297,111 @@
   flex: 1 1 auto;
   min-width: calc(var(--di-min-font, 12px) * var(--np-fig-k, 0) + 0.8rem);
 }
+
+/*
+ * THE WORLD'S DIALOGS ARE SHEETS OF THE NILE, not the kit's navy glass (owner, 2026-11-28: « the blue colour does not fit
+ * the world's UI »): the mission card and the box at noon (`StoryCard`), the one order's card, the end of the story and a
+ * practice level's result. The forge's sheet (kit/ruleForge.css « THE SHEET », kit/styles/sheets.css) — papyrus
+ * surface, sandstone frame, dark ink, the palette `--w-*` — scoped to THIS world (`data-gameworld`); the tablets are the
+ * kit's stone, the practice map a sheet already. The world stays in sight behind, blurred. The written lines
+ * (`UseLines`) read the forge's tokens, given here.
+ */
+.di-root[data-gameworld='nile-pyramids']
+  .di-veil:has(> .np-sheet, > .di-card--gold, > .di-card:not([class*='di-card--'])) {
+  background: rgba(43, 33, 24, 0.3);
+  backdrop-filter: blur(5px) saturate(0.9);
+  -webkit-backdrop-filter: blur(5px) saturate(0.9);
+}
+.di-root[data-gameworld='nile-pyramids'] .di-card:not(.di-card--stone):not(.di-mapcard):not(.di-pmodel) {
+  --rf-surface: #f6ecd2;
+  --rf-raised: #fbf5e4;
+  --rf-line: #d2be94;
+  --rf-ink: #2b2118;
+  --rf-ink-soft: #6b5a45;
+  --rf-accent: #1f5f8b;
+  --rf-on-accent: #ffffff;
+  --rf-accent-tint: rgba(31, 95, 139, 0.12);
+  --w-ink: 43 33 24;
+  --w-soft: 107 90 69;
+  --w-cyan-ink: 31 95 139;
+  --w-gold-ink: 146 90 0;
+  --w-green-ink: 30 110 62;
+  --w-violet-ink: 109 40 217;
+  --w-orange-ink: 170 80 20;
+  background: var(--rf-surface);
+  border: 4px solid #c9a36b;
+  box-shadow:
+    0 0 0 2px #8a6a3f,
+    0 22px 50px rgba(20, 12, 4, 0.45);
+  color: var(--rf-ink);
+}
+.di-root[data-gameworld='nile-pyramids'] .di-card.di-card--gold {
+  border-color: #e0a526;
+  box-shadow:
+    0 0 0 2px #a87410,
+    0 22px 50px rgba(20, 12, 4, 0.45),
+    0 0 50px rgba(224, 165, 38, 0.35);
+}
+.di-root[data-gameworld='nile-pyramids'] .di-card:not(.di-card--stone) .di-card__eyebrow {
+  color: #8a6a3f;
+}
+.di-root[data-gameworld='nile-pyramids'] .di-card:not(.di-card--stone) .di-btn:not(.di-btn--primary) {
+  border-color: var(--rf-line);
+  background: var(--rf-raised);
+  color: var(--rf-ink);
+}
+.di-root[data-gameworld='nile-pyramids'] .di-card:not(.di-card--stone) .di-num {
+  border-color: var(--rf-accent);
+  background: #ffffff;
+  color: var(--rf-ink);
+}
+.di-root[data-gameworld='nile-pyramids'] .di-card:not(.di-card--stone) .di-stats div {
+  background: rgb(var(--w-ink) / 0.06);
+}
+.di-root[data-gameworld='nile-pyramids'] .di-card:not(.di-card--stone) .di-ic-gem {
+  color: rgb(var(--w-cyan-ink));
+}
+.di-root[data-gameworld='nile-pyramids'] .di-card:not(.di-card--stone) .di-feedback:not(.di-feedback--soft) {
+  background: rgba(160, 68, 33, 0.1);
+  border-color: rgba(160, 68, 33, 0.45);
+  color: #a04421;
+}
+.di-root[data-gameworld='nile-pyramids'] .np-order__unit {
+  color: var(--rf-ink);
+}
+.di-root[data-gameworld='nile-pyramids'] .np-order__frac i {
+  background: var(--rf-ink);
+}
+/* the mission card is wider than the kit's wide card: its line « S دون قياس: … في [جهتين] [جهة واحدة] » broke into
+   columns of two words at 40rem (the final pass, 2026-11-29) */
+.di-root .di-card.np-sheet {
+  width: min(100%, 46rem);
+  /* its sandstone frame is thicker than the glass's edge: the padding gives back what the frame takes, or the card
+     is fitted at 0,99 and its figure's lengths read 11,9 px */
+  padding: 1.2rem 1.6rem 1.1rem;
+}
+.di-root .np-sheet .np-card__fig {
+  /* a drawn edge, not a border: a border took 3 px of the width the figure is sized by (its 12 px floor) */
+  box-shadow: inset 0 0 0 1.5px var(--rf-line);
+  background: #fffdf6;
+}
+.di-root .np-sheet .np-card__fig--true {
+  border: 2px solid var(--rf-accent);
+}
+/* in the wider card, his construction true to scale keeps the width it was walked at (wider, it stood taller and the fit
+   shrank the card's words under 12 px) */
+.di-root .np-sheet .np-card__fig--wide {
+  flex: 0 1 37rem;
+  margin-inline: auto;
+}
+.di-root .np-sheet .rf-use {
+  color: var(--rf-ink);
+}
+.di-root .np-sheet .rf-use input {
+  border-color: var(--rf-accent);
+  background: #ffffff;
+  color: var(--rf-ink);
+}
+.di-root .np-sheet .np-card__fact {
+  color: #a04421;
+}

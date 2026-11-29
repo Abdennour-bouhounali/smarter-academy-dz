@@ -2,7 +2,7 @@
  * The numbers of lesson `aksiya-talis` « الخاصية العكسية لخاصية طالس وإثبات التوازي » on the world « الأهرامات »
  * (design: docs/reports/UNIT9_L2_AKSIYA_TALIS_DESIGN.md v3, §2–§6). The kit's exact numbers RE-EXPORTED (defects.md D8 —
  * never a copy), the two key ids, the GIVENS of each situation, and everything else COMPUTED from them: the ground
- * points of the three stages, the right stakes, the carried rope's verdict, the rounds and attacks of the two forges,
+ * points of the three stages, the right stakes, the rounds and attacks of the two forges,
  * the mission. No number is typed twice: `story.test.js` recomputes the design's table (§5) from these functions.
  *
  * A length is TEXT (« 40,5 », « 7/13 »), read exactly by `kit/exact.js`; a float only DRAWS. A point is [u, v], two
@@ -24,7 +24,6 @@ import {
 export {
   compare,
   equal,
-  isInteger,
   minus,
   over,
   plus,
@@ -83,27 +82,6 @@ export function pointAt(from, toward, knot) {
   return pt(plus(from[0], times(du, k)), plus(from[1], times(dv, k)));
 }
 
-/**
- * THE CARRIED ROPE — the ONE verdict of the world on « parallel » (§1.4, the shared contract § 2 `judge.kind: 'carry'`):
- * the knotted rope laid square from `first` to the line (XY), carried to `second` and laid square again. With
- * c1 = cross(Y − X, first − X) and c2 = cross(Y − X, second − X): the same side and |c2| = |c1| → 'on'; the same side and
- * |c2| > |c1| → 'under' (the rope stops before the line); |c2| < |c1| or the other side → 'over' (it passes the line).
- * Exact, no root. The facts' vocabulary is the shared contract's: under · on · over.
- */
-export function carry(first, second, X, Y) {
-  const dir = sub(Y, X);
-  const c1 = cross2(dir, sub(first, X));
-  const c2 = cross2(dir, sub(second, X));
-  if (sign(c1) * sign(c2) <= 0) return 'over';
-  const d = compare(abs(c2), abs(c1));
-  return d === 0 ? 'on' : d > 0 ? 'under' : 'over';
-}
-/** The distance from P to the line (XY), as a float — for the design's table and the drawing only. */
-export const gapOf = (P, X, Y) => {
-  const c = cross2(sub(Y, X), sub(P, X));
-  const toF = (x) => Number(read(x).n) / Number(read(x).d);
-  return Math.abs(toF(c)) / Math.sqrt(toF(dist2(X, Y)));
-};
 /** Where the lines (PQ) and (RS) meet — an exact point, or null when they are parallel. */
 export function meetOf(P, Q, R, S) {
   const r = sub(Q, P);
@@ -197,8 +175,8 @@ const plateauLines = pair(PL.cos, PL.sin);
 
 /**
  * THE GROUND of each stage — its points [u, v] in metres (the shared contract § 1), from the givens. The planted points
- * (N, Q on the field; D′ in the yard) are not here: the student plants them (`plants`); the right ones are computed in
- * `RIGHT_POINTS` for the tests.
+ * (N, Q on the field; D′ in the yard) are not here: the student plants them (`plants`); the tests compute the right ones
+ * (`test/oracle.js › RIGHT_POINTS`).
  */
 export const POINTS = {
   field: {
@@ -227,13 +205,6 @@ export const POINTS = {
     ...Object.fromEntries(Object.entries(PL.stakes).map(([k, x]) => [k, plateauLines.on(2, x)])),
   },
 };
-/** The points a right plant makes — for the tests and the walk (never handed to the world). */
-export const RIGHT_POINTS = {
-  N: pointAt(FIELD_A, FIELD_C, FIELD_RIGHT.AN),
-  Q: pointAt(FIELD_A, FIELD_C, FIELD_RIGHT.AQ),
-  "D'": yardLines.on(2, YARD_RIGHT.OD2),
-};
-
 /** The mission's right stake: the one whose signed ratio on line 2 is line 1's (§4) — D. */
 export const MISSION_RIGHT = Object.entries(PL.stakes).find(
   ([, y]) => converse({ a: PL.OA, b: PL.OB, x: PL.OC, y }).parallel,
@@ -318,12 +289,6 @@ export const NUMBERS = {
     OB: PL.OB,
     ...Object.fromEntries(Object.entries(PL.stakes).map(([k, x]) => [`O${k}`, write(abs(x))])),
   },
-};
-
-/** Every case of the lesson on two lines, in one list (for the tests: no number twice in one evidence column). */
-export const CASES = {
-  aksiya: ['R3a', 'R3b', 'attack1', 'attack2'].map((k) => NUMBERS.aksiya[k]),
-  madbuta: ['X1', 'X1b', 'X2', 'X4', 'X5', 'attack1', 'attack2'].map((k) => NUMBERS.madbuta[k]),
 };
 
 /**

@@ -3,8 +3,8 @@ import { describeTrainer } from '../../../../../../common/gameworld/kit/authorin
 import { linesWithBoth, readBank } from '../../../../../../common/gameworld/kit/authoring/test/bank.js';
 import { rng } from '../../../../../../common/gameworld/kit/random';
 import { trainerFigure } from '../../../../../../common/gameworld/kit/trainerFigure';
-import { validateGeoFigure } from '../../../../../../common/components/geoFigure';
-import { answerLabel, check, PLAN_OF, solution, trainer } from './trainer';
+import { layoutGeoFigure, validateGeoFigure } from '../../../../../../common/components/geoFigure';
+import { NAMES, answerLabel, check, PLAN_OF, solution, stakeFigure, trainer } from './trainer';
 import { trainerEvidence } from './evidence';
 import { KNOWLEDGE } from './knowledge';
 import { FIGURES, converse, equal, over, partner, read, times, write } from './math';
@@ -129,5 +129,34 @@ describe('« تدرّب » of « الخاصية العكسية لخاصية طا
       if (q.kind === 'mawdi') expect(label).not.toContain(solution(q).x);
     }
     expect(read('1').d).toBe(1n);
+  });
+});
+
+describe('the names of a figure stand clear of its lengths (the trainer walk, 2026-11-29: « C » on « 12 », « D » on « 49 »)', () => {
+  const boxes = (spec) => {
+    const L = layoutGeoFigure(spec);
+    const names = Object.entries(L.pointLabels).map(([k, [x, y]]) => ({ k, x, y: y - 4, hw: 5, hh: 7 }));
+    const lengths = spec.segments
+      .filter((g) => g.label != null)
+      .map((g) => {
+        const [x, y] = L.segmentLabel(g.from, g.to, g.labelSide, g.label);
+        return { k: `${g.from}${g.to}:${g.label}`, x, y: y - 4.5, hw: (String(g.label).length * 7.4) / 2, hh: 7 };
+      });
+    return { names, lengths, L };
+  };
+  const meet = (a, b) => Math.abs(a.x - b.x) < a.hw + b.hw && Math.abs(a.y - b.y) < a.hh + b.hh;
+  const all = Object.values(FIGURES).flat();
+  it.each(all.map((f) => [JSON.stringify(f), f]))('%s', (_, f) => {
+    for (const opts of [{}, { show: ['VA', 'VB', 'VC'], hide: ['D'] }, { ask: ['VD'] }]) {
+      const spec = stakeFigure(f, NAMES[0], opts);
+      expect(validateGeoFigure(spec)).toEqual([]);
+      const { names, lengths, L } = boxes(spec);
+      for (const n of names) {
+        for (const b of [...lengths, ...names.filter((m) => m !== n)])
+          expect(meet(n, b), `${n.k} ~ ${b.k}`).toBe(false);
+        for (const [k, p] of Object.entries(L.P))
+          if (k !== n.k) expect(Math.hypot(n.x - p[0], n.y - p[1]), `${n.k} on ${k}`).toBeGreaterThan(8);
+      }
+    }
   });
 });

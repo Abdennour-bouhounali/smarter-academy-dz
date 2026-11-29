@@ -13,22 +13,12 @@ import {
 } from '../../../../../../common/gameworld/kit/authoring/test/suites.js';
 import { collisions, readBank, storiesOf } from '../../../../../../common/gameworld/kit/authoring/test/bank.js';
 import { boxesOf } from '../../../../../../common/gameworld/kit/authoring/forgeBlocks';
-import { validateGeoFigure } from '../../../../../../common/components/geoFigure';
-import { STAGE_IDS, groundFit } from '../../../../../../common/gameworld/nilePyramids/logic';
+import { figureQuality, validateGeoFigure } from '../../../../../../common/components/geoFigure';
+import { STAGE_IDS, carryFact } from '../../../../../../common/gameworld/nilePyramids/logic';
+import { groundFit } from '../../../../../../common/gameworld/nilePyramids/test/groundFit';
 import { NilePyramidsGame } from '../../../../../../common/gameworld/nilePyramids/Game';
 import { WORLD_TEXT } from '../../../../../../common/gameworld/nilePyramids/strings';
-import {
-  GROUND,
-  JUDGED,
-  MISSION_ORDER,
-  MISSION_ROUND,
-  RECALL_L1,
-  RIGHT_KNOTS,
-  SAY,
-  STEPS,
-  STORY,
-  plantedAt,
-} from './story';
+import { GROUND, JUDGED, MISSION_ORDER, MISSION_ROUND, RECALL_L1, SAY, STEPS, STORY, plantedAt } from './story';
 import { TABLETS } from './tablets';
 import { KEYS } from './journey';
 import { LEGS } from './run';
@@ -41,14 +31,11 @@ import {
   MISSION_RIGHT,
   NUMBERS,
   POINTS,
-  RIGHT_POINTS,
   SITE,
   YARD_RIGHT,
   approx,
-  carry,
   casePoints,
   equal,
-  gapOf,
   lengthOf,
   meetDistance,
   meetOf,
@@ -59,6 +46,16 @@ import {
   write,
 } from './math';
 
+import { RIGHT_POINTS } from './test/oracle';
+
+/** The right signed knot of every judged slide. */
+const RIGHT_KNOTS = Object.fromEntries(Object.entries(JUDGED).map(([k, j]) => [k, j.right]));
+/** The distance from P to the line (XY) in metres, as a float — for the design's table. */
+const gapOf = (P, X, Y) => {
+  const [p, x, y] = [P, X, Y].map((q) => q.map((c) => approx(c)));
+  const [du, dv] = [y[0] - x[0], y[1] - x[1]];
+  return Math.abs(du * (p[1] - x[1]) - dv * (p[0] - x[0])) / Math.hypot(du, dv);
+};
 const near = (x, y, eps = 0.01) => expect(Math.abs(x - y), `${x} ≈ ${y}`).toBeLessThan(eps);
 /** The world's verdict on a judged step for a signed knot, and the two gaps (first end, stake) in metres. */
 function judge(stepId, knot, points = POINTS[JUDGED[stepId].stage]) {
@@ -67,7 +64,7 @@ function judge(stepId, knot, points = POINTS[JUDGED[stepId].stage]) {
   const second = s.plants ? plantedAt(stepId, knot) : points[s.stake];
   const [X, Y] = s.judge.ref.map((k) => P[k]);
   const first = P[s.judge.from];
-  return { fact: carry(first, second, X, Y), g1: gapOf(first, X, Y), g2: gapOf(second, X, Y) };
+  return { fact: carryFact(first, second, X, Y), g1: gapOf(first, X, Y), g2: gapOf(second, X, Y) };
 }
 
 describe('the ground of each stage, in the shapes of the shared contract', () => {
@@ -201,7 +198,7 @@ describe('the design’s table of numbers (§5), recomputed from the givens', ()
     const P = (c) => casePoints(c);
     const verdictOf = (c) => {
       const p = P(c);
-      return { fact: carry(p.C, p.D, p.A, p.B), g1: gapOf(p.C, p.A, p.B), g2: gapOf(p.D, p.A, p.B) };
+      return { fact: carryFact(p.C, p.D, p.A, p.B), g1: gapOf(p.C, p.A, p.B), g2: gapOf(p.D, p.A, p.B) };
     };
     expect(verdictOf(A.R3a).fact).toBe('on');
     near(verdictOf(A.R3a).g1, 56.86);
@@ -278,7 +275,7 @@ describe('the design’s table of numbers (§5), recomputed from the givens', ()
 
   it('the mission: (CD) on (99 m laid); (CF) over by 5,66; (CE) over by 69,3 and meets (AB) ≈ 80 m from O; 2665 ≠ 3185', () => {
     const P = POINTS.plateau;
-    const road = (s) => ({ fact: carry(P.C, P[s], P.A, P.B), g1: gapOf(P.C, P.A, P.B), g2: gapOf(P[s], P.A, P.B) });
+    const road = (s) => ({ fact: carryFact(P.C, P[s], P.A, P.B), g1: gapOf(P.C, P.A, P.B), g2: gapOf(P[s], P.A, P.B) });
     expect(road('D').fact).toBe('on');
     near(road('D').g1, 98.99);
     expect(road('F').fact).toBe('over');
@@ -443,6 +440,8 @@ describe('the mission « طريق الحجارة » needs both keys (§4)', () =
 
   it('its figure is a valid schematic GeoFigure; the card: six lines, at most two boxes or two fractions a line', () => {
     expect(validateGeoFigure(STORY.mission.figure)).toEqual([]);
+    // no name on another (« F » sat on the road between its point and D — the final pass, 2026-11-29)
+    expect(figureQuality(STORY.mission.figure).filter((q) => q.startsWith('label'))).toEqual([]);
     const lines = STORY.mission.lines();
     expect(lines).toHaveLength(6);
     for (const l of lines) expect(boxesOf(l.tokens).length).toBeLessThanOrEqual(2);

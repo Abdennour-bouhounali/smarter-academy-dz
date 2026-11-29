@@ -18,7 +18,12 @@
  * Every number is `math.js`'s, computed from its GIVENS.
  */
 import { slot } from '../../../../../../common/gameworld/kit/forge';
-import { choiceBox, fractionBox, line } from '../../../../../../common/gameworld/kit/authoring/forgeBlocks';
+import {
+  choiceBox,
+  fractionBox,
+  givenFraction,
+  line,
+} from '../../../../../../common/gameworld/kit/authoring/forgeBlocks';
 import { LEGS } from './run';
 import {
   GIVENS,
@@ -178,24 +183,6 @@ const PLACES = [
   { id: 'beforeB', text: `قبل ${ltr('B')}` },
   { id: 'between', text: `بين ${ltr('B')} و ${ltr('C')}` },
 ];
-/** BS = (7/3)√85: its coefficient, from its exact value. */
-const [BS_N, BS_D] = ((k) => (k.includes('/') ? k.split('/') : [k, '1']))(MN.BS.split('√')[0]);
-/** The right card (for the tests and the walk). */
-export const RIGHT_MISSION = {
-  bc2: MN.BC2,
-  sp: String(MI.S.p),
-  sq: String(MI.S.q),
-  ss: 'opposite',
-  rn: String(MI.S.p),
-  rd: String(MI.S.p + MI.S.q),
-  bn: BS_N,
-  bd: BS_D,
-  wp: String(MI.W.p),
-  wq: String(MI.W.q),
-  ws: 'same',
-  wat: 'afterC',
-};
-
 /** The schematic figure of the card: the field, its legs, the line (BC) — no point of the record drawn. */
 const MISSION_FIGURE = {
   points: { A: [0, 0], B: [0, 6], C: [16, 0] },
@@ -235,6 +222,12 @@ export function missionVerdict(v = {}) {
   const d = [AB / len, AC / len];
   const u = 1.2;
   const reads = [];
+  // the names where nothing else stands (the walk, 2026-11-29: F, B, S, T piled near B): B on the left of (AB), the
+  // marks' ends away from each other (F up-left, G up-right — they coincide when both write the same marks from B), and
+  // each point of (BC) on the side of its channel's other end (T under S, or over it beyond C), T towards its longer
+  // part; C is GeoFigure's (its marks stand above or under it, whatever he wrote)
+  const labels = { A: 'sw', B: 'w' };
+  const MARK_END = { F: 'nw', G: 'ne' };
   const build = (c, names) => {
     if (!c) return;
     const [F1, E1, X, Y] = names;
@@ -242,6 +235,7 @@ export function missionVerdict(v = {}) {
     P[F1] = [P.B[0] + c.p * u * d[0], P.B[1] + c.p * u * d[1]];
     P[E1] = [P.C[0] + side * c.q * u * d[0], P.C[1] + side * c.q * u * d[1]];
     segments.push({ from: 'B', to: F1, ticks: 1, tone: 'violet' }, { from: 'C', to: E1, ticks: 1, tone: 'violet' });
+    labels[F1] = MARK_END[F1];
     const pt = ratioPoint(MI.AC, c.p, c.q, c.sides);
     if (pt.at == null) {
       reads.push({ names, where: 'parallel' });
@@ -251,6 +245,10 @@ export function missionVerdict(v = {}) {
     const t = approx(over(pt.at, MI.AC));
     P[X] = [t * AC, AB * (1 - t)];
     P[Y] = [t * AC, 0];
+    const above = P[X][1] > 0;
+    const longerOnA = t > 0.5 || t < 0;
+    labels[X] = above ? 'n' : 's';
+    labels[Y] = above ? (longerOnA ? 'sw' : 'se') : 'n';
     segments.push(
       { from: F1, to: E1, dashed: true },
       { from: X, to: Y, tone: 'amber', bold: true },
@@ -267,6 +265,7 @@ export function missionVerdict(v = {}) {
     segments,
     lines: [{ through: ['B', 'C'], dashed: true }],
     rightAngles: [['B', 'A', 'C']],
+    labels,
     ariaLabel: 'الحقل كما بنيتَه: الموازيان والعلامات والقناتان',
   };
 }
@@ -291,7 +290,7 @@ const MISSION = {
       ],
       'rtl',
     ),
-    line(['BS / BC =', fractionBox('rn', 'rd', { w: 2 })]),
+    line([givenFraction('BS', 'BC'), '=', fractionBox('rn', 'rd', { w: 2 })]),
     line(['BS =', fractionBox('bn', 'bd', { w: 2 }), '√85']),
     line(
       [

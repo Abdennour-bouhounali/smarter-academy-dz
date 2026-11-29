@@ -90,6 +90,10 @@ export const LESSON_CONFIG = {
   ],
   // DATA: the numbers progress is stored by (ids, numbers, slugs and stages unchanged). The titles name what each
   // number stands for on the island; every module is marked when the missions are done.
+  // `estimatedMin` is a module's share of the lesson on the platform, on the model's scale (`wadiya-idmajiya-aadad`):
+  // 28 min for modules 0, 7 and 8 (the catalogue declares 31), 74 in all (the cap is 90). The missions' own times on
+  // their cards (20, 25, 25, 30 — `missions/*.js › minutes`) are the exam clock of a situation on paper, spread over
+  // several class hours (`board/memo.js`): mission data, not these numbers.
   modules: [
     { id: '00', number: 0, slug: 'astaidd', path: `${LESSON_BASE_PATH}/astaidd`,
       title: 'أستعدّ', desc: 'ما يحتاجه التلميذ من دروس الوحدة الثلاثة قبل الوضعيات.',
@@ -97,19 +101,19 @@ export const LESSON_CONFIG = {
     { id: '01', number: 1, slug: 'wadiya-1', path: `${LESSON_BASE_PATH}/wadiya-1`,
       title: 'المهمّة 1 — ظلّ المئذنة', desc: 'ارتفاع مئذنة بظلّين وعصا، والتحقّق من ملاءمة النتيجة.',
       stage: 'practice_lab', track: 'problem', teachesLearningPointIds: ['4am_wadiya-idmajiya-talis_P1'],
-      color: 'sky', style: 'featured', estimatedMin: 20, difficulty: 3, actionText: 'أحلّ الوضعية' },
+      color: 'sky', style: 'featured', estimatedMin: 8, difficulty: 3, actionText: 'أحلّ الوضعية' },
     { id: '02', number: 2, slug: 'wadiya-2', path: `${LESSON_BASE_PATH}/wadiya-2`,
       title: 'المهمّة 2 — أنبوب فوق القناة', desc: 'وضعية بثلاثة أسئلة: خطّة الحلّ، معادلة، ثم عرض القناة.',
       stage: 'practice_lab', track: 'problem', teachesLearningPointIds: ['4am_wadiya-idmajiya-talis_P1'],
-      color: 'indigo', style: 'featured', estimatedMin: 25, difficulty: 3, actionText: 'أحلّ الوضعية' },
+      color: 'indigo', style: 'featured', estimatedMin: 8, difficulty: 3, actionText: 'أحلّ الوضعية' },
     { id: '03', number: 3, slug: 'wadiya-3', path: `${LESSON_BASE_PATH}/wadiya-3`,
       title: 'المهمّة 3 — الكعكة تحت الغطاء', desc: 'مجسّمان أحدهما داخل الآخر: المقطع الذي يُظهر وضعية طالس، ثم الحجم.',
       stage: 'practice_lab', track: 'problem', teachesLearningPointIds: ['4am_wadiya-idmajiya-talis_P2', '4am_wadiya-idmajiya-talis_P3'],
-      color: 'emerald', style: 'featured', estimatedMin: 25, difficulty: 3, actionText: 'أحلّ الوضعية' },
+      color: 'emerald', style: 'featured', estimatedMin: 8, difficulty: 3, actionText: 'أحلّ الوضعية' },
     { id: '04', number: 4, slug: 'wadiya-4', path: `${LESSON_BASE_PATH}/wadiya-4`,
       title: 'المهمّة 4 — طاولة الكيّ', desc: 'شيء واحد وأربعة أسئلة: لكلّ سؤال أداته من أدوات الوحدة.',
       stage: 'practice_lab', track: 'problem', teachesLearningPointIds: ['4am_wadiya-idmajiya-talis_P1', '4am_wadiya-idmajiya-talis_P3'],
-      color: 'amber', style: 'featured', estimatedMin: 30, difficulty: 3, actionText: 'أحلّ الوضعية' },
+      color: 'amber', style: 'featured', estimatedMin: 9, difficulty: 3, actionText: 'أحلّ الوضعية' },
     { id: '05', number: 5, slug: 'wadiya-5', path: `${LESSON_BASE_PATH}/wadiya-5`,
       title: 'المهمّة 5 — وضعية من الامتحان', desc: 'وضعية إدماجية من تمارين الوحدة، في ورقة امتحان.',
       stage: 'practice_lab', track: 'problem', teachesLearningPointIds: ['4am_wadiya-idmajiya-talis_P1'],
@@ -121,9 +125,9 @@ export const LESSON_CONFIG = {
     { id: '07', number: 7, slug: 'al-wadiya', path: `${LESSON_BASE_PATH}/al-wadiya`,
       title: 'ملخّص الوحدة', desc: 'قواعد دروس الوحدة الثلاثة، كما صاغها التلميذ في عوالمها.',
       stage: 'practice_lab', teachesLearningPointIds: ['4am_wadiya-idmajiya-talis_P1', '4am_wadiya-idmajiya-talis_P2', '4am_wadiya-idmajiya-talis_P3'],
-      color: 'amber', style: 'featured', estimatedMin: 30, difficulty: 3, actionText: 'أقرأ الوضعية' },
+      color: 'amber', style: 'featured', estimatedMin: 10, difficulty: 3, actionText: 'أقرأ الوضعية' },
     { id: '08', number: 8, slug: 'itqan', path: `${LESSON_BASE_PATH}/itqan`,
       title: 'التقويم', desc: 'المهمّات الأربع منجزة ووضعية الامتحان محلولة.',
-      stage: 'evaluation', color: 'slate', style: 'boss', estimatedMin: 7, difficulty: 4, actionText: 'أحلّ' },
+      stage: 'evaluation', color: 'slate', style: 'boss', estimatedMin: 12, difficulty: 4, actionText: 'أحلّ' },
   ],
 };

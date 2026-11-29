@@ -11,7 +11,7 @@
  */
 import MathText from '../../components/MathText';
 import { StakeSheet } from './InquiryStake';
-import { stakeFigure, stakeLaw } from './stake';
+import { APART_MIN, stakeFigure, stakeLaw } from './stake';
 import { STAKE_TEXT } from './stakeText';
 import { THALES_TEXT } from './ruleForge';
 import './stake.css';
@@ -36,13 +36,12 @@ const svgId = (c, tail) => `np-sk-${stakeCaseId(c).replace(/[^a-zA-Z0-9-]/g, '_'
 export function StakeMirror({ c, stage, tight = false }) {
   const done = stage === 'done';
   const extend = c.mode === 'extend';
-  const g = stakeFigure(c.fig, {
-    use: tight ? 'tight' : 'mirror',
-    rope: done,
-    prolong: done && extend,
-    meet: done && extend,
-    zoom: done && extend,
-  });
+  const opts = { use: tight ? 'tight' : 'mirror', rope: done, prolong: done && extend, meet: done && extend };
+  const shrunk = stakeFigure(c.fig, { ...opts, zoom: done && extend });
+  // a meeting so far that the shrunk sheet would draw the two lines on each other (X2 of « الأهرامات » lesson 2: 7 px
+  // apart, the walk, 2026-11-29): the sheet keeps its scale, where the gap is seen, and writes where they meet
+  const far = shrunk.zoomed && shrunk.apart < APART_MIN;
+  const g = far ? stakeFigure(c.fig, opts) : shrunk;
   return (
     <div
       className={`np-mirror np-stake-mirror ${tight ? 'is-tight' : ''}`}
@@ -53,6 +52,11 @@ export function StakeMirror({ c, stage, tight = false }) {
       <div className="np-stake-mirror__fig">
         <StakeSheet g={g} id={svgId(c, tight ? 't' : 'm')} label={STAKE_TEXT.sheet(c.fig.names.O)} />
       </div>
+      {far && (
+        <p className="np-stake-mirror__far" data-np-meet-far>
+          <MathText>{STAKE_TEXT.extend.far(g.meet.OI, c.fig.names.O)}</MathText>
+        </p>
+      )}
     </div>
   );
 }

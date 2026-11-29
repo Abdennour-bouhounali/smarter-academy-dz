@@ -517,7 +517,7 @@ const forge2 = {
   ...J2,
   chip: (s, o) => (s.id === 'marks' ? `و ${o.label}` : `العلامات ${o.label}`),
   ruleText: (rule) =>
-    `لنقطة ${L('M')} من ${L('(AB)')} حيث ${L('MA/MB = p/q')}: العلامات ${J2.tile.sides[rule.sides].label} و ${J2.tile.marks[rule.marks].label}.`,
+    `لنقطة ${L('M')} من ${L('(AB)')} حيث $${frac('MA', 'MB')} = ${frac('p', 'q')}$: العلامات ${J2.tile.sides[rule.sides].label} و ${J2.tile.marks[rule.marks].label}.`,
   explain(rule, c) {
     const sd = J2.tile.sides[rule.sides];
     const mk = J2.tile.marks[rule.marks];
@@ -598,7 +598,7 @@ const forge2 = {
     ...THALES_TEXT,
     title: 'لوح السجلّ',
     log: 'ما بنيتَه على الضفّة',
-    frame: `لنقطة ${L('M')} من ${L('(AB)')} حيث ${L('MA/MB = p/q')}، على موازيين يشملان ${L('A')} و ${L('B')}:`,
+    frame: `لنقطة ${L('M')} من ${L('(AB)')} حيث $${frac('MA', 'MB')} = ${frac('p', 'q')}$، على موازيين يشملان ${L('A')} و ${L('B')}:`,
     buildLead:
       'اختر بطاقة من كلّ عمود. المرآة تقرأ قاعدتك على كلّ بناء بنيتَه، وعلى بناء المتدرّب، ثمّ تقارن بما وضعه العالم.',
     testing: 'المرآة تمرّ على بناءاتك واحدًا واحدًا…',
@@ -619,11 +619,11 @@ const forge2 = {
     tryKey: (c) =>
       `$[RT]$ طولها $${c.RT}$ م. السجلّ: $K$ من $[RT]$ حيث $${frac('KR', 'KT')} = ${frac(c.K.p, c.K.q)}$، و $L$ من $(RT)$ خارج $[RT]$ حيث $${frac('LR', 'LT')} = ${frac(c.L.p, c.L.q)}$.`,
     use: {
-      swapped: `بهذه العلامات تنقلب النسبة ${L('KR/KT')}.`,
-      marks: `على كلّ موازٍ عدد العلامات هو حدّ النسبة ${L('KR/KT')} الذي عند نقطته.`,
+      swapped: `بهذه العلامات تنقلب النسبة $${frac('KR', 'KT')}$.`,
+      marks: `على كلّ موازٍ عدد العلامات هو حدّ النسبة $${frac('KR', 'KT')}$ الذي عند نقطته.`,
       kSame: `المستقيم الذي يصل آخر علامتين يقطع ${L('(RT)')} خارج ${L('[RT]')}.`,
       rkPiece: `هذه ${L('KT')}.`,
-      rkWhole: `${L('KR/KT')} نسبة جزأين، و ${L('RK')} جزء من الكلّ ${L('RT')}.`,
+      rkWhole: `$${frac('KR', 'KT')}$ نسبة جزأين، و ${L('RK')} جزء من الكلّ ${L('RT')}.`,
       rk: `${L('RK')}: الأجزاء من ${L('R')} إلى ${L('K')}، من أجزاء ${L('RT')} المتساوية كلّها.`,
       lOpp: `هذه نقطة بين ${L('R')} و ${L('T')}.`,
       lBefore: `${L('LR > LT')}.`,
@@ -717,8 +717,8 @@ const USE3_TEXT = (() => {
   const { q, r } = rootParts(USE3.hyp);
   const sq = `${Number(q) * Number(q)}`;
   return {
-    joinD: `انظر: ${L('OC/OD')} و ${L('OE/OF')} في ترتيبين مختلفين.`,
-    x: `${L('OF')}: ${L('OC/OD = OE/OF')}، ثمّ الجداء المتصالب.`,
+    joinD: `انظر: $${frac('OC', 'OD')}$ و $${frac('OE', 'OF')}$ في ترتيبين مختلفين.`,
+    x: `${L('OF')}: $${frac('OC', 'OD')} = ${frac('OE', 'OF')}$، ثمّ الجداء المتصالب.`,
     h2Square: `${L(`(${l1} + ${l2})²`)} ليس مجموع المربّعين.`,
     h2Sum: 'هذا مجموع الضلعين، لا مجموع مربّعيهما.',
     h2: `${L('h²')}: مربّع الضلع الأوّل زائد مربّع الضلع الثاني.`,

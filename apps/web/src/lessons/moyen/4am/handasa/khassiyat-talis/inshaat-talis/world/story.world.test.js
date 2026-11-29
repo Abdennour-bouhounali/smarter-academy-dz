@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { NilePyramidsGame } from '../../../../../../common/gameworld/nilePyramids/Game';
-import { RIGHT_MISSION, SAY, STONES, STORY } from './story';
+import { SAY, STONES, STORY } from './story';
+import { RIGHT_MISSION } from './test/oracle';
 import { K1, K2, K3 } from './math';
 
 function world(story, { at = 0, save = null } = {}) {

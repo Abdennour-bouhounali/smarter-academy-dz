@@ -235,7 +235,7 @@ export default function LessonLab({
     return first && toolById(first).lesson !== lessonCode ? [...p.filter((id) => id !== first), first].slice(-5) : p;
   });
   // a lesson with no instrument of its own opens on the NEAREST earlier lesson's (the last of the cabinet), never on the
-  // platform's first one (`inshaat-talis` opened on « التعرّف على قاسم لعدد طبيعي » — the walk, 2026-11-29)
+  // platform's first one (a lesson of unit 9 opened on « التعرّف على قاسم لعدد طبيعي » — the walk, 2026-11-29)
   const nearest = lab.cabinet.at(-1)?.lessons.at(-1)?.tools[0];
   const [toolId, setToolId] = useState(() => first ?? (lab.mine[0] ?? nearest ?? lab.all[0])?.id ?? null);
   const [done, setDone] = useState(saved.done ?? {});

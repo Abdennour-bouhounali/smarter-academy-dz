@@ -333,7 +333,14 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
       </div>
       {use.fb && (
         <p className={`rf-fb ${use.fb === 'ok' ? 'is-right' : ''}`} data-rf-use-fb={use.fb}>
-          {use.fb === 'ok' ? `✓ ${T.useOk}` : T.use[use.fb]}
+          {use.fb === 'ok' ? (
+            `✓ ${T.useOk}`
+          ) : (
+            // in its own inline box: `.rf-fb > span` is the verdict's fact, a block (MathText's runs would stack)
+            <i className="rf-fb__use">
+              <MathText>{T.use[use.fb]}</MathText>
+            </i>
+          )}
         </p>
       )}
     </>
@@ -482,7 +489,10 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
             )}
             {!inMirror && (
               <div className="rf-rule" data-rf-rule={ruleKey(forge, rule)} data-rf-slots={forge.slots.length}>
-                <span>{T.frame}</span>
+                {/* a ratio in a frame is a real fraction (`$\dfrac{MA}{MB}$`), never letters with « / » */}
+                <span>
+                  <MathText>{T.frame}</MathText>
+                </span>
                 {forge.slots.map((s) => {
                   const o = optionOf(forge, s.id, rule[s.id]);
                   return (

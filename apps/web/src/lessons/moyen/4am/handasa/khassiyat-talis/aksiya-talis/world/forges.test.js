@@ -13,6 +13,7 @@ import { boxName, complete, ruleKey, runOn } from '../../../../../../common/game
 import { boxesOf } from '../../../../../../common/gameworld/kit/authoring/forgeBlocks';
 import { allRules, describeForges, plain, said } from '../../../../../../common/gameworld/kit/authoring/test/suites.js';
 import { Mirror, Line, UseFigure } from '../../../../../../common/gameworld/nilePyramids/forgeParts';
+import { carryFact } from '../../../../../../common/gameworld/nilePyramids/logic';
 import {
   APART_MIN,
   initStake,
@@ -37,26 +38,12 @@ import {
   thirdRatio,
   valuesOf,
 } from './forges';
-import { EXTEND_INQUIRY, PLANT_ROUNDS, EXTEND_ROUNDS } from './inquiries';
+import { EXTEND_INQUIRY } from './inquiries';
+import { EXTEND_ROUNDS, PLANT_ROUNDS, RIGHT_POINTS } from './test/oracle';
 import { KEYS } from './journey';
 import { STORY, JUDGED, plantedAt } from './story';
 import { TABLETS } from './tablets';
-import {
-  FIELD_RIGHT,
-  K1,
-  K2,
-  NUMBERS,
-  POINTS,
-  RIGHT_POINTS,
-  carry,
-  equal,
-  meetDistance,
-  over,
-  read,
-  rounded,
-  times,
-  write,
-} from './math';
+import { FIELD_RIGHT, K1, K2, NUMBERS, POINTS, equal, meetDistance, over, read, rounded, times, write } from './math';
 
 // the experiments' screens expose their state to the walks on `window` (dev only)
 globalThis.window = globalThis.window ?? {};
@@ -78,7 +65,7 @@ const worldFact = (step, knot) => {
   const P = { ...POINTS[j.stage], N: RIGHT_POINTS.N };
   const [first, [x, y]] = REF[step];
   const second = STORY.ground[j.stage].steps.find((s) => s.id === step).plants ? plantedAt(step, knot) : P[j.names.D];
-  return carry(P[first], second, P[x], P[y]);
+  return carryFact(P[first], second, P[x], P[y]);
 };
 const gameOf = (tries) => ({
   log: tries.map(([step, knot]) => ({
@@ -226,14 +213,16 @@ describe(`${K2} — the shared checks of a forge (one slot of four methods)`, ()
     );
   });
   it('every sentence is worded; plain where the screen writes plain text; none names the key or its method', () => {
+    // the rule he sealed, the frame, the last step's facts and a memo's trap are written through MathText (RuleForge.jsx,
+    // Tablet.jsx, KnowledgePage.jsx): a ratio there is a real fraction, never letters with « / »
     for (const r of rules) {
-      plain(F2.ruleText(r));
+      said(F2.ruleText(r));
       for (const c of [...rows, ...F2_HARD, ...F2_NUDGES.flat()]) said(F2.explain(r, c));
     }
     for (const s of F2.slots) [s.label, ...s.options.map((o) => o.label)].forEach(plain);
     const Tx = F2.text;
-    for (const k of ['title', 'log', 'yes', 'no', 'frame', 'buildLead', 'testing', 'agreed', 'fire', 'survived'])
-      plain(Tx[k]);
+    for (const k of ['title', 'log', 'yes', 'no', 'buildLead', 'testing', 'agreed', 'fire', 'survived']) plain(Tx[k]);
+    said(Tx.frame);
     for (const k of ['wordsHint', 'experiment', 'useOk']) plain(Tx[k]);
     for (const yes of [true, false]) [Tx.says(yes), Tx.broken(yes)].forEach(plain);
     for (const x of Object.values(Tx.use)) plain(x);
@@ -459,15 +448,27 @@ describe('every case a forge shows is drawn by the world’s mirror and line; ev
         if (stage === 'done') expect(html).toContain(`data-rf-kind="${stakeVerdict(c)}"`);
       }
       expect(renderToString(createElement(Line, { c }))).toContain('data-np-line');
-      // X2 (13 / 19 on the yard) stands 21 px apart on the experiment's sheet but 7 px in the mirror: REPORTED (its
-      // numbers are the written world's); every other meeting is seen at the mirror's two sizes
-      const x2 = c.fig.OA === X.X2.OA && c.fig.OC === X.X2.OC && c.fig.OD === X.X2.OD && !c.fig.beyondC;
-      if (c.mode === 'extend' && !c.held && !x2)
+      // every meeting is SEEN at the mirror's two sizes: on the shrunk sheet the two lines stand APART_MIN apart, or —
+      // X2 (13 / 19 on the yard: 7 px apart once shrunk, the walk, 2026-11-29) — the sheet keeps its scale, where they
+      // do, and writes how far they meet
+      if (c.mode === 'extend' && !c.held)
         for (const use of ['mirror', 'tight']) {
-          const g = stakeFigure(c.fig, { use, rope: true, prolong: true, meet: true, zoom: true });
+          const opts = { use, rope: true, prolong: true, meet: true };
+          const shrunk = stakeFigure(c.fig, { ...opts, zoom: true });
+          const far = shrunk.zoomed && shrunk.apart < APART_MIN;
+          const g = far ? stakeFigure(c.fig, opts) : shrunk;
           expect(g.apart, `${F[key].caseId(c)} ${use}`).toBeGreaterThanOrEqual(APART_MIN);
+          const html = renderToString(createElement(Mirror, { c, stage: 'done', tight: use === 'tight' }));
+          if (far) expect(html, F[key].caseId(c)).toContain(`على بعد ${meetDistance(c.fig)} م`);
+          else expect(html).not.toContain('data-np-meet-far');
         }
     }
+  });
+  it('X2 — the meeting the roundings miss — is one the mirror cannot shrink to: it keeps its scale and writes 140 m', () => {
+    const x2 = rowsOf(K2).find((c) => c.fig.OC === X.X2.OC && c.fig.OD === X.X2.OD);
+    const html = renderToString(createElement(Mirror, { c: x2, stage: 'done' }));
+    expect(html).toContain('data-np-meet-far');
+    expect(html).toContain(`على بعد ${meetDistance(X.X2)} م`);
   });
   it('the last steps’ figures: the four lengths, no chevrons (that is what he proves)', () => {
     for (const fig of [USE1_FIG, USE2_FIG]) {

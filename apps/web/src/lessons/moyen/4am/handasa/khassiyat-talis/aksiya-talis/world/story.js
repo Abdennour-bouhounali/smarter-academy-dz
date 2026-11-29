@@ -332,6 +332,9 @@ const MISSION_FIGURE = {
     { from: 'D', to: 'B' },
     { from: 'A', to: 'B', tone: 'rose', bold: true },
   ],
+  // F and D stand 8 m apart on the same road: F's name on the road's other side from D's (the final pass, 2026-11-29:
+  // « F » sat on the road between its point and D)
+  labels: { F: 'nw', D: 'se' },
   ariaLabel: 'طريقان يتقاطعان عند البئر O، والطريق القديم (AB)، والأوتاد D و E و F',
 };
 
@@ -454,6 +457,3 @@ export const STORY = {
     [K2]: (game) => game.say(SAY.key2, 6),
   },
 };
-
-/** For the walk and the tests: the right signed knot of every judged slide (never handed to the world). */
-export const RIGHT_KNOTS = Object.fromEntries(Object.entries(JUDGED).map(([k, j]) => [k, j.right]));

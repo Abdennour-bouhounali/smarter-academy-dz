@@ -3,6 +3,7 @@ import {
   describeKnowledge,
   describeLimits,
   plain,
+  said,
   stringsIn,
 } from '../../../../../../common/gameworld/kit/authoring/test/suites.js';
 import { KNOWLEDGE } from './knowledge';
@@ -69,9 +70,12 @@ describe('« خريطة المعارف » of « الخاصية العكسية ل
     expect(card('mawdi').context.list[1]).toContain('= 21$');
   });
 
-  it('a card title is plain text; the memo’s hook, trap and exam are plain; no sentence says « wrong »', () => {
+  it('a card title is plain text; the memo’s hook and exam are plain, its trap through MathText; no « wrong »', () => {
     for (const n of KNOWLEDGE.graph.nodes) plain(n.title);
-    for (const x of Object.values(KNOWLEDGE.modules).flat()) for (const f of ['hook', 'trap', 'exam']) plain(x.memo[f]);
+    for (const x of Object.values(KNOWLEDGE.modules).flat()) {
+      for (const f of ['hook', 'exam']) plain(x.memo[f]);
+      said(x.memo.trap);
+    }
     for (const s of stringsIn(KNOWLEDGE.graph.nodes.map((n) => ({ ...n, edges: null }))))
       expect(s).not.toMatch(/خاطئ|غلط/);
   });

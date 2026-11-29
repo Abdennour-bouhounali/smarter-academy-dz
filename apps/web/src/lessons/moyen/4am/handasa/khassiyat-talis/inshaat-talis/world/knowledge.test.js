@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { describeLimits, plain, stringsIn } from '../../../../../../common/gameworld/kit/authoring/test/suites.js';
+import {
+  describeLimits,
+  plain,
+  said,
+  stringsIn,
+} from '../../../../../../common/gameworld/kit/authoring/test/suites.js';
 import { KNOWLEDGE } from './knowledge';
 import { KEYS } from './journey';
 import { lesson } from './index';
@@ -67,11 +72,13 @@ describe('« خريطة المعارف » of « إنشاءات هندسية وت
     expect(JSON.stringify(KNOWLEDGE)).not.toMatch(/765|\\\\dfrac\{7\}\{9\}|\\\\dfrac\{7\}\{3\}/);
   });
 
-  it('a card title is plain text; the memo’s summary, hook, trap and exam are plain; no sentence says « wrong »', () => {
+  it('a card title is plain text; the memo’s hook and exam are plain, summary and trap through MathText; no « wrong »', () => {
     for (const n of KNOWLEDGE.graph.nodes) plain(n.title);
+    // the summary and the trap are written through MathText (UnitSummaryPage.jsx, KnowledgePage.jsx)
     for (const x of Object.values(KNOWLEDGE.modules).flat()) {
-      plain(x.summary);
-      for (const f of ['hook', 'trap', 'exam']) plain(x.memo[f]);
+      said(x.summary);
+      for (const f of ['hook', 'exam']) plain(x.memo[f]);
+      said(x.memo.trap);
     }
     for (const s of stringsIn(KNOWLEDGE.graph.nodes.map((n) => ({ ...n, edges: null }))))
       expect(s).not.toMatch(/خاطئ|غلط/);

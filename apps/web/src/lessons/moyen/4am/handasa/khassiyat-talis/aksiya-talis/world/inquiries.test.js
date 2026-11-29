@@ -20,9 +20,13 @@ import {
   stakeReducer,
   stepFig,
 } from '../../../../../../common/gameworld/nilePyramids/stake';
-import { EXTEND_INQUIRY, EXTEND_ROUNDS, INQUIRIES, PLANT_INQUIRY, PLANT_ROUNDS, canalTries } from './inquiries';
+import { EXTEND_INQUIRY, PLANT_INQUIRY, canalTries } from './inquiries';
+import { EXTEND_ROUNDS, PLANT_ROUNDS } from './test/oracle';
 import { JUDGED } from './story';
 import { FIELD_RIGHT, K1, K2, NUMBERS, meetDistance, write } from './math';
+
+/** The experiment of each key (🔁's with no log). */
+const INQUIRIES = { [K1]: PLANT_INQUIRY, [K2]: EXTEND_INQUIRY };
 
 // the screens expose their state to the walks on `window` (dev only)
 globalThis.window = globalThis.window ?? {};

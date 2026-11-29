@@ -16,7 +16,7 @@
  *               « متوازيان », the world prolongs the lines and shows where they meet, or the carried rope.
  * Every sentence is a FACT (the kind's `STAKE_TEXT`; this lesson adds none): no key's name, no rule (`inquiries.test.js`).
  */
-import { K1, K2, NUMBERS, SITE, compare, equal, minus, write } from './math';
+import { NUMBERS, SITE, compare, equal, minus, write } from './math';
 import { JUDGED } from './story';
 
 const ZERO = '0';
@@ -95,8 +95,6 @@ export function plantSpec(rows = []) {
 }
 /** The experiment with no log (his two right canals only) — and the shape of every `plantSpec`. */
 export const PLANT_INQUIRY = plantSpec([]);
-/** The round of each part of the experiment. */
-export const PLANT_ROUNDS = { canal1: 0, canal2: 1, R3a: 2, R3b: 3, R4: 4 };
 
 // ═════════════════════════ 🧭 `extend` ═════════════════════════
 
@@ -116,8 +114,3 @@ export const EXTEND_INQUIRY = {
     { fig: placement(X.X5) },
   ],
 };
-/** The round of each part of the experiment. */
-export const EXTEND_ROUNDS = { apprentice: 0, his: 1, X2: 2, X4: 3, X5: 4 };
-
-/** The experiment of each key (its spec; 🔁's with no log). */
-export const INQUIRIES = { [K1]: PLANT_INQUIRY, [K2]: EXTEND_INQUIRY };

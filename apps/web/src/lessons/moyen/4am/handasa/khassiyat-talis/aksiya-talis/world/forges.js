@@ -180,11 +180,19 @@ export function plantCase(fig, extra = {}) {
   return { kind: 'stake', mode: 'plant', fig, tag: TAG1[law.fact], ...extra, held: law.parallel };
 }
 
+// a tile is plain text: its ratio « OC/OA » (a built fraction does not hold legibly in a tile of two lines at the 12 px
+// floor); the rule he seals is written through MathText (Tablet.jsx), its ratios real fractions (`tex`)
 const EQUALS = [
-  { id: 'from', label: L('OC/OA = OD/OB'), test: (v) => equal(v.r1, v.r2) },
+  {
+    id: 'from',
+    label: L('OC/OA = OD/OB'),
+    tex: '$\\dfrac{OC}{OA} = \\dfrac{OD}{OB}$',
+    test: (v) => equal(v.r1, v.r2),
+  },
   {
     id: 'third',
     label: L('OC/OA = CD/AB'),
+    tex: '$\\dfrac{OC}{OA} = \\dfrac{CD}{AB}$',
     // (OC/OA)² = CD²/AB², exact: OC² × AB² = CD² × OA²
     test: (v) => equal(times(times(v.oc, v.oc), v.ab2), times(v.cd2, times(v.oa, v.oa))),
   },
@@ -309,7 +317,10 @@ const forge1 = {
   key: K1,
   ...J1,
   chip: (s, o) => (s.id === 'where' ? `و ${o.label}` : o.label),
-  ruleText: (rule) => `${L('(CD) ∥ (AB)')} عندما ${J1.tile.eq[rule.eq].label} و ${J1.tile.where[rule.where].label}.`,
+  ruleText: (rule) => {
+    const eq = J1.tile.eq[rule.eq];
+    return `${L('(CD) ∥ (AB)')} عندما ${eq.tex ?? eq.label} و ${J1.tile.where[rule.where].label}.`;
+  },
   explain(rule, c) {
     const yes = J1.says(rule, c);
     return `قاعدتك هنا: ${equalWords(rule.eq, c)}؛ ${whereWords(rule.where, c)} — فهي تقول: ${par1(yes)}.`;
@@ -531,7 +542,7 @@ const forge2 = {
   key: K2,
   ...J2,
   ruleText: (rule) =>
-    `أقارن ${L('OC/OA')} و ${L('OD/OB')} ب${J2.tile.how[rule.how].label}: إذا تساوتا توازى المستقيمان، وإذا اختلفتا التقيا.`,
+    `أقارن $\\dfrac{OC}{OA}$ و $\\dfrac{OD}{OB}$ ب${J2.tile.how[rule.how].label}: إذا تساوتا توازى المستقيمان، وإذا اختلفتا التقيا.`,
   explain(rule, c) {
     return `بطريقتك: ${methodWords(rule.how, c)} — فهي تقول: ${par2(J2.says(rule, c))}.`;
   },
@@ -610,7 +621,7 @@ const forge2 = {
     ...THALES_TEXT,
     title: 'لوح الورشة',
     log: 'مساراتك',
-    frame: `أقارن ${L('OC/OA')} و ${L('OD/OB')}: إذا تساوتا توازى المستقيمان، وإذا اختلفتا التقيا.`,
+    frame: `أقارن $\\dfrac{OC}{OA}$ و $\\dfrac{OD}{OB}$: إذا تساوتا توازى المستقيمان، وإذا اختلفتا التقيا.`,
     buildLead: 'اختر طريقة. المرآة تحكم بها على كلّ مسار رأيتَه، والعالم يمدّ المستقيمين.',
     testing: 'المرآة تمرّ على مساراتك واحدًا واحدًا…',
     agreed: 'طريقتك توافق كلّ مساراتك. الآن المرآة تتحدّاها بمسارين لم ترهما.',

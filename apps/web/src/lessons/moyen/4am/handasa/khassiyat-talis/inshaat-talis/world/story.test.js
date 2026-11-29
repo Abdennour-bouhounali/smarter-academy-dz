@@ -20,13 +20,15 @@ import {
   storiesOf,
 } from '../../../../../../common/gameworld/kit/authoring/test/bank.js';
 import { boxesOf } from '../../../../../../common/gameworld/kit/authoring/forgeBlocks';
-import { validateGeoFigure } from '../../../../../../common/components/geoFigure';
-import { GROUND_AREAS, groundFit } from '../../../../../../common/gameworld/nilePyramids/logic';
-import { RIGHT_MISSION, SAY, STONES, STORY, missionVerdict } from './story';
+import { figureQuality, validateGeoFigure } from '../../../../../../common/components/geoFigure';
+import { GROUND_AREAS } from '../../../../../../common/gameworld/nilePyramids/logic';
+import { groundFit } from '../../../../../../common/gameworld/nilePyramids/test/groundFit';
+import { SAY, STONES, STORY, missionVerdict } from './story';
 import { TABLETS } from './tablets';
 import { KEYS } from './journey';
 import { LEGS } from './run';
 import { GIVENS, K1, K2, K3, NUMBERS, equal, lenTex } from './math';
+import { RIGHT_MISSION } from './test/oracle';
 
 /** The words of each key (design §3.6 « forbidden words before each seal »): no sentence played before its seal says them. */
 const WORDS = {
@@ -224,6 +226,23 @@ describe('the final mission « الحقل الجديد » needs the lesson (desi
     const bare = missionVerdict({});
     expect(validateGeoFigure(bare)).toEqual([]);
     expect(labels(bare)).toEqual(['AB:6', 'AC:27']);
+  });
+
+  it('the verdict names each point where no other name stands (F, B, S, T crowded near B — the walk, 2026-11-29)', () => {
+    const cards = [
+      RIGHT_MISSION,
+      { ...RIGHT_MISSION, sp: '2', sq: '7' },
+      { ...RIGHT_MISSION, sp: '5', sq: '8' },
+      { ...RIGHT_MISSION, ss: 'same' },
+      { ...RIGHT_MISSION, ws: 'opposite' },
+      { ...RIGHT_MISSION, wp: '2', wq: '7' },
+    ];
+    // the field is a wide band (63 by 22): its aspect is the field's, only the names are judged
+    for (const v of cards)
+      expect(
+        figureQuality(missionVerdict(v)).filter((q) => q.startsWith('label')),
+        JSON.stringify(v),
+      ).toEqual([]);
   });
 });
 

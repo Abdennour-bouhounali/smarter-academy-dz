@@ -19,7 +19,9 @@ function TabletBody({ id, mine = null }) {
       {mine && (
         <div className="di-tablet__mine" data-di-my-rule>
           <small>{KT.tablets.mine}</small>
-          <p>{mine.text}</p>
+          <p>
+            <MathText>{mine.text}</MathText>
+          </p>
           {mine.words && <p className="di-tablet__words">« {mine.words} »</p>}
           <small>{KT.tablets.theirs}</small>
         </div>

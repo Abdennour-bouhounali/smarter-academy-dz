@@ -228,17 +228,39 @@ export function DivideSand({ round, s, kept = null, onMark = null }) {
       {/* the segment [AB], brand blue */}
       <line x1={f1(a[0])} y1={f1(a[1])} x2={f1(b[0])} y2={f1(b[1])} className="np-cx__seg" />
       {knotTicks &&
-        [lo, hi].map((t) => {
+        [lo, hi].map((t, i) => {
           const p = F.at([t, 0]);
+          // the two knots stand one knot apart (about 13 px): « 6 » and « 7 » side by side read « 67 » (the owner's
+          // screen, 2026-11-29). Each is read alone: the first right under its tick, the second one row further, on
+          // a leader, each turned away from the other
+          const drop = i === 0 ? 26 : 50;
+          const side = i === 0 ? -1 : 1;
           return (
             <g key={t} className="np-cx__knot" data-cx-knot={t}>
               <line x1={f1(p[0])} x2={f1(p[0])} y1={f1(p[1] - 7)} y2={f1(p[1] + 7)} />
               {/* once the world writes the parts under (AB), the knots keep their ticks and give their place to the
                   parts' lengths (the two labels collided, the walk 2026-11-29) */}
               {s.stage !== 'shown' && (
-                <text x={f1(p[0])} y={f1(p[1] + below * 26 + 5)} textAnchor="middle" fontSize={NUM}>
-                  {t}
-                </text>
+                <>
+                  {i > 0 && (
+                    <line
+                      x1={f1(p[0])}
+                      x2={f1(p[0] + 6)}
+                      y1={f1(p[1] + below * 9)}
+                      y2={f1(p[1] + below * (drop - 12))}
+                      className="np-cx__leader"
+                    />
+                  )}
+                  <text
+                    x={f1(p[0] + side * 4)}
+                    y={f1(p[1] + below * drop + 5)}
+                    textAnchor={side < 0 ? 'end' : 'start'}
+                    fontSize={NUM}
+                    direction="ltr"
+                  >
+                    {t}
+                  </text>
+                </>
               )}
             </g>
           );

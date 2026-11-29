@@ -105,3 +105,12 @@ the endless game, the board (four stations), the lesson's address and teacher pa
 | « ورقتي » with its earlier lines folded | 22 lines (mission 4) | — |
 | The home of five cards on the Nile; mission 5 answered and handed in from the island | the bank's level-5 sheets | — |
 | « سباق الأطوال » (levels 1–2 walked; 3–8 by unit test) | fractions on the sign in one row; decimals on the gates | `world/endless.test.js` |
+
+## Added by the final pass of unit 9 (2026-11-29 — passed at 1366×768, uncommitted; `docs/reports/gates/UNIT9_FINAL_PASS.md`)
+
+| Screen | Proven for | Data test |
+|---|---|---|
+| The Nile's dialogs as papyrus sheets (`nilePyramids.css « THE WORLD'S DIALOGS »`): mission card 46rem, order card, end card, practice result | lessons 1–3 of « الأهرامات »; the mission card of six lines with two choice rows and its verdict figure at 37rem | the lessons' `story.test.js` (`figureQuality` labels of the verdict and the card) |
+| The knowledge map with opaque cards (`kit/styles/knowledge.css`) | the maps of `aksiya-talis`, `inshaat-talis`, `bahth-pgcd` | — |
+| The forge's frame, last-step facts and the tablet's own rule through MathText (`kit/RuleForge.jsx`, `kit/Tablet.jsx`) | a frame with two `\dfrac` ratios; a 📏 fact with two `\dfrac` on its one line | the shared `describeLimits` (a formula counted by its letters) |
+| The mirror of a far meeting (`StakeMirror.jsx`: scale kept, distance written) | X2 of `aksiya-talis` (140 m) | `aksiya-talis/world/forges.test.js` |

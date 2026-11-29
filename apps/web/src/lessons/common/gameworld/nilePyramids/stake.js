@@ -28,9 +28,9 @@
 import * as TH from '@smarter-academy/core/arithmetic/thales.js';
 import { frac, parseNumber, toNumber, mul, sub, add, fracText } from '@smarter-academy/core/arithmetic/linear.js';
 
-export const MODES = Object.freeze(['plant', 'extend']);
+const MODES = Object.freeze(['plant', 'extend']);
 export const SIDES = Object.freeze(['near', 'far']);
-export const PREDICTS = Object.freeze({ plant: ['yes', 'no'], extend: ['meet', 'parallel'] });
+const PREDICTS = Object.freeze({ plant: ['yes', 'no'], extend: ['meet', 'parallel'] });
 /** The sheet of each use, in user units drawn 1:1 in the forge's frame (1280 × 720; 1 unit ≈ 1.067 px at 1366 × 768). */
 export const SHEET = Object.freeze({
   plant: [600, 440],
@@ -39,7 +39,11 @@ export const SHEET = Object.freeze({
   tight: [360, 210],
   thumb: [132, 84],
 });
-/** C2: on every « they meet », the two lines stand at least this far apart at the stakes, at the scale drawn. */
+
+/**
+ * C2: on every « they meet », the two lines stand at least this far apart at the stakes, at the scale drawn — a mirror
+ * whose shrunk sheet would draw them closer keeps its scale and names where they meet (`StakeMirror.jsx`).
+ */
 export const APART_MIN = 15;
 
 const F = (v) => (typeof v === 'object' && v !== null ? v : Number.isInteger(v) ? frac(v) : parseNumber(v));

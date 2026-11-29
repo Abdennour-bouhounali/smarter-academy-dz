@@ -586,7 +586,9 @@ function Memo({ memo }) {
       </div>
       <div className="is-trap">
         <dt>⛔ {TX.know.memo.trap}</dt>
-        <dd>{memo.trap}</dd>
+        <dd>
+          <MathText>{memo.trap}</MathText>
+        </dd>
       </div>
       <div className="is-exam">
         <dt>🎯 {TX.know.memo.exam}</dt>

@@ -368,7 +368,8 @@ export function StoryCard({ kind, game }) {
     } else setFact(game.checkBox(vals));
   };
   return (
-    <Card wide>
+    // a SHEET of the Nile (papyrus, sandstone, dark ink — nilePyramids.css « THE WORLD'S DIALOGS »), never navy glass
+    <Card wide tone="np-sheet">
       <div className="np-card" {...{ [`data-np-${kind}`]: '' }} data-np-row={m.row ?? undefined}>
         <p className="di-card__eyebrow">{m.title}</p>
         <div className="np-card__cols">

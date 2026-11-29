@@ -1,721 +1,751 @@
-# 4AM unit 9, lesson 4 — `wadiya-idmajiya-talis` « أدمج تعلّماتي » — DESIGN v3 (2026-11-28, nothing is built)
+# 4AM unit 9, lesson 4 — `wadiya-idmajiya-talis` « أدمج تعلّماتي » — DESIGN v5 (2026-11-29)
 
-**Status: a design page, v3 — gate A's « go » with conditions (`docs/reports/gates/UNIT9_L4_GATE_A_2.md`), its conditions
-(notes 1–11) folded in where they belong, its notes for the briefs (12–19) in « For the build briefs », and a « Build plan »
-at the end.** v2 answered the first reading (`UNIT9_L4_GATE_A.md`, its table is kept at the end). No code was written, no
-commit, no server, no walk, no test suite. Branch `feat/thales-pyramids`.
+## v5 — gate A's third reading, and what changed
 
-The lesson: « أدمج تعلّماتي — ترييض وضعيات هندسية مركبة بتوظيف خاصية طالس », the INTEGRATION lesson, lesson 4 of 4 of the
-unit `khassiyat-talis`. It forges no key (`CLAUDE.md` « The LAST lesson of each unit »): it makes the student CHOOSE among
-the keys he owns inside compound situations, write the mathematics of a real situation, and JUDGE the result.
+Gate A read v4 (`docs/reports/gates/UNIT9_L4_GATE_A_3.md`): « back to design », a short return on mission 1 — three blocking
+defects (the minaret's shadow was not the one the mathematics uses; how his hand reaches a thing was not designed; Amina was
+not in the scene) and conditions. The main session decided: **the hands are the pyramids world's** (Zero WALKS in the
+scene, takes with E, slides a tape along its marks, ties with E — imported from `gameworld/nilePyramids/`, not a bar of
+buttons); **Amina is in the scene as a 3D figure of her own** (the 3D counterpart of `KidFigure`'s girl), the stick is HERS
+and Zero helps her — never replaces her; the same for every person a statement names; **the scene is TRUE** (the minaret's
+shape, its shadow and the distances he can measure agree with the mathematics). v5:
 
-**Decisions taken by the main session (2026-11-28):** (1) stage B, `mission-isle`, with a static Nile backdrop — yes;
-(2) four missions of our own plus one bank sheet in exam form — yes (departs from `CLAUDE.md`'s « three missions »: recorded
-in §1.4); (3) the cylinder in a cone in the class test — only if small: ONE line added to the existing `thales` check (§6).
+1. **Mission 1 is rewritten whole (§3.1)**: the minaret has a 3 m shaft up to 24 m and a spire ending in a POINT S at 26,5 m;
+   its foot K is the centre of the base, inside the building — he measures the shaft's side (3) and the face → wall
+   distance (16,5) and writes KW = 16,5 + 1,5 = 18 (lesson 1's half base); nothing dictates each measure (one free step
+   « قس ما تحتاجه », its `ready` the needed measures); the stick's triangle is SLID along a level string to E (lesson 1's
+   gesture, `makeGhostStick`), so he sees SLE before writing it; every ask, label, datum, hook and the save are written.
+2. **§2.3 is rewritten**: Zero walks in each set; the paper and the scene alternate as lesson 1's mission card does at its
+   table.
+3. **People**: Amina (mission 1), the farmer's son (mission 2), the baker's daughter (mission 3), Rim (mission 4) stand in
+   their scenes; the figure is designed and sized (§2.4).
+4. **Conditions on missions 2–4** folded in (§3.2–§3.4): the board stays folded until his height is typed; the third pipe
+   piece is sawn; the set-square slides along the edge to S; the classmate's cake is built on the tray; the named persons.
+5. **Re-sized (§5)**, and the **Build plan is the PROTOTYPE**: mission 1 alone, complete and playable in the real lesson;
+   missions 2–4 stay as built from v3 until the owner has played it. What is imported from `nilePyramids/` moves to shared
+   modules both worlds import.
+6. **« finished » and evidence** with no bank card (§6); **the unit-1 audit** gets the corrected sentence for `LESSON_V2.md`.
+7. « Gate A, third reading, answered » is at the end.
 
-**What was read**: `CLAUDE.md`; the skill `.claude/skills/lesson-v2/` (`SKILL.md` §0–§6, `briefs.md` §0, §P, §X, `review.md`,
-`play.md`, `defects.md` §A and D14, D15, D17, D20, D43); `npm run lesson:brief -- wadiya-idmajiya-talis`; the 50 sheets of the
-bank (scratchpad `l4/bank.txt`); THE MODEL `wadiya-idmajiya-aadad` (its pack, config, routes, `world/`, `missions/`,
-`board/script.js`, its class test); `gameworld/missionIsle/`; `gameworld/missions/` (`MissionRunner.jsx` whole, twice;
-`parts.jsx`; `words.js`; `mission.css`); `INTEGRATION_LESSON_PLAN.md`; `GAME_WORLD.md` §2ter-2, §2ter-4; `LESSON_V2.md`;
-`REVISION_PAGE.md` §2; `PYRAMIDS_WORLD_PLAN.md` §0–§4 and lesson 1 as built; `components/GeoFigure.jsx`,
-`components/MathText.jsx`; `nilePyramids/scenery.js` (its exports); `kit/exact.js`, `forgeBlocks.js`; `scripts/lesson-bank-numbers.mjs`;
-`apps/web/scripts/lesson-v2-status.mjs`; `features/classSession/defaultTests.test.js` (`thalesOf`); `pages/unit/unitMissions.js`;
-the e2e mission walks' heads; and — for v3 — the number tables of `UNIT9_L2_AKSIYA_TALIS_DESIGN.md` and
-`UNIT9_L3_INSHAAT_TALIS_DESIGN.md` (searched line by line by a script, not read whole).
-**NOT read**, by the owner's rule: the lesson's old version, `docs/sources/**`, the textbook.
+## v4 — the rule and what changed
+
+**The owner's absolute rule (2026-11-29), now in `CLAUDE.md`, `LESSON_V2.md` and `review.md` §A (the gate's first question
+for an integration lesson):** « always in the last lesson of the unit أدمج تعلّماتي… the exercises must be built, for example
+in the first one the exercise is about: الشمس الظل المئذنة أمينة… those represent the elements that should be built in a way
+the student could manipulate them to solve the exercise → this is an absolute rule to respect » — and, the same day, « for
+all exercises of all lessons أدمج تعلّماتي ».
+
+**What v3 gave, and why it fails the rule.** v3 was built (checkpoint commit, walks green): four missions on PAPER — a card,
+steps with choices and boxes — with a figure panel that draws what he typed, on `mission-isle` with a static Nile backdrop,
+the `figure` scene CLEARING the isle's objects; and a fifth card, a bank sheet in exam form. The situation was TOLD: every
+length was handed by the card, nothing of the minaret, the canal, the cake or the board existed in the world, and he never
+acted on any of it.
+
+**What v4 does.**
+1. **Every mission is a SCENE in 3D on the isle**, in front of the Nile backdrop: every thing the statement names is an
+   object (§3, « the cast »), he ACTS on it with the world's gestures (§3, « the hands »), the world answers, and every
+   length he needs is READ BY HIM on a tape he stretched — except what the situation honestly cannot let him reach, which
+   is the unknown. The paper keeps the story and the questions; « المعطيات » fill from his own measures.
+2. **The mathematics is written from what he did**: his paper lines (the choice of the model, the equation, the
+   computation) keep v3's steps, choices, facts and judgements wherever they still make sense; then he BUILDS his answer in
+   the scene (a ray from his height, the pipe of his length, the cake of his height, the board opened) and the world judges
+   it; then the classmate's implausible copy, as in v3.
+3. **Mission 5 is removed**: an exam-form sheet is paper by nature, and the rule now covers every exercise of the lesson.
+   The bank's 50 sheets stay what they are inside « الامتحان الأبيض » (the bank used as it is), whose level 5 IS the exam-form
+   training of the BEM situation (§1.4 says why no fifth built situation, and sizes one — the shadow theatre — if the owner
+   wants it: open question 2).
+4. **The stage: A, the four scenes in 3D on `mission-isle`** (§2) — with a cut: mission 1 is built and walked FIRST as a
+   prototype the owner plays (as unit 1's mission 1 was), and missions 2–4 wait for his word on it.
+5. **Engine**: a mission step can WAIT for an act in the scene and read its result (`act`); the isle hosts one « set » per
+   mission; the tape, the hour dial, the stack, the lay, the cut and the open are gestures of one shared kit piece. The
+   figure panel no longer carries the world (§5).
+6. **Numbers**: v3's numbers are kept (they were re-checked pair by pair); the new numbers a scene shows are checked (§4).
+7. **Kept from v3**: the choices and judgements of §3 where they remain, the decimal and fraction boxes, the typeset
+   mathematics (MathText in every sentence), the half-way save, the endless game « سباق الأطوال », the board's stations (they
+   now open the 3D mission), the class test, the walks' library, « For the build briefs ». **Replaced**: v3's §2.3–§2.4 (the
+   stage), §3 (the missions as paper), §7 (the walks), the Build plan; the figure scene `{ kind: 'figure' }` and the figure
+   returned by a check (§5).
+8. **An audit of the unit-1 lesson** `wadiya-idmajiya-aadad` against the same rule is at the end (no redesign).
+
+Status: a design page. No code was written for v4, no commit, no server, no walk. Branch `feat/thales-pyramids`. Another
+agent walks the tree: this page is the only file written.
+
+**What was read for v4**: the rule in `CLAUDE.md` (the bullet after « The LAST lesson of each unit »), `LESSON_V2.md`,
+`review.md` §A; `gameworld/missionIsle/Game.js` as it is now (the backdrop, `spot`, `sunDir`, `fogRange`, `startMission`,
+`missionRun`, `missionKeep`); `missions/MissionRunner.jsx` (its step kinds and `world.run`); the model's `bem2022.js` (how a
+typed number becomes a scene the depot carries out and how the fact reads what the depot built); `nilePyramids/gestures.js`
+(the ONE slide, pure), `nilePyramids/logic.js` (`shadowTip`, `sunVector`, `knotRate`, `labelScale`), `nilePyramids/scenery.js`
+exports (`makeStick`, `makeRay`, `makeGroundShadow`, `makeKnottedRope`, `makeStake`, `makeLabel`); the lesson's built files'
+names (`missions/*.js`, `world/*`).
 
 ---
 
-## 1. What binds — and what he holds, what is new (`SKILL.md` §0ter)
+## 1. What binds — and what he holds, what is new (kept from v3, §1.4 changed)
 
 ### 1.1 The الكفاءات and the bank (`lesson:brief`)
 
-| id | الكفاءة | Bank: primary questions | How the bank asks it |
-|---|---|---|---|
-| `4am_wadiya-idmajiya-talis_P1` | تجنيد خاصية طالس وعكسيتها لحل وضعيات واقعية مركبة: ارتفاع مئذنة بطريقة الظل، عرض نهر | 116 (L5: 53) | a length in a real situation (shadow, sighting, width, tent, slide, projector), the converse with its order |
-| `…_P2` | ربط المجسّمات (المخروط والأسطوانة) بمقطعها المحوري، وصياغة معادلة لحساب بُعد ثم حجم | 34 | the cylinder inside the cone: r from h, h from r, h = r / 2r / 3r, then V = kπ |
-| `…_P3` | اختيار استراتيجية الحل وتنفيذها والتحقّق من ملاءمة النتيجة للواقع | 14 (choice 10) | « هل يمكن أن تكون نتيجته صحيحة؟ », « هل تتّسع العلبة…؟ », « هل يكفي لوح…؟ » |
-
-Answer shapes: rational 138, choice 21, selfCheck 5. **27 sheets carry a figure.** The bank's level 5 holds the BEM's own
-Thalès integration situations (« على منوال BEM » 2010–2025): they stay in the sitting, and one of them is mission 5.
-
-### 1.2 What he HOLDS when the lesson opens (never forged again)
-
-| Key | Lesson | What it lets him do |
+| id | الكفاءة | Bank: primary questions |
 |---|---|---|
-| 🔑 وضعية طالس | 1 | the configuration in any position; the condition (a parallel); the pairing (a length from the vertex over the WHOLE side) |
-| 📐 حساب طول مجهول | 1 | one length from three, the side rebuilt from its pieces or a piece taken off |
-| 🦋 وضعية الفراشة | 1 | the same chain across the vertex |
-| 🔍 معامل التناسبية k | 1 | one number for every side; k < 1 a reduction; back is 1/k |
-| الخاصية العكسية لخاصية طالس | 2 (name as in its design) | two equal ratios AND the same order ⇒ parallel; unequal ratios ⇒ not parallel |
-| constructions | 3 | a segment cut into n equal parts, a ratio point, the fourth proportional drawn |
+| `4am_wadiya-idmajiya-talis_P1` | تجنيد خاصية طالس وعكسيتها لحل وضعيات واقعية مركبة: ارتفاع مئذنة بطريقة الظل، عرض نهر | 116 (L5: 53) |
+| `…_P2` | ربط المجسّمات (المخروط والأسطوانة) بمقطعها المحوري، وصياغة معادلة لحساب بُعد ثم حجم | 34 |
+| `…_P3` | اختيار استراتيجية الحل وتنفيذها والتحقّق من ملاءمة النتيجة للواقع | 14 (choice 10) |
 
-From earlier years: Pythagoras; two lines perpendicular to one line are parallel; the altitude of an isosceles triangle falls
-on the midpoint of its base; the volumes πr²h and ⅓πr²h; an equation of the first degree; the cross product.
+Rational 138, choice 21, selfCheck 5; 27 sheets carry a figure. The bank's level 5 holds the BEM's own Thalès situations:
+they stay in the sitting, as they are.
 
-**What lesson 1 already made him do, not done again as it was**: the Great Pyramid's height by a stick's shadow with the half
-base added — the shadow starting under the apex is HIS tool here, and the stick's triangle SLID onto the shadow's tip (lesson
-1's gesture) is said by mission 1's model copy; Ibn al-Haytham's box; the Nile's width by a butterfly with two perpendiculars.
-Mission 1's twist is VERTICAL (the shadow climbs a wall); mission 2's vertex is on HIS side and its parallels are the banks,
-with the unknown inside a side — an equation.
+### 1.2 What he HOLDS (never forged again)
 
-### 1.3 What is NEW for him in this lesson
+🔑 the Thalès configuration (lesson 1) · 📐 an unknown length, pieces included (1) · 🦋 the butterfly (1) · 🔍 k (1) ·
+« الخاصية العكسية لخاصية طالس » (2) · constructions (3); from earlier years: Pythagoras, two perpendiculars to one line, the
+isosceles altitude, the volumes πr²h and ⅓πr²h, an equation of the first degree, the cross product. What lesson 1 made him
+do (the pyramid's shadow with the half base, the stick's triangle slid onto the shadow's tip, the Nile's butterfly) is HIS
+tool here, never done again as it was.
 
-No rule. Five gestures of mind no lesson of the unit asked:
+### 1.3 What is NEW for him
 
-1. **The figure is not given**: he reads a situation in words and CHOOSES the triangle that models it, on its own figure.
-2. **The configuration hides inside a solid**: he chooses the axial section, then an equality of it — two routes are right.
-3. **The unknown is part of a side**: 6 / (6 + x) — an EQUATION to write and solve.
-4. **Which tool, and what first?**: for each question of one object he picks the theorem and what to compute first.
-5. **Is it real?**: he judges a result — his own and a classmate's — against a fact of the situation (a balcony the minaret
-   must top, a slanted pipe never shorter than the canal is wide, a cake never bigger than its cover, a height never above
-   the leg that holds it), never against the answer.
+1. **The situation is in front of him, not on paper**: he must decide what to measure, measure it, and see which triangle
+   the things make.
+2. The configuration hides inside a solid: he CUTS it and sees the axial section.
+3. The unknown is part of a side: an equation.
+4. Which tool, and what first — and then which act checks it.
+5. Is it real? He BUILDS his answer and the world shows whether it fits; then he judges a classmate's.
 
-### 1.4 Why these missions — four of our own (main session's decision) + one sheet of the bank
+### 1.4 The missions — four built situations; why no fifth
 
-| # | Mission | Nature of the situation | P | The CHOICE | The JUDGEMENT |
+| # | Mission | Nature | P | His main acts | The CHOICE | The JUDGEMENT (in the scene, then a classmate) |
+|---|---|---|---|---|---|---|
+| 1 | « ظلّ المئذنة » | a height by shadows whose end climbs a wall | P1, P3 | moves the sun between the two hours; plants the stick; stretches the tape on the stick, its shadow, the minaret's shadow, up the wall, on one stair | the hour; the triangle | the sun's ray from his height lands on E or not; a classmate's 16,9 m under the balcony |
+| 2 | « أنبوب فوق القناة » | a crossing whose parallels are the banks; the unknown in a side | P1, P2, P3 | stretches the tape S→E, E→F, S→H; lays the pipe of his length; joins pieces of 4 m | the order; why parallel; the equation | the pipe reaches M or not; a classmate's width longer than the slanted pipe |
+| 3 | « الكعكة تحت الغطاء » | a cylinder in a cone → the axial section → an equation → a volume | P2, P3 | measures the cover and the mould; stacks the cake's rings; cuts both solids with a plane he turns; bakes the cake at his height | the cut; two right equalities of four | the cake touches, leaves a gap or pierces; a classmate's cake bigger than its cover |
+| 4 | « طاولة الكيّ » | one object, four questions, four tools | P1, P3 | measures the folded legs; moves the hinge pin between two holes; opens the legs; drops a plumb line; checks the height with the tape | the tool and what first; HIS two yes/no conclusions | the opened board level or tilted; its height against Rim's range; a classmate's height above the whole leg |
+
+**No fifth mission.** The rule makes every exercise of the lesson a built situation; the bank sheet in exam form was paper by
+nature. A fifth BUILT situation of the bank's level-5 kind is possible (§3.5 sizes it: « مسرح خيال الظلّ », k as an
+enlargement with a decision), but missions 1–4 already carry P1–P3, the converse, the butterfly, the equation and the solid;
+it would add ≈ 600 lines for no new nature. The exam-form training is not lost: « الامتحان الأبيض » serves the bank's level 5
+sheet by sheet, and that sitting is the lesson's evidence. *Open question 2.*
+
+The bank sheets each mission prepares: 1 → l1-007, l2-001, l2-005, l2-008; 2 → l2-004, l3-002, l4-003; 3 → l1-006, l1-008, l2-002/3/7,
+l3-001…l4-008; 4 → l1-010, l2-009, l4-007, l5-010, l5-002. Played with earlier years' tools alone, none is won.
+
+---
+
+## 2. The stage (replaces v3's §2.3–§2.4)
+
+### 2.1 How the model makes him act — and how far it goes
+
+In `wadiya-idmajiya-aadad` the student never touches a crate: he TYPES a decision (a number of lots, a quotient and a
+remainder) and the runner calls `world.run(scene)`; `missionIsle/Game.js › missionRun` hands it to the depot
+(`divisorIsles/Depot.js › runLots / runPairing / runRing`), which BUILDS it — pallets fly, crates stay on the red mat, the
+truck leaves — and resolves; the step's `fact` may read what was built (`fact(built)`). The decision is his, the building is
+the world's, the verdict is what was built. **That is the model's « handled »: typed, then built.** The owner's examples go
+further — « he moves the sun and the shadows follow, plants the stick, stretches the tape, raises the cake, opens the legs »
+— so v4 adds the reverse path: a gesture ON an object, live, whose RESULT comes back into the mission (a length read, an
+hour set, a stack of rings), next to the model's path (a number typed, then built).
+
+### 2.2 Option A — the four scenes in 3D on `mission-isle` · Option B — 2D manipulable scenes in the mission screen
+
+| | A — 3D on the isle (a « set » per mission, like the depot) | B — a 2D SVG scene in the mission's middle column |
+|---|---|---|
+| Where | the near bank of the Nile backdrop, in front of the camera, one set built when its mission opens and removed when it closes | the ≈ 600 px middle column (`ms-root--long`), under the instruction |
+| The sun and the shadows (M1) | a real sun direction (`sunDir`, already a hook) and DRAWN shadows on the ground and up the wall (`shadowTip`, `makeGroundShadow`), moving when he moves the hour | a drawn sun and drawn shadow polygons; the « moving sun » is an angle in a drawing |
+| The cover and the cake (M3) | a transparent cone over a cylinder; a CUTTING plane he turns (three's clipping planes), the section face drawn | a perspective drawing; the cut is a second drawing |
+| The board's legs (M4) | the X opens in 3D, the board rises or tilts | an SVG linkage |
+| The tape | a tape mesh stretched from a point along a line, its reading as a label (≥ 18 px) | an SVG ruler |
+| Size (source, without tests and walks) | shared ≈ 520 + M1 ≈ 460 + M2 ≈ 400 + M3 ≈ 420 + M4 ≈ 420 = **≈ 2 220** | shared ≈ 260 + 4 × ≈ 260 = **≈ 1 300** |
+| Risks | 3D is coded by the main session (`CLAUDE.md`); four sets on one bank must not overlap the HUD's columns (the paper right, « ورقتي » left: the set stands in the middle third); a weak machine | 600 px is narrow for a 26 m minaret and a 21 m canal; it reads as an illustration with sliders — the thing the owner refused in unit 1's first prototype (« there is no game feeling here ») |
+
+**Per mission**: M1's example IS the sun and the shadow (the owner's own words) — 3D; M3's cut of a solid is a 3D act by
+nature — 3D; M4's opening legs are a mechanism — 3D; M2 is a top-view problem and could be 2D, but a pipe laid over real
+water between two banks, seen from above by the camera, costs ≈ 400 lines in 3D against ≈ 260 in 2D, and a mixed lesson
+would carry two scene engines. **Recommendation: A for all four**, built in this order — the shared set host and gestures,
+M1 as a prototype the OWNER PLAYS, then M2–M4 on his word.
+
+### 2.3 The four sets on the isle — v5: Zero WALKS, and the paper alternates with the scene
+
+**The hands are the pyramids world's** (main session, 2026-11-29; gate 3, defect 2). In a mission's set Zero walks as in
+« الأهرامات »: ← → turn him by 5° (`kit/steer.js › turnStep`, the world's `turnKeys()`), ↑ ↓ walk; the camera follows him;
+the things he may take are LIT (`play.md` §1: a glow and a ring on the ground), the next useful one under no column of light
+— nothing tells him WHAT to measure. **E at a lit point takes the tape there**; if two lines leave that point (the wall's
+foot: along the ground, up the wall), the one he FACES is taken; ← → then slide the tape along its line (the slide of
+`nilePyramids/gestures.js`, its held-key ramp, here in steps of 0,1 m — `steers()` is false while a tape is in hand); E on
+the other end's mark TIES it (`tied`) and the reading enters « المعطيات »; E elsewhere, or the HUD's « اترك الشريط », puts it
+down. A tape stretched but not tied is read and NOT written (« الشريط يقرأ 14,3 m — اربطه عند الطرف »). A measure he does not
+need is allowed and written: « المعطيات » holds what HE measured.
+
+**The paper and the scene alternate** (as lesson 1's mission card opens at its table): a mission begins in the scene with the
+instruction card (the kit's `Instruction`, whole, foldable) and the questions on a small card; « ورقتي » is a folded tab on the
+left holding his measures. **The paper (the MissionRunner's screen) opens at Amina's TABLE** — a lit table in the yard: E
+there opens it on the next `work`, `plan` or `review` step; when a step BUILDS his answer (his height, his pipe, his cake, the
+board opened), the paper folds, the camera takes the set's shot, the world plays the verdict, and the paper reopens. A step
+of the new kind `scene` (§5, K1) closes the paper and waits for what he does in the scene (`ready` on his measures); the table
+is the way back to the paper at any moment (« no back-and-forth »: what a paper step asks him to look at is in « ورقتي » or
+on the paper's own figure of his measures).
+
+Two views per set — the side and « منظر من الأعلى » (`nilePyramids/topView.js › topFrame, declutter`, imported) — on the
+pyramids world's top-view button. Shadows that carry mathematics are DRAWN meshes, never the shadow map. Scales: missions 1
+and 2 in metres, 3 and 4 at a table and a floor in centimetres (the set scaled ×0,05; Zero, Amina and the others are scaled
+with it — the set is a « close » set, the camera framing the table).
+
+### 2.4 The people of the statements (main session, 2026-11-29; gate 3, defect 3)
+
+A person the statement names stands in the scene; Zero helps — never replaces — her or him. **The figure: the 3D
+counterpart of `primitives/KidFigure.jsx`** — one shared module `gameworld/engine/kidFigure3d.js` (beside `engine/robot.js`),
+built in code, low-poly like the robot: the girl in Islamic dress (a hijab draped over the shoulders — a sphere cap and a
+draped cone —, a long tunic to the ankles — a tapered cylinder —, sleeves to the wrists, shoes), the boy in a hoodie and
+trousers; the colours are `KidFigure`'s palette (read from its constants, never redrawn by hand); 1,45 m tall (a girl of 4AM);
+poses: stand, hold a thing upright at arm's length, point, nod; a name label above (the kit's `makeLabel`). No face detail
+beyond two eyes (as the robot). **Cost: ≈ 170 lines + 40 of test** (its parts and heights), owned by the main session (3D);
+`CLAUDE.md`'s « never draw a person locally » holds: every lesson takes the person from this one module. Cast: mission 1
+Amina (girl); mission 2 the farmer's SON (a boy — `KidFigure`'s cast is children; the farmer himself is named in the paper and
+« away at the market », or the owner names an adult figure: open question 3); mission 3 the baker's DAUGHTER (girl) at the
+counter; mission 4 Rim (girl). **Who holds what** is written per mission (§3).
+
+---
+
+## 3. The missions, BUILT (replaces v3's §3)
+
+Conventions kept from v3: mathematics in a sentence is `$…$` (MathText); every number computed in §4 and re-computed by the
+mission's test; one fact per wrong value; no fact writes a value the same or a later step asks; no sheet tells a hidden
+step; no right option recognisable by its form; `bem: false`.
+
+**New conventions:**
+- **A measure is HIS act.** A length enters « المعطيات » only when his tape is TIED at both ends on the thing (the tape snaps
+  to its end like the pyramids' rope, `gestures.js › tied`); a tape stopped before the end is answered by the world (« الشريط
+  يقف قبل الجدار ») and nothing is written. The tape reads in steps of 0,1 m (missions 1, 2) or 1 cm (missions 3, 4).
+- **What he cannot reach is the unknown** (the minaret's height, the canal's width and the pipe over the water, the cake's
+  greatest height, the folded board's height): the tape refuses it in words (« الشريط لا يصعد المئذنة », « لا أحد يعبر القناة »).
+- **The paper** keeps the story and the questions, without the numbers the scene gives; the runner's `data` step becomes the
+  measures (an `act` whose result adds a datum). Data the scene cannot show honestly stay on an OBJECT of the scene (the
+  stairs' count on a plaque by the minaret's door, the farm's plan on a board, the leaflet in the board's box).
+- **A step that waits for an act** has the kind `act` (§5); the « World » column of v3 (a figure drawn from what he typed)
+  becomes the SET: what he types is built in 3D, as in the model.
+
+### 3.1 Mission 1 — « ظلّ المئذنة » (P1, P3) — 25 minutes — REWRITTEN in v5
+
+**The paper** (`paper`, the story and the questions; no number the scene gives): « في يوم مشمس من شهر جوان، أرادت أمينة
+تقدير ارتفاع مئذنة مسجد الحيّ، وهي شاقولية، تنتهي بقمّة مدبّبة $S$ فوق مركز قاعدتها $K$ مباشرة. معها عصاها وشريط قياس،
+وزيرو يساعدها. (ا) احسب ارتفاع المئذنة $KS$. (ب) هل نتيجتك ملائمة؟ علّل باستعمال سلّم المئذنة. »
+
+**The scene is TRUE** (gate 3, defect 1 — scratchpad `l4/m1v5.py`, exact):
+
+| Part | Shape (metres) | Why it is true |
+|---|---|---|
+| the shaft | a square tower, side **3**, from the ground to **24**; the muezzin's balcony is an open gallery INSIDE its top (floor 23,2), not an overhang | at the face that looks at the wall (1,5 m from the axis) the sun's 10:00 ray through S is at 26,5 − 1,5 × 4/3 = 24,5 > 24: the shaft stays under it |
+| the spire | a cone of base radius 1 from 24 to the POINT S at **26,5** | its side drops 2,5 m a metre, faster than the ray's 4/3: it stays under the ray |
+| K | the centre of the base, inside the tower — marked on the plan at the door, not reachable | lesson 1's half base: the shadow he sees starts at the face, 1,5 m from K |
+| the street and the wall | the face → the wall's foot W: **16,5**; KW = 16,5 + 1,5 = **18**; the wall 4 m high, square to the street | — |
+| the shadow at 10:00 | the shaft's shadow crosses the street and climbs the wall to **2** (24 − 16,5 × 4/3); the spire's shadow rises above it to a POINT at **E, 2,5** (26,5 − 18 × 4/3) — the highest shadow point on the wall is E; the law (P1) computes the outline from the whole silhouette and its test asserts it | the shadow drawn is the shadow of the shape drawn |
+| the shadow at 17:00 | to the east, 33,125 m long, across the houses' ROOFS | not measurable — intended (gate 3, note 6): the hour remains a real choice between HIS two stick shadows |
+| the stick's spot | a lit spot in the yard, outside the minaret's and the houses' shadows at both hours (asserted by the law — note 8) | — |
+
+**The cast**:
+
+| Object | Built | Where | What it carries |
+|---|---|---|---|
+| the sun | a disc in the physical sky at the hour's direction (`kit/sun.js › sunVector`: 10:00 tan 4/3, azimuth with the minaret's shadow square to the wall; 17:00 tan 0,8 from the west) | the sky | the two hours |
+| the mosque's clock | a lit clock on the mosque's wall: E there turns the time between « 10:00 » and « 17:00 » (Amina: « نعود عند الساعة الخامسة؟ »); the sun sweeps across the sky in 3 s, EVERY shadow follows | the yard | « he moves the sun » |
+| its rays | thin amber lines from the sun's direction through S and through the stick's top, shown while he stands in the shadows' line or presses « الأشعّة » | over the set | the parallels |
+| the minaret | shaft, gallery, spire, its DOOR with a plaque « 116 درجة » and the first stair; « المئذنة » label | the yard's west side | — |
+| the street, the school wall, the houses | paving 16,5 m from the face to the wall's foot; the wall 4 m; the houses east of the mosque | — | — |
+| the minaret's shadow | drawn exact (ground and wall, the spike to E); at 17:00 on the roofs | — | E |
+| **Amina** | the 3D girl (§2.4) | by her table; she walks to where Zero calls her | the stick is HERS |
+| the stick | 1,6 m (`makeStick`), in Amina's hand | — | — |
+| the stick's shadow | drawn from `shadowTip` at the hour | at its foot | — |
+| the tape | a yellow tape with decimetre marks (`makeTape`), its reading a label ≥ 18 px (`makeLabel`, `labelScale`) | Zero's hand | — |
+| the level string | a white string Zero stretches from E, level, to the shaft's face (a bubble level drawn on it) | — | L (on the axis behind the face), LE |
+| the ghost of the stick's triangle | the stick, its shadow and its ray drawn in light (`makeGhostStick`), slid by him | — | the configuration SLE |
+| Amina's table | a lit table in the yard; E opens the paper | — | the way to the paper |
+
+**Who holds what**: Zero walks to a lit spot in the sun and presses E — « أمينة، هنا » —: Amina comes and holds her stick
+upright there; its shadow appears. Zero stretches the tape (Amina holds the stick still). Amina never walks away with the
+stick while a tape is tied to it.
+
+**The hands** (all with Zero walking; nothing in a menu):
+
+| Lit point he stands at | Line(s) he can take the tape along | Mark that ties it | Reading |
+|---|---|---|---|
+| the stick's foot | up the stick (he faces it) · along its shadow (he faces the shadow) | the stick's top · the shadow's tip | 1,6 · 1,2 at 10:00, 2 at 17:00 |
+| a corner of the shaft's base | along the face | the next corner | 3 |
+| the middle of the face's foot | square to the wall, along the street | the wall's foot W | 16,5 |
+| the wall's foot W | up the wall | the shadow's top E (lit while it is there) — or the shaft's shadow top at 2 | 2,5 (or 2) |
+| the first stair | up its rise | its edge | 0,2 |
+| the plaque | (E reads it) | — | 116 درجة |
+| any other lit point (the houses' wall, the table) | the line he faces | its end | written if tied — « قياس لا يلزمك؟ يُكتب كما هو » |
+
+**Refused, with a fact**: up the minaret's face (« الشريط لا يصعد المئذنة: هذا ما تبحث عنه »); into the door toward K (« $K$
+داخل المئذنة: الشريط لا يدخل »); along the 17:00 shadow (« الظلّ على السطوح: لا يُقاس »); a tape put down before its mark
+(read, not written).
+
+**The data** (« المعطيات », each written by a tied tape, with the hour when it matters): « العصا: $1{,}6\,\mathrm{m}$ » ·
+« ظلّ العصا عند الساعة العاشرة: $1{,}2\,\mathrm{m}$ » · « ظلّ العصا عند الساعة الخامسة: $2\,\mathrm{m}$ » · « ضلع قاعدة المئذنة:
+$3\,\mathrm{m}$ » · « من واجهة المئذنة إلى الجدار: $16{,}5\,\mathrm{m}$ » · « الظلّ على الجدار عند الساعة العاشرة: $2{,}5\,\mathrm{m}$ »
+· « درجة السلّم: $0{,}2\,\mathrm{m}$ » · « السلّم: 116 درجة ». Format: `{ id, text, length, unit, hour? }`; the id is the LINE's
+(`stick`, `stickShadow@10`, `stickShadow@17`, `side`, `faceWall`, `wallShadow@10`, `stair`, `plaque`, or `free:<point>`).
+
+**The path** (`ask` in Arabic; « table » = the step opens the paper at Amina's table):
+
+| # | Kind | `ask` | He | Right | Wrong act / value → the FACT (the scene) |
 |---|---|---|---|---|---|
-| 1 | « ظلّ المئذنة » | a height by shadows whose END is not on the ground (it climbs a wall) | P1, P3 | which stick reading (the same hour); in which triangle the height is computed | a classmate's 16,9 m is lower than the muezzin's balcony (116 × 0,2 = 23,2 m) |
-| 2 | « أنبوب فوق القناة » | a crossing from a stake on HIS side: the parallels are the banks; the unknown is a piece of a side → an equation | P1, P2*, P3 | the order of the work; why the two lines are parallel; which equation | a classmate's width of 11,2 m against a slanted pipe of 8 m; 2,25 pieces of 4 m to buy |
-| 3 | « الكعكة تحت الغطاء » | a cylinder in a cone → its axial section → an equation in h → a volume | P2, P3 | the axial section among three drawings; two right equalities of four | a classmate's cake larger than its cover (8550π > 15200/3 π) |
-| 4 | « طاولة الكيّ » | one object, four questions, four tools | P1, P3 | THE TOOL and what to compute first, question by question; HIS two yes/no conclusions | a height above the whole leg; the moved hole that tilts the board |
-| 5 | a sheet of the bank's level 5 | a BEM situation, in exam form, alone | P1–P3 | — | — (the sitting's) |
+| 1 | read | (the runner's) « اقرأ التمرين كلّه أوّلًا » | reads the paper card in the scene | — | — |
+| 2 | goal | « ما المطلوب؟ اضغط على السؤال » | taps (ا), (ب) | — | — |
+| 3 | scene (free) | « قس ما تحتاجه لحساب ارتفاع المئذنة. الأشياء المضيئة يمكن قياسها. » | walks, calls Amina, measures what he decides; the clock is his | `ready`: `stick`, `stickShadow@10`, `side`, `faceWall`, `wallShadow@10` written | after 90 s of no tie the instruction adds « ابدأ بعصا أمينة » (the only nudge; it names no length) |
+| 4 | work + choices (table) | « أيّ ظلّ للعصا تستعمل مع ظلّ المئذنة؟ » (his measured stick shadows as options; if he measured only one, the other is « ظلّ العصا عند الساعة الخامسة — لم تقسه » and the clock is lit) | — | the 10:00 one | the 17:00 one → the paper folds, the clock turns to 17:00: the minaret's shadow leaves the wall for the roofs — « عند الساعة الخامسة لا يصل ظلّ المئذنة إلى الجدار: الظلّان ليسا من الساعة نفسها. » |
+| 5 | work (table) | « من $K$ إلى الجدار؟ » ✍️ « $KW$ بأطوالك » | `KW = [dec] + [dec] = [dec]` | 16,5 + 1,5 = 18 | 16,5 alone → « $K$ مركز القاعدة، لا واجهتها » · 16,5 + 3 → « من المركز إلى الواجهة نصف الضلع » |
+| 6 | scene | « اجعل مثلّث العصا ينتهي ظلّه حيث ينتهي ظلّ المئذنة. » | stretches the LEVEL STRING from E to the face (E at W, faces the minaret, ← → , E ties at the face): L appears on the axis behind it at 2,5; then takes the ghost of the stick's triangle (E at Amina's stick) and slides it ← → along the street or along the string | the ghost slid along the string until its shadow's tip is ON E: its ray meets S — the triangle SLE is drawn, (LE) ∥ (KW) marked, the rays parallel | slid along the street: its tip stops at W — « ظلّ العصا على الأرض، وظلّ المئذنة ينتهي على الجدار: ارفع المثلّث إلى مستوى $E$ » (the string lights) |
+| 7 | work (table) | « اكتب $KL$ و $LE$ » ✍️ « من الخيط الأفقي » | `KL = [dec]` · `LE = [dec]` | 2,5 · 18 | 16,5 for LE → « $L$ على محور المئذنة، وراء الواجهة » |
+| 8 | work (table) | « اكتب المساواة في المثلّثين، ثمّ احسب $LS$ » | `\dfrac{LS}{[dec]} = \dfrac{[dec]}{[dec]}` · `LS = [dec]` | 18 · 1,6 / 1,2 · 24 | v3's facts per box |
+| 9 | work → built | « ارتفاع المئذنة؟ » | `KS = [dec] + [dec] = [dec]`; the paper folds: a light rises inside the minaret to HIS height (lesson 1's flight, as a marker), the sun's 10:00 ray leaves it | 26,5: the ray lands ON E | 24 (KL forgotten) → the ray lands at the wall's foot · 24,5 (the half base forgotten at step 5) → 0,5 m up the wall, under E · 28,5 (the whole side) → 4,5 m, above E · 16 (ratio upside down) → on the street, 12 m from K · verdict hook `data-ms-ray="on-E|below|above|foot|street"` |
+| 10 | scene + work + choices | « هل نتيجتك ملائمة؟ قارن بالشرفة. » | measures a stair and reads the plaque if not yet; at the table `116 \times 0{,}2 = [dec]` then « ملائمة / غير ملائمة / لا يمكن الحكم »; the gallery lights at 23,2 under his light | 23,2 · « ملائمة » | v3's facts |
+| 11 | review (table) | « ورقة زميل: اقرأها كلّها، ثمّ اضغط على السطر الذي فيه الخطأ » — the copy used the 17:00 stick: ① `\dfrac{LS}{18} = \dfrac{1{,}6}{2}` ② `LS = 14{,}4` ③ `KS = 16{,}9\ \mathrm{m}`; the scene builds the classmate's light at 16,9, under the lit gallery | ① | v3's `holds` (③: « الجمع صحيح — لكنّ $16{,}9\,\mathrm{m}$ أخفض من الشرفة ») and `why` |
+| 12 | work | « حرّر جوابك » | the two sentences | 26,5 · 23,2 | — |
 
-\* P2's « صياغة معادلة » is met first in mission 2; mission 3 is P2 whole.
+**The hooks** (walks): `data-ms-scene=<on|off>`; `data-ms-tape=<line id>|none`, `data-ms-tape-read=<m>`, `data-ms-tied=<yes|no>`;
+`data-ms-datum=<id>` per line of « المعطيات »; `data-ms-hour=<10|17>`; `data-ms-ghost=<street|string|on-E>`; `data-ms-ray` (step 9);
+`data-ms-table` (the paper opened); `window.__set` for READING the state (Zero's place, the lit points) — never for an answer.
+**The half-way save** holds his data (the measures), the hour, whether Amina stands with her stick and where, the level
+string, the ghost's place, the step; a resumed mission rebuilds the scene from them.
 
-**The bank sheets each mission prepares**: mission 1 → l1-007, l2-001, l2-005, l2-008; mission 2 → l2-004, l3-002, l4-003 (a
-width with the unknown in a side — v2 changed the structure, the letters and the judgement so it is not l4-003 again);
-mission 3 → l1-006, l1-008, l2-002/3/7, l3-001…l4-008; mission 4 → l1-010, l2-009, l4-007, l5-010, l5-002.
+`model`: KW = 16,5 + 1,5 = 18 · « أنقل مثلّث العصا على الخيط الأفقي حتّى ينتهي ظلّها في $E$: الشعاعان من الساعة نفسها متوازيان »
+· `\dfrac{LS}{LE} = \dfrac{1{,}6}{1{,}2}` · LS = 24 · KS = 26,5 m · 23,2 < 26,5.
 
-Played in the head with only earlier years' tools (`review.md` §A.7): none is won. Each distractor is the error the unit
-fights (the piece, the ratio upside down, the wrong hour, the parallel assumed, the whole side taken for the piece).
+**What the owner is judging in the prototype** (gate 3, note 7): the hands (Zero walking, the tape taken, slid and tied, the
+clock that moves the sun), whether MEASURING feels like solving (nothing tells him what to measure), Amina in the yard with
+her stick, the ghost triangle slid to E, and the built verdict (his light, his ray on E) — not the art, not missions 2–4.
 
----
+Keys: 🔑, 📐 (the half base, as lesson 1), the configuration seen by the slide. P1, P3.
 
-## 2. The stage
+### 3.2 Mission 2 — « أنبوب فوق القناة » (P1, P2, P3) — 25 minutes
 
-### 2.1 What a mission is — and what the runner really does
+**The paper**: « يريد فلّاح مدّ أنبوب ماء فوق قناة سقي مستقيمة ضفّتاها متوازيتان، من النقطة $E$ على حافّة الضفّة القريبة إلى
+فتحة الحوض $M$ على حافّة الضفّة البعيدة. على حافّة الضفّة البعيدة عمود كهرباء $N$. غرس الفلّاح وتدًا $S$ بعيدًا عن القناة،
+ونظر منه إلى $M$ وإلى $N$. (ا) احسب طول الأنبوب فوق الماء $EM$. (ب) احسب عرض القناة $HK$. (ج) كم قطعة يشتري الفلّاح؟ »
 
-A mission is ONE file of the lesson: `{ id, title, session, intro, minutes, scene, paper[], data[], goals[], plan?, steps[],
-model[], marker[] }`. A paper run with `mark` is a datum he taps, with `goal` a question, never both. Step kinds: `data`,
-`goal`, `tries`, `connect`, `plan`, `review`, `work`. Every wrong answer gets a FACT (D15). The mission ends on its model copy
-and the marker's list; it is kept half-way, never evidence.
+**The cast** (metres, TO SCALE; the top view is the working view):
 
-| Point | What the runner does today | This design |
+| Object | How it is built | What it carries |
 |---|---|---|
-| `late` data | reach « المعطيات » ONLY through a `tries` step (`r.owe`); a late run is not tappable; the header says « كلّ عدد » when one datum is late, « كلّ عدد وكلّ شرط » when none is | missions 1, 2, 4: no late datum; mission 3: one late datum through a real `tries` step, numbers only at step 1 |
-| plain text | ask, sheet, fact, holds, why, fix, paper runs, data, goals, plan items, marker, model lines, choice texts are plain text | delta B10: MathText in all of them |
-| `plan` | items `sit.plan`, order `step.order`, `item.needs`; prints `sit.goals[0].text`; fixed question | mission 2's plan: three things question (ا) = `goals[0]` looks for |
-| choices | ONE row per `work` step, after its boxes; checked together with them; a review's `fix` is a tick | one row per step everywhere; every `fix` a sentence to write |
-| review, resume | the world acts by `step.scene → world.run`; resume rebuilds from the next gesture | inside B3: `suspect` draws `step.figure`; the snapshot keeps the last figure |
+| the canal and its two banks | a straight water band 6,4 m wide between two concrete edges, parallel (exact) | the two edges are the parallels |
+| the basin opening M, the pole N | a concrete mouth on the far edge; a pole with its wire; 12,6 m apart | unreachable |
+| the farm's plan | a wooden board by the farm's gate showing « $MN = 12{,}6\,\mathrm{m}$ » (the far bank was measured when the canal was built) | the one given length |
+| the stake S | planted 4,8 m from the near edge (exact place given by the story: the farmer's) | — |
+| the two sight lines | the farmer's two strings stretched from S over the near edge toward M and N, drawn as taut strings to the edge, continued over the water as dashed lines of sight (« نظر منه ») | they meet the near edge at E and F, where two stakes stand |
+| the set-square | a big wooden right angle he lays at S against the edge: it gives H (its foot on the near edge); K is the point across, marked on the far edge | (SH) ⟂ the banks |
+| the pipe | a grey pipe that grows from E over the water by the length he gives | — |
+| the pieces | a pile of pipe pieces of 4 m on the bank | he takes and joins them |
+| the tape | as mission 1, 0,1 m | — |
 
-Also used: `shape` may be a function of `ctx`; `check(v, ctx, choice)` gets the choice id; `vals[step.id]` keeps the boxes, not
-the choice; `Box` cuts at 6 characters; a paper over 420 characters gets `ms-root--long` (28,5rem · 1fr · 16,5rem): the middle
-column is ≈ 600 px at 1366×768, and all four cards are long.
+**The hands**: the tape S → E (6), E → F along the edge (5,4), S → H after laying the set-square (4,8); refused over the water
+(« لا أحد يعبر القناة: هذا ما تبحث عنه »). « ضع الكوس » lays the set-square at S (H appears). « مدّ الأنبوب » lays a pipe of his
+typed length from E toward M: it stops in the water, reaches M, or passes it. « خذ قطعة » takes a piece of 4 m from the pile
+and lays it along the pipe line, each joined to the last; « أرجع قطعة » takes one back; the pipe must enter 0,5 m into each bank
+(the bank's slot is drawn).
 
-### 2.2 Option A — the docks of « الأهرامات » (not taken)
+**The path**:
 
-| # | Delta | Size | Where / risk |
-|---|---|---|---|
-| A1 | a « mission dock » step kind (the five stages are lesson 1's data) | ~120 | `nilePyramids/Game.js`, edited by lessons 2 and 3 now |
-| A2 | `NilePyramids.jsx` mounts `MissionRunner` | ~60 | world screen |
-| A3 | the home moved from `missionIsle` into the kit | ~200 moved + 80 | kit + two worlds |
-| A4 | the save of missions | ~60 | `Game.js` |
-| A5 | a 3D scene per mission | 0, or 4 × 300–600 | 3D = the main session |
-| A6 | France copies the folder | per change | two platforms |
-| A7 | all of B's runner deltas anyway | as B | — |
+| # | Kind | He | Right | Wrong → FACT (set) |
+|---|---|---|---|---|
+| 1–2 | read, goal | — | (ا), (ب), (ج) | — |
+| 3 | act | reads the plan board: MN enters « المعطيات » (a tap on the board) | 12,6 | — |
+| 4 | act | tape S → E, E → F | 6 · 5,4 | the tape from S toward M past E → « لا أحد يعبر القناة » |
+| 5 | plan (v3 step 3) | orders what (ا) looks for | par, eq, x | v3's `needs` |
+| 6 | work + choices (v3 step 4) | why (EF) ∥ (MN) — the set lights the two edges | the banks | v3's facts |
+| 7 | work + choices (v3 step 5) | which equality gives x = EM — the set lays the pipe each wrong one gives | `\dfrac{6}{6 + x} = \dfrac{5{,}4}{12{,}6}` | `6/x` → the pipe passes M · inverted → « لا طول سالب » |
+| 8 | work (v3 step 6) | the cross product distributed | 32,4 · 75,6 | v3's facts |
+| 9 | work → built (v3 step 7) | `x = [dec]`; « مدّ الأنبوب »: a pipe of x laid from E | 8: it reaches M | any other: stops in the water / passes M |
+| 10 | work (v3 step 8) | the check: `SM`, `5{,}4 \times SM` | 14 · 75,6 | v3's facts |
+| 11 | act | lays the set-square at S, tape S → H | 4,8 | — |
+| 12 | review (v3 step 9) | the classmate's (ب) — width 11,2; the set draws that width from H: it ends beyond the far edge | ③ | v3's `holds` and `why` |
+| 13 | work (v3 step 10) | `HK = [dec]` | 6,4 | 11,2 → « هذا $SK$ ، من الوتد » |
+| 14 | act (v3 step 11, built) | the pipe with 0,5 m into each bank: `[dec] + 0{,}5 + 0{,}5 = [dec]`, then he JOINS pieces of 4 m until the pipe goes from slot to slot | 9 · 3 pieces | 2 pieces → the pipe stops a metre short of the far slot: « $2 \times 4 = 8 < 9$ » · « 2,25 » → « لا تُباع ربع قطعة » (the pile has whole pieces only) |
+| 15 | work | « حرّر جوابك » | 8 · 6,4 · 3 | — |
 
-### 2.3 Option B — `mission-isle`, as `wadiya-idmajiya-aadad` — the deltas
+**v5 conditions (gate 3, notes 11, 13; built after the owner has played mission 1)**: Zero walks (§2.3); the farmer's SON
+stands at the stake S and holds the tape's end there (the farmer « at the market », named in the paper — open question 3);
+the set-square is not « laid at S »: Zero slides it ALONG the near edge (← →) until its arm passes through S — the arm's line
+lights when it does, which gives H (a visible target); at step 14 the third piece is SAWN: once three pieces are joined, the
+last one passes the far slot by 3 m and Zero saws it at the slot (E, the cut drawn, the off-cut left on the bank). Step 3's
+plan board, steps 4 and 11's measures become ONE free scene step (« قس ما تحتاجه »), as mission 1.
 
-| # | Delta | Size (source + tests) | Files |
-|---|---|---|---|
-| B1 | **a decimal box** `{ box, dec: true }`: digits and ONE comma, up to 7 characters; the value reaches `check` as an exact string (`kit/exact.js › tryRead`); a plain box still gives a Number | 40 + 40 | `missions/parts.jsx`, `MissionRunner.jsx` |
-| B2 | **a fraction in a shape** `{ frac: { n, d } }`, boxes or printed text, a real bar; its boxes read by `forgeBlocks › boxesOf` (D43) | 40 + 30 | same |
-| B3 | **the figure panel**: `sit.figure`, `step.figure(ctx)`, the `figure` a `check`, a `try` or `suspect` returns; `GeoFigure` at the top of `ms-stage`, ≤ 360 × 240, shrinks first (never under 180 px); « الشكل تخطيطيّ » for `schematic`; kept in the snapshot; `data-ms-figure`, `data-ms-built`. **The three paths `submit`, `attempt`, `suspect` call `world.run` only when a `scene` exists** (today `attempt` always calls it and `missionRun` reads `spec.ring`: a figure-only try would throw — gate 2, note 12) | 120 + 40 css + 60 render test | `MissionRunner.jsx`, `mission.css` |
-| B4 | **choices with mathematics or a drawing**: `{ id, text?, tex?, figure? }`; a figure panel 180 × 120 (mission 3 step 4 only) | 30 | `MissionRunner.jsx` |
-| B5 | `scene: { kind: 'figure' }`: no crates, no plot, `missionRun` never called | 12 | `missionIsle/Game.js` |
-| B6 | the home's grid takes the number of cards (five of 14,5rem) | 6 | `missionIsle.css`, `MissionIsle.jsx` |
-| B7 | the finale's sentence « حللتَ وضعية إدماجية: {session} » when `sit.bem === false` | 3 | `MissionRunner.jsx` |
-| B8 | `GeoFigure` draws ellipses (`{ center, rx, ry, dashed?, back? }`) | 20 + 20 | `components/GeoFigure.jsx`, `geoFigure.js` |
-| B9 | the walks: `e2e/mission.mjs` takes a lesson and a mission id; one player per mission | lib 60 + 4 × 80 | `e2e/` |
-| B10 | **MathText in the runner's sentences** | 30 + 30 | `MissionRunner.jsx` |
-| B11 | **the Nile backdrop** `lesson.backdrop: 'nile'`: a static scene from `scenery.js`'s exports (`makePhysicalSky`, `makeGround`, `makePalm`, `makeStepPyramid`) and a river ribbon. **Re-sized (gate 2, note 13)**: « no depot » touches the 18 uses of `this.depot` in `missionIsle/Game.js` (the robot's place, the camera, `clearSim`, `clearPlot`, the stock labels): the depot becomes an optional member behind one guard (`this.depot?.`), the robot and camera take the backdrop's spot | **140** | `missionIsle/Game.js` (3D: the main session) |
-
-**Total: ≈ 470 lines of source (140 of them 3D), ≈ 220 of tests, ≈ 380 of walks.** All of B1–B4, B6–B8, B10, B11 is
-« changed kit »: unit 1's two missions and its home are walked again after them.
-
-### 2.4 Decision — **B, with the Nile backdrop**
-
-A's docks are lesson 1's grounds; A edits a world three lessons edit at once and France shares; B's deltas serve every later
-geometry integration lesson. The Nile behind the isle keeps « the unit's own world »; the figure panel carries « the world
-shows ».
-
----
-
-## 3. The missions, as data
-
-Conventions:
-- Mathematics in a sentence is `$…$`, read by MathText (B10). Units: `m`, `cm`, `cm³`.
-- **Every number is computed in §4 and re-computed by the mission's test** (A7); each box that can be wrong has its FACT;
-  the test plays each distractor.
-- **No fact writes a value the same or a later step asks; no sheet tells a hidden step; no ask names what he must choose;
-  no right option is recognisable by its form** (clause, length, an extra condition) — each mission's test asserts the
-  first rule on every fact and sheet.
-- « ✍️ » is the `sheet`; `[dec]` a decimal box, `[ ]` a whole box; « World » the figure built from what he typed.
-- The world WITHDRAWS from mission to mission: mission 1 gives the shape of every line; mission 2 the equation's frame;
-  mission 3 asks the equation to be chosen; mission 4 the tool and what first, result boxes only; mission 5 the bare sheet.
-- `bem: false` on each (B7). Stars, coins, clock, « اضغط هنا », pen, half-way save: the runner's.
-
-### 3.1 Mission 1 — « ظلّ المئذنة » (P1, P3) — 20 minutes
-
-`id: 'minaret-shadow'`, `title: 'المهمّة 1'`, `session: 'ظلّ المئذنة'`, `scene: { kind: 'figure' }`,
-`intro: 'وضعية إدماجية من الحيّ. حلّها كما في الامتحان: بورقة وقلم. الشكل يرسم ما تكتبه.'`
-
-**The card** — marked runs in [brackets], questions in ⟨angle brackets⟩:
-
-> في يوم مشمس من شهر جوان، أرادت أمينة تقدير ارتفاع مئذنة مسجد الحيّ $[KS]$، وهي [شاقولية]: $K$ قدمها، والقمّة $S$ فوق
-> $K$ مباشرة. غرست في ساحة [مستوية] عصا شاقولية طولها [$1{,}6\,\mathrm{m}$]، وقاست ظلّها مرّتين: [$1{,}2\,\mathrm{m}$]
-> عند الساعة العاشرة صباحًا، و [$2\,\mathrm{m}$] عند الساعة الخامسة مساءً.
-> [عند الساعة العاشرة]، يمتدّ ظلّ المئذنة على أرض الشارع المستوية [$16{,}5\,\mathrm{m}$] من $K$ حتّى جدار المدرسة المقابل،
-> ثمّ يصعد على الجدار [الشاقولي] إلى ارتفاع [$2{,}5\,\mathrm{m}$].
-> سلّم المئذنة [116] درجة، ارتفاع كلّ درجة [$0{,}2\,\mathrm{m}$]، ويصل إلى شرفة المؤذّن تحت القمّة.
-> ⟨(ا) احسب ارتفاع المئذنة $KS$.⟩ ⟨(ب) هل نتيجتك ملائمة؟ علّل باستعمال سلّم المئذنة.⟩
-
-The hours are Algeria's: solar noon in Algiers is near 12:48 by the clock in June; 10:00 is 2 h 48 before it (tan = 4/3, 53°),
-17:00 is 4 h 12 after it (tan = 0,8, 39°): the 17:00 shadow is the longer one. **v3: the street is 18 m** (was 19,5: « 19,5 ;
-26 » is an attack of lesson 2's design, and « 21 ; 28 » at 3/4 a buoy of lesson 3's — §4.3).
-
-`data` (ten, none late): `stick` · `ten` « ظلّ العصا $1{,}2\,\mathrm{m}$ عند الساعة العاشرة » · `five` « ظلّ العصا
-$2\,\mathrm{m}$ عند الساعة الخامسة » · `hour` · `ground` « ظلّ المئذنة على الأرض $18\,\mathrm{m}$ » · `wall` · `steps` · `step`
-· `vertical` (two runs) · `flat`. `goals`: `height` (ا), `fit` (ب).
-
-**The figure** (TO SCALE, metres, side view, ≤ 360 × 240, ≈ 8,8 px a metre): K(0, 0), S(0, 24,5) carrying « ? » until step 7,
-the wall's foot W(16,5, 0), the wall drawn to V(16,5, 4) (drawing, not a datum), E(16,5, 2,5). L(0, 2,5) appears at step 4 as a
-point only — **its height is not printed beside it** (gate 2, note 19): 2,5 is his to write at step 5. L stands 22 px above K
-and E 22 px above W. The stick in an inset of its own scale; the 17:00 ray drawn dashed only at step 3.
-
-| # | stage | kind | Asked | Shape | Right | Each wrong value → the FACT (World) |
-|---|---|---|---|---|---|---|
-| 1 | 1 | data | (the runner's: « كلّ عدد وكلّ شرط ») | taps | 10 | — |
-| 2 | 2 | goal | the two questions | taps | (ا), (ب) | — |
-| 3 | 3 | work + choices | « أيّ ظلّ للعصا تستعمل مع ظلّ المئذنة؟ » ✍️ « اكتب الظلّ الذي اخترته ولماذا » | choice of three sentences of one form | « $1{,}2\,\mathrm{m}$: قيس في ساعة ظلّ المئذنة » | « $2\,\mathrm{m}$: الظلّ الأطول يُقاس بدقّة أكبر » → World: the 17:00 ray through S — « عند الساعة الخامسة تأتي الأشعّة بميل آخر: شعاعها من $S$ لا يمرّ بـ $E$. » · « أيّهما: نسبة العصا إلى ظلّها لا تتغيّر » → World: both stick triangles — « الظلّ يتغيّر مع الساعة. » |
-| 4 | 4 | work + choices (MathText, ONE figure) | « في أيّ مثلّث تحسب ارتفاع المئذنة؟ » | **three bare names** (gate 2, note 5) | « المثلّث $SLE$ » | « المثلّث $SKW$ » → World: SKW tinted — « في هذا المثلّث ينتهي الظلّ عند قدم الجدار، وظلّ المئذنة يصعد على الجدار. » · « المثلّث $SKE$ » → World: SKE tinted — « الضلع $[KE]$ مائل: ليس ظلًّا على أرض أفقية مثل ظلّ العصا. » Right: SLE tinted, (LE) ∥ (KW) marked |
-| 5 | 4 | work | ✍️ « $KLEW$ مستطيل: اكتب $KL$ و $LE$ » | `KL = [dec]` · `LE = [dec]` | 2,5 · 16,5 | KL wrong → « $KL$ على المئذنة، مقابل ما صعده الظلّ على الجدار. » · LE wrong → « $LE$ يقابل $[KW]$ في المستطيل. » |
-| 6 | 5 | work | ✍️ « اكتب المساواة في المثلّثين، ثمّ احسب $LS$ » | `\dfrac{LS}{[dec]} = \dfrac{[dec]}{[dec]}` · `LS = [dec]` | 16,5 · 1,6 / 1,2 · 22 | first box 19 → « $19$ ليس طولًا أفقيًّا: جزء منه على الجدار. » · 1,2 over 1,6 → « في المثلّثين، الارتفاع فوق الظلّ في الطرفين. » (gate 2, note 4) · 2 for 1,2 → « ظلّ $2\,\mathrm{m}$ من الساعة الخامسة. » · the ratio right, LS wrong → « راجع الجداء المتصالب على ورقتك. » World each time: S at 2,5 + LS, its 10:00 ray — where it meets the wall or the street |
-| 7 | 5 | work | ✍️ « $KS = KL + LS$ » | `KS = [dec] + [dec] = [dec]` | 2,5 + 22 = 24,5 | 22 (the wall forgotten) → World: S at 22, the ray reaches the wall's FOOT — « بهذا الارتفاع ينتهي الظلّ عند قدم الجدار، لا على ارتفاع منه. » · a wrong sum → « اجمع من جديد: $KL + LS$ . » (gate 2, note 4) |
-| 8 | 6 | work + choices | ✍️ « احسب ارتفاع الشرفة، وقارنه بارتفاع المئذنة » | `116 \times 0{,}2 = [dec]` then choice | 23,2 · « ملائمة: المئذنة أعلى من الشرفة » | a wrong product → « فاصلة واحدة: $0{,}2$ عُشران. » · « غير ملائمة » → « القمّة فوق الشرفة: قارن العددين. » · « لا يمكن الحكم » → « السلّم يعطي ارتفاعًا تحت القمّة: قارن به. » |
-| 9 | 7 | review | « ورقة زميل: اقرأها كلّها، ثمّ اضغط على السطر الذي فيه الخطأ » — ① `\dfrac{LS}{16{,}5} = \dfrac{1{,}6}{2}` ② `LS = 13{,}2` ③ `KS = 2{,}5 + 13{,}2 = 15{,}7\ \mathrm{m}` | tap | ① | ③ → `holds` « الجمع صحيح — لكنّ $15{,}7\,\mathrm{m}$ أخفض من الشرفة: الخطأ قبله. » · ② → `holds` « الحساب صحيح. » · ① `why` « ظلّ العصا $2\,\mathrm{m}$ من الساعة الخامسة، وظلّ المئذنة من العاشرة: الشعاعان ليسا متوازيين. » World (`step.figure`): the two rays. `fix` « اكتب على ورقة زميلك السطر الصحيح » |
-| 10 | 8 | work | ✍️ « حرّر جوابك: جملة لكلّ سؤال » | `[dec]` … `[dec]` in « ارتفاع المئذنة □ m، وهو أعلى من الشرفة □ m: النتيجة ملائمة. » | 24,5 · 23,2 | a number not his → « أكمل بأعداد ورقتك. » |
-
-`model`: « أنقل مثلّث العصا حتّى ينتهي ظلّها في $E$: الشعاعان من الساعة نفسها متوازيان، والعصا المنقولة توازي $[KS]$ » ·
-`KLEW` a rectangle · `\dfrac{LS}{LE} = \dfrac{1{,}6}{1{,}2}` · `LS = 24` · `KS = 26{,}5\ \mathrm{m}` · `23{,}2 < 26{,}5`: ملائمة.
-`marker`: « كتبتُ لماذا أستعمل ظلّ الساعة العاشرة » · « رسمتُ المثلّث فوق ظلّ الجدار » · « كتبتُ المساواة قبل الحساب » ·
-« جمعتُ ارتفاع الجدار » · « قارنتُ بالشرفة وكتبتُ جملة الملاءمة ».
-Keys: 🔑, 📐, the rectangle. P1, P3.
-
-### 3.2 Mission 2 — « أنبوب فوق القناة » (P1, P2's equation, P3) — 25 minutes
-
-`id: 'canal-pipe'`, `session: 'أنبوب فوق القناة'`, `scene: { kind: 'figure' }`,
-`intro: 'وضعية بثلاثة أسئلة. رتّب خطواتك قبل أيّ حساب.'`
-
-**The card** (« الضفّة القريبة / البعيدة » all through — gate 2, note 19):
-
-> في مزرعة، يريد فلّاح مدّ أنبوب ماء فوق قناة سقي مستقيمة [ضفّتاها متوازيتان]، من النقطة $E$ على حافّة الضفّة القريبة منه
-> إلى فتحة الحوض $M$ على حافّة الضفّة البعيدة. على حافّة الضفّة البعيدة أيضًا عمود كهرباء $N$، والمسافة بينهما في مخطّط
-> المزرعة [$MN = 12{,}6\,\mathrm{m}$].
-> غرس الفلّاح وتدًا $S$ بعيدًا عن القناة بحيث [النقط $S$ و $E$ و $M$ على استقامة واحدة]، ووتدًا $F$ على حافّة الضفّة القريبة
-> بحيث [النقط $S$ و $F$ و $N$ على استقامة واحدة]، ثمّ قاس [$SE = 6\,\mathrm{m}$] و [$EF = 5{,}4\,\mathrm{m}$]. المستقيم المارّ بـ
-> $S$ [العمودي على الضفّتين] يقطع حافّة الضفّة القريبة في $H$ وحافّة الضفّة البعيدة في $K$، و [$SH = 4{,}8\,\mathrm{m}$].
-> يدخل الأنبوب [$0{,}5\,\mathrm{m}$ في كلّ ضفّة]، ويُباع [قطعًا طول كلّ منها $4\,\mathrm{m}$].
-> ⟨(ا) احسب طول الأنبوب فوق الماء $EM$.⟩ ⟨(ب) احسب عرض القناة $HK$.⟩ ⟨(ج) كم قطعة يشتري الفلّاح؟⟩
-
-**v3 (gate 2, notes 6–7)**: SH = 4,8 (so the answer HK = 6,4 is no number of the card; with SH = 4,5 it was 6 = SE); pieces of
-4 m (9 ÷ 4 = 2,25: he buys 3 — a judgement; with 3 m it divided exactly).
-
-`data` (ten, none late): `banks`, `MN`, `SEM`, `SFN`, `SE`, `EF`, `perp`, `SH`, `into`, `piece`. `goals`: `pipe` (ا), `width`
-(ب), `buy` (ج). `plan` (for (ا) = `goals[0]`): `par` « توازي $(EF)$ و $(MN)$ » · `eq` « المساواة التي تحمل $EM$ » · `x` « الطول
-$EM$ » — `needs`: `eq` first → « المساواة تحتاج مستقيمين متوازيين أوّلًا. » · `x` first → « لا مساواة بعد. »
-
-**The figure** (TO SCALE, metres, top view, ≤ 360 × 240, ≈ 15 px a metre): the near edge y = 0, the far edge y = 6,4; S(0, −4,8),
-H(0, 0), K(0, 6,4); E(3,6, 0), F(9, 0), M(8,4, 6,4), N(21, 6,4) (cos = 0,8: exact points now); right angles at H and K; EM and HK
-carry « ? ».
-
-| # | stage | kind | Asked | Shape | Right | Each wrong value → FACT (World) |
-|---|---|---|---|---|---|---|
-| 1 | 1 | data | (« كلّ عدد وكلّ شرط ») | taps | 10 | — |
-| 2 | 2 | goal | (ا), (ب), (ج) | taps | — | — |
-| 3 | 3 | plan | (the runner's question, under (ا)) | order | par, eq, x | the `needs` |
-| 4 | 4 | work + choices | ✍️ « اكتب لماذا $(EF)$ و $(MN)$ متوازيان » | three sentences of one form | « لأنّ $E$ و $F$ على حافّة ضفّة، و $M$ و $N$ على حافّة الأخرى، والضفّتان متوازيتان » | « لأنّ النقط $S$ و $E$ و $M$ على استقامة واحدة » → « الاستقامة تعطي رأس الوضعية $S$، لا التوازي. » · « لأنّ الشكل يُظهر ذلك » → « الشكل لا يُثبت: ما الذي في النصّ يقول ذلك؟ » |
-| 5 | 5 | work + choices (MathText; the WORLD lays each) | « ضع $x = EM$ . أيّ مساواة تعطيك $x$ ؟ » | three equalities | `\dfrac{6}{6 + x} = \dfrac{5{,}4}{12{,}6}` | `\dfrac{6}{x} = \dfrac{5{,}4}{12{,}6}` → World: a pipe of what it gives, laid from E, passing M — « بهذه المساواة يتجاوز الأنبوب فتحة الحوض. » · `\dfrac{6}{6 + x} = \dfrac{12{,}6}{5{,}4}` → « هذه المساواة تعطي $x$ سالبًا: لا طول سالب. » |
-| 6 | 5 | work | ✍️ « الجداء المتصالب، ثمّ وزّع » | `5{,}4\,(6 + x) = 6 \times 12{,}6` printed, then `[dec] + 5{,}4\,x = [dec]` | 32,4 · 75,6 | 6 in the first box → « $5{,}4 \times (6 + x)$ : الجداء يوزَّع على الحدّين. » · 11,4 → « $5{,}4$ و $6$ يُضربان. » · second wrong → « $6 \times 12{,}6$ . » |
-| 7 | 6 | work | ✍️ « احسب $x$ » | `x = [dec]` | 8 | any x ≠ 8 → World: a pipe of x laid from E — « بهذا الطول يقف الأنبوب قبل فتحة الحوض » / « … يتجاوز فتحة الحوض » (the world's sentence alone: gate 2, notes 4, 18). Right: it reaches M |
-| 8 | 6 | work | ✍️ « تحقّق: احسب $SM$ ، ثمّ $5{,}4 \times SM$ ، وقارن بسطرك » | `SM = [dec]` · `5{,}4 \times SM = [dec]` (gate 2, note 9: 75,6 not asked again) | 14 · 75,6 | SM = 8 → « $SM$ من $S$ إلى $M$ . » · a wrong product → « الجداء المتصالب في سطرك يعطيه. » |
-| 9 | 7 | review — **before his own width** (gate 2, note 8) | « زميلك أجاب عن (ب). اقرأ ورقته، ثمّ اضغط على السطر الذي فيه الخطأ » — ① `\dfrac{SH}{SK} = \dfrac{EF}{MN}` ② `SK = 11{,}2` ③ `HK = 11{,}2\ \mathrm{m}` ④ « عرض القناة $11{,}2\,\mathrm{m}$ والأنبوب فوق الماء $8\,\mathrm{m}$ » | tap | ③ | ④ → `holds` « أنبوب مائل فوق القناة لا يكون أقصر من عرضها: الخطأ قبله. » · ① ② → `holds` « الحساب صحيح. » · ③ `why` « $SK$ من الوتد؛ العرض جزء منه. » World: the width drawn from H, beyond the far bank |
-| 10 | 8 | work | ✍️ « احسب عرض القناة » (gate 2, note 17) | `HK = [dec]` | 6,4 | 11,2 → « هذا $SK$ ، من الوتد. » · other → World: the width drawn from H: short of / beyond the far edge |
-| 11 | 9 | work + choices | ✍️ « طول الأنبوب كلّه، ثمّ عدد القطع » | `[dec] + 0{,}5 + 0{,}5 = [dec]` then choice | 8, 9 · « 3 قطع » | « قطعتان » → « $2 \times 4 = 8 < 9$ : ينقص متر. » · « $2{,}25$ قطعة » → « لا تُباع ربع قطعة. » · first box 14 → « $EM$ من (ا). » |
-| 12 | 10 | work | « حرّر جوابك » | sentence boxes | « طول الأنبوب فوق الماء $8\,\mathrm{m}$ ، وعرض القناة $6{,}4\,\mathrm{m}$ ، ويشتري الفلّاح 3 قطع. » | — |
-
-`model`: the banks parallel ⇒ (EF) ∥ (MN); `\dfrac{SE}{SM} = \dfrac{EF}{MN}` · `\dfrac{6}{6+x} = \dfrac{5{,}4}{12{,}6}` · `32{,}4 +
-5{,}4x = 75{,}6` · `x = 8` · `\dfrac{SH}{SK} = \dfrac{3}{7}` · `SK = 11{,}2`, `HK = 6{,}4` · `9 \div 4 = 2{,}25`: 3 قطع.
-`marker`: « كتبتُ لماذا المستقيمان متوازيان » · « سمّيتُ المجهول وكتبتُ $SM = 6 + x$ » · « وزّعتُ الجداء » · « تحقّقتُ من الحلّ » ·
-« قارنتُ الأنبوب بعرض القناة » · « عددتُ القطع بالأنبوب كلّه ».
-Keys: 🔑 (banks as the parallel), 📐, the equation, k = 3/7 twice. P1, P2, P3.
+Keys: 🔑 (banks), 📐, the equation, k = 3/7 twice. P1, P2, P3.
 
 ### 3.3 Mission 3 — « الكعكة تحت الغطاء » (P2, P3) — 25 minutes
 
-`id: 'cake-cover'`, `session: 'الكعكة تحت الغطاء'`, `scene: { kind: 'figure' }`,
-`intro: 'مجسّمان، أحدهما داخل الآخر. ابحث عن المستوي الذي يُظهر وضعية طالس.'`
+**The paper**: « في واجهة محلّ حلويات، تُعرض كعكة تحت غطاء شفّاف على شكل مخروط دوران. الكعكة أسطوانة دوران، قاعدتها على
+قاعدة الغطاء، تُخبز في قالب. (ا) ما أكبر ارتفاع $h$ يمكن أن تكون عليه الكعكة تحت الغطاء؟ (ب) احسب حجم الكعكة، ثمّ أعط
+قيمته المقرّبة إلى $1\,\mathrm{cm}^3$. (ج) قارن حجم الكعكة بحجم الغطاء: هل نتيجتك ملائمة؟ »
 
-**The card** (no « تلمس »; the mould by its DIAMETER):
+**The cast** (cm, TO SCALE in a set scaled ×0,05):
 
-> في واجهة محلّ حلويات، تُعرض كعكة تحت غطاء شفّاف على شكل مخروط دوران، ارتفاعه [$38\,\mathrm{cm}$] ونصف قطر قاعدته
-> [$20\,\mathrm{cm}$]. الكعكة أسطوانة دوران، قاعدتها على قاعدة الغطاء، تُخبز في قالب قطره [$30\,\mathrm{cm}$].
-> ⟨(ا) ما أكبر ارتفاع $h$ يمكن أن تكون عليه الكعكة تحت الغطاء؟⟩ ⟨(ب) احسب حجم الكعكة، ثمّ أعط قيمته المقرّبة إلى
-> $1\,\mathrm{cm}^3$.⟩ ⟨(ج) قارن حجم الكعكة بحجم الغطاء: هل نتيجتك ملائمة؟⟩
+| Object | How it is built | What it carries |
+|---|---|---|
+| the shop's tray | a round tray with a centre mark | the base plane; the centre for the tape |
+| the conical cover | a transparent cone (a physical material with transmission, its rim and its apex drawn solid), 38 cm high, base radius 20 cm; lifted off and put back by a button | H, R |
+| a tall ruler | stands beside the cover on the tray | the cover's height read on it (38) |
+| the mould | a ring of diameter 30 cm on the counter | its diameter (30) by the tape, edge to edge |
+| the cake | a cylinder of radius 15 built from RINGS of batter of 1 cm (« طبقة ») stacked on the tray | its height in whole cm while he stacks |
+| the cutting plane | a glass sheet through the solids, which he turns (horizontal ↔ through the axis); the section face is drawn where it cuts | the axial section: an isosceles triangle with a rectangle |
+| the tape | 1 cm steps | — |
 
-**v3 — the cover is 38 cm high.** v2's 26 (with SI = 19,5) was mission 1's pair (gate 2, note 3). The gate proposed 34
-(h = 8,5): **34 with 8,5 is the last step of lesson 3's design** (« 51, 6, 34, 8,5 ») — so 38: h = 9,5, SI = 28,5, both
-CLEAR (§4.3).
+**The hands**: the ruler (tap: the cover's height enters « المعطيات », 38); the tape from the tray's centre mark to the cover's
+rim (20) and across the mould (30); refused: the tape « inside » the cover over the cake (« الغطاء مغلق »). « أضف طبقة / أزل
+طبقة » stacks the cake 1 cm at a time under the cover: the world shows a GAP between the top edge and the cover, the edge
+TOUCHING, or PIERCING it (a crack in the glass drawn, the edge outside). The plane: « أدر المستوي » turns it between two stops,
+« قُصّ » shows the face. « اخبز الكعكة » bakes a cake of his typed height: touches / gap / pierces.
 
-`data`: `H`, `R`, `D` (numbers only) · `touch` (**late**) « أكبر كعكة تلمس دائرتها العليا الغطاء ».
+**The path**:
 
-**The figures** (cm, TO SCALE): the solid in perspective (B8) — base ellipse (0, 0), rx 20, ry 5, back half dashed; the cake
-rx 15, ry 3,75, top at the step's height; apex S(0, 38). The AXIAL SECTION (from step 4): S(0, 38), O(0, 0), A(20, 0), A′(−20, 0);
-the cake N(15, 0), M(15, h), N′, M′; I(0, h); right angles at O, I, N. 40 × 38 cm in 360 × 240: 6,3 px a centimetre.
+| # | Kind | He | Right | Wrong → FACT (set) |
+|---|---|---|---|---|
+| 1–2 | read, goal | — | (ا), (ب), (ج) | — |
+| 3 | act | the ruler (H), the tape centre → rim (R), across the mould | 38 · 20 · 30 | the tape across the whole tray → « من المركز إلى الحافّة: نصف القطر » |
+| 4 | work (v3 step 3) | `r = [ ]` | 15 | 30 → « $30$ قطر القالب » |
+| 5 | act (v3 tries, built) | stacks rings under the cover | 9 rings: a gap · 10: pierces — **the datum « أكبر كعكة تلمس دائرتها العليا الغطاء » is added only after one gap AND one pierce** | — |
+| 6 | act + choices (v3 step 4, built) | turns the plane and cuts: « ماذا ترى؟ » | through the axis: the triangle and the rectangle | horizontal → the face shows two circles: « هذا مقطع أفقيّ: لا يُظهر الارتفاعين » |
+| 7 | work + choices (v3 step 6) | four bare equalities on the section (S, O, A, I, M, N marked on the face); two right | `\dfrac{SI}{SO} = \dfrac{IM}{OA}` · `\dfrac{AN}{AO} = \dfrac{NM}{OS}` | `h/SO` → the set bakes what it gives: it pierces · `SI/IO` → v3's fact |
+| 8 | work → built (v3 step 7) | `h = [dec]`; « اخبز الكعكة » | 9,5: it touches | 28,5 → pierces: « هذا $SI$ » · other: gap / pierces |
+| 9–11 | work (v3 steps 8–10) | the volume, its value, the cover's volume | 2137,5π · 6715 · 15200/3 π | v3's facts |
+| 12 | review (v3 step 11) | the classmate's diameter: 8550π ≈ 26861 cm³; **v5 (gate 3, note 12): the classmate's cake itself is built on the tray — radius 30, wider than the cover's base (20)**: the scene says it at once, no second object | ③ | v3's `holds` and `why` |
+| 13 | work | « حرّر جوابك » | 9,5 · 2137,5 · 6715 | — |
 
-| # | stage | kind | Asked | Shape | Right | Each wrong value → FACT (World) |
-|---|---|---|---|---|---|---|
-| 1 | 1 | data | the three numbers (« كلّ عدد ») | taps | 3 | — |
-| 2 | 2 | goal | (ا), (ب), (ج) | taps | — | — |
-| 3 | 3 | work | ✍️ « اكتب نصف قطر الكعكة » | `r = [ ]` | 15 | 30 → « $30$ قطر القالب، ونصف القطر نصفه. » |
-| 4 | 4 | work + choices (B4, three panels 180 × 120) | « قُصّ الغطاء والكعكة بمستوٍ يمرّ بالمحور: ماذا ترى؟ » | figure choice | an isosceles triangle with a rectangle standing on its base | two circles → « هذا منظر من الأعلى: لا يُظهر الارتفاعين. » · a rectangle with a separate small triangle on it → « الغطاء قطعة واحدة: مثلّث كامل، والكعكة داخله. » |
-| 5 | 5 | tries (integers) | « جرّب ارتفاعًا للكعكة: الشكل يضعها تحت الغطاء » — label « ارتفاع الكعكة: », button « ضع الكعكة », `max: 38`, `go` « أبحث عن الأكبر » | his h | any | h ≤ 9 → ok: World: a GAP — « الكعكة تحت الغطاء، وبين حافّتها العليا والغطاء فراغ. » line « $h = 9$ : فراغ » · h ≥ 10 → not ok: World: the edge pierces — « الكعكة تخترق الغطاء. » line « $h = 10$ : تخترق ». **`owe: 'touch'` only on the try that completes « one gap AND one pierce »** (`ctx.vals.tries` holds one of each — gate 2, note 2); `ready`: `touch` added. 9,5 is not a whole number: no try lands on it |
-| 6 | 6 | work + choices (MathText) | « أيّ مساواة تعطيك أكبر ارتفاع $h$ ؟ » | **four bare equalities** (gate 2, note 5) | **two right**: `\dfrac{SI}{SO} = \dfrac{IM}{OA}` and `\dfrac{AN}{AO} = \dfrac{NM}{OS}` | `\dfrac{h}{SO} = \dfrac{IM}{OA}` → World: the cake drawn piercing — « $h$ هو $IO$ ، لا $SI$ . بهذه المساواة تخترق الكعكة الغطاء. » · `\dfrac{SI}{IO} = \dfrac{IM}{OA}` → « $IO$ قطعة، والضلع من الرأس هو $SO$ . » **A right choice**: its triangle tinted and its parallel marked; the cake drawn at its touching height, **no number on I, M or h** (gate 2, note 14) |
-| 7 | 7 | work | ✍️ « حلّ المساواة التي اخترتها » (SI = 38 − h, or AN = 20 − 15, is his to write) | `h = [dec]` | 9,5 | 28,5 → World: pierces — « هذا $SI$ ، جزء المحور فوق الكعكة. » · a negative value → « لا ارتفاع سالب. » · other → World: gap / pierces. Right: the cake touches |
-| 8 | 8 | work | ✍️ « اكتب حجم الكعكة بدلالة $\pi$ » (gate 2, note 16: no formula printed) | `V = \pi \times [ ]^2 \times [dec] = [dec]\,\pi` | 15 · 9,5 · 2137,5 | 142,5 → « $15^2 = 225$ . » · 8550 → « $30$ قطر القالب: نصف قطر الكعكة $15$ . » · 712,5 → « الكعكة أسطوانة: لا ثلث في حجمها. » |
-| 9 | 8 | work | « القيمة المقرّبة إلى $1\,\mathrm{cm}^3$ » | `V \approx [ ]\ \mathrm{cm}^3` | 6715 | 6712 (π = 3,14) → « بـ $3{,}14$ تبتعد عن $\pi$ : استعمل $\pi$ في الحاسبة. » (6715,15 rounds and truncates alike: no truncation distractor) |
-| 10 | 9 | work | ✍️ « اكتب حجم الغطاء بدلالة $\pi$ » | `V' = \dfrac{[ ]}{[ ]}\,\pi` (B2; any equal fraction) | 15200/3 | 15200/1 → « الغطاء مخروط. » |
-| 11 | 10 | review | « زميلك وجد $V \approx 26861\,\mathrm{cm}^3$ ، والغطاء $\approx 15917\,\mathrm{cm}^3$ . ابحث عن السطر الخطأ » — ① `\dfrac{38-h}{38} = \dfrac{15}{20}` ② `h = 9{,}5` ③ `V = \pi \times 30^2 \times 9{,}5` ④ `V = 8550\pi \approx 26861\ \mathrm{cm}^3` | tap | ③ | ④ → `holds` « الحساب صحيح — لكنّ الكعكة لا تكون أكبر من غطائها: الخطأ قبله. » · ① ② → `holds` « صحيح. » · ③ `why` « $30$ قطر القالب. » `fix` (a tick) |
-| 12 | 11 | work | « حرّر جوابك » | « أكبر ارتفاع □ cm، وحجم الكعكة □π ≈ □ cm³، أصغر من حجم الغطاء: النتيجة ملائمة. » | 9,5 · 2137,5 · 6715 | — |
+**v5**: Zero walks to the counter; the baker's DAUGHTER (the 3D girl, §2.4) holds the mould and lifts the cover when Zero asks;
+Zero stretches the tape and stacks the rings; the measures are one free scene step.
 
-The small cone over the cake is the cover × 3/4 (SI = 38 × 3/4 = 28,5): in the model copy (🔍), never asked.
-`model`: the axial section · the tallest cake touches · both routes `\dfrac{38-h}{38} = \dfrac{15}{20}` and `\dfrac{5}{20} =
-\dfrac{h}{38}` · `h = 9{,}5` · `V = 2137{,}5\pi \approx 6715\ \mathrm{cm}^3` · `V' = \dfrac{15200}{3}\pi` · `2137{,}5 < 5066{,}6\ldots`.
-`marker`: « رسمتُ المقطع المحوري » · « كتبتُ لماذا أكبر كعكة تلمس الغطاء » · « كتبتُ المساواة وحللتُها » · « استعملتُ نصف القطر
-لا القطر » · « كتبتُ الحجم بدلالة $\pi$ ثمّ قيمته المقرّبة » · « قارنتُ بحجم الغطاء ».
-No `connect` step. Keys: 🔑 in the section (two routes), 🔍, the volumes, the equation. P2, P3.
+Keys: 🔑 in the section (two routes), 🔍 (the small cone over the cake = the cover × 3/4, in the model copy), the volumes, the
+equation. P2, P3.
 
 ### 3.4 Mission 4 — « طاولة الكيّ » (P1, P3) — 30 minutes
 
-`id: 'ironing-board'`, `session: 'طاولة الكيّ'`, `scene: { kind: 'figure' }`,
-`intro: 'شيء واحد وأربعة أسئلة. لكلّ سؤال أداته: اخترها قبل أن تحسب.'`
+**The paper**: « اشترت ريم طاولة كيّ، وهي مطويّة في علبتها مع ورقة تعليمات. قبل أن تفتحها تريد أن تعرف: (ا) هل يكون اللوح
+أفقيًّا بعد الفتح؟ علّل. (ب) ما المسافة $AB$ تحت اللوح؟ (ج) ما ارتفاع اللوح عن الأرض، وهل يناسبها لوح ارتفاعه بين
+$94\,\mathrm{cm}$ و $98\,\mathrm{cm}$؟ (د) إذا نقلت محور الساق $[BC]$ إلى الثقب الآخر، هل يبقى اللوح أفقيًّا؟ »
 
-**The card**:
+**The cast** (cm, TO SCALE, set ×0,05):
 
-> تكوي ريم الثياب على طاولة كيّ. في الشكل (منظر جانبيّ)، [ساقا الطاولة $[AD]$ و $[BC]$ متقاطعتان في $O$]، حيث $A$ و $B$
-> تحت لوح الطاولة، و $C$ و $D$ على [الأرض المستوية]. [$OA = OB = 50\,\mathrm{cm}$] و [$OC = OD = 70\,\mathrm{cm}$].
-> $I$ [قدم العمود النازل من $O$ على الأرض]، و [$ID = 25\,\mathrm{cm}$]، والمستقيم $(OI)$ يقطع $(AB)$ في $J$.
-> يناسب ريم لوحٌ ارتفاعه عن الأرض بين [$94\,\mathrm{cm}$] و [$98\,\mathrm{cm}$].
-> ⟨(ا) هل اللوح $(AB)$ أفقيّ، أي موازٍ للأرض $(CD)$؟ علّل.⟩ ⟨(ب) احسب المسافة $AB$.⟩ ⟨(ج) احسب ارتفاع اللوح عن الأرض،
-> وهل تناسب الطاولة ريم؟⟩ غيّرت ريم ثقب الساق $[BC]$ فصار [$OB = 52\,\mathrm{cm}$] و [$OC = 68\,\mathrm{cm}$]. ⟨(د) هل يبقى
-> اللوح أفقيًّا؟⟩
-
-`data` (nine, none late): `X`, `floor`, `OA`, `OC`, `perp`, `ID`, `range`, `OB2` « بعد تغيير الثقب: $OB = 52\,\mathrm{cm}$ »,
-`OC2` « بعد تغيير الثقب: $OC = 68\,\mathrm{cm}$ » (gate 2, note 15). `goals`: (ا), (ب), (ج), (د).
-
-**The figure** (cm, TO SCALE, ≤ 360 × 240): the floor (−57, 0)–(57, 0); I(0, 0), O(0, 56), D(42, 0), C(−42, 0), A(−30, 96), B(30, 96),
-J(0, 96); the board along y = 96 from −70 to 70 (drawing); the right angle at I; OI, OJ, AB unlabelled until found. After (د):
-C₂(−38,57, 0), B₂(29,50 ; 98,82), the board from A to B₂, tilted.
-
-**The tool** (one row of four choices, no box): « خاصية طالس » · « الخاصية العكسية لخاصية طالس » · « خاصية فيثاغورس » ·
-« معامل التناسبية $k$ ».
-
-| Question | Right | Wrong tool → FACT |
+| Object | How it is built | What it carries |
 |---|---|---|
-| (ا) | the converse | Thalès → « خاصية طالس تبدأ من مستقيمين متوازيين: هذا ما يسأل عنه (ا). » · Pythagoras → « فيثاغورس في مثلّث قائم يعطي طولًا، لا توازيًا. » · k → « $k$ يوجد بعد أن يثبت التوازي. » |
-| (ب) | Thalès or k (both) | the converse → « التوازي ثبت في (ا): الآن طول. » · Pythagoras → « لا زاوية قائمة في المثلّث $OAB$ . » |
-| (د) | the converse | Thalès → « هل ما زال المستقيمان متوازيين؟ هذا هو السؤال. » · Pythagoras, k → as for (ا) |
+| the floor | a flat tiled floor | (CD) |
+| the board | the ironing board, lying FOLDED on the floor at first | — |
+| its two legs | two bars [AD] and [BC], 104 cm each, crossing at the hinge O | OA, OD, OB, OC |
+| the hinge and the holes | a pin at O; leg [BC] has a SECOND hole (OB 43, OC 61) | the moved hole |
+| the leaflet | a sheet in the box: « عند الفتح الكامل تبعد القدمان $50\,\mathrm{cm}$ » | CD |
+| the plumb line | a string with a weight hung from O after opening | I, (OI) ⟂ the floor; J where it meets the board's line |
+| the tape | 1 cm steps, along a leg from the pin, on the floor | — |
+| Rim | `KidFigure` in the card and the bubble | — |
 
-| # | stage | kind | Asked | Shape | Right | Each wrong value → FACT (World) |
-|---|---|---|---|---|---|---|
-| 1 | 1 | data | (« كلّ عدد وكلّ شرط ») | taps | 9 | — |
-| 2 | 2 | goal | four questions | taps | — | — |
-| 3 | 3 | work + choices | « (ا): بأيّ أداة؟ » | tool | the converse | table above |
-| 4 | 3 | work + choices — **boxes then HIS conclusion** (gate 2, note 1) | ✍️ « احسب النسبتين، ثمّ استنتج » | `\dfrac{OA}{OD} = \dfrac{[ ]}{[ ]}` · `\dfrac{OB}{OC} = \dfrac{[ ]}{[ ]}` (B2) then the row « $(AB)$ يوازي $(CD)$ » · « لا يوازيه » · « لا يمكن الحكم » | 50/70 · 50/70 · « يوازي » | 50/120 → « $[AD]$ الساق كلّها؛ النسبة من $O$ . » · one ratio upside down → « اكتب النسبتين من $O$ ، بالترتيب نفسه. » · « لا يوازيه » → « النسبتان متساويتان. » · « لا يمكن الحكم » → « $O$ بين $A$ و $D$ وبين $B$ و $C$ : الترتيب نفسه. » Right: the board drawn level. (The order is given by the card — « متقاطعتان في $O$ »; v2's step « أين تقع O؟ » is gone: its right option was the longest — note 5) |
-| 5 | 4 | work + choices | « (ب): بأيّ أداة؟ » | tool | Thalès, or k | table above |
-| 6 | 4 | work | ✍️ « احسب $CD$ ثمّ $AB$ » | `CD = [ ]` · `AB = [dec]` (gate 2, note 10) | 84 · 60 | CD = 42 → « $ID = 42$ ؛ و $IC$ ؟ في المثلّث $OCD$ ، $OC = OD$ . » · AB 117,6 (the ratio upside down) → « $AB$ أقصر من $CD$ ، كما $OA$ أقصر من $OD$ . » · AB = 84 → World: the X redrawn with AB = CD |
-| 7 | 5 | work + choices | « (ج): ما الذي تحسبه أوّلًا، وبأيّ أداة؟ » | three of one form | « $OI$ بخاصية فيثاغورس » | « $OJ$ بخاصية طالس » → « $OJ$ يقابل $OI$ في المثلّثين: ابدأ بـ $OI$ . » · « الارتفاع كلّه بخاصية طالس » → « لا مثلّث فيه الارتفاع كلّه ضلعًا: ابدأ بالمثلّث القائم. » |
-| 8 | 5 | work | ✍️ « احسب $OI$ » | `OI = [dec]` (note 10) | 56 | 81,6 → « $81{,}6$ أطول من $OD$ : في مثلّث قائم الوتر أطول ضلع. » · 112 or 28 → « في المثلّث القائم تُطرح المربّعات، لا الأطوال. » |
-| 9 | 5 | work | ✍️ « احسب $OJ$ ، ثمّ ارتفاع اللوح » | `OJ = [dec]` · `IJ = [dec]` | 40 · 96 | OJ = 56 → World: the board drawn at its height — « $OJ$ يقابل $OA$ ، لا $OD$ . » · OJ = 78,4 → World — « $\dfrac{OJ}{OI} = \dfrac{OA}{OD}$ ، لا مقلوبها. » · IJ wrong → « $J$ فوق $O$ ، و $O$ فوق $I$ . » (112 and 134,4 never written) |
-| 10 | 6 | review | « ورقة زميل » — ① `OI^2 = 70^2 + 42^2` ② `OI \approx 81{,}6` ③ `OJ \approx 58{,}3` ④ `IJ \approx 139{,}9\ \mathrm{cm}` | tap | ① | ④ → `holds` « $81{,}6 + 58{,}3 = 139{,}9$ — لكنّ اللوح أعلى من الساق كلّها: مستحيل. » · ② → `holds` « $\sqrt{6664} \approx 81{,}6$ صحيح — وهو أطول من الوتر. » · ③ → `holds` « $81{,}6 \times \dfrac{5}{7} \approx 58{,}3$ . » · ① `why` « في المثلّث القائم في $I$ ، $OD$ هو الوتر. » |
-| 11 | 7 | work + choices | « (د): بأيّ أداة؟ » | tool | the converse | table above |
-| 12 | 7 | work + choices — **boxes then HIS conclusion** (note 1) | ✍️ « قارن $\dfrac{OA}{OD}$ و $\dfrac{OB}{OC}$ بالجداء المتصالب، ثمّ استنتج » | `52 \times 70 = [ ]` · `68 \times 50 = [ ]` then the row « يبقى أفقيًّا » · « لا يبقى أفقيًّا » · « لا يمكن الحكم » | 3640 · 3400 · « لا يبقى أفقيًّا » | a wrong product → its digits' fact · « يبقى أفقيًّا » → « $3640 \ne 3400$ . » · « لا يمكن الحكم » → « الجداءان مختلفان: النسبتان مختلفتان. » **After his choice, whatever it is**, the world draws the board from A to B₂, tilted |
-| 13 | 8 | work + choices | « حرّر جوابك » | boxes `AB = [dec]`, `IJ = [dec]`, `[ ] \le IJ \le [ ]` then the row of the two verdicts: « (ا) أفقيّ، (د) ليس أفقيًّا » · « (ا) أفقيّ، (د) أفقيّ » · « (ا) ليس أفقيًّا، (د) ليس أفقيًّا » | 60 · 96 · 94, 98 · the first | each wrong verdict → the sentence of the step that decided it |
+**The hands**: the tape on the FOLDED legs from the pin to each end (39, 65 on each leg; on [BC] also the second hole: 43, 61);
+refused before opening: the board's height (« الطاولة مطويّة »). « انقل المحور » moves the pin of [BC] between its two holes.
+« افتح الساقين » (hold →) opens the X until it stops (the feet 50 cm apart): the board rises — level, or tilted when the holes do
+not match; « أطوِ » folds it back. « علّق الخيط » hangs the plumb line from O: I and J appear. After opening, the tape can
+measure the height IJ: the CHECK of his computation.
 
-`model`: 5/7 and 5/7, O between: (AB) ∥ (CD) · CD = 84 (I the midpoint: OC = OD) · `AB = 60` · (AB) ∥ (CD), (OI) ⟂ (CD) ⇒ (OJ)
-⟂ (AB): the height is IJ · `OI^2 = 70^2 - 42^2 = 3136`, `OI = 56` · `OJ = 40` · `IJ = 96` · `52 \times 70 = 3640 \ne 3400`.
-`marker`: « كتبتُ الأداة قبل كلّ حساب » · « في (ا) كتبتُ النسبتين والترتيب » · « في (ج) سمّيتُ المثلّث القائم ووتره » ·
-« تحقّقتُ أنّ الارتفاع أصغر من الساق » · « في (د) استعملتُ الجداء المتصالب ».
-Keys: the converse (both ways), 🦋 or 🔍, Pythagoras, the isosceles altitude. P1, P3.
+**The path** (v3's tool row « خاصية طالس · الخاصية العكسية لخاصية طالس · خاصية فيثاغورس · معامل التناسبية k » before each
+question, with v3's facts per tool):
 
-### 3.5 Mission 5 — a sheet of the bank's level 5, in exam form
-
-`bank: { id: 'bank-sheet', level: 5, title: 'المهمّة 5', sub: 'وضعية إدماجية من تمارين الوحدة، في ورقة امتحان: وحدك.' }` — the
-model's field; its first try is evidence, re-judged by the server. The only mission that is evidence.
-
----
-
-## 4. The numbers — computed exactly
-
-### 4.1 The scripts' output (scratchpad `l4/l4nums_v3.py` for missions 1–3 of v3, `l4/l4nums.py` for mission 4)
-
-```
-== M1 v3: d = 18
- LS = 24  KS = 26,5  balcony 23,2  ray at wall 2,5  product 18x1,6 = 28,8
-  wall forgotten: 24 above the balcony
-  17:00 stick: 16,9 below the balcony         17:00, wall forgotten: 14,4 below the balcony
-  upside down: 16 below the balcony (its ray lands 12 m from K, on the street)
-  (d+w) on ground: 27,3333… above the balcony  d+w as height: 20,5 below the balcony
-== M2 v3: SH = 4,8, pieces of 4 m
- k 3/7  SM 14  x 8  SK 11,2  HK 6,4  cos 0,8 0,8 0,8  HE^2 12,96 -> 3,6
- equation: 32,4 + 5,4x = 75,6 -> x = 8 ; errors 6/x -> 14 ; inverted -> -24/7 ; 6 not distributed -> 12,89 ; 5,4+6 = 11,4
- pipe 9  /4 = 2,25  pieces 3  2x4 = 8  classmate width SK 11,2 > pipe 8
- figure: S (0,-4,8) H (0,0) K (0,6,4) E (3,6, 0) F (9, 0) M (8,4, 6,4) N (21, 6,4)
-== M3 v3: H = 38, R = 20, D = 30
- h 9,5  SI 28,5  2nd route 9,5  V 2137,5 pi ~ 6715.154  3,14: 6711,75  cover 15200/3 pi ~ 15917.4
-  diameter 8550 pi ~ 26860.62  r not sq 142,5  third 712,5  dia in eq h = -19  h/H=r/R: 28,5
-  tries: h=9 radius 15,2632… (gap)  h=10 radius 14,7368… (pierces)
-== M4 (unchanged)
- OI^2 = 4225 - 625 = 3600, OI = 60 ; 65^2 + 25^2 = 4850, sqrt 69.64 ; k 3/5 ; AB 30 ; OJ 36 ; IJ 96 ; leg 104
- 43/61 = 0,7049 vs 0,6 ; 2795, 2379 ; errors OJ=OI -> 120, k inverted -> 100 (160), 69,6 x 0,6 = 41,8 -> 111,4
-```
-
-### 4.2 Every number on every screen
-
-| Mission | Given | Computed (right) | Distractors (computed) |
-|---|---|---|---|
-| 1 | 1,6 · 1,2 · 2 · 16,5 · 2,5 · 116 · 0,2 | 4/3 · LS 22 · KS 24,5 · 23,2 | 12,375 → 14,875 · 13,2 → 15,7 · 22 · 25,33… · 19 |
-| 2 | 6 · 5,4 · 12,6 · 4,8 · 0,5 · 4 | 3/7 · 32,4 · 75,6 · x 8 · SM 14 · SK 11,2 · HK 6,4 · 9 · 2,25 → 3 | 14 · −24/7 · 12,89 · 11,4 · 11,2 (width) · 2 pieces · 2,25 pieces |
-| 3 | 38 · 20 · 30 | r 15 · SI 28,5 · h 9,5 · 225 · 2137,5π ≈ 6715 · 15200/3 π ≈ 15917 · k 3/4 | 30 · 28,5 · −19 · 142,5π · 8550π ≈ 26861 · 712,5π · 6711,75 · tries 1…38 |
-| 4 | 50 · 70 · 42 · 94 · 98 · 52 · 68 | 5/7 · 84 · 60 · 56 · 40 · 96 · 3640 · 3400 | 50/120 · 42 · 117,6 · 6664 → 81,6 · 58,3 · 139,9 · 112 · 28 · 56 → 112 · 78,4 → 134,4 |
-
-**On one screen**: mission 1's plausible wrong heights (24, 27,33) are refuted by the DRAWING, those under the balcony (16,
-16,9, 20,5) by the stairs. Mission 2's width HK = 6,4 is no number of the card; the piece error 14 is a pipe the drawing shows
-passing M by 6 m (≈ 90 px). Mission 3: no integer try lands on 9,5; step 6's fact writes no number. Mission 4: 139,9 exceeds
-the leg 120; 96 sits in Rim's range. **Four missions, four triangles**: 4/3 (16,5, 22), 3/7, 3/4 (38 → 28,5), 5/7 — no mission
-shares a pair of lengths with another.
-
-### 4.3 Checks
-
-**Against the bank and the other STORIES** — `node scripts/lesson-bank-numbers.mjs wadiya-idmajiya-talis --check …`:
-
-```
-1,6 ; 1,2 ; 2 ; 18 ; 2,5 ; 24 ; 26,5 ; 116 ; 0,2 ; 23,2 ; 28,8  CLEAR
-16,9 ; 14,4 ; 16 ; 13,5 ; 20,5 ; 27,33  CLEAR
-6 ; 5,4 ; 12,6 ; 8 ; 14 ; 4,8 ; 11,2 ; 6,4 ; 9 ; 4 ; 2,25 ; 3,6  CLEAR
-32,4 ; 75,6 ; 43,2 ; 11,4  CLEAR
-38 ; 20 ; 30 ; 15 ; 9,5 ; 28,5 ; 2137,5 ; 6715 ; 15200 ; 15917 ; 8550 ; 26861 ; 142,5 ; 712,5 ; 6711,75 ; 19  COLLIDES
-  142,5 is in the bank: level-4/ex-4am-wadiya-idmajiya-talis-l4-010.json
-25 ; 50 ; 60 ; 65 ; 39 ; 36 ; 96 ; 30 ; 104 ; 43 ; 61 ; 94 ; 98 ; 2795 ; 2379 ; 69,6 ; 111,4  CLEAR
-60 ; 90 ; 40 ; 65 ; 25  CLEAR
-```
-
-142,5 (l4-010's answer) is what a student TYPES when he forgets the square; the lesson never writes it (its fact writes
-« $15^2 = 225$ »). Accepted, and the mission's test asserts no string of the mission holds 142,5.
-
-**Against lesson 1** (scratchpad `l4/l1check.py`, every group of `PYRAMIDS_WORLD_PLAN.md` §3.8): M1, M2: clear. M3: « 38 ; 19 »
-(lesson 1's attack 38, 32, 19, 16) — 19 is only the value of a wrong equality (h = −19), never written. M4: « 40 ; 50 »,
-« 40 ; 90 », « 50 ; 90 » — 40 and 90 are what a student types when he subtracts or adds the lengths, never written. M1's 16
-(the inverted ratio's height) meets lesson 1's 18 with 14, 16 — typed, never written. None of this lesson's ratios is a k of
-lesson 1.
-
-**Against lessons 2 and 3 — first pass** (gate 2, note 11; scratchpad `l4/sib.py`: every line of each design that holds two
-numbers of one mission group, one of them ≥ 13):
-
-| Clash found | On this side | Result |
-|---|---|---|
-| L2 « $AB = 26$ … $OC = 19{,}5$ » (an attack, its table line 441) — v2's mission 1 (19,5, 26) and mission 3 (26, 19,5) | mission 1 → 18, 24, 26,5; mission 3 → 38 | gone |
-| L3 buoy « $\dfrac{3}{4} \times 28 = \square$ → 21 » (line 728) — mission 1 at 21 (tried) gave 21, 28 at 4/3 | 18 chosen | gone |
-| L3 last step « 51, 6, 34, 8,5 » — the gate's proposed cover 34 (h 8,5) | 38 chosen | gone |
-| L2 « $\dfrac{30}{22} = \dfrac{15}{11}$ », its canal AM = 30 with 15 in « 15/55 » — mission 3's D = 30 and r = 15 | not changed: a simplified fraction and an attack's piece, not a pair of one figure; R, r, D carry the 3/4 that makes h non-integer | **remains** |
-| L2 class e3 « $AB = 36$ … $AC = 30$ » and L3's rule table « 30/13, 36/13 » — mission 4's AB = 30 and OJ = 36 (two steps, one « ورقتي ») | not changed | **remains** |
-| L2 buoy « 14/25 », « 13/22 = □/66 → 39 » — mission 4's 25 and 39 | wrong-gate examples of a generator, not a figure | **remains** (re-check against L2's final `run.js` numbers) |
-| L2 debug lines « OC −14 OD −25 … diffs 8 » and L3 « R1–R4 … 4, 5, 9 » (small numbers, 14 from « 14/3 ») — mission 2's 8, 9, 14, 4, 6 | single digits and a fraction's term | accepted |
-
-**For the last numbers check** (when lessons 2 and 3 freeze their numbers): mission 3's (15 ; 30) against L2's canal; mission
-4's (30 ; 36) and (25 ; 39) against L2's class test and buoys; the repo script on L2's and L3's `story.js` once written (it reads
-stories, not designs) — re-run every group of §4.3 then.
-
----
-
-## 5. Around the missions — following the model
-
-| Part | The model `wadiya-idmajiya-aadad` | This lesson |
-|---|---|---|
-| knowledge sheet, map, exam coach | none | none |
-| the keys recalled | « ملخّص الوحدة » from the unit's worlds | the same, `recap: [talis-hisab-atwal, aksiya-talis, inshaat-talis]`; until lessons 2 and 3 have a pack, `Recap` shows lesson 1 alone (`loadPackPart → null`) |
-| practice ladder | `{ nodes: [{ id: SUMMARY }], nodeOpen: () => true }` | the same |
-| trainer | none | none |
-| exam sitting | `createBankSittings` | `createBankSittings({ lesson: 'wadiya-idmajiya-talis' })`; 27 figure sheets drawn by K-a |
-| evidence | missions never; the bank mission and the sitting | the same |
-| the endless game | « سباق الأعداد » | **« سباق الأطوال »** (`world/endless.js`): bare calculations only (owner, 2026-11-27), from the missions' computations with new numbers: 1 `\dfrac{3}{4} = \dfrac{\square}{20}` · 2 `\dfrac{a \times b}{c}` with a decimal · 3 a side from its pieces, then the cross product · 4 `\dfrac{a}{a + x} = \dfrac{p}{q}` → x · 5 `\sqrt{c^2 - a^2}` on triples · 6 `r^2 \times h` · 7 `\dfrac{1}{3} \times r^2 \times h` · 8 all, faster. Each wrong gate a real mistake, its fact one line of numbers; the test recomputes every gate and refuses the bank's pairs and lesson 1's groups |
-| the journey | `createJourney({ keys: [], ladder, levels, stages: 3, cards: 0 })` | `stages: 5` |
-| the backdrop | the depot | `backdrop: 'nile'` (B11) |
-
-`world/text.js`: `island`, `title: 'أدمج تعلّماتي'`, `subtitle: 'أربع وضعيات من الحياة ووضعية من الامتحان: بورقتك وقلمك.'`, `exam`,
-`examSay`. The config: `kind: 'synthesis'`, `knowledgeMap: false`, `priorKnowledge` the three lessons; modules and resources as
-DATA. Times: 20 + 25 + 25 + 30 minutes, plus the bank sheet; the clock reaching 0 stops nothing in missions 1–4.
-
----
-
-## 6. The satellites
-
-| Satellite | The model | This lesson |
-|---|---|---|
-| the board | two `mission` stations, ONE mission per hour; a memo | four `mission` stations (1–4), `text`, `needs`, `question`, `cue` ≤ 70 characters, no Latin; recommended: mission 1 then mission 3; the memo covers the four with their distractors |
-| the class test | 8 / 8 / 3 | planned below |
-| warm-up families | 0 core tools | none |
-| « مختبري » | none | none |
-| the revision page | none (`REVISION_PAGE.md` §2) | none |
-
-**The cylinder in a cone needs no new type** (decision 3): its half axial section IS a nested `thales` configuration —
-vertex S, `s = [SI, SM, IM]`, `b = [SO, SA, OA]`, `p = [IO, MA]`, IO = h. « h from r » is `thales` with `b: [H, null, R]`, `s:
-[null, null, r]`, ask `p1` — today's code. « r from h » needs ONE line in `thalesOf`: `s[i] = b[i] − p[i]` for a nested length
-from the vertex (mirror of the line that rebuilds `b[i] = s[i] + p[i]`).
-
-| id | kind | check | Question | Answer |
+| # | Kind | He | Right | Wrong → FACT (set) |
 |---|---|---|---|---|
-| s1 | number | `thales` `s: [14, null, null]`, `p: [6, null]`, `b: [null, null, 45]`, ask s3 | | 31,5 |
-| s2 | number | `fourth` `a 1,4 b 2,1 c 9 at num` | a stick and a tree | 6 |
-| s3 | number | `pythagoras` `a 3,3 b 5,6` | | 42,25 |
-| s4 | number | `thales` butterfly `s: [16, null, 20]`, `b: [28, null, null]`, ask b3 | | 35 |
-| s5 | choice | `thalesRatios` | | — |
-| s6 | truefalse | `thales` `s: [12, null, null]`, `b: [30, 35, null]`, ask s2, claim 21 | the piece's trap | False (14) |
-| s7 | choice | `scale` `from [14] to [21]` ask kind | | تكبير |
-| s8 | number | `thales` cone `b: [24, null, 8]`, `s: [null, null, 5]`, ask p1 | | 9 |
-| e1 | number | `thales` `s: [15, null, null]`, `p: [6, null]`, `b: [null, null, 42]`, ask s3 | | 30 |
-| e2 | number | `fourth` `1,5 / 2,5 = x / 14` | | 8,4 |
-| e3 | number | `thales` butterfly `s: [9, null, 12]`, `b: [33, null, null]`, ask b3 | | 44 |
-| e4 | number | `thales` cone `b: [21, null, 9]`, `p: [14, null]`, ask s3 (the new line) | | 3 |
-| e5 | truefalse | `thales` cone `b: [16, null, 6]`, `p: [4, null]`, ask s3, claim 8 | | False (4,5) |
-| e6 | number | `pythagoras` `a 0,8 b 1,5` | | 2,89 |
-| e7 | truefalse | `scale` `k 4/9` ask back, claim 9/4 | | True |
-| e8 | choice | `thalesRatios` butterfly | | — |
-| p1–p3 | | `thales` with pieces · `fourth` · `thales` cone ask p1 | | |
+| 1–2 | read, goal | — | four questions | — |
+| 3 | act | the tape on the folded legs; the leaflet | 39 · 65 · 39 · 65 · 50 | the tape on the whole leg → « من المحور $O$ إلى الطرف » |
+| 4 | tool (ا) | — | the converse | v3 |
+| 5 | work + choices (v3 step 4) | the two ratios, then HIS conclusion « يوازي / لا يوازيه / لا يمكن الحكم » | 39/65 · 39/65 · « يوازي » | v3's facts; then he OPENS the legs: the board rises level (whatever he chose: the world shows) |
+| 6 | tool (ب), work (v3 step 6) | `CD = [ ]` (the leaflet), `AB = [dec]` | 50 · 30 | v3's facts; the tape under the open board checks 30 |
+| 7 | choice (v3 step 7) | « (ج): ما الذي تحسبه أوّلًا، وبأيّ أداة؟ » | « $OI$ بخاصية فيثاغورس » | v3 |
+| 8 | act | hangs the plumb line from O: I on the floor, J under the board; tape I → D | 25 | — |
+| 9 | work (v3 step 8) | `OI = [dec]` | 60 | 69,6 → « أطول من $OD$ … » |
+| 10 | work → built (v3 step 9) | `OJ = [dec]` · `IJ = [dec]`; then the TAPE from the floor to the board checks his IJ | 36 · 96: the tape reads 96 | his IJ ≠ 96: the tape shows the board's real height beside his mark: « الشريط يقرأ … » (the reading is the WORLD's, after his answer — a check, not a gift: the step is already answered) |
+| 11 | review (v3 step 10) | the classmate's 111,4 cm: the set holds a mark at 111,4 above the floor — above the folded leg laid upright beside it (104) | ① | v3 |
+| 12 | work | (ج): `[ ] \le IJ \le [ ]` and his verdict in « حرّر جوابك » | 94 · 98 | — |
+| 13 | act + tool (د) | folds the board, moves the pin to the other hole, measures it (43, 61) | the converse | — |
+| 14 | work + choices (v3 step 12) | the cross products, then « يبقى أفقيًّا / لا يبقى / لا يمكن الحكم »; then he opens: the board TILTS | 2795 · 2379 · « لا يبقى » | v3's facts; the world opens after his choice, whatever it is |
+| 15 | work + choices | « حرّر جوابك »: the two verdicts | « (ا) أفقيّ، (د) ليس أفقيًّا » | v3 |
 
-Numbers checked per question (repo script CLEAR; lesson 1's pairs clear). **Not yet checked against lessons 2 and 3's class
-tests** (they are designs): in the last numbers check. The converse has no check type; if lesson 2 adds one, one start and one
-end question use it, else it stays in the memo.
+**v5 — the board stays FOLDED until his number for (ج) is typed** (gate 3, note 9; this replaces steps 5, 6, 8 and 10 above
+where they open it): he measures the folded legs and reads the leaflet; (ا) his ratios and HIS conclusion; (ب) `CD` from the
+leaflet (50) and `AB`; (ج) ID = 25 from the leaflet's 50 (the isosceles step, as v3 — no plumb line before the opening),
+`OI`, `OJ`, `IJ`; THEN ONE opening judges (ا), (ب), (ج) together: the board rises level (his conclusion (ا)), the tape under
+the board reads 30 (his AB), the plumb line drops from O and the tape from the floor to the board reads 96 (his IJ); Rim
+stands beside it and the range 94–98 is marked on a ruler beside her. The board is folded again for (د). **(د)'s stop**
+(note 10): the opening stops at the rail's stop where the feet are 50 cm apart; with the pin in the other hole the triangle
+OC₂D is (61, 65, 50) and the law computes the tilt from it (the conclusion « لا يبقى أفقيًّا » holds; v3's C₂(−11, 0) is
+replaced by the law's point). Rim (the 3D girl) holds the board's end while Zero opens the legs.
+
+Keys: the converse (both ways), 🦋 or 🔍, Pythagoras, the isosceles altitude. P1, P3. **Check of honesty (the rule's « measure
+is his act »)**: before opening, the height cannot be read — it is the unknown; after opening, the tape reading is the WORLD's
+verdict on his number, given only after he typed it.
+
+### 3.5 (Not built) a fifth situation if the owner wants five — « مسرح خيال الظلّ »
+
+A lamp L, a cut-out camel 0,24 m tall, a screen 3 m from the lamp and 1,2 m tall (a school club's shadow theatre). Acts: the
+tape lamp → screen (3), the cut-out's height (0,24), the slide of the cut-out along the bench (its shadow grows and shrinks
+live); his paper: placed at 0,5 m the shadow is 0,24 × 3 ÷ 0,5 = 1,44 m — the screen is too small (built: the shadow overflows);
+where to place it for a shadow of exactly 1,2 m: LA = 3 × 0,24 ÷ 1,2 = 0,6 (an equation), he slides it there, the shadow fits;
+k = 5, an enlargement. ≈ 600 lines with its walk. Numbers NOT checked against the bank (to do if chosen; l5-007's projector
+holds 3,6, 9 and 1,5).
 
 ---
 
-## 7. The walk's outline (`e2e/mission.mjs` generalised, B9; `VIA_HOME=1`)
+## 4. The numbers (v3's kept; the scenes' new numbers checked)
 
-Through the UI at 1366×768, with wrong answers on the way; fails on text under 18 px, text beyond the screen, a missing fact,
-a success after a wrong answer, a page error, a typed value with no `data-ms-built`, a fact that writes a later step's value.
+Every number of missions 1–4 is v3's (scratchpad `l4/l4nums_v3.py`, `l4/l4nums.py`; bank script CLEAR except 142,5, typed and
+never written; lesson 1's groups clear; lessons 2 and 3 first pass with three « remains »). v3's §4 output and tables stand.
+**New numbers on screen in v4:**
 
-| Mission | Choices (wrong first) | Typed (wrong first → fact → right) | Judgement |
+| Mission | New number | Where | Check |
 |---|---|---|---|
-| 1 | stick « 2 m » → the 17:00 ray → « 1,2 m » · SKW → tinted → SLE | KL, LE · ratio 1,2 over 1,6 → fact → 1,6 / 1,2 · LS 24 · KS 24 → « عند قدم الجدار » → 26,5 · 23,2 | « ملائمة » · the classmate: ③ (holds) → ① |
-| 2 | plan `eq` first → needs · « استقامة » → the banks · `6/x` → the pipe passes M → `6/(6+x)` | 6 → fact → 32,4, 75,6 · x 14 → the pipe passes M → 8 · SM 14, 75,6 | the classmate: ④ (holds) → ③ · HK 11,2 → fact → 6,4 · « قطعتان » → fact → 3 |
-| 3 | r 30 → fact → 15 · two circles → fact → triangle · tries 5 (gap), 9 (gap), 12 (pierces — `touch` added now) · `h/SO` → pierces → `SI/SO` | h 28,5 → fact → 9,5 · V 8550 → fact → 2137,5 · 6715 · 15200/3 | the classmate: ④ (holds) → ③ |
-| 4 | tool (ا) Pythagoras → fact → the converse · « لا يمكن الحكم » → fact → « يوازي » · (ب) k · (ج) « OJ » → fact → « OI » · (د) the converse · « يبقى أفقيًّا » → fact, the board tilts | 39/104 → fact → 39/65 · CD 25 → 50 · AB 30 · OI 69,6 → fact → 60 · OJ 60 → board drawn → 36 · 96 · 2795, 2379 | the classmate: ④ → ① · the verdict row |
-| 5 | the kit's sitting walk, one level-5 sheet | | |
+| 1 | the shaft's side 3 m, the wall's 4 m, the balcony drawn at 23,2 m | drawing only (not data, no label) | not shown as numbers |
+| 1 | the two hours 10:00 and 17:00 | the dial | as v3 |
+| 2 | — (the plan board shows 12,6; the strings and set-square no number) | — | as v3 |
+| 3 | the ruler's graduations 0–40 | the ruler | a scale, not a datum |
+| 4 | the leaflet's 50 (was computed CD in v3, now given on the leaflet) | the leaflet | « 25 ; 50 », « 50 ; 65 » already in v3's mission-4 group: CLEAR |
+| 4 | the tape's reading 96 after opening, 30 under the board | the check | v3's group |
 
-Screens for the eyes (≈ ten): each mission's first figure; mission 1's SKW tinted and its ray at 24; mission 2's pipe passing
-M; mission 3's three panels, a gap try and a pierce try; mission 4's tilted board; the tallest review screen (mission 2 step 9);
-the home with five cards on the Nile; unit 1's mission 2 after the changed kit.
+The lengths now MEASURED (1,6 · 1,2 · 2 · 18 · 2,5 · 0,2 · 6 · 5,4 · 4,8 · 38 · 20 · 30 · 39 · 65 · 43 · 61 · 25) are v3's data:
+same groups, same checks. The tape's resolution (0,1 m; 1 cm) reads each exactly.
+
+**v5 — mission 1's numbers recomputed from the scene** (scratchpad `l4/m1v5.py`, exact):
+
+```
+KW = 18   (face -> wall 16,5 + half side 1,5)
+ray through S at the wall: 2,5          (E)
+ray through S at the face (x = 1,5): 24,5   shaft top 24 -> shaft under the ray: True
+shadow of the face's top edge on the wall: 2
+spire slope 2,5 >= 4/3: True            balcony 23,2 < shaft top 24
+LS 24   KS 26,5
+half forgotten (16,5): LS 22, KS 24,5, his ray at the wall 0,5 (E is 2,5)
+whole side (19,5):     LS 26, KS 28,5, his ray at the wall 4,5
+17:00: the top's shadow 33,125 m, on the roofs
+```
+
+`node scripts/lesson-bank-numbers.mjs wadiya-idmajiya-talis --check 16.5,3,1.5,18,24,26.5,2.5,1.6,1.2,2,116,0.2,23.2
+22,24.5,19.5,28.5,4.5,0.5` → both groups **CLEAR**; lesson 1's groups (`l1check.py`): clear; lessons 2 and 3's designs
+(`sib.py`): only single digits beside 18, 22, 24 (small numbers, as everywhere). 24 is now the shaft's height (drawing, not a
+datum) and the error « KL forgotten »; 2 the shaft's shadow on the wall (drawing; a tape tied there reads 2 and is written as
+a measure he did not need).
 
 ---
 
-## 8. Checked against `review.md` §A — and what remains
+## 5. Engine deltas (replaces v3's §2.3 sizes for the scenes; v3's B1, B2, B10 stay)
 
-### 8.1 Point by point
+### 5.0 v5 — the deltas for Zero walking, the people, the true minaret (re-sized; gate 3 §5)
+
+| # | Delta | Size (source + tests) | Files | Who |
+|---|---|---|---|---|
+| K1′ | the `scene` step (a free step that closes the paper and waits for his acts; `ready(data)`), the `act` step (one act, its result into ctx), the paper ↔ scene alternation (opens at a lit table via `world.table()`); `done(result)` writes data | 170 + 100 | `missions/MissionRunner.jsx`, `missions/SceneHud.jsx` (new: the instruction, the questions card, the folded « ورقتي » tab, the tape's reading and « اترك الشريط ») | opus |
+| K3′ | the set host WITH WALKING on the isle: in a set the hero walks (`followsHero`, `walkable` = the set's ground, `turnKeys()` as the pyramids world, `steers()` false while a tape is held), the lit points, E's dispatch (take · tie · call a person · read · table), the sets opened and disposed | 260 + 60 | `missionIsle/Game.js`, `missionIsle/sets.js` | main (3D) |
+| K4′ | **shared, moved — not copied**: the slide (`slide`, `slideStep`, `slideTap`, `tied`, `knotRate`, `knotsOf` with a STEP: whole knots by default, 0,1 m, 1 cm) to `kit/slide.js`; the sun (`shadowLength`, `shadowTip`, `sunVector`) to `kit/sun.js`; `nilePyramids/gestures.js` and `logic.js` RE-EXPORT them (no change for lesson 1); France's copy of the world takes the same move (`scripts/engine-patch.mjs`) | 110 + 90 | `kit/slide.js`, `kit/sun.js`, two re-export lines | opus |
+| K5′ | the set parts new to the kit: the shadow UP A WALL, the sun disc, the level string with its bubble, the lit table, the clock; IMPORTED from `nilePyramids/scenery.js` (read-only): `makeTape`, `makeStick`, `makeRay`, `makeGroundShadow`, `makeGhostStick`, `makeStake`, `makeLabel`, `makeRightAngle`; from `logic.js`: `labelScale`, `frameDistance`; from `topView.js`: `topFrame`, `declutter` | 150 | `missionIsle/setParts.js` | main (3D) |
+| H1 | the 3D people (§2.4) | 170 + 40 | `engine/kidFigure3d.js` | main (3D) |
+| S1′ | the minaret set: the yard, the shaft and spire, the door and plaque, the stair, the street, the wall, the houses, the two-hour sun with the clock, the exact shadows (ground, wall, the spike to E, the roofs), Amina and her stick, the tape lines, the level string, the ghost triangle's slide on two lines, his light and its ray, the classmate's light, the lit gallery | **650** | `missionIsle/sets/minaret.js` | main (3D) |
+| P1′ | the minaret's law, pure and exact: the shadow outline of the silhouette at each hour, the lines and their marks, what a tie writes, the refusals, where his ray lands for any KS, where the ghost's tip lands, the stick's spot outside every shadow | 180 + 180 | `<L>/missions/minaretShadow.law.js` (+ test) | opus |
+| D1 | mission 1's data rewritten (paper, data ids, steps of §3.1, facts) | 260 + 160 | `<L>/missions/minaretShadow.js` (+ test) | opus |
+| W1 | the walk of mission 1: Zero walked to each lit point by the dev handle for PLACE only, the keys pressed as a student, every tape tied from what the screen shows, the wrong acts of §7 | lib 100 + 160 | `e2e/lib/missions/minaretShadow.mjs`, `e2e/mission.mjs` | opus (alone) |
+
+**The prototype = mission 1 complete: ≈ 1 950 lines of source** (1 230 of them 3D: K3′, K5′, H1, S1′), **≈ 830 of tests,
+≈ 260 of walk.** The gate's estimate (1 500–1 700) did not count the people (H1) nor the data rewrite (D1). Missions 2–4 then
+add ≈ 400–450 of set each (S2–S4), their laws and data (≈ 3 × 400), their walks — ≈ 2 900 more, after the owner's word.
+
+### 5.1 v4's table (K1, K2 and K3 are replaced by K1′ and K3′; K4, K5 by K4′, K5′; S1 by S1′)
+
+| # | Delta | Size (source + tests) | Files | Who |
+|---|---|---|---|---|
+| K1 | **the `act` step**: `{ kind: 'act', id, stage, ask, act: spec, done(result, ctx) → { ok, fact, datum?, line?, lines? } }` — the runner shows the act bar for `spec` and awaits `world.act(spec)`, a promise the world resolves when the gesture completes (a tape tied, a dial set, a stack confirmed); a `datum` is written into « المعطيات » (this replaces the `data` underlining for a built mission); a `work` step may also build: its `check` returns `scene` as today (the model's path) | 110 + 80 | `missions/MissionRunner.jsx`, `missions/ActBar.jsx` (new) | opus |
+| K2 | **the act bar**: the gestures' buttons (← → held, « خذ / اترك », the dial's stops, the view toggle), the keys, the reading label; one row under the instruction | 120 + render test 60 | `missions/ActBar.jsx`, `mission.css` | opus |
+| K3 | **the set host** on the isle: `lesson.sets[missionId]` (a set is a world piece: `build(game) → { group, frame, views, act(spec) → Promise, run(scene) → Promise, dispose }`), opened by `startMission`, removed by `leaveMission`; `missionRun` passes a scene to the set; `world.act` reaches `set.act`; the camera frames the set (side / top) | 160 + 60 | `missionIsle/Game.js`, `missionIsle/sets.js` (new) | main (3D) |
+| K4 | **the shared gestures, pure**: the slide of `nilePyramids/gestures.js` MOVED to the kit as `kit/slide.js` with a step size (1 m knots, 0,1 m, 1 cm) — `nilePyramids` re-imports it; a dial of stops; a stack; a two-state pin | 90 + 80 | `kit/slide.js`, `nilePyramids/gestures.js` (re-export) | opus |
+| K5 | **the shared meshes**: the tape (marks, reading label at a fixed screen size ≥ 18 px), a string between two points, the drawn shadow on a ground and up a wall, the sun disc; built on `scenery.js`'s exports (`makeRay`, `makeGroundShadow`, `makeStick`, `makeStake`, `makeLabel`), imported never edited | 170 | `missionIsle/setParts.js` (new) | main (3D) |
+| S1 | **the minaret set** (mission 1): yard, minaret with balcony and plaque, street, wall, houses (the 17:00 shadow's roofs), the sun's two hours, the shadows, the stick, the rays, the marker and its ray (his KS) | 460 | `missionIsle/sets/minaret.js` | main (3D) |
+| S2 | **the canal set** (mission 2): canal and edges, M, N, the plan board, S, the strings, E, F, the set-square, H, K, the growing pipe, the pile and the joined pieces, the slots | 400 | `missionIsle/sets/canal.js` | main (3D) |
+| S3 | **the cake set** (mission 3): tray, transparent cone, ruler, mould, the stacked rings, gap / touch / pierce, the turning plane with its drawn face (three's clipping planes), the jug of the review | 420 | `missionIsle/sets/cake.js` | main (3D) |
+| S4 | **the board set** (mission 4): floor, the folded and opening X (exact kinematics), the pin's two holes, the leaflet, the plumb line, the tilt | 420 | `missionIsle/sets/board.js` | main (3D) |
+| P1–P4 | **each set's law, pure and exact** (where a shadow tip falls, where his ray lands, what a pipe of x reaches, gap/touch/pierce at h, the board's tilt for a pair of holes) — tested without a browser | 4 × 110 + 4 × 120 | `<L>/missions/<mission>.law.js` (+ test) | opus |
+| W | the walks: one player per mission acting through the act bar (`window.__set` for state reads only, never for answers) | lib 80 + 4 × 120 | `e2e/` | opus (alone) |
+
+**Total: ≈ 2 520 lines of source (1 870 of them 3D: K3, K5, S1–S4), ≈ 1 060 of tests, ≈ 560 of walks.** v3's deltas cost
+≈ 470. The mission-1 prototype alone (K1–K5, S1, P1, its walk) is ≈ 1 220 + 420 tests + 200 walk.
+
+**Kept**: B1 the decimal box, B2 the fraction, B10 MathText in every sentence, B6 the home's grid (now four cards), B7 the
+finale's sentence, B8 the ellipse (no longer needed by mission 3 — kept for the model copies' schematics), B11 the Nile
+backdrop (the sets stand on its near bank); the half-way save (a set's state is rebuilt from his acts: the snapshot keeps the
+measures, the hour, the stack, the pin); the endless game « سباق الأطوال »; the board's stations (they open the 3D mission);
+the class test; the walks' library. **Replaced**: B3's figure panel as the WORLD (a check no longer returns `figure`; the
+panel is kept only to draw the model copy's schematic at the end — or removed if nothing else reads it, `check:unreached`
+decides); B4's figure choices (mission 3's choice of the section is now the CUT in the set); B5's `{ kind: 'figure' }` scene
+(replaced by `{ kind: 'set', id }`).
+
+**Risk**: four sets of 3D for one lesson is the largest 3D work since « الأهرامات »; it falls on the main session. Hence the
+cut: the prototype first, the owner plays it.
+
+---
+
+## 6. Around the missions, and the satellites (kept from v3 with these changes)
+
+- The home: **four cards** (the bank card is gone); its doors « الامتحان الأبيض » (the bank's five levels as they are — the
+  lesson's evidence), « ملخّص الوحدة », « سباق الأطوال ». The journey: `stages: 4`.
+- The world content: `world/index.js` names `missions` (four), `sets` (the four set ids), `backdrop: 'nile'`, `bank` REMOVED
+  as a card (`lesson.bank` absent: the isle's `allDone` reads the missions only — a 2-line change in `Game.js › allDone`,
+  part of K3), `recap`, `endless`, `sittings`, `journey`, `text` (`subtitle`: « أربع وضعيات تبنيها بيديك، ثمّ الامتحان الأبيض. »).
+- `apps/web/scripts/lesson-v2-status.mjs › M3` (« the bank mission and the recap are declared ») must accept a lesson with no
+  bank card: a one-line change, owned by P.
+- **« finished » and evidence (gate 3, note 14).** With no bank card, the four missions are never evidence: `finished` (the
+  four done — the shell marks every module, `kit/storyEnd.js`) is reached with NO evidence of a الكفاءة. Evidence comes ONLY
+  from « الامتحان الأبيض » (the bank's sheets in exam form, re-judged by the server). So the home says it: after the four
+  missions the end card reads « أنهيتَ المهمّات الأربع. الآن الامتحان الأبيض: هو الذي يقيس كفاءاتك. » and the exam door is lit;
+  the teacher's tracking shows the sitting only (as for unit 1, whose missions 1–2 are never tracked). `CLAUDE.md` still says
+  « three missions on the BEM's integration situation … »: the main session corrects it (proposed: « … is not a lesson of
+  keys: it is BUILT missions (the rule below), a recap of the unit and the bank as training exams »).
+- The board: four `mission` stations open the 3D mission on the class board; the teacher's student types and acts.
+- The class test, the endless game, the recap: as v3 (§6 of v3 stands).
+
+---
+
+## 7. The walk's outline per mission (replaces v3's §7)
+
+At 1366×768, acting through the act bar as a student; fails on text under 18 px, a tape reading not on screen, a measure
+written without a tied tape, a missing fact, a success after a wrong value, a page error.
+
+| Mission | Acts (a wrong act first) | Lines typed | Judgement |
+|---|---|---|---|
+| 1 (v5) | Zero walks to a lit spot, calls Amina (she holds her stick); tape up the stick let go at 1,5 (read, not written) then tied 1,6; along its shadow 1,2; the tape up the minaret (refused) and into the door (refused); a corner → corner 3; face → W 16,5; W → up the wall tied at the shaft's shadow top 2 (written: a measure he did not need) then at E 2,5; the clock to 17:00, the stick's shadow 2, back to 10:00; at the table: the 17:00 shadow chosen (fact, the clock turns) → 10:00; KW 16,5 (fact) → 18; the ghost slid along the street (stops at W, fact) → the level string from E, the ghost along it ON E | KL, LE 16,5 (fact) → 18; the ratio upside down (fact) → 24; KS 24,5 → his ray 0,5 m up the wall → 26,5 → ON E | a stair 0,2, the plaque, 23,2, « ملائمة »; the classmate ③ (holds) → ① |
+| 2 | the plan; tape S→E 6, E→F 5,4; the tape over the water (refused) | plan; why; `6/x` → the pipe passes M; 32,4, 75,6; x 14 → pipe past M → 8 → reaches M; SM, 75,6 | set-square, S→H 4,8; the classmate ③; HK 6,4; 9; two pieces → short → three |
+| 3 | ruler 38; tape across the whole tray (fact) → centre → rim 20; mould 30; r 30 (fact) → 15; rings 9 (gap), 10 (pierces) → datum added; horizontal cut (fact) → axial | `h/SO` → bakes, pierces → `SI/SO`; h 28,5 → pierces → 9,5 → touches; V 8550 (fact) → 2137,5; 6715; 15200/3 | the classmate's jug overflows → ③ |
+| 4 | tape on the whole leg (fact) → 39, 65, 39, 65; leaflet 50; tool (ا) Pythagoras (fact) → converse | ratios → « يوازي » → opens level; CD, AB 30; « OJ » first (fact) → OI; plumb line, 25; OI 69,6 (fact) → 60; OJ 36, IJ 96 → the tape reads 96 | the classmate ①; the pin moved, 43, 61; « يبقى أفقيًّا » (fact) → the board tilts → « لا يبقى » |
+
+Screens for the eyes: each set at its first act; mission 1 at 10:00 and at 17:00 (the roofs); the ray on E; the pipe reaching
+M; the cake piercing and the axial cut; the board opened level and tilted; the home with four cards; unit 1's missions after
+K1–K3 (changed kit).
+
+---
+
+## 8. Checked against `review.md` §A
 
 | Point | Verdict |
 |---|---|
-| The student's path, not the book's list | ✅ natures (§1.4); P1 in missions 1, 2, 4; P3 in all four |
-| What earlier lessons made him do | ✅ §1.2 |
-| What is NEW | ✅ §1.3 |
-| 0–6 (each KEY) | ➖ no key — precedent `wadiya-idmajiya-aadad`. Their spirit kept: every choice holds the real wrong option and the world carries it out; no fact gives a later answer, no sheet a hidden step, no ask the thing to choose, no right option found by its form (tested) |
-| 7 The missions need the lesson | ✅ §1.4 |
-| 8 Weights | ✅ P1 three missions; P2 mission 3 and mission 2's equation; P3 two classmates' copies judged by a fact, HIS conclusions in mission 4, a written judgement in each |
-| 9 Numbers free | ✅ §4.3, with what remains for the last check |
-| `play.md` §3, §4 | ✅ every box labelled; the figure hides what is asked; never « wrong »; mission 3's tries run from a height to its fit |
-| Respect, images, Arabic | ✅ a minaret as a building; no person drawn; every figure `GeoFigure`, to scale; the gate's wording applied |
+| **The integration lesson's first question: is every exercise BUILT, its objects manipulated?** | ✅ each of the four: §3 « the cast » (object → how built → where), « the hands » (what he does → what the world shows), « the path » (the mathematics written from it); mission 5 removed (paper by nature), its exam form kept in the sitting |
+| Measures are his acts; the unknown honestly unreachable | ✅ every datum enters by a tied tape or an object read (plaque, plan, leaflet, ruler); the unknown is refused by the tape in words |
+| No point placed by an alignment nobody sees, no length typed blind | ✅ the strings, the sight lines, the set-square, the plumb line are drawn objects; every typed length comes from an equality he wrote |
+| The verdict is what the world does | ✅ his number is built (a ray, a pipe, a cake, a board) and the world shows the fit |
+| 7–9, `play.md`, respect, images, Arabic | as v3 (§8 of v3): every figure is a built object in code; no person drawn in 3D (Zero acts; Amina and Rim are `KidFigure` in the card) |
 
-### 8.2 What could not be checked
+**What could not be checked**: anything in pixels (nothing of v4 is built); the sun's two directions against a real June
+ephemeris of Algiers beyond the elevations (the azimuth is chosen so that the 10:00 shadow runs square to the wall — plausible
+for a street facing west-north-west, not verified on a map); whether ← → on a tape of 180 tenths feels long (the pyramids'
+rope ramp is reused: 3 to 30 steps a second); a transparent cone's cost on a weak machine; lessons 2 and 3's final numbers.
 
-- Lessons 2 and 3's final numbers (their designs are being rewritten): the « remains » rows of §4.3.
-- In pixels: the tallest screen in the ≈ 600 px column; 18 px text in a 180 × 120 panel; MathText's bidi in a fact mixing Arabic
-  and a length; the Nile backdrop on a weak machine.
-- Whether mission 4's tool step reads as a game or a quiz: the owner plays it.
-
-### 8.3 Open question for the owner (one)
-
-1. **The recap's tablets** (a rule he holds reopens its tablet from « ملخّص الوحدة », ≈ 30 lines): not in the model, not needed by
-   a mission. *Recommendation: later, for every unit's recap at once.*
+**Open questions for the owner**:
+1. **Play mission 1 first.** The prototype (K1–K5, S1, P1) is ≈ 1 220 lines; missions 2–4 (≈ 1 300 more) wait for his word on
+   how the sun, the tape and the act bar feel. *Recommendation: yes.*
+2. **Four built missions, no fifth.** Or add « مسرح خيال الظلّ » (§3.5, ≈ 600 lines). *Recommendation: four.*
+3. **The recap's tablets** (v3's open question, unchanged). *Recommendation: later.*
 
 ---
 
-## For the build briefs (gate 2, notes 12–19, and what the design relies on)
+## For the build briefs (v3's list stands where its step stands; v4 adds)
 
-1. **B3, the three paths** (note 12): `submit`, `attempt` and `suspect` call `world.run` ONLY when the step's result has a
-   `scene`; today `attempt` always calls it and `missionRun` reads `spec.ring` at once — a try that returns a `figure` and no
-   `scene` throws. A try ALWAYS returns `lines` (may be empty): mission 3's try writes « $h = 9$ : فراغ » or « $h = 10$ :
-   تخترق » on « ورقتي ».
-2. **B11, the backdrop** (note 13): « no depot » touches the 18 uses of `this.depot` in `missionIsle/Game.js` (the robot's spot,
-   the camera, `clearSim`, `clearPlot` on leaving, the stock labels): sized 140, coded by the main session (3D).
-   `nilePyramids/scenery.js` is READ only (its exports `makePhysicalSky`, `makeGround`, `makePalm`, `makeStepPyramid`); while
-   lessons 2 and 3 are built, that file belongs to their world agent — B11 imports, never edits it. Unit 1's missions are walked
-   after B11.
-3. **Mission 3 step 6** (note 14): a right choice shows the section with the cake at its touching height and NO number on I, M
-   or h — not his last try.
-4. **Mission 4 data** (note 15): `OB2` and `OC2` texts start with « بعد تغيير الثقب: ».
-5. **Mission 3 steps 8 and 10** (note 16): no formula printed in a sheet; « اكتب حجم … بدلالة $\pi$ ».
-6. **Mission 2 step 10** (note 17): the sheet « احسب عرض القناة »; the box keeps its label `HK =`.
-7. **Mission 2 step 7** (note 18): no fact sends him back to a line; any x gets the world's sentence (short of M, or past it).
-8. **Mission 2's card** (note 19): « الضفّة القريبة » / « الضفّة البعيدة » all through; **mission 1 step 5**: L appears at step 4
-   with no 2,5 beside it.
-9. **The tests every mission file carries**: every number recomputed from the data; one fact per box that can be wrong, the
-   distractor played; no fact or sheet of a step holds a value that step or a later step asks; no right choice differs from a
-   wrong one by a clause or by length (a test compares the options' word counts: within 30 %); the bank check
-   (`kit/authoring/test/bank.js › collisions`) and lesson 1's groups; no string holds 142,5, 100, 120 or 160.
-10. **B1**: a test holds a 7-character decimal (« 2137,55 »); « 2137,5 » and « 6711,75 » are 6 and 7.
-11. **Changed kit**: unit 1's `missions/bem2022.test.js`, `bem2020.test.js`, `world/index.test.js` stay green; its walks
-    `e2e/mission.mjs 1` and `2`, `missionHome.mjs`, `missionBoard.mjs` are re-run after B1–B11.
+1. (v3 1) `submit`, `attempt`, `suspect` — and now `act` — call the world only when there is something to run.
+2. (v3 2) `nilePyramids/scenery.js` is READ only; `kit/slide.js` takes the slide OUT of `nilePyramids/gestures.js`, which
+   re-exports it (one-line change there, coordinated with lessons 2 and 3's world agent).
+3. A measure is written ONLY by a tied tape (`done(result)` receives `{ from, to, length, tied }`); the test refuses a datum
+   written from an untied result.
+4. The tape refuses the unknown with a sentence; each refusal is listed in the set's law and tested.
+5. A set's law is pure and exact (`kit/exact.js`): where the ray lands for any KS, what the pipe reaches for any x, the
+   cake's fit for any h, the board's tilt for any pair of holes — tested for every distractor of §3.
+6. The half-way snapshot keeps the measures, the dial, the stack, the pin; a resumed set is rebuilt from them.
+7. No 3D person: Zero acts; `KidFigure` in the card and bubble only.
+8. v3's 3–11 (step 6 of mission 3 shows no number; « بعد تغيير الثقب: »; no formula in a sheet; « احسب عرض القناة »; no fact
+   sends him back; « الضفّة القريبة / البعيدة »; the tests every mission carries; the 7-character decimal; changed kit
+   re-walked) hold for every step they name.
 
 ---
 
-## Build plan
+## Build plan — v5: the PROTOTYPE, mission 1 alone, complete and playable in the real lesson
 
-Following `SKILL.md` §2 (the pipeline), `briefs.md` (§0 blocks in every brief; §B, §P, §X; this lesson has no §F forge and no
-§S revision page), and the file set of the model.
+Missions 2–4 stay AS BUILT from v3 (paper, figure panel) until the owner has played mission 1; the home keeps their four
+cards (mission 1 built, the three others marked « قيد البناء » — or hidden: the main session decides with the owner). The bank
+card is removed (§1.4).
 
-### The model's files, and this lesson's twin
+**Imports from `nilePyramids/`, and how** — a SHARED module both worlds import, never a copy:
 
-Folder of the model: `lessons/moyen/4am/ansab_al_aadad_wal_hisab/aadad-tabiiya-natiqa/wadiya-idmajiya-aadad/`.
-This lesson's folder `<L>` = `lessons/moyen/4am/handasa/khassiyat-talis/wadiya-idmajiya-talis/`.
-
-| Model file | Twin in `<L>` | Agent |
+| What | Today | In v5 |
 |---|---|---|
-| `lesson.pack.js` | `lesson.pack.js` (`world: mission-isle`, `board`, no knowledge, no coach, no revision) | P |
-| `lesson.config.js` | `lesson.config.js` rewritten (`kind: 'synthesis'`, modules and resources as DATA, traced) | P |
-| `routes.jsx` | `routes.jsx` with `retiredModules: true` | P |
-| `index.jsx` | `index.jsx` | P |
-| `world/index.js` (+ `index.test.js`) | `world/index.js` (+ test): `keys: []`, four missions, `bank`, `recap`, `endless`, `sittings`, `journey`, `backdrop: 'nile'`, `text` | C |
-| `world/text.js` | `world/text.js` | C |
-| `world/sitting.js` | `world/sitting.js` (`createBankSittings({ lesson: 'wadiya-idmajiya-talis' })`) | C |
-| `world/endless.js` (+ test) | `world/endless.js` « سباق الأطوال » (+ test) | C |
-| `missions/bem2022.js`, `bem2020.js` (+ tests) | `missions/minaretShadow.js`, `canalPipe.js`, `cakeCover.js`, `ironingBoard.js` (+ a test each) and `missions/figures.js` (+ test): the GeoFigure specs and the « world builds » functions of the four | C |
-| `board/script.js`, `board/memo.js`, `board.test.js`, `memo.test.js` | the same four files | S |
-| `content/class-tests/4am/wadiya-idmajiya-aadad.json` | `content/class-tests/4am/wadiya-idmajiya-talis.json` | S |
-| (none: no launch family, no lab instrument, no revision page) | none | — |
+| the slide, `tied`, `knotRate`, `knotsOf` | `nilePyramids/gestures.js`, `logic.js` | MOVED to `kit/slide.js` (with the step); `nilePyramids` re-exports |
+| `shadowLength`, `shadowTip`, `sunVector` | `nilePyramids/logic.js` | MOVED to `kit/sun.js`; `nilePyramids/logic.js` re-exports |
+| `makeTape`, `makeStick`, `makeRay`, `makeGroundShadow`, `makeGhostStick`, `makeStake`, `makeLabel`, `makeRightAngle` | `nilePyramids/scenery.js` | IMPORTED read-only by `missionIsle/setParts.js` (as the backdrop already does); a move to the kit later, when a third world needs them |
+| `topFrame`, `declutter`, `labelScale`, `frameDistance` | `nilePyramids/topView.js`, `logic.js` | imported read-only |
+| the flight's verdict (apex · below · above) | `nilePyramids/orders.js › order('flight')` | the SHAPE is reused in the minaret law's `rayVerdict` (on-E · below · above · foot · street); `orders.js` is not imported (its words are the pyramids') |
+| `turnStep` | `kit/steer.js` | already in the kit |
 
-### The agents, their files, their order
+| Wave | Agent | Owns (writes ONLY) | Needs | Checks |
+|---|---|---|---|---|
+| 1 | **K-engine** (opus) | `missions/MissionRunner.jsx`, NEW `missions/SceneHud.jsx`, `mission.css`, their render tests (K1′) | this page's contracts (§2.3, §3.1, §5.0) | its tests; the MODEL's `missions/*.test.js`, `world/index.test.js`; this lesson's three v3 missions' tests (they share the runner) |
+| 1 | **K-shared** (opus) | NEW `kit/slide.js`, `kit/sun.js` + tests; the re-export lines in `nilePyramids/gestures.js` and `nilePyramids/logic.js` (K4′) — coordinated with lessons 2 and 3's world agent (a one-line change each) | — | `nilePyramids/*.test.js` and lesson 1's tests unchanged-green; its own tests |
+| 1 | **Law-1** (opus) | NEW `<L>/missions/minaretShadow.law.js` + test (P1′) | `kit/sun.js` (wave-1 sibling: imports by the agreed names) | its tests; the bank script |
+| 1 | **3D-people** (main) | NEW `engine/kidFigure3d.js` + test (H1) | `KidFigure`'s palette | its test; one look |
+| 2 | **3D-host + set** (main) | `missionIsle/Game.js`, NEW `missionIsle/sets.js`, NEW `missionIsle/setParts.js`, NEW `missionIsle/sets/minaret.js` (K3′, K5′, S1′) | K-shared, Law-1, H1, K-engine's `world.act` / `world.table` contract | the model's tests; `/__qa/missions` looked at |
+| 2 | **Data-1** (opus) | `<L>/missions/minaretShadow.js` + test rewritten (D1); `<L>/world/index.js` (+ test): `sets: { 'minaret-shadow': 'minaret' }`, no bank card; `apps/web/scripts/lesson-v2-status.mjs` (M3 without a bank card) | Law-1, K-engine | its tests; the status line |
+| 3 | **Walk-1** (opus, ALONE, frozen copy) | `e2e/lib/missions/minaretShadow.mjs`, `e2e/mission.mjs` (W1) | all merged | the MODEL's walks first (`mission.mjs wadiya-idmajiya-aadad 1`, `2`, `missionHome`, `missionBoard` — changed kit), then mission 1 at 1366×768 |
+| 4 | main | review (≈ ten screens: the yard at 10:00 and 17:00, Amina with her stick, a tape tied, the level string, the ghost on E, his ray on E and at the wall's foot, the classmate's light under the gallery, the paper opened at the table); fixes; repo checks one at a time | — | — |
+| — | **STOP: the owner plays mission 1** in the real lesson (`/courses/…/wadiya-idmajiya-talis`) | | | |
 
-| Agent | Owns (writes ONLY these) | Needs | Checks it runs |
-|---|---|---|---|
-| **E — the runner** (opus) | `gameworld/missions/MissionRunner.jsx`, `parts.jsx`, `mission.css`, NEW `missions/MissionRunner.render.test.jsx`, `missions/parts.test.js`; `gameworld/missionIsle/MissionIsle.jsx`, `missionIsle.css` (B6); `components/GeoFigure.jsx`, `components/geoFigure.js` + its test (B8). Deltas B1–B4, B6–B8, B10 and the guard of « For the build briefs » 1 | nothing (the data contract is §2.3 and §3) | `npx vitest run` on its files and on the MODEL's `missions/*.test.js`, `world/index.test.js` (they share the runner); `eslint`, `prettier --check` on its files |
-| **3D — the isle** (main session) | `gameworld/missionIsle/Game.js` (B5, B11) | nothing; reads `nilePyramids/scenery.js` | the model's tests; a look at `/__qa/missions` |
-| **C — the content** (opus) | `<L>/world/*` (index, text, sitting, endless + tests), `<L>/missions/*` (four missions, `figures.js` + tests) | E's contract (field names, `dec`, `frac`, `figure`, `tex`, `bem`) — fixed by this page, so C writes in PARALLEL with E; its tests are pure (checks, figures as data, numbers) and do not render | `npx vitest run <L>/world <L>/missions`; the bank script on every group it writes; `eslint`, `prettier --check` |
-| **S — the satellites** (opus) | `<L>/board/{script.js, memo.js, board.test.js, memo.test.js}`; `content/class-tests/4am/wadiya-idmajiya-talis.json`; the ONE line of `features/classSession/defaultTests.test.js › thalesOf` (its last edit, anchored) | C's mission exports (`<L>/missions/*.js` ids, titles, minutes): after C | its board and memo tests; `defaultTests.test.js`; the class-session tests |
-| **P — the pack, the old version** (opus, `briefs.md` §P) | `<L>/lesson.pack.js`, `lesson.config.js`, `routes.jsx`, `index.jsx`; the deletion of the old version (`<L>/modules/`, `<L>/content/`, its root knowledge files, its mission-player keys) after the TRACE (`OLD_VERSION_TRACE_2026-11-18.md`, this lesson's section); `package.json` (`format:v2` and `check:format`: `<L>/world`, `<L>/missions`, `<L>/board`, `<L>/lesson.pack.js`); `apps/web/src/lessons/lessonIndex.generated.json` by `npm run generate:lesson-index` | C's `world/index.js` and S's `board/` exist (the pack names them): after C and S | the pack, registry and class-session tests; `npm run -s status:lesson-v2 -- --lesson wadiya-idmajiya-talis` (✅ expected: M1–M3 for a `mission-isle` pack); `check:unreached`, `check:unused` once each |
-| **W — the walks** (opus, `briefs.md` §X, ALONE in the tree) | `apps/web/e2e/mission.mjs` (takes `<lesson> <mission>`), `e2e/missionHome.mjs`, `missionLesson.mjs`, `missionBoard.mjs` (their hard-coded unit-1 ids become arguments), NEW `e2e/lib/missions/{minaretShadow,canalPipe,cakeCover,ironingBoard}.mjs` (one player each) | everything above merged | first the MODEL's walks (changed kit): `mission.mjs wadiya-idmajiya-aadad 1` and `2`, `missionHome`, `missionBoard`; then this lesson's four missions, its home, its board, its sitting (`E2E_PARTS` one level-5 sheet); one walk at a time, 1366×768 |
+Shared files: `missionIsle/Game.js` (main only); `MissionRunner.jsx` (K-engine only; unit 1 and this lesson's v3 missions
+share it); `nilePyramids/gestures.js`, `logic.js` (one re-export line each, K-shared, announced to lessons 2 and 3's agent);
+`lesson-v2-status.mjs` (Data-1); `lessonIndex.generated.json` (the main session, after merge); `package.json` (unchanged).
 
-**Waves.**
-1. **E ∥ 3D ∥ C** — no file in common (E: `missions/` engine, `missionIsle/MissionIsle.jsx`, `GeoFigure`; 3D: `missionIsle/Game.js`;
-   C: `<L>/world`, `<L>/missions`).
-2. **S, then P** (P can trace and delete the old version while S writes; its pack, its `package.json` lines and the generated
-   index come LAST, after S's board exists).
-3. **W alone** on a frozen copy (`SKILL.md` §4), then the main session's review (§B of `review.md`, ≈ ten screens), fix
-   batches (`briefs.md` §R), repo checks one at a time, docs, the commit `feat(lessons): wadiya-idmajiya-talis — v2`, the
-   write-back into the skill (§5).
+## Audit — the unit-1 lesson `wadiya-idmajiya-aadad` against the same rule (no redesign here)
 
-### Shared files — who owns each
-
-| Shared file | Touched by | Owner, and the rule |
+| Mission | Built and handled | Still paper |
 |---|---|---|
-| `apps/web/src/lessons/lessonIndex.generated.json` | P (this lesson), and lessons 2 and 3's pack agents | generated, never edited; P runs `generate:lesson-index` LAST, and the main session re-runs it once after the three lessons are merged |
-| `package.json` (`format:v2`, `check:format`) | P, and lessons 2 and 3's pack agents | each adds its folders by ONE anchored edit, its last edit; the main session resolves a conflict at merge |
-| `features/classSession/defaultTests.test.js` | S (one line of `thalesOf`), maybe lesson 2's agent (a converse type) | anchored edits, each its last; S's line is independent of any new type |
-| `gameworld/missions/*`, `missionIsle/MissionIsle.jsx`, `missionIsle.css` | E only | the model shares them: E runs the model's tests |
-| `gameworld/missionIsle/Game.js` | the main session only (3D) | — |
-| `components/GeoFigure.jsx`, `geoFigure.js` | E only (B8) | lessons 2 and 3 READ it; an ellipse is additive |
-| `nilePyramids/scenery.js` | lessons 2 and 3's world agent | READ only here (B11 imports it) |
-| `pages/unit/unitMissions.js` | nobody: it already holds `'wadiya-idmajiya-talis': '🧩'` | — |
-| `<unit>/_unit/` (`moduleContext.js`, `missionStrings.test.js`, `prepDiagnostic.*`, `lessonRoutes.jsx`) | P's trace | deleted only when NO lesson of the unit reads them — lessons 2 and 3 may: P reports, the main session decides at merge |
-| `lessonOrder.generated.json` (`generate:lab-order`) | nobody: the lesson's place in the order does not change | — |
-| `worlds.js` | nobody: `mission-isle` is registered | — |
-| `docs/` (`GAME_WORLD.md`, `INTEGRATION_LESSON_PLAN.md`, the master plan, the skill) | the main session | after the walks |
+| 1 — BEM 2022, the lots | the two stocks of crates stand on the quay; every number of lots he types is DEALT by the depot (pallets fly, the leftovers stay on the red mat); each division of Euclid is LAID (one stock along the other, `runPairing`); the content of a lot is packed and the truck leaves. His acts are typed decisions the world builds — he never moves a crate himself | the reading of the data (he underlines numbers and conditions in the exam text), the two « أربط » steps (chips), the PGCD typed, the final sentence and its name chosen — steps on paper, without an object; nothing is MEASURED or counted by him in the scene (the stocks are given by the text) |
+| 2 — BEM 2020, the trees | the plot is PLANTED with the spacing he types (`setPlot`, `runRing`): a corner without a tree, a last gap shorter, the classmate's copy replayed on the plot | the whole budget (32 000 دج, the move 1 400, the percentage 225 %, the price): no nursery, no tree priced, no money in the scene — paper only; the perimeter and the count are written, not walked; the three divisions of the PGCD have no scene |
+| 3 — a sheet of the bank's level 5 in exam form | nothing | all of it: an exam-form sheet in the kit's sitting |
 
-The catalogue status is already « available » (status line « published »): nothing to change.
+**Verdict under the 2026-11-29 rule**: missions 1 and 2 are half-built (the world builds what he decides, the model the rule
+names; but the data are told and parts of each — mission 2's budget above all — have no object); mission 3 is paper and fails
+the rule. The endless game and the sitting are not missions. A redesign of unit 1 is not part of this page.
+
+**The corrected sentence for `LESSON_V2.md`** (gate 3, note 15; the main session applies it): « The unit-1 lesson is the model
+of the MISSION ENGINE (missions as data, the depot carrying out what he decides); against the rule of 2026-11-29 it is only
+half-built — its data are underlined in the text, mission 2's budget has no object, and its third mission is a bank sheet —
+and it is re-audited when unit 1 is reworked. The unit-9 lesson is rebuilt on the rule, mission 1 first. »
 
 ---
 
-## Gate A, second reading, answered (`UNIT9_L4_GATE_A_2.md`)
+## Gate A, third reading, answered (`UNIT9_L4_GATE_A_3.md`)
 
-| # | Condition / note | What changed, and where |
+| # | Point | What changed, and where |
 |---|---|---|
-| 1 | M4 never lets him conclude | step 4 and step 12 end on HIS row of conclusions; the world tilts the board after his choice; the final row holds the two verdicts — §3.4 |
-| 2 | `touch` told after the first try | `owe: 'touch'` only on the try that completes one gap AND one pierce — §3.3 step 5 |
-| 3 | M3 on M1's pair; lesson 2's « 26, 19,5 » | the cover is 38 (not the gate's 34: lesson 3 holds « 34, 8,5 »): h 9,5, V 2137,5π; M1's street 18 — §3.1, §3.3, §4 |
-| 4 | four facts write an answer | M2 step 7 the world's sentence; M1 step 7 « اجمع من جديد »; M1 step 6 « الارتفاع فوق الظلّ في الطرفين » and « راجع الجداء المتصالب »; M3 step 9 truncation dropped — §3 |
-| 5 | right options found by form | M1 three bare names; M3 four bare equalities (two right); M4's « أين تقع O؟ » removed; a test compares option lengths — §3, briefs 9 |
-| 6 | 6 twice on M2's screen | SH = 4,8, HK = 6,4; figure exact (cos 0,8) — §3.2, §4 |
-| 7 | the pieces divide exactly | pieces of 4 m: 2,25 → 3; facts for 2 and 2,25 — §3.2 step 11 |
-| 8 | the copy after his own answer | the review stands before his HK — §3.2 steps 9–10 |
-| 9 | 75,6 asked again | step 8 asks SM and 5,4 × SM — §3.2 |
-| 10 | whole boxes for 69,6 and 83,3 | `OI`, `AB`, `OJ`, `IJ` are decimal boxes — §3.4 |
-| 11 | lessons 2 and 3 now exist | first pass §4.3: three clashes removed on this side, three remain for the last check |
-| 12–19 | for the briefs | « For the build briefs » 1–8; B3 and B11 re-sized in §2.3 (total ≈ 470 + 220 + 380) |
+| 1 | the minaret's shadow not the mathematics' | shaft 3 × 24 m, spire to a POINT S at 26,5; K the base's centre; face → wall 16,5 measured, KW = 16,5 + 1,5; the law asserts E is the shadow's top; numbers recomputed and CLEAR — §3.1, §4 (v5 block) |
+| 2 | how his hand reaches a thing | Zero WALKS; lit points; E takes the tape on the line he faces, ← → slide, E ties; one free step « قس ما تحتاجه » with `ready`; the paper opens at Amina's table — §2.3, §3.1, K1′, K3′ |
+| 3 | Amina not in the scene | the 3D girl `engine/kidFigure3d.js` (170 + 40); she holds her stick where Zero calls her; the same for the farmer's son, the baker's daughter, Rim — §2.4, §3 |
+| 4 | asks, labels, datum format, hooks, save | §3.1 « the data », « the path » (every `ask`), « the hooks », « the half-way save » |
+| 5 | the slide to E and the level string as acts | step 6 of §3.1 (`makeGhostStick`, the level string gives L) |
+| 6 | the 17:00 shadow not measurable | written as intended — §3.1 table « the scene is TRUE » |
+| 7 | what the owner judges | « What the owner is judging in the prototype » — §3.1 |
+| 8 | the stick's spot outside every shadow | asserted by the law — §3.1, P1′ |
+| 9 | mission 4 opened too early | folded until (ج) is typed; ONE opening judges (ا)(ب)(ج); ID from the leaflet — §3.4 v5 |
+| 10 | (د)'s stop | the rail's stop at 50 cm, the triangle (61, 65, 50), the law's tilt — §3.4 v5 |
+| 11 | the third piece; the set-square at S | the piece sawn at the slot; the square slid along the edge until its arm passes S — §3.2 v5 |
+| 12 | the jug | the classmate's cake (radius 30) built on the tray — §3.3 step 12 |
+| 13 | named persons in missions 2–4 | §2.4, §3.2–§3.4 v5; the adult farmer: open question 3 |
+| 14 | « finished » with no evidence; `CLAUDE.md`'s « three missions » | §6: the end card sends to the sitting; a corrected sentence proposed |
+| 15 | `LESSON_V2.md`'s « unit 1 is the model » | the corrected sentence — Audit |
+| §5 | the engine and the reuse | §5.0: imports listed, moves to `kit/slide.js` and `kit/sun.js`, re-sized (prototype ≈ 1 950 + 830 + 260); « mission 1 in the pyramids world instead? » — no: the paper, « ورقتي » and the review are the runner's, and missions 3–4 have no place on the Nile; the HANDS come to the isle |
 
-## Gate A, first reading, answered (`UNIT9_L4_GATE_A.md`, kept from v2)
+**Open question 3 (new)**: the farmer of mission 2 is an adult; the shared cast (`KidFigure`) is children. *Recommendation: his
+son acts at the canal and the father is named in the paper; an adult figure is a separate decision for the whole platform.*
 
-| # | Gate's point | What changed, and where |
-|---|---|---|
-| 1 | √5850 | « √4850 ≈ 69,6 », computed by the test — §3.4 step 10 |
-| 2 | J undefined | the card defines J; the model copy proves the height is IJ — §3.4 |
-| 3 | five false assumptions about the runner | §2.1 table; B3, B10 sized; walks 4 × 80 + 60 — §2.3 |
-| 4 | thumbnails 4–8 px apart | M1 a choice in words beside one figure; B4 only for M3's panels that differ in outline — §3 |
-| 5 | M3's fact gave 22,5 | no number in that fact; a test refuses a fact holding a later value — §3.3 step 6 |
-| 6 | 30 = height and « diameter » | the mould by its diameter, the cover 38 — §3.3 |
-| 7 | M2 = l4-003 | new structure, letters, judgement; prepared sheets named — §1.4, §3.2; M1 `[KS]` |
-| 8 | the stick apart | the model copy slides the stick's triangle onto E — §3.1 |
-| 9 | the sun | 17:00 in June — §3.1 |
-| 10 | the top straight above the foot | « القمّة $S$ فوق $K$ مباشرة » — §3.1 |
-| 11 | three missions on 3/4 | 4/3, 3/7, 3/4, 3/5 — §4.2 |
-| 12 | 35 vs 27 figure sheets | 27 — §1.1 |
-| 13 | four missions, 100 minutes | the main session's decision; times — §1.4, §5 |
-| 14 | the `connect` always passed | removed — §3.3 |
-| 15 | « تلمس » on the card | from the tries — §3.3 step 5 |
-| 16 | decorative two-option judgements | written in « حرّر جوابك » (M3); M4's verdicts are his conclusions (gate 2, note 1) — §3.3, §3.4 |
-| 17 | the tool row | Thalès · converse · Pythagoras · k; four questions — §3.4 |
-| 18 | the right option by its length | M4: the conclusion row; no order step — §3.4 |
-| 19 | distractors nobody holds | real ones — §3.1 step 3, §3.2 step 4 |
-| 20 | sheets told the hidden step | M4 « احسب CD ثمّ AB », « احسب OI »; « what first » a choice — §3.4 |
-| 21 | the triangle given; the second route | no triangle in the ask; both routes accepted — §3.3 step 6 |
-| 22 | the sheet wrote 21/28 | v3's step 8 — §3.2 |
-| 23 | no fact per ratio box | one per box — §3.1 step 6 |
-| 24 | Arabic | rewritten — §3 |
-| 25 | (د) without HEIGHT; numbers in questions | « ارتفاعه عن الأرض »; numbers in marked runs — §3.4 |
-| 26 | stakes not introduced | each introduced — §3.2 |
-| 27 | the converse's name | « الخاصية العكسية لخاصية طالس » (as in lesson 2's design) — §3.4 |
-| 28 | the long layout | ≈ 600 px; the figure shrinks first — §2.1, B3 |
-| 29 | B7, B5 | B7 by `sit.bem === false`; the Nile backdrop B11 — §2.3 |
-| 30 | the recap | tablets withdrawn (open question); lesson 1 alone until 2 and 3 have packs — §5, §8.3 |
-| 31 | 5,25 twice | gone with v2's mission 2 — §3.2 |
-| 32 | `Box` at 6 characters | B1 up to 7 — §2.3, briefs 10 |
-| 33 | changed kit re-walked | the model's walks first — briefs 11, Build plan W |
+## History — gate A's two readings (v2, v3)
+
+The answers of v2 and v3 to `UNIT9_L4_GATE_A.md` (33 points) and `UNIT9_L4_GATE_A_2.md` (19 notes) stand for every step v4 keeps
+(the choices, facts, numbers and wording of §3 that say « v3 step n »): √4850, J defined, the runner's real contract, no fact
+writing a later answer, the cover at 38 and the mould by its diameter, mission 2's structure, the Algerian sun, four ratios,
+one fact per box, the Arabic, the decimal boxes, HIS conclusions in mission 4, the late datum after a gap AND a pierce, the
+classmate's copy before his own width, 2,25 pieces. **Void in v4**: the points about mission 1's choice in words beside one
+figure (now a triangle tapped on the set), mission 3's three thumbnails (now the cut), the figure panel's size (no longer the
+world), and the bank card (removed). The full tables are in the git history of this page (v3, the checkpoint commit).
 
 ## Documentation Sync
 
-A design page; nothing is built, so no contract changes yet. When built: `GAME_WORLD.md` §2ter-2 (B1–B11);
-`INTEGRATION_LESSON_PLAN.md` (a geometry unit's missions, the tool step, the figure that builds his number);
-`components/GeoFigure.jsx`'s header (B8); the `thales` comment of `defaultTests.test.js`; `LESSON_V2_MASTER_PLAN.md` §4ter-0;
-the skill's `trusted.md` and `defects.md` (read the runner's real contract before a design; a fact never holds a later
-answer; options never differ by their form; thumbnails measured in pixels).
-
-
-**As built (2026-11-28, the content agent; decided by the main session).** Checked PAIR by pair — §4.3 checked each mission's numbers as one group, and `lesson-bank-numbers.mjs` tests a group of more than two numbers only for its numbers ≥ 100, never its pairs — two triangles of this page stood on a line of the bank: mission 1's « 18 ; 24 » (l2-005, « h = 24 × 1,5 / 2 = 18 m ») and mission 4's « 30 ; 50 » (l5-001, « 50 − 20 = 30 »). Changed: **mission 1's street is 16,5 m** (LS 22, KS 24,5; the 17:00 copy 13,2 → 15,7; the wall forgotten, 22, now under the balcony too); **mission 4's legs are 50 / 70 with ID = 42** (OI 56, k = 5/7, CD 84, AB 60, OJ 40, IJ 96 still in Rim's range, the leg 120; the copy √6664 ≈ 81,6, 58,3, 139,9; the moved hole OB = 52, OC = 68: 3640 ≠ 3400). Every new pair and both missions' groups print CLEAR against the bank and the stories (lesson 1's included). Kept as reported collisions: pairs on a unit-1 story only (M3's « 15 ; 30 », `ikhtizal-kasr`; M4's new « 40 ; 56 », `qasim-mushtarak-akbar`) and the small « 6 ; 8 », « 6 ; 14 ». The lines of §3.1, §3.4 and §4.2 above are updated; §4.1 and §4.3 keep the design's runs. Each mission's test now checks every pair it uses.
+A design page; nothing of v4 is built. When built: `GAME_WORLD.md` §2ter-2 (the `act` step, the sets, the act bar, the slide in
+the kit); `INTEGRATION_LESSON_PLAN.md` (the built rule applied: cast, hands, path); `LESSON_V2.md` (a synthesis lesson with no
+bank card; the status line's M3); the skill's `trusted.md` (the runner changed) and `defects.md` (« a told situation with a
+figure is not a mission » — the line the owner's rule now carries).

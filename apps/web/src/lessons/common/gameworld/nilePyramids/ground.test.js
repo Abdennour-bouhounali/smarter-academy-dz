@@ -11,7 +11,6 @@ import {
   carryFact,
   exactUV,
   fractionPoint,
-  groundFit,
   groundXZ,
   judgeTry,
   judgedDone,
@@ -20,6 +19,7 @@ import {
   topRate,
   write,
 } from './logic';
+import { groundFit } from './test/groundFit';
 import { slide, slideTap, slideStep, knotsOf, tied } from './gestures';
 import { holds } from './orders';
 import { groundStage, isPlanting, resolveSpec, segEnds } from './Game';

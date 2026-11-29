@@ -298,6 +298,8 @@ island's content and its test), M3 (the bank mission and the recap declared), th
 (`e2e/missionHome.mjs`, `e2e/mission.mjs`), the board, the class test, the deletion of the old version.
 `scripts/validate-lessons.mjs` reads its الكفاءات coverage from its bank.
 
+**ABSOLUTE RULE (owner, 2026-11-29): in « أدمج تعلّماتي » every exercise is BUILT.** The things its statement names — « الشمس، الظلّ، المئذنة، أمينة… » — are objects of the scene, built so that the student MANIPULATES them to solve the exercise (he moves the sun and the shadows follow, plants the stick, stretches the tape, raises the cake under its cover, opens the board's legs): a statement on paper with a figure drawn beside it is NOT a mission. The mathematics is then written from what he did and saw. A design of an integration lesson says, for each exercise, which objects exist, what he can do to each, and what the world shows — and no brief leaves before that is written. The unit-1 lesson is the model (its crates and lots are handled on the isle); the unit-9 lesson was first built as paper with a figure panel and is being rebuilt on this rule.
+
 **The teacher of a v2 lesson that has no board yet** (`features/classSession/boardLessons.js`, 2026-11-20): his page is
 his card alone (no list of the deleted modules, no site footer, no floating « كرّاسي »); `hasTeacherBank` gives him the
 teacher's own bank; `toolHasContent` keeps in the common header only the tools that have content for the lesson

@@ -469,6 +469,9 @@
   font-weight: 700;
   color: var(--rf-ink-soft);
 }
+.rf-fb > .rf-fb__use {
+  font-style: normal;
+}
 .rf-fb.is-right {
   color: var(--rf-agree);
 }

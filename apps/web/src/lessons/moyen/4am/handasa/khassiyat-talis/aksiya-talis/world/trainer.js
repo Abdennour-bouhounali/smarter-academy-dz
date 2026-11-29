@@ -23,6 +23,7 @@
 import { pick, shuffle } from '../../../../../../common/gameworld/kit/random';
 import { createTrainer } from '../../../../../../common/gameworld/kit/trainer';
 import { trainerFigure } from '../../../../../../common/gameworld/kit/trainerFigure';
+import { layoutGeoFigure } from '../../../../../../common/components/geoFigure';
 import {
   compare,
   converse,
@@ -111,7 +112,67 @@ export function stakeFigure(f, names, { show = ['VA', 'VB', 'VC', 'VD'], ask = [
     return { spec, t: trainerFigure(spec) };
   };
   const turns = Array.from({ length: 24 }, (_, i) => at(i * 15)).filter((x) => x.t.fits);
-  return (turns.sort((a, b) => a.t.width - b.t.width || a.t.height - b.t.height)[0] ?? at(0)).spec;
+  const { spec } = turns.sort((a, b) => a.t.width - b.t.width || a.t.height - b.t.height)[0] ?? at(0);
+  return { ...spec, labels: nameSides(spec) };
+}
+
+const COMPASS = {
+  n: [0, -1],
+  ne: [0.71, -0.71],
+  e: [1, 0],
+  se: [0.71, 0.71],
+  s: [0, 1],
+  sw: [-0.71, 0.71],
+  w: [-1, 0],
+  nw: [-0.71, -0.71],
+};
+/** The distance from q to the segment [a, b]. */
+const toSegment = (q, a, b) => {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const k = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(q[0] - a[0] - k * dx, q[1] - a[1] - k * dy);
+};
+/**
+ * WHERE EACH NAME STANDS (the trainer walk, 2026-11-29: a stake near the vertex wrote its name on its own length, « C »
+ * on « 12 », « D » on « 49 »): GeoFigure puts a name away from the figure's centre; here each name takes, of the eight
+ * sides of its point, the one farthest from every length, every other name, every point and every line — in GeoFigure's
+ * own layout (`layoutGeoFigure`: a name 15 units from its point, a length beside its segment's middle).
+ */
+export function nameSides(spec) {
+  const L = layoutGeoFigure(spec);
+  const lengths = spec.segments
+    .filter((g) => g.label != null)
+    .map((g) => {
+      const [x, y] = L.segmentLabel(g.from, g.to, g.labelSide, g.label);
+      return { at: [x, y - 4.5], half: [(String(g.label).length * 7.4) / 2 + 2, 9] };
+    });
+  const strokes = [
+    ...spec.segments.map((g) => [L.P[g.from], L.P[g.to]]),
+    ...(spec.lines ?? []).map((l) => L.lineEnds(l)),
+  ];
+  const placed = [];
+  const labels = {};
+  // the vertex first (every line runs through it), then the stakes, which crowd it
+  for (const name of Object.keys(spec.points)) {
+    const p = L.P[name];
+    let best = null;
+    for (const [dir, [ux, uy]] of Object.entries(COMPASS)) {
+      const at = [p[0] + ux * 15, p[1] + uy * 15 + 1];
+      const box = [6, 8];
+      let gap = Infinity;
+      for (const b of [...lengths, ...placed])
+        gap = Math.min(
+          gap,
+          Math.max(Math.abs(at[0] - b.at[0]) - b.half[0] - box[0], Math.abs(at[1] - b.at[1]) - b.half[1] - box[1]),
+        );
+      for (const q of Object.values(L.P)) if (q !== p) gap = Math.min(gap, Math.hypot(at[0] - q[0], at[1] - q[1]) - 10);
+      for (const [a, b] of strokes) gap = Math.min(gap, toSegment(at, a, b) - 7);
+      if (!best || gap > best.gap + 0.5) best = { dir, at, gap };
+    }
+    labels[name] = best.dir;
+    placed.push({ at: best.at, half: [6, 8] });
+  }
+  return labels;
 }
 
 /** A figure of the trainer and its letters, from a family of `FIGURES` (or several). */
