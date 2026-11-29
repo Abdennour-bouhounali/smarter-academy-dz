@@ -136,6 +136,27 @@ const KINDS = {
     c.from.every((x, i) => x * c.p === c.to[i] * c.q) &&
     (c.says === undefined ||
       (c.says !== null && c.says === (c.p > c.q ? 'enlargement' : c.p < c.q ? 'reduction' : null))),
+  /** THE CONVERSE on two lines secant at O: A and C on one, B and D on the other, OA = a, OB = b, OC = c, OD = d
+   * (naturals ≥ 1 in ONE unit — `converseClaim` below), `beyondC` / `beyondD` true when C (D) stands on the other side of
+   * O from A (B). (AB) ∥ (CD) exactly when c × b = d × a AND beyondC === beyondD (the law: core `thales.js › converse`).
+   * `says` (boolean) is the student's « parallel? » and must be that verdict; with `order` (boolean), his reading of
+   * « in the same order » must be the figure's; with `reason` ('ratios' | 'order', only on « not parallel »), the
+   * condition he names must be one that fails. A placement he chose (« where to plant D? ») is sent with his d and
+   * side and `says: true`. */
+  converse: (c) =>
+    [c.a, c.b, c.c, c.d].every((x) => n(x) && x > 0) &&
+    typeof c.beyondC === 'boolean' &&
+    typeof c.beyondD === 'boolean' &&
+    typeof c.says === 'boolean' &&
+    (c.order === undefined || typeof c.order === 'boolean') &&
+    (() => {
+      const ratios = c.c * c.b === c.d * c.a;
+      const order = c.beyondC === c.beyondD;
+      const parallel = ratios && order;
+      if (c.says !== parallel || (c.order !== undefined && c.order !== order)) return false;
+      if (c.reason === undefined) return true;
+      return !parallel && ((c.reason === 'ratios' && !ratios) || (c.reason === 'order' && !order));
+    })(),
 };
 
 export const CLAIM_KINDS = Object.keys(KINDS);
@@ -173,3 +194,35 @@ export function scaleClaim({ from, to, p, q, says }) {
   };
 }
 const gcdBig = (a, b) => (b === 0n ? a : gcdBig(b, a % b));
+
+/**
+ * A `converse` claim from the lengths as written (« 19,6 », '42'): the four brought to ONE unit where each is a natural
+ * (19,6 and 42 travel as 98 and 210, fifths), the sides and the student's words unchanged.
+ *   converseClaim({ OA: 45, OB: 42, OC: 21, OD: '19,6', beyondC: true, beyondD: true, says: true })
+ *     → { kind: 'converse', a: 225, b: 210, c: 105, d: 98, beyondC: true, beyondD: true, says: true }
+ * A length that is not a positive number gives a claim that is never right.
+ */
+export function converseClaim({ OA, OB, OC, OD, beyondC, beyondD, says, order, reason }) {
+  let q;
+  try {
+    q = [OA, OB, OC, OD].map(read);
+  } catch {
+    q = null;
+  }
+  const unit = q?.reduce((m, x) => (m % x.d === 0n ? m : (m * x.d) / gcdBig(m, x.d)), 1n);
+  const whole = q?.map((x) => Number((x.n * unit) / x.d));
+  const ok = whole && whole.every((x) => Number.isSafeInteger(x) && x > 0);
+  const [a, b, c, d] = ok ? whole : [0, 0, 0, 0];
+  return {
+    kind: 'converse',
+    a,
+    b,
+    c,
+    d,
+    beyondC,
+    beyondD,
+    says,
+    ...(order !== undefined ? { order } : {}),
+    ...(reason !== undefined ? { reason } : {}),
+  };
+}

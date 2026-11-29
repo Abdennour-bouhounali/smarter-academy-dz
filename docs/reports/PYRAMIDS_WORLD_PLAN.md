@@ -247,6 +247,11 @@ The code is split as follows:
   - `overlay(o)`: `order` (one typed box with its printed unit « م »), `register` (« سجلّ الحقل »), `mission` (the kit's
     `UseLines` with a figure, §3.7), and `sight`.
 
+**Since 2026-11-28 (as built):** a stage may also be played from the STORY's data — `story.ground[stageId]`, the shared
+contract of lessons 2 and 3 (planting and judged slides, the carried rope, `game.buildOn`, a mission that builds or draws
+its verdict, `story.evidence`, `story.onMiss`). Lesson 1's five stages stay the world's data when a story gives no
+ground. The contract as built: `docs/architecture/GAME_WORLD.md` §2ter-4 « A stage on the story's ground ».
+
 ### 2.3 The experiment kinds — the first geometry kinds of the kit
 
 A case of this world is a **Thalès figure**: `{ kind: 'nested' | 'butterfly', vertex, points, lengths, parallel }`.

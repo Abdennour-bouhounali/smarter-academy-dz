@@ -196,9 +196,12 @@ describe('« صفحة المراجعة » (REVISION_PAGE.md)', () => {
     const lessons = summaryLessons(unit);
     expect(lessons.map((l) => l.id)).toHaveLength(8);
     expect(lessons.map((l) => l.id)).not.toContain(unit.synthesis.id);
-    // unit 2 and unit 9 still have lessons without a world: no summary yet
+    // unit 2 still has lessons without a world: no summary yet
     expect(summaryLessons(getUnitById('hisab-judhur'))).toEqual([]);
-    expect(summaryLessons(getUnitById('khassiyat-talis'))).toEqual([]);
+    // unit 9 is complete since 2026-11-29 (lessons 2 and 3 built): its three lessons, « أدمج تعلّماتي » apart
+    const talis = getUnitById('khassiyat-talis');
+    expect(summaryLessons(talis).map((l) => l.id)).toEqual(['talis-hisab-atwal', 'aksiya-talis', 'inshaat-talis']);
+    expect(summaryLessons(talis).map((l) => l.id)).not.toContain(talis.synthesis.id);
     expect(summaryLessons(null)).toEqual([]);
     expect(unitSummaryPath(unit.id)).toBe('/espace/muraja/wahda/aadad-tabiiya-natiqa');
   });

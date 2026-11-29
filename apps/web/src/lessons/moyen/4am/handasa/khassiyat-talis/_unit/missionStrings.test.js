@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
  * Unité 9 « خاصية طالس » — ce que l'élève LIT de la mission, de la carte des معارف et des données du manuel (modèle : l'unité 2,
  * hisab-judhur/_unit/missionStrings.test.js ; rollout 2026-11-10). Une leçon CONVERTIE entre dans `CLIMAX` avec la signature de SA مسألة
  * (aksiya-talis, inshaat-talis puis talis-hisab-atwal le 2026-11-10 — les trois leçons de l'unité) :
- *   A v2 lesson (LESSON_V2.md §2 — talis-hisab-atwal since 2026-11-24) has no root knowledge.jsx / knowledgeGraph.js /
+ *   A v2 lesson (LESSON_V2.md §2 — talis-hisab-atwal since 2026-11-24, inshaat-talis and aksiya-talis since 2026-11-29) has no root knowledge.jsx / knowledgeGraph.js /
  *   content/: its only knowledge (sheets and map) is its world's `world/knowledge.js`, scanned here by the same rules;
  *   - aucun caractère de contrôle dans un point d'étape ni dans l'ouverture (« \times » dans une chaîne JS à apostrophes devient TAB + « imes ») ;
  *   - aucune ligne de la carte des معارف (knowledgeGraph.js) ne renvoie au manuel ;
@@ -28,28 +28,25 @@ const strings = (src) => src
 
 /**
  * La signature de la مسألة de chaque leçon CONVERTIE : ce que ses cartes de connaissance et ses points d'étape ne montrent jamais.
- *   aksiya-talis (module 5, le tréteau des peintres) : les barres 80 / 100, les trous 24, 30, 36, 44, 45, 46, les produits 2400 / 3600 / 3680,
- *   les rapports 3/10, 9/20, 23/50 et leurs écritures décimales 0,3 / 0,45 / 0,46.
- *   inshaat-talis (module 4, la banderole du derby) : la banderole de 10 cm, AN = 40 et NB = 30, la banderole réelle de 35 m (20 m + 15 m),
- *   les prix 650 / 600 / 13000 / 9000 / 22000, les 3000 supporters, les rapports 4/3 et 3/4, la part 4/7, les longueurs 40/7, 30/7,
- *   10/7, 40/3 et l'écriture décimale 5,7. (3/7 — le leurre MB/AB de la مسألة — n'est PAS dans ce balayage de texte : la طريقة « قطعة طولها
- *   14/3 » écrit la proportion DONNÉE 3/7 = 2/AB, un autre rôle ; dans le labo, le balayage par rôle de content/forbidden.js l'interdit comme
- *   part du tout.)
+ *   aksiya-talis (v2, 2026-11-29 — the world « الأهرامات »): its final mission « طريق الحجارة » (world/story.js) — the answers
+ *   OC/OA = 35/65 = 7/13 = OD/OB = OE/OB = 49/91, OF/OB = 41/91, and the cross products 35 × 91 = 65 × 49 = 3185 and
+ *   65 × 41 = 2665 that decide them. The old painters' trestle problem and its signature (80, 100, 24, 30, 36 …) were
+ *   deleted with the old version. The givens 65, 35, 91, 49, 41 are the card's lead, not its solution.
+ *   inshaat-talis (v2, 2026-11-29 — the world « الأهرامات »): its final mission « الحقل الجديد » (world/story.js) — the answers
+ *   BC² = 765 (so √85), BS/BC = 7/9, and the verdict's rope readings UA = 63, UC = 36. The old derby-banner problem and its
+ *   signature (10, 15, 20, 30, 35, 40, 4/3 …) were deleted with the old version: its small numbers are not this lesson's
+ *   climax any more (a knowledge quiz may answer « 15 »). The givens 6, 27, 7/2, 7/4 are the card's lead, not its solution.
  *   talis-hisab-atwal (v2, 2026-11-24 — the world « الأهرامات »): its final mission « ظلّ الهرم الأكبر » — the height 146 and the
  *   shadow 219 it is computed from (world/story.js); the old cinema problem and its signature were deleted with the old version.
  */
 const num = (list) => new RegExp(`(^|[^0-9,{}.])(${list.join('|')})(?![0-9]|\\{,\\})`);
 const frac = (n, d) => new RegExp(`frac\\{${n}\\}\\{${d}\\}`);
 const CLIMAX = {
-  'aksiya-talis': [num(['80', '100', '24', '30', '36', '44', '45', '46', '2400', '3600', '3680']), frac(3, 10), frac(9, 20), frac(23, 50), /0\{?,\}?(3|45|46)(?![0-9])/],
-  'inshaat-talis': [num(['10', '40', '30', '35', '20', '15', '650', '600', '13000', '9000', '22000', '3000']), frac(4, 3), frac(3, 4), frac(4, 7),
-    frac(40, 7), frac(30, 7), frac(10, 7), frac(40, 3), /5\{?,\}?7(?![0-9])/],
+  'aksiya-talis': [num(['3185', '2665']), frac(7, 13), frac(35, 65), frac(49, 91), frac(41, 91)],
+  'inshaat-talis': [num(['765', '63', '36']), frac(7, 9), /sqrt\{?85(?![0-9])/],
   'talis-hisab-atwal': [num(['146', '219'])],
-  // la synthèse (2026-11-10, pilote du recette « synthèse ») : des jetons DISTINCTIFS seulement — le défi 🏆 (module 8) et les réponses de la
-  // وضعية de l'unité (module 7). Jamais 2 ou 4 nus (ils toucheraient r^2 ou 1→2→3→4) ; le balayage complet par rôle est
-  // wadiya-idmajiya-talis/content/mission.test.js.
-  'wadiya-idmajiya-talis': [num(['201{,}06', '804{,}25', '50{,}27', '91{,}125', '286{,}28']), /10\{?,\}?5(?![0-9])/, /64\s*\\pi/, /\\dfrac\{14\}\{2\}/,
-    /12\s*-\s*h/, /18r\s*=\s*72/, /24r\s*=\s*108/, /7\{?,\}?25(?![0-9])/, /\\dfrac\{18\s*-\s*[hr]\}\{18\}/],
+  // the synthesis `wadiya-idmajiya-talis` left this scan on 2026-11-28: a v2 integration lesson has no knowledge file at all
+  // (its missions test their own strings, `missions/*.test.js`)
 };
 const BOOK = [/الكتاب(?!ة)/, /تمرين\s*\d+\s*:/, /خطأً? مطبعي/];
 const lessonOf = (path) => path.split('/')[1];
@@ -57,7 +54,8 @@ const lessonOf = (path) => path.split('/')[1];
 describe('unit 9 — mission strings and knowledge maps', () => {
   it('found the lessons', () => {
     expect(Object.keys(configs).length).toBeGreaterThanOrEqual(4);
-    expect(Object.keys(graphs).length).toBeGreaterThanOrEqual(4);
+    // the three lessons of keys have a map; the synthesis (v2 since 2026-11-28) has none
+    expect(Object.keys(graphs).length).toBeGreaterThanOrEqual(3);
     // the raw scans really read each converted lesson's knowledge, map, textbook and exercise files
     // (la synthèse n'a pas de content/exercises.js : chaque leçon convertie a au moins ses cartes, sa carte des معارف et ses textes)
     Object.keys(CLIMAX).forEach((id) => {
@@ -66,20 +64,20 @@ describe('unit 9 — mission strings and knowledge maps', () => {
     });
     // the v2 lesson of the unit has its world's knowledge only — no old file left beside it
     expect(Object.keys(raw).filter((path) => path.startsWith('../talis-hisab-atwal/'))).toEqual(['../talis-hisab-atwal/world/knowledge.js']);
+    expect(Object.keys(raw).filter((path) => path.startsWith('../inshaat-talis/'))).toEqual(['../inshaat-talis/world/knowledge.js']);
+    expect(Object.keys(raw).filter((path) => path.startsWith('../aksiya-talis/'))).toEqual(['../aksiya-talis/world/knowledge.js']);
     expect(Object.values(raw).every((src) => typeof src === 'string' && src.length > 100)).toBe(true);
   });
   it('the signature regexes catch what they must (negative controls)', () => {
     const sigs = CLIMAX['aksiya-talis'];
     const hit = (s) => sigs.some((re) => re.test(s));
-    ['$AM = 24$', 'AB = 80', '\\dfrac{9}{20}', '$0{,}45$', '2400', 'الثقب 45'].forEach((s) => expect(hit(s), s).toBe(true));
-    ['$AB = 9$', '\\dfrac{1}{3}', '$2{,}45$', '$0{,}35$', '124', '4,5'].forEach((s) => expect(hit(s), s).toBe(false));
+    // leçon 2 (v2) : the final mission's ratios and cross products, never a number that contains them nor the card's givens
+    ['\\dfrac{7}{13}', '\\dfrac{35}{65}', '$\\dfrac{49}{91}$', '\\dfrac{41}{91}', '$3185$', '65 \\times 41 = 2665'].forEach((s) => expect(hit(s), s).toBe(true));
+    ['$OA = 65$', '$OB = 91$', '49', '41', '\\dfrac{7}{130}', '\\dfrac{17}{13}', '31850', '2665{,}5', '\\dfrac{41}{9}'].forEach((s) => expect(hit(s), s).toBe(false));
     const hit3 = (s) => CLIMAX['inshaat-talis'].some((re) => re.test(s));
-    ['طولها 10 cm', '$\\dfrac{MA}{MB} = \\dfrac{4}{3}$', '\\dfrac{4}{7}', '$AN = 40$', '35 m', '$5{,}7$', '\\dfrac{40}{7}', '650'].forEach((s) => expect(hit3(s), s).toBe(true));
-    ['$AB = 9$', '\\dfrac{14}{3}', '\\dfrac{2}{3}', '$2{,}4$', '\\sqrt{13}', '\\dfrac{3}{5}', '12 cm', '110', '5,75', '$a^2+b^2$'].forEach((s) => expect(hit3(s), s).toBe(false));
-    // la synthèse : ses jetons distinctifs (défi 🏆 et réponses du module 7), jamais ses petits nombres
-    const hitS = (s) => CLIMAX['wadiya-idmajiya-talis'].some((re) => re.test(s));
-    ['$64\\pi$', '$10{,}5$ m', '$\\dfrac{14}{2}$', '$12 - h$', '$18r = 72$', '$24r = 108$', '$7{,}25$', '$\\dfrac{18 - h}{18}$', '201{,}06'].forEach((s) => expect(hitS(s), s).toBe(true));
-    ['$r^2$', '$1\\to2\\to3\\to4$', '$12{,}5$', '$40r=336$', '$75\\pi$', '$\\dfrac{16-h}{16}$', '$6{,}5$'].forEach((s) => expect(hitS(s), s).toBe(false));
+    // leçon 3 (v2) : the final mission's answers, never a number that contains them nor the card's givens
+    ['$BC^2 = 765$', '\\dfrac{7}{9}', '$\\dfrac{7}{3}\\sqrt{85}$', '\\sqrt85', 'UA = 63', '$UC = 36$'].forEach((s) => expect(hit3(s), s).toBe(true));
+    ['$15$', '$AB = 6$', '27', '\\dfrac{7}{2}', '\\dfrac{7}{4}', '\\sqrt{850}', '7650', '6,3', '$136$', '\\dfrac{7}{90}', '3,6'].forEach((s) => expect(hit3(s), s).toBe(false));
     // leçon 1 (v2) : the final mission's height and shadow, never a smaller number that contains them
     const hit1 = (s) => CLIMAX['talis-hisab-atwal'].some((re) => re.test(s));
     ['$h = 146$', '219 م', '146'].forEach((s) => expect(hit1(s), s).toBe(true));

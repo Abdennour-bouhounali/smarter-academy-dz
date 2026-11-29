@@ -19,7 +19,7 @@ describe('shadow-meet — the world', () => {
     expect(s.H).toBe(275);
     expect(s.OA).toBe(shadow(275, '14:00'));
     expect(s.OB).toBe(shadow(100, '14:00'));
-    expect(L.meetOf(s)).toEqual({ OA: 330, OB: 120, BA: 210 });
+    expect({ OA: s.OA, OB: s.OB, BA: s.meetX }).toEqual({ OA: 330, OB: 120, BA: 210 });
     // Thales at the meet, in cross products: OB × AM = OA × BE
     expect(s.OB * s.H).toBe(s.OA * L.STICK);
     expect(L.ratioText(s)).toBe('4/11');
@@ -145,7 +145,8 @@ describe('shadow-meet — the gestures', () => {
     expect(lab.stickX).toBe(x);
     expect(lab.last).toMatchObject({ kind: 'step', hourChanged: true, objectChanged: false });
     expect(L.sideOf(lab)).toBe('shade');                    // the tower's shadow grew over it
-    expect(L.meetOf(L.cur(lab))).toEqual({ OA: 1482, OB: 228, BA: 1254 });
+    const c = L.cur(lab);
+    expect({ OA: c.OA, OB: c.OB, BA: c.meetX }).toEqual({ OA: 1482, OB: 228, BA: 1254 });
     lab = meet(lab);
     expect(L.allSolved(lab)).toBe(true);
     expect(L.nextStep(lab)).toBe(lab);

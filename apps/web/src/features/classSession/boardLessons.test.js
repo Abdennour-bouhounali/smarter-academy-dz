@@ -30,6 +30,12 @@ describe('حصّة القسم — the lessons that have their own board (and no 
     expect(hasClassBoard('natiqa-ghayr-natiqa')).toBe(true);
     expect(BOARD_LESSONS).toContain('talis-hisab-atwal'); // unit 9, lesson 1 joined with its script and memo (2026-11-24)
     expect(hasClassBoard('talis-hisab-atwal')).toBe(true);
+    expect(BOARD_LESSONS).toContain('wadiya-idmajiya-talis'); // unit 9, its last lesson, joined with its script and memo (2026-11-28)
+    expect(hasClassBoard('wadiya-idmajiya-talis')).toBe(true);
+    expect(BOARD_LESSONS).toContain('inshaat-talis'); // unit 9, lesson 3 joined with its script and memo (2026-11-29)
+    expect(hasClassBoard('inshaat-talis')).toBe(true);
+    expect(BOARD_LESSONS).toContain('aksiya-talis'); // unit 9, lesson 2 joined with its script and memo (2026-11-29)
+    expect(hasClassBoard('aksiya-talis')).toBe(true);
     expect(hasClassBoard('muadalat-x-murabba')).toBe(false); // a lesson still on the mission player: no board yet
     expect(hasClassBoard(undefined)).toBe(false);
     const config = LESSON_CONFIG;

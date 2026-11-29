@@ -225,8 +225,8 @@ export const UNIT_MISSIONS = Object.freeze({
   'khassiyat-talis': {
     icons: {
       'talis-hisab-atwal': '🪢', // the knotted rope of « الأهرامات » (v2, 2026-11-24; the cinema of its old mission is gone)
-      'aksiya-talis': '🖌️',
-      'inshaat-talis': '🚩',
+      'aksiya-talis': '📍', // the stake he plants in « الأهرامات » (v2, 2026-11-29; the painted wall of its old mission is gone)
+      'inshaat-talis': '🧭', // the builders' compass of « الأهرامات » (v2, 2026-11-29; the derby banner of its old mission is gone)
       'wadiya-idmajiya-talis': '🧩',
     },
     short: {

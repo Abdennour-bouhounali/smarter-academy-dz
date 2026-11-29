@@ -313,13 +313,6 @@ export const MANIPULATION_TYPES = Object.freeze({
     shows: 'إذا قطع مستقيمان متوازيان مستقيمين متقاطعين في A فإن أطوال المثلثين متناسبة: AB′/AB = AC′/AC = B′C′/BC = k ، والمثلث الصغير تصغير للكبير بمعامل k',
     controls: { reset: true, nextStep: false, toggleExplanation: true, changeNumbers: false },
   },
-  'parallel-level': {
-    // LE NIVEAU À BULLE : deux points posés par l'élève sur deux droites sécantes graduées (les montants d'une échelle
-    // double, puis les droites de نشاط 2) ; la barre (B′C′) n'est « de niveau » — parallèle à (BC) — que si
-    // AB′/AB = AC′/AC ET si les points sont dans le même ordre ; des rapports égaux de part et d'autre de A la refusent.
-    shows: 'إذا كان AB′/AB = AC′/AC وكانت النقط A، B، B′ و A، C، C′ مرتبة بنفس الترتيب فإن (B′C′) يوازي (BC) ؛ نسبتان مختلفتان تثبتان عدم التوازي',
-    controls: { reset: true, nextStep: false, toggleExplanation: true, changeNumbers: false },
-  },
   'segment-divider': {
     // L'ÉVENTAIL DES PARALLÈLES : l'élève trace une demi-droite depuis A, y reporte au compas n ouvertures égales,
     // relie la dernière marque à B puis fait glisser l'équerre le long de la règle : les parallèles découpent [AB] en

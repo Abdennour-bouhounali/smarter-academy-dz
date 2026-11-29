@@ -44,9 +44,15 @@ describe('the light of the runtime (K-f)', () => {
   });
 
   it('none of the worlds before the pyramids overrides a light hook', () => {
-    for (const Kind of [DivisorIslesGame, RootCourtsGame, MissionIsleGame])
+    for (const Kind of [DivisorIslesGame, RootCourtsGame])
       for (const h of HOOKS)
         expect(Object.prototype.hasOwnProperty.call(Kind.prototype, h), `${Kind.name}.${h}`).toBe(false);
+    // the mission isle has a backdrop a lesson may ask for (`backdrop: 'nile'`, 2026-11-29): it gives the sun and the fog
+    // for that backdrop only (its hooks fall back to the runtime's), and never the shadow box
+    for (const h of HOOKS)
+      expect(Object.prototype.hasOwnProperty.call(MissionIsleGame.prototype, h), `MissionIsleGame.${h}`).toBe(
+        h === 'sunDir' || h === 'fogRange',
+      );
   });
 
   it('a world that gives the hooks gets its sun, its box (centred where it says) and its fog; the far plane follows', () => {

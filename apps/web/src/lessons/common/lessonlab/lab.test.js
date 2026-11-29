@@ -97,7 +97,9 @@ describe('مختبري — the instruments a lesson may show', () => {
       'tayin-pgcd',
     ]);
     // the instruments of lessons 7 and 8, of unit 2 and of unit 9 come after it
-    expect(lab.all.length).toBe(TOOLS.filter((t) => !['duo', 'strip', 'court', 'piece', 'rope'].includes(t.id)).length);
+    expect(lab.all.length).toBe(
+      TOOLS.filter((t) => !['duo', 'strip', 'court', 'piece', 'rope', 'rope-cross'].includes(t.id)).length,
+    );
   });
 
   it('« تعيين القاسم المشترك الأكبر »: its own instrument (the two lists BUILT), lesson 4’s beside it in the cabinet', () => {
@@ -717,6 +719,7 @@ describe('مختبري — the sounds', () => {
       'NumberCourt',
       'FractionPlatform',
       'RopeTriangle',
+      'RopeCross',
     ].map((n) => `./tools/${n}.jsx`),
   ];
   /** Every sound name written in the lab's code: play('x'…), useChime(play, 'x'…), and the two names of a « a ? 'x' : 'y' ». */

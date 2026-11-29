@@ -1,10 +1,11 @@
 import {
-  layoutGeoFigure, tickMarks, parallelArrows, rightAngleSquare, angleArc, vectorArrow, semicirclePath, centeredArc,
+  layoutGeoFigure, tickMarks, parallelArrows, rightAngleSquare, angleArc, vectorArrow, semicirclePath, centeredArc, ellipseHalves,
 } from './geoFigure';
 
 /**
  * Une figure de géométrie DÉCLARATIVE (vecteurs fléchés et quadrillage depuis les unités 11–12, points nommés, segments, droites, demi-droites, polygones,
- * angles droits, angles, traits d'égalité, chevrons de parallélisme) — la donnée est décrite dans
+ * angles droits, angles, traits d'égalité, chevrons de parallélisme ; ellipses — la base d'un cône ou d'un cylindre en
+ * perspective, unité 9) — la donnée est décrite dans
  * geoFigure.js. Dessinée en SVG, jamais une image ; les noms de points et les longueurs sont du
  * texte LTR (`direction="ltr"`), l'élément porte un `aria-label` arabe.
  *
@@ -70,6 +71,19 @@ export default function GeoFigure(fig) {
           const o = L.P[c.center];
           const r = c.radius != null ? Number(c.radius) * L.scale : Math.hypot(L.P[c.through][0] - o[0], L.P[c.through][1] - o[1]);
           return <circle key={`ci${i}`} cx={o[0]} cy={o[1]} r={r} fill="none" stroke={STROKE[c.tone ?? 'slate']} strokeWidth={1.4} strokeDasharray={c.dashed ? '5 4' : undefined} data-geo-circle />;
+        })}
+        {(fig.ellipses ?? []).map((e, i) => {
+          const o = L.P[e.center];
+          const rx = Number(e.rx) * L.scale; const ry = Number(e.ry) * L.scale;
+          const common = { fill: 'none', stroke: STROKE[e.tone ?? 'slate'], strokeWidth: 1.6 };
+          if (!e.back) return <ellipse key={`el${i}`} cx={o[0]} cy={o[1]} rx={rx} ry={ry} {...common} strokeDasharray={e.dashed ? '5 4' : undefined} data-geo-ellipse />;
+          const h = ellipseHalves(o, rx, ry);
+          return (
+            <g key={`el${i}`} data-geo-ellipse>
+              <path d={h.back} {...common} strokeDasharray="5 4" />
+              <path d={h.front} {...common} strokeDasharray={e.dashed ? '5 4' : undefined} />
+            </g>
+          );
         })}
         {(fig.arcs ?? []).map((a, i) => {
           const c = STROKE[a.tone ?? 'rose'];

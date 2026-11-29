@@ -10,6 +10,14 @@
 // fast-forwarded; the state READ for the question (the stage, the step's kind and stakes, the drawn points). Every length
 // the walk types or stops at is computed HERE (./thales.mjs, ./exact.mjs) from the record, the register's rows and the
 // drawn points — a length read off the drawing is what the rope would read there.
+//
+// A STAGE ON A STORY'S GROUND (lessons 2 and 3, the shared contract — GAME_WORLD.md §2ter-4): its points are the story's
+// (`window.__np.points()` holds them under the stage's key, as lesson 1's); a measuring slide stops on the drawn
+// distance to its stake; a slide `between` on the last knot before its far point; a PLANTING slide plays the knots the
+// lesson's walk descriptor computes from the screen (`D.plants[stepId](ctx)` → signed knots, the last one the right one),
+// puts the rope down once mid-way (E, nothing judged), then plants with the button or with Enter, waits for the close
+// shot and reads the fact (`data-np-carry` / `data-np-lots`); a ground mission takes `D.mission(lead)` and, when given,
+// `D.missionWrong(vals)` first — its verdict figure (`data-np-verdict`, « continue ») or its build in 3D.
 import { createWalk } from '../../walk.mjs';
 import { namesOf, WORLD_LESSONS } from '../../lessonWords.mjs';
 import * as checks from '../checks.mjs';
@@ -98,7 +106,29 @@ export function npWorld(w, page, L) {
       const st = g.stepNow();
       if (!st) return null;
       const { id, kind, from, toward, stake, at, order, seg, edge, sight, canal, ghost, stick, shadow, base, key } = st;
-      return { id, kind, from, toward, stake, at, order, seg, edge, sight, canal, ghost, stick, shadow, base, key };
+      // a ground step: whether it plants, stretches between two knots, or is judged — never its target nor its truth
+      const ground = st.ground
+        ? { planting: st.target == null && !st.between, between: Boolean(st.between), judged: Boolean(st.judge) }
+        : null;
+      return {
+        id,
+        kind,
+        from,
+        toward,
+        stake,
+        at,
+        order,
+        seg,
+        edge,
+        sight,
+        canal,
+        ghost,
+        stick,
+        shadow,
+        base,
+        key,
+        ground,
+      };
     });
   const pts = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__np.points())));
   /** Zero placed beside a place of the stage he stands on (as the islands' walks place him at an altar). */
@@ -218,7 +248,74 @@ export function npWorld(w, page, L) {
     }
     return (await s()).verdict;
   };
-  return { ...base, ff, s, step, pts, near, actAt, knots, slideTo, order, built, promptText, check };
+  /**
+   * The rope to a SIGNED knot (a slide with `back`: past the vertex is negative): one tap finds which arrow goes towards
+   * `toward`, the arrow is HELD until two knots before, then tapped knot by knot. Returns whether it stands there.
+   */
+  const slideToKnot = async (target, label) => {
+    await page.waitForSelector('[data-np-rope]', { timeout: 8000 });
+    await page.keyboard.press('ArrowRight');
+    await ff(0.06);
+    const k1 = await knots();
+    const plus = k1 > 0 ? 'ArrowRight' : 'ArrowLeft';
+    const minus = plus === 'ArrowRight' ? 'ArrowLeft' : 'ArrowRight';
+    if (Math.abs(target - k1) > 4) {
+      const key = target > k1 ? plus : minus;
+      await page.keyboard.down(key);
+      const r = await page.evaluate(async (t) => {
+        const g = window.__world;
+        for (let n = 0; n < 900; n += 1) {
+          g.step(0.04);
+          await null;
+          const k = g.getState().rope?.knots;
+          if (k == null || Math.abs(k - t) <= 2) return { k, n };
+        }
+        return { k: g.getState().rope?.knots, n: 900 };
+      }, target);
+      console.log(`NOTE  ${label}: held ${r.n} frames to the knot ${r.k}`);
+      await page.keyboard.up(key);
+      await ff(0.08);
+    }
+    for (let n = 0; n < 400; n += 1) {
+      const k = await knots();
+      if (k == null || k === target) break;
+      await page.keyboard.press(k < target ? plus : minus);
+      await ff(0.08);
+    }
+    await ff(0.3);
+    return (await knots()) === target;
+  };
+  /** « plant here »: by the button, or by Enter — then the close shot, then the fact (null if none came). */
+  const plantNow = async (how, label) => {
+    expect((await page.locator('[data-np-plant]').count()) === 1, `${label}: the plant button stands beside the rope`);
+    if (how === 'key') await page.keyboard.press('Enter');
+    else await page.click('[data-np-plant]');
+    let shot = false;
+    for (let n = 0; n < 40; n += 1) {
+      await ff(0.25);
+      shot ||= (await page.locator('[data-np-carry-shot]').count()) > 0;
+      const x = await s();
+      if (x.phase === 'play' && x.verdict?.kind === 'judge') return { verdict: x.verdict, shot };
+    }
+    return { verdict: null, shot };
+  };
+  return {
+    ...base,
+    ff,
+    s,
+    step,
+    pts,
+    near,
+    actAt,
+    knots,
+    slideTo,
+    slideToKnot,
+    plantNow,
+    order,
+    built,
+    promptText,
+    check,
+  };
 }
 
 const dist = (a, b) => Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0), a.z - b.z);
@@ -407,6 +504,86 @@ export async function npStoryWalk(L, D, opts) {
     await ff(0.8);
     lap('title');
 
+    /**
+     * A PLANTING slide of a story's ground: the knots the lesson's descriptor computes from the screen (`D.plants`),
+     * the last one the right one. The first try puts the rope down once mid-way (nothing judged), then plants by the
+     * button; the next ones by Enter. Each try: the close shot, a fact (never « wrong »), the instruction still there.
+     */
+    const playPlanting = async (st, P, tag) => {
+      const tries = (await D.plants?.[st.id]?.(ctx)) ?? [];
+      expect(tries.length > 0, `${tag}: the lesson's walk gives the knots to plant (D.plants.${st.id})`);
+      for (const [n, k] of tries.entries()) {
+        const now = await W.step();
+        if (now?.id !== st.id) {
+          check(n === tries.length, `${tag}: the step ended after ${n} tries (${tries.length} planned)`);
+          break;
+        }
+        await W.actAt(P[st.from], `${tag}-${n + 1}`);
+        if (n === 0) {
+          await W.slideToKnot(Math.trunc(k / 2) || 1, `${tag} half-way`);
+          await page.click('[data-np-drop]');
+          await ff(0.3);
+          const x = await s();
+          check(!x.rope && x.verdict?.kind !== 'judge', `${tag}: the rope put down half-way — nothing judged`);
+          await W.actAt(P[st.from], `${tag}-${n + 1} again`);
+        }
+        const at = await W.slideToKnot(k, `${tag}-${n + 1}`);
+        expect(at, `${tag}: the rope stands on the knot ${k}`);
+        if (n === 0) await shotWorld(`${tag}-hold`);
+        const { verdict, shot } = await W.plantNow(n === 0 ? 'button' : 'key', `${tag}-${n + 1}`);
+        expect(verdict, `${tag}: planted at ${k} — the world answers with a fact`);
+        check(
+          verdict.judge !== 'carry' || shot,
+          `${tag}: the close shot on the carried rope's end (data-np-carry-shot) — « ${verdict.fact} »`,
+        );
+        const said = await page.evaluate(() => document.querySelector('[data-np-fact]')?.innerText ?? '');
+        check(
+          said.length > 4 && !WRONG_WORDS.test(said),
+          `${tag}: the fact of ${k} is a fact (« ${said.slice(0, 70)} »)`,
+        );
+        await shotWorld(`${tag}-${n + 1}-${verdict.fact}`);
+      }
+      const after = await W.step();
+      expect(after?.id !== st.id, `${tag}: the step is over after its tries`);
+    };
+    /** A mission on a story's ground: a wrong card first when the descriptor gives one, then the right one. */
+    const playGroundMission = async (st, P, tag) => {
+      const m = L.lesson.story.mission;
+      const vals = D.mission(m.lead.join(' '));
+      const tries = [...(D.missionWrong ? [D.missionWrong(vals)] : []), vals];
+      let said = '';
+      for (const [n, v] of tries.entries()) {
+        await W.actAt(P[st.at], `${tag}-${n + 1}`, 2);
+        await page.waitForSelector('[data-np-mission]', { timeout: 5000 });
+        for (const [nm, x] of Object.entries(v))
+          if (await page.locator(`[data-np-mission] [data-rf-use="${nm}"]`).count())
+            await page.fill(`[data-np-mission] [data-rf-use="${nm}"]`, String(x));
+          else await page.click(`[data-np-mission] [data-kit-choice="${nm}"] [data-kit-option="${x}"]`);
+        await w.shot(page, `${tag}-${n + 1}-card`, { exit: ['[data-np-card-later]', '[data-di-exit]'], numbers: true });
+        await page.click('[data-np-card-check]');
+        if (m.verdict) {
+          await page.waitForSelector('[data-np-verdict]', { timeout: 5000 });
+          const f = ((await page.textContent('[data-np-card-fact]').catch(() => '')) ?? '').trim();
+          check(!WRONG_WORDS.test(f), `${tag}: the verdict figure, and a fact under it (« ${f.slice(0, 70)} »)`);
+          await w.shot(page, `${tag}-${n + 1}-verdict`, { exit: ['[data-np-card-continue]'], numbers: true });
+          await page.click('[data-np-card-continue]');
+        }
+        const before = n > 0 ? said : null;
+        for (let k = 0; k < 50 && !['play', 'end'].includes((await s()).phase); k += 1) await ff(0.25);
+        said = await page.evaluate(() => window.__world.getState().say?.text ?? '');
+        if (!m.build) continue;
+        if ((await s()).phase === 'end') {
+          // the right card ends the story: the finale (no instruction any more, by design) — the world SAYS what it
+          // built, never the sentence of the try before (play.md §1)
+          check(
+            said.length > 0 && said !== before && !WRONG_WORDS.test(said),
+            `${tag}-${n + 1}: the world says what it built (« ${said.slice(0, 70)} »), not the try before's sentence`,
+          );
+          await w.shot(page, `${tag}-${n + 1}-built`, { numbers: true });
+        } else await shotWorld(`${tag}-${n + 1}-built`);
+      }
+    };
+
     /** Plays the steps of the stage he stands on until only the dock is left. */
     const playStage = async (i) => {
       const P = (await W.pts())[['field', 'ws', 'river', 'summit', 'plateau'][i]];
@@ -420,6 +597,10 @@ export async function npStoryWalk(L, D, opts) {
         const tag = `${STAGES[i]}-${st.id.replace(/\?/g, 'q')}`;
         const obj = (await s()).objective;
         check(obj.length > 10, `${tag}: the instruction says what to do (« ${obj.slice(0, 80)} »)`);
+        if (st.kind === 'slide' && st.ground?.planting) {
+          await playPlanting(st, P, tag);
+          continue;
+        }
         if (st.kind === 'slide') {
           const from = st.edge ? P.B : P[st.from];
           await W.actAt(from, tag);
@@ -427,7 +608,9 @@ export async function npStoryWalk(L, D, opts) {
           // where the hand stops: on the stake (the drawn distance), where S hides F, where the drawn triangle's
           // shadow tip meets A — or as far as what is built
           let target = null;
-          if (st.stake && P[st.stake]) target = Math.round(dist(P[st.from], P[st.stake]));
+          if (st.ground?.between) target = Math.floor(dist(P[st.from], P[st.toward]) + 1e-9);
+          else if (st.stake && P[st.stake]) target = Math.round(dist(P[st.from], P[st.stake]));
+          else if (st.ground) target = Math.round(dist(P[st.from], P[st.toward]));
           else if (st.sight) {
             const { E, S, F } = P;
             const u = (E.z - F.z) / (S.z - F.z);
@@ -464,6 +647,24 @@ export async function npStoryWalk(L, D, opts) {
             await shotWorld(`${tag}-read`);
           }
           if (i === 4 && st.ghost) await shotWorld(`${tag}-meet`);
+          if (st.ground?.between) {
+            const v = (await s()).verdict;
+            check(
+              v?.kind === 'between' && v.m === target,
+              `${tag}: the rope reads « between the knots ${target} and ${target + 1} » (${v?.m})`,
+            );
+            await shotWorld(`${tag}-between`);
+          }
+          if (st.ground?.judged) {
+            for (let n = 0; n < 40 && (await s()).phase !== 'play'; n += 1) await ff(0.25);
+            const v = (await s()).verdict;
+            check(v?.kind === 'judge', `${tag}: the tied rope is judged — « ${v?.fact} »`);
+            await shotWorld(`${tag}-judged`);
+          }
+          continue;
+        }
+        if (st.kind === 'mission' && st.ground) {
+          await playGroundMission(st, P, tag);
           continue;
         }
         if (st.kind === 'predict' || st.kind === 'order') {

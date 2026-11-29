@@ -12,10 +12,12 @@
 import { Plan } from './InquiryPlan';
 import { Halfturn } from './InquiryHalfturn';
 import { Scale } from './InquiryScale';
+import { Stake } from './InquiryStake';
+import { Construct } from './InquiryConstruct';
 import { DIR } from './strings';
 import './inquiry.css';
 
-const KINDS = { plan: Plan, halfturn: Halfturn, scale: Scale };
+const KINDS = { plan: Plan, halfturn: Halfturn, scale: Scale, stake: Stake, construct: Construct };
 
 export default function Inquiry({ spec, game, onDone }) {
   const Kind = KINDS[spec.kind];

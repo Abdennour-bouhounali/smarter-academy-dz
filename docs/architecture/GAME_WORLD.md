@@ -305,6 +305,22 @@ is played by `gameworld/missions/MissionRunner.jsx`, ONE engine for every missio
 `connect`, `plan`, `work`, `review`; `resume` for a mission left half-way); the
 scenes are the depot's (`runLots`, `runPairing`, `setPlot` / `runRing`). A new SCENE is added to the depot only when a
 family of situations needs it (the plan's §6 table). Text on this world's screens is never under 18 px.
+**Opt-in by data since 2026-11-28 (4AM unit 9, `wadiya-idmajiya-talis`; a mission without these fields plays as before —
+the exact shapes: `docs/reports/gates/UNIT9_L4_ENGINE_NOTES.md`):** a decimal box `{ box, dec: true }` (digits and one
+comma, 7 characters; `check` receives the exact string `write(read(typed))`, « 2,5 ») and a fraction `{ frac: { n, d } }`
+over a real bar (each term a box or a printed LaTeX string; boxes found by `forgeBlocks › boxesOf`) — `missions/shape.js`;
+THE FIGURE PANEL `parts.jsx › FigurePanel` (`sit.figure`, `step.figure` drawn when a step opens — a `review` step's once
+its fault is found —, the `figure` a `check` or a `try` returns, drawn whatever he typed; a list = a drawing and its
+insets; `schematic` prints « الشكل تخطيطيّ »; at most 360 × 240 at the top of the middle column, shrinking first, never
+under 180 px; kept in the half-way save; `data-ms-figure`, `data-ms-built`); choices `{ id, text?, tex?, figure? }` (a
+drawing in a 180 × 120 light panel); every sentence holding `$…$` drawn by MathText (`parts.jsx › Tx` — a string without
+`$` is untouched); `bem: false` gives the finale « حللتَ وضعية إدماجية: {session} ». The world is called only for a
+`scene` (`shape.js › playScene`); `scene: { kind: 'figure' }` builds no crate and no plot. `lesson.backdrop: 'nile'`: no
+depot is built (every use is `this.depot?.`), a static Nile from `nilePyramids/scenery.js`'s exports (ground and river,
+palms, three stepped pyramids, the physical sky; fog 600–5000 m) stands behind, and the robot and camera take its spot
+(`Game.js › spot`). The home lays more than three cards in as many columns of 14,5rem (`data-mi-cards`). The new pieces
+are LIGHT, in the palette `--w-*` (given on `.ms-root`); the runner's older panels are still the night ones.
+`GeoFigure` draws ellipses `{ center, rx, ry, back?, dashed?, tone? }` (`back`: the back half dashed).
 Its home has a third door when the lesson gives `lesson.endless` (`{ title, say, levels, gates, round(level, rand) }`):
 the unit's ENDLESS GAME — lesson 1's gate run design for design (rail of light, arches, board, camera, `di-dash`
 screen), with no end and faster — the phase is `run`; the lesson gives
@@ -676,6 +692,67 @@ one experiment (or a case in the forge's mirror) alone in the forge's experiment
 `mission: { title, lead, figure?, lines(), check(vals) → 'ok' | fact, height(vals) → h }`;
 `box: { title, lead, figure?, lines(), check(vals) }`; `recall`, `onArrive`, `afterKey[key]`, `complete`.
 A card's figure is the lesson's `GeoFigure` spec; the card prints « الشكل تخطيطيّ » under it (gate F4).
+
+**A stage on the story's ground — the shared contract of lessons 2 and 3** (built 2026-11-28 from
+`docs/reports/gates/UNIT9_L3_GATE_A_2.md` « The shared contract »; unit-tested, NOT yet walked nor seen in a browser).
+Everything is opt-in by story data: a story without `ground` plays lesson 1's stages exactly as before.
+
+- `story.ground[stageId] = { points: { name: [u, v] }, stakes: [name], given: [{ seg, len }], lines: [{ from, to, kind }],
+  area: [names], table: name, steps: [step] }`. Metres, exact strings or numbers; `u` downstream along the bank (−z), `v`
+  inland (+x), from the dock's ANCHOR, `logic.js › GROUND_AREAS` (each dock's free rectangle; `groundFit(stageId, ground)`
+  lists what stands outside — every point and every slide's reach, `max` and `back`). `lines.kind`: `tape`, `road`,
+  `canal`, or `right` (`{ from, to, at, kind: 'right' }`: the 3-4-5 rope's mark at `at`, along `at→from` and `at→to`).
+  `given` fills the register (« record » rows) and the top view's labels; the masons' table stands on the point `table`.
+- A ground switches off, for its stage only, lesson 1's props, stakes, letters, register rows, top-view labels and
+  `forgeLog` cases there (`Game.js › onGroundAt`); the scenery stays (the pyramids, the ramp, the docks). Lesson 1's
+  points are kept in `this.L1` for that scenery; `this.pts[key]` / `this.P[i]` hold the ground's (the walks read them).
+- Steps: `{ kind: 'slide', id, from, toward, seg?, target?, stake?, max, back?, judge?, plants?, between?, until?,
+  segment? }`, `{ kind: 'forge', key }` (at the table, when `lesson.forges[key]` exists), `{ kind: 'mission', at, id? }`.
+  A MEASURING slide (`target`) ties by itself as before, and is done on its tie even when it is judged (its judge is
+  a fact shown and logged; `until` is read on planting slides only). A PLANTING slide (no `target`) never ties: while
+  he holds the rope the chip shows « اغرس الوتد هنا » (button `data-np-plant`, Enter or Space — `Game.plant`) and
+  « ضع الحبل » (E, nothing judged); a plant at knot 0 does nothing. `back`: the knot goes past `from`, SIGNED (positive
+  towards `toward`; `gestures.js › slide({ min })`). `plants`: the point his plant creates — a stake, a point of the
+  ground later steps may name, saved; a new try moves it. `segment: { from, to, kind }` (an addition to the contract):
+  drawn with each try (lesson 2's canal), replaced by the next try. `between: true`: the rope ties on the last knot
+  before `toward` (`logic.js › betweenKnot`), lays the whole line and reads « بين العقدتين m و m+1 »; done.
+- `judge`: `{ kind: 'lots', n, truth }` (his lot laid n times, two tones) or `{ kind: 'carry', from, ref: [X, Y] }` (the
+  rope laid square from `from` to (XY), carried to the planted or tied point, laid square again; `logic.js ›
+  carryFact`: exact cross products, no root). Facts: ONE vocabulary `under · on · over`; the words are
+  `story.text.fact[stepId]` (an object of facts, or a function of the fact), else `story.text.fact.on|under|over`, else
+  the world's `WORLD_TEXT.ground.fact[judge]`. The side is LOGGED (`side: true` when the signed knot is not on the
+  truth's side) and never said. Every try is logged `{ stage, step, kind: 'judge', judge, knot, fact, side }`.
+  `until`: `'on'` (default) or `{ tries: n }` (done after n tries, or on « on »). After each miss
+  `story.onMiss(game, stepId, n)` (n = the misses so far); `game.lightRows(ids)` lights register rows. A first try « on »
+  gives the stage's star. The fact stands in the kit's `world.Fact` slot (the right edge, `world.css` « WHERE THE
+  MESSAGES STAND »); lesson 1's facts stay in its HUD as before.
+- `game.buildOn(stageId, { id?, marks, segments, ropes, shot? })`: `marks: [{ name, on: [P, Q], at } | { name, at: [u, v] }]`
+  (named stones, points of the ground), `segments: [{ from, to, kind }]`, `ropes: [{ from, to, reads? } | { kind: 'carry',
+  from, ref: [X, Y], to } | { kind: 'lots', from, toward, knot, n }]`; a place is a point's name or `[u, v]`. A spec with
+  an `id` replaces the one before it (a judged try is the build of id = its step's id, so the LAST try — lesson 3's
+  seven lots, lesson 2's canal — stays drawn and comes back after a reload). The close shot: the camera on the rope's
+  first end 0,6 s, cut to its far end 1,5 s (`data-np-carry-shot`), then it stays over it until he walks.
+- `story.mission`: `step: true` (the kit's `UseLines step`, one line at a time); `height` absent → no flight; `build(vals)`
+  → a build spec carried out BEFORE the card's fact, right or wrong (id `mission`); `verdict(vals)` → a GeoFigure the card
+  draws in place of its figure (`data-np-verdict`), the fact under it, « واصل » (`data-np-card-continue`,
+  `Game.closeVerdict`) closes it. On « ok »: noon only with `story.box`, else `finale()` — and with `build`, Zero first
+  SAYS the carried rope's fact of what was built (`story.text.fact[stepId][on|under|over]`), never the try before's
+  sentence (2026-11-29). `row: n` lays the card's first n lines side by side on one row (short ratio lines; lesson 2's
+  plateau card: three ratios, then the road and the two stakes, each on its own line — five lines one under the other
+  zoomed the card under 12 px). The typed numbers of the card read dark on their white boxes (`.np-card .rf-use input`).
+- `story.evidence(game, stageId) → rows` replaces lesson 1's cases in `forgeLog` (then the mirror's cases).
+- Saved: `done` (a judged step: `{ knot, fact, side }`; a `between`: `{ between: m }`), the log, `planted` (stage →
+  name → `{ step, knot }`) and `builds` (stage → specs) — the last two only for a story with `ground`.
+- Words: `WORLD_TEXT.ground` (`objective.plant | between | card`, `fact`, `hud.planted`), `prompt.plant`, `prompt.drop`,
+  `stage.card.continue | trueScale`; a ground step's instruction is `story.text.objective[stepId]` (a string or
+  `(game) => string`), else the world's default. France's `strings.fr.js` needs the same keys (not in this repository).
+- Hooks: `data-np-step`, `data-np-rope` (signed), `data-np-plant`, `data-np-judge`, `data-np-carry|lots=<fact>`,
+  `data-np-planted`, `data-np-between`, `data-np-carry-shot`, `data-np-lit`, `data-np-verdict`,
+  `data-np-card-continue`; `window.__np.ground(stageId)` (the points as written, planted ones included). The walk
+  players: `e2e/lib/lessonWalk/worlds/nilePyramids.mjs › slideToKnot`, `plantNow`, and in the story walk
+  `playPlanting` (`D.plants[stepId](ctx)` → the signed knots) and `playGroundMission` (`D.mission`, `D.missionWrong`).
+- Tests: `nilePyramids/ground.test.js` (the judges, the areas, `resolveSpec`), `groundGame.test.js` (the step machine on a
+  stand-in: one stage of lesson 2, one of lesson 3, from `test/grounds.js`), `groundRender.test.jsx`.
 
 **The forge in this world** (`ruleForge.js`, `forgeParts.jsx`, `Gauge.jsx`, `figure.js`, `surd.js`): a CASE is a Thalès
 figure `thalesCase({ kind: 'nested' | 'butterfly', names: { V, M, B, N, C }, len: { VM, VB, VN, VC, MN, BC }, held?, head?,
@@ -1098,7 +1175,11 @@ predictions (§2ter-1 « A situation lived on the islands ») — opens directly
   tested, the nudges and the level they give (`alone` / `nudged` / `guided`), his predictions. Browser only for now: a teacher
   does not see it yet.
 - **It cannot be skipped**: a forge left unfinished opens again at the next « واصل » (`Game.start`). The 3D world is not drawn
-  behind it.
+  behind it. **A forge whose experiment (`inquiry`) was played reopens on its tiles, not on the experiment's first round**
+  (2026-11-29): `RuleForge` hands the result to `game.keepInquiry(key, result)` and, on mounting, rebuilds his rows from
+  `game.inquiryKept(key)` through `forge.fromInquiry` — both hooks optional; « الأهرامات » keeps the result in its save
+  (`inquiries`, dropped at the seal); a world without them replays the experiment as before; an experiment that WRITES the
+  rule is always played again.
 - Check: `divisorIsles/ruleForge.test.js` (the law of the world: exactly one of the sixteen rules agrees with every bridge;
   the evidence, the predictions, the nudges) and the lesson's `world/forges.test.js` (29 tests — for EACH of the four
   forges: sixteen rules can be written and one holds; every false rule is contradicted by the evidence or by an attack; the

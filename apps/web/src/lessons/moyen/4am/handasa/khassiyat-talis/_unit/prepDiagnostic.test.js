@@ -33,8 +33,8 @@ describe('« أستعدّ » in every lesson of the unit', () => {
     expect(config.priorKnowledge.length).toBeGreaterThan(0);
   });
 
-  it('the v2 lesson of the unit has no « أستعدّ » page left', () => {
-    expect(LESSONS.filter((l) => isV2(l.id)).map((l) => l.id)).toEqual(['talis-hisab-atwal']);
+  it('the v2 lessons of the unit have no « أستعدّ » page left', () => {
+    expect(LESSONS.filter((l) => isV2(l.id)).map((l) => l.id)).toEqual(['aksiya-talis', 'inshaat-talis', 'talis-hisab-atwal', 'wadiya-idmajiya-talis']);
   });
 
   it.each(ON_PAGES.map((l) => [l.id]))('%s: every item is sourced, typed and uses a declared skill', (id) => {

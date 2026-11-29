@@ -85,7 +85,7 @@
   clear: both;
 }
 /* à côté d'une figure, une ligne de choix (BatchChoiceQuestion) ne réserve plus 14rem à son étiquette : ses choix restent sur une ligne
-   au lieu de s'empiler un par ligne (aksiya-talis, 1024 × 768 : l'écran tombait à 66 %) */
+   au lieu de s'empiler un par ligne (unité 9, 1024 × 768 : l'écran tombait à 66 %) */
 [data-mission-player] [data-paging-pair="question"] [data-batch-cols] > div > div:first-child {
   min-width: 4.5rem;
 }

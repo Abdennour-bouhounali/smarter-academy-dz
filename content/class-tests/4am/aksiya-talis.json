@@ -1,0 +1,175 @@
+{
+  "_comment": "« حصّة القسم » — the DEFAULT class tests of lesson « الخاصية العكسية لخاصية طالس وإثبات التوازي » (docs/architecture/CLASS_SESSION.md §4; design docs/reports/UNIT9_L2_AKSIYA_TALIS_DESIGN.md §7.2). `start` opens the hour: what the lesson stands on (equal fractions and the fourth proportional, 3am.m1.r08; the proportional lengths of 3AM, 3am.m2.r03; a length by lesson 1's property, 4am.m2.r01), then two questions of the NEW lesson in plain geometric words, never with a key's name (`teaser`: where to put a point so that the lines ARE parallel — nested, then a butterfly — asked again at the end with other numbers and the same answer). `end` closes on the two الكفاءات (both one item of the learning net, 4am.m2.r01): P1 parallel or not, decided by the two products (e3, e4, e5, e7) and never by two rounded values (e6); P2, the order of the points, is in the WORDS of every question (« M من [AB] », « من جهتين مختلفتين »). No check type exists yet for a verdict « parallel? » on an order trap (the claim kind `converse` exists in kit/claims.js, not in defaultTests.test.js): the order traps of the design (its t1 and e4) are NOT here — reported. A sentence « $p \\times q = r \\times s$ ، إذن (…) ∥ (…) » is checked by `equality`: its premise decides it, the points being in order. `pool` holds more prepared questions a teacher may add to his own copy. The numbers are the platform's own: none of the lesson's exercise bank, none of the student's world, none of the board (scripts/lesson-bank-numbers.mjs; board/board.test.js). A number answer is a whole number. A class test never changes a student's progress.",
+  "lesson": "aksiya-talis",
+  "grade": "4am",
+  "version": 1,
+  "start": [
+    {
+      "id": "s1",
+      "item": "3am.m1.r08",
+      "kind": "truefalse",
+      "text": "في المساواة $\\dfrac{6}{21} = \\dfrac{10}{x}$ لدينا $x = 35$.",
+      "answer": true,
+      "check": { "type": "fourth", "a": "6", "b": "21", "c": "10", "claim": "35" }
+    },
+    {
+      "id": "s2",
+      "item": "4am.m2.r01",
+      "kind": "number",
+      "text": "في المثلث $ABC$ ، النقطة $M$ من $[AB]$ والنقطة $N$ من $[AC]$ ، و $(MN) \\parallel (BC)$ . $AM = 5$ و $AB = 12$ و $AN = 15$ . احسب $AC$ .",
+      "answer": 36,
+      "check": { "type": "thales", "s": ["5", "15", null], "b": ["12", null, null], "ask": "b2" }
+    },
+    {
+      "id": "s3",
+      "item": "3am.m1.r08",
+      "kind": "number",
+      "text": "ما قيمة $x$ في المساواة $\\dfrac{4}{14} = \\dfrac{x}{35}$؟",
+      "answer": 10,
+      "check": { "type": "fourth", "a": "4", "b": "14", "c": "35", "at": "num" }
+    },
+    {
+      "id": "s4",
+      "item": "3am.m2.r03",
+      "kind": "choice",
+      "text": "في المثلث $PQR$ ، النقطة $U$ من $[PQ]$ والنقطة $V$ من $[PR]$ ، و $(UV) \\parallel (QR)$ . أيّ كتابة صحيحة؟",
+      "options": [
+        "$\\dfrac{PU}{UQ} = \\dfrac{PV}{VR} = \\dfrac{UV}{QR}$",
+        "$\\dfrac{PU}{PQ} = \\dfrac{PR}{PV} = \\dfrac{UV}{QR}$",
+        "$\\dfrac{PU}{PQ} = \\dfrac{PV}{PR} = \\dfrac{UV}{QR}$"
+      ],
+      "answer": 2,
+      "check": {
+        "type": "thalesRatios",
+        "vertex": "P",
+        "lines": [
+          ["U", "Q"],
+          ["V", "R"]
+        ]
+      }
+    },
+    {
+      "id": "s5",
+      "item": "3am.m2.r03",
+      "kind": "truefalse",
+      "text": "في المثلث $ABC$ ، النقطة $M$ من $[AB]$ والنقطة $N$ من $[AC]$ ، و $(MN) \\parallel (BC)$ . $AM = 6$ و $AB = 15$ و $AC = 25$ ، إذن $AN = 12$ .",
+      "answer": false,
+      "check": { "type": "thales", "s": ["6", null, null], "b": ["15", "25", null], "ask": "s2", "claim": "12" }
+    },
+    {
+      "id": "s6",
+      "item": "3am.m1.r08",
+      "kind": "choice",
+      "text": "ما قيمة $x$ في المساواة $\\dfrac{8}{14} = \\dfrac{x}{35}$؟",
+      "options": ["$29$", "$20$", "$14$"],
+      "answer": 1,
+      "check": { "type": "fourth", "a": "8", "b": "14", "c": "35", "at": "num" }
+    },
+    {
+      "id": "t1",
+      "item": "4am.m2.r01",
+      "kind": "number",
+      "teaser": true,
+      "text": "في المثلث $ABC$ ، النقطة $M$ من $[AB]$ ، مع $AM = 10$ و $AB = 22$ و $AC = 33$ . نضع النقطة $N$ على $[AC]$ بحيث يكون $(MN) \\parallel (BC)$ . احسب $AN$ .",
+      "answer": 15,
+      "check": { "type": "thales", "s": ["10", null, null], "b": ["22", "33", null], "ask": "s2" }
+    },
+    {
+      "id": "t2",
+      "item": "4am.m2.r01",
+      "kind": "number",
+      "teaser": true,
+      "text": "النقط $A$ و $O$ و $C$ على استقامة واحدة، والنقط $B$ و $O$ و $D$ على استقامة واحدة، و $C$ و $D$ من الجهة الأخرى للنقطة $O$ بالنسبة إلى $A$ و $B$ . $OA = 15$ و $OB = 20$ و $OC = 27$ . نضع $D$ بحيث يكون $(AB) \\parallel (CD)$ . احسب $OD$ .",
+      "answer": 36,
+      "check": { "type": "thales", "butterfly": true, "s": ["15", "20", null], "b": ["27", null, null], "ask": "b2" }
+    }
+  ],
+  "end": [
+    {
+      "id": "e1",
+      "item": "4am.m2.r01",
+      "kind": "number",
+      "pairOf": "t1",
+      "text": "في المثلث $ABC$ ، النقطة $M$ من $[AB]$ ، مع $AM = 12$ و $AB = 32$ و $AC = 40$ . نضع النقطة $N$ على $[AC]$ بحيث يكون $(MN) \\parallel (BC)$ . احسب $AN$ .",
+      "answer": 15,
+      "check": { "type": "thales", "s": ["12", null, null], "b": ["32", "40", null], "ask": "s2" }
+    },
+    {
+      "id": "e2",
+      "item": "4am.m2.r01",
+      "kind": "number",
+      "pairOf": "t2",
+      "text": "النقط $A$ و $O$ و $C$ على استقامة واحدة، والنقط $B$ و $O$ و $D$ على استقامة واحدة، و $C$ و $D$ من الجهة الأخرى للنقطة $O$ بالنسبة إلى $A$ و $B$ . $OA = 10$ و $OB = 24$ و $OC = 15$ . نضع $D$ بحيث يكون $(AB) \\parallel (CD)$ . احسب $OD$ .",
+      "answer": 36,
+      "check": { "type": "thales", "butterfly": true, "s": ["10", "24", null], "b": ["15", null, null], "ask": "b2" }
+    },
+    {
+      "id": "e3",
+      "item": "4am.m2.r01",
+      "kind": "truefalse",
+      "text": "في المثلث $ABC$ ، النقطة $M$ من $[AB]$ والنقطة $N$ من $[AC]$ ، مع $AM = 13$ و $AB = 36$ و $AN = 11$ و $AC = 30$ . $13 \\times 30 = 36 \\times 11$ ، إذن $(MN) \\parallel (BC)$ .",
+      "answer": false,
+      "check": { "type": "equality", "expr": "13 \\times 30 = 36 \\times 11" }
+    },
+    {
+      "id": "e4",
+      "item": "4am.m2.r01",
+      "kind": "choice",
+      "text": "في المثلث $ABC$ ، النقطة $M$ من $[AB]$ والنقطة $N$ من $[AC]$ ، مع $AM = 10$ و $AB = 32$ و $AN = 20$ و $AC = 64$ . لنحكم على التوازي نقارن جداءين. أيّ مساواة صحيحة؟",
+      "options": [
+        "$10 \\times 64 = 32 \\times 20$",
+        "$10 \\times 20 = 32 \\times 64$",
+        "$10 \\times 32 = 20 \\times 64$"
+      ],
+      "answer": 0,
+      "check": { "type": "trueEquality" }
+    },
+    {
+      "id": "e5",
+      "item": "4am.m2.r01",
+      "kind": "choice",
+      "text": "النقط $A$ و $O$ و $C$ على استقامة واحدة، والنقط $B$ و $O$ و $D$ على استقامة واحدة، و $C$ و $D$ من الجهة الأخرى للنقطة $O$ بالنسبة إلى $A$ و $B$ ، مع $OA = 12$ و $OC = 27$ و $OB = 20$ و $OD = 45$ . أيّ مساواة صحيحة؟",
+      "options": [
+        "$12 \\times 20 = 27 \\times 45$",
+        "$12 \\times 27 = 20 \\times 45$",
+        "$27 \\times 20 = 12 \\times 45$"
+      ],
+      "answer": 2,
+      "check": { "type": "trueEquality" }
+    },
+    {
+      "id": "e6",
+      "item": "4am.m2.r01",
+      "kind": "truefalse",
+      "text": "$\\dfrac{5}{17} \\approx 0{,}29$ و $\\dfrac{9}{31} \\approx 0{,}29$ ، إذن $5 \\times 31 = 17 \\times 9$ .",
+      "answer": false,
+      "check": { "type": "equality", "expr": "5 \\times 31 = 17 \\times 9" }
+    },
+    {
+      "id": "e7",
+      "item": "4am.m2.r01",
+      "kind": "truefalse",
+      "text": "في المثلث $ABC$ ، النقطة $M$ من $[AB]$ والنقطة $N$ من $[AC]$ ، مع $AM = 16$ و $AB = 28$ و $AN = 20$ و $AC = 35$ . $16 \\times 35 = 28 \\times 20$ ، إذن $(MN) \\parallel (BC)$ .",
+      "answer": true,
+      "check": { "type": "equality", "expr": "16 \\times 35 = 28 \\times 20" }
+    }
+  ],
+  "pool": [
+    {
+      "id": "p1",
+      "item": "4am.m2.r01",
+      "kind": "number",
+      "text": "في المثلث $ABC$ ، النقطة $M$ من $[AB]$ ، مع $AM = 7$ و $AB = 20$ و $AC = 60$ . نضع النقطة $N$ على $[AC]$ بحيث يكون $(MN) \\parallel (BC)$ . احسب $AN$ .",
+      "answer": 21,
+      "check": { "type": "thales", "s": ["7", null, null], "b": ["20", "60", null], "ask": "s2" }
+    },
+    {
+      "id": "p2",
+      "item": "4am.m2.r01",
+      "kind": "truefalse",
+      "text": "النقط $A$ و $O$ و $C$ على استقامة واحدة، والنقط $B$ و $O$ و $D$ على استقامة واحدة، و $C$ و $D$ من الجهة الأخرى للنقطة $O$ بالنسبة إلى $A$ و $B$ ، مع $OA = 21$ و $OC = 25$ و $OB = 17$ و $OD = 20$ . $25 \\times 17 = 21 \\times 20$ ، إذن $(AB) \\parallel (CD)$ .",
+      "answer": false,
+      "check": { "type": "equality", "expr": "25 \\times 17 = 21 \\times 20" }
+    }
+  ]
+}

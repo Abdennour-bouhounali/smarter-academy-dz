@@ -748,3 +748,56 @@ export function makeGhostStick(h, shadow) {
   g.add(makeRay({ x: 0, y: h, z: 0 }, { x: -shadow, y: 0, z: 0 }, 0.04, 0xffb21e));
   return g;
 }
+
+// ───────────────────────────── a stage on the story's ground (the shared contract) ─────────────────────────────
+const LINE_STYLE = {
+  tape: { w: 0.14, h: 0.06, color: 0xf6ead0 },
+  road: { w: 3.2, h: 0.06, color: 0xd9c49a },
+  canal: { w: 1.4, h: 0.05, color: 0x3d7aa0 },
+};
+const LINE_MATS = {};
+/** A line drawn on the ground from a to b (x, z): a boundary tape, a paved road or a canal of water. */
+export function makeGroundLine(a, b, kind = 'tape') {
+  const st = LINE_STYLE[kind] ?? LINE_STYLE.tape;
+  LINE_MATS[kind] ??= new THREE.MeshStandardMaterial({ color: st.color, roughness: kind === 'canal' ? 0.3 : 0.9 });
+  const y = kind === 'road' ? 0.05 : 0.07;
+  const m = makeTape({ x: a.x, y, z: a.z }, { x: b.x, y, z: b.z }, st.w, st.h, LINE_MATS[kind]);
+  m.castShadow = false;
+  m.receiveShadow = true;
+  return m;
+}
+
+const LOT_MAT = new THREE.MeshStandardMaterial({ color: 0xfff3c4, roughness: 0.6 });
+/** His lot laid n times along a line: the pieces a → b in two alternating tones (lesson 3's seven lots). */
+export function makeLots(pieces) {
+  const g = new THREE.Group();
+  pieces.forEach(([a, b], k) => {
+    const lift = (p) => ({ x: p.x, y: 0.14, z: p.z });
+    g.add(makeTape(lift(a), lift(b), 0.2, 0.12, k % 2 ? LOT_MAT : ROPE_MAT));
+  });
+  return g;
+}
+
+const GAP_MAT = new THREE.MeshBasicMaterial({ color: 0xf59e0b, toneMapped: false });
+const OVER_MAT = new THREE.MeshBasicMaterial({ color: 0x8b5cf6, toneMapped: false });
+const GOLD_MAT = new THREE.MeshBasicMaterial({ color: 0xffc94d, toneMapped: false });
+/**
+ * THE CARRIED ROPE (x, z points of `logic.js › carryShape`): the rope square from F to its line, the same rope square
+ * from S — its end on the line (a gold ring), stopping before it (an amber gap to the line), or past it (a violet
+ * overrun). No size is written.
+ */
+export function makeCarry({ f, footF, s, footS, end }, fact) {
+  const g = new THREE.Group();
+  const y = (p, h = 0.16) => ({ x: p.x, y: h, z: p.z });
+  g.add(makeTape(y(f), y(footF), 0.18, 0.12));
+  g.add(makeTape(y(s), y(fact === 'over' ? footS : end), 0.18, 0.12));
+  if (fact === 'under') g.add(makeTape(y(end, 0.12), y(footS, 0.12), 0.32, 0.05, GAP_MAT));
+  if (fact === 'over') g.add(makeTape(y(footS, 0.18), y(end, 0.18), 0.24, 0.14, OVER_MAT));
+  if (fact === 'on') {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.09, 8, 28), GOLD_MAT);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(footS.x, 0.16, footS.z);
+    g.add(ring);
+  }
+  return g;
+}

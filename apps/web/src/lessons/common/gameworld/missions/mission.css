@@ -10,7 +10,7 @@
   grid-template-rows: auto minmax(0, 1fr);
   gap: 0.6rem;
   padding: 4.3rem 1rem 0.8rem;
-  color: #eef5ff;
+  color: rgb(var(--w-ink));
   font-family: Cairo, system-ui, sans-serif;
   font-size: 1.125rem;
   overflow: hidden;
@@ -24,7 +24,7 @@
   display: grid;
   place-items: center;
   grid-template-rows: none;
-  background: rgba(5, 14, 36, 0.72);
+  background: rgb(var(--w-ground) / 0.72);
   pointer-events: auto;
 }
 .ms-card {
@@ -35,8 +35,8 @@
   width: min(92%, 38rem);
   padding: 1.8rem 2.2rem;
   border-radius: 1.4rem;
-  border: 1px solid rgba(165, 243, 252, 0.4);
-  background: #0b1b3f;
+  border: 1px solid rgb(var(--w-cyan-ink) / 0.4);
+  background: rgb(var(--w-ground));
   text-align: center;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
@@ -44,16 +44,16 @@
   margin: 0;
   font-size: 2rem;
   font-weight: 800;
-  color: #fff;
+  color: rgb(var(--w-ink));
 }
 .ms-root .ms-card p {
   margin: 0;
-  color: #eef5ff;
+  color: rgb(var(--w-ink));
   font-size: 1.3rem;
   line-height: 1.8;
 }
 .ms-root .ms-card .ms-card__session {
-  color: #a5f3fc;
+  color: rgb(var(--w-cyan-ink));
   font-weight: 800;
 }
 .ms-root .ms-card .ms-card__need {
@@ -73,7 +73,7 @@
 .ms-root .ms-card--warn p,
 .ms-root .ms-card--warn h2,
 .ms-root .ms-card--warn {
-  color: #fde9b0;
+  color: rgb(var(--w-gold-ink));
 }
 .ms-card__count {
   display: grid;
@@ -81,7 +81,7 @@
   width: 5rem;
   height: 5rem;
   border-radius: 50%;
-  background: #fbbf24;
+  background: rgb(var(--w-gold));
   color: #072042;
   font-size: 2.6rem;
 }
@@ -91,8 +91,8 @@
   gap: 0.7rem;
   padding: 0.35rem 0.5rem 0.35rem 0.9rem;
   border-radius: 1.1rem;
-  background: rgba(7, 22, 54, 0.94);
-  border: 1px solid rgba(165, 243, 252, 0.35);
+  background: rgb(var(--w-ground) / 0.94);
+  border: 1px solid rgb(var(--w-cyan-ink) / 0.35);
 }
 .ms-root .ms-head h2 {
   flex: 1 1 auto;
@@ -100,7 +100,7 @@
   font-size: 1.4rem;
   font-weight: 800;
   line-height: 1.5;
-  color: #fff;
+  color: rgb(var(--w-ink));
   text-align: center;
 }
 .ms-count,
@@ -116,12 +116,12 @@
   font-weight: 800;
 }
 .ms-count {
-  background: #a5f3fc;
+  background: rgb(var(--w-cyan));
   color: #072042;
 }
 .ms-clock {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: rgb(var(--w-ink) / 0.1);
+  color: rgb(var(--w-ink));
   font-variant-numeric: tabular-nums;
 }
 .ms-clock.is-over {
@@ -139,9 +139,9 @@
   width: 2.4rem;
   height: 2.4rem;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
+  border: 1px solid rgb(var(--w-ink) / 0.3);
+  background: rgb(var(--w-ink) / 0.06);
+  color: rgb(var(--w-ink));
   cursor: pointer;
 }
 .ms-body {
@@ -185,12 +185,12 @@
   font-weight: 800;
 }
 .ms-num.is-ask {
-  background: #fde68a;
-  box-shadow: 0 0 0 2px #f59e0b;
+  background: rgb(var(--w-gold));
+  box-shadow: 0 0 0 2px rgb(var(--w-gold-ink));
   cursor: pointer;
 }
 .ms-num.is-goal {
-  background: #bfdbfe;
+  background: rgb(var(--w-soft));
   box-shadow: 0 0 0 2px #2563eb;
   cursor: pointer;
   text-align: start;
@@ -214,13 +214,13 @@
   font-weight: 800;
 }
 .ms-phrase.is-goal {
-  background: #bfdbfe;
+  background: rgb(var(--w-soft));
   font-weight: 800;
 }
 /* what to touch now shows itself; after eight idle seconds it insists */
 @keyframes ms-pulse {
   50% {
-    box-shadow: 0 0 0 7px rgba(251, 191, 36, 0.55);
+    box-shadow: 0 0 0 7px rgb(var(--w-gold-ink) / 0.55);
   }
 }
 .ms-root.is-idle .ms-target:not(:disabled) {
@@ -240,17 +240,17 @@
   margin: 0;
   padding: 0.45rem 1rem;
   border-radius: 0.9rem;
-  border: 1px solid rgba(251, 191, 36, 0.6);
-  background: rgba(7, 22, 54, 0.94);
-  color: #fde9b0;
+  border: 1px solid rgb(var(--w-gold-ink) / 0.6);
+  background: rgb(var(--w-ground) / 0.94);
+  color: rgb(var(--w-gold-ink));
   font-size: 1.2rem;
   font-weight: 700;
   line-height: 1.6;
   text-align: center;
 }
 .ms-root .ms-fact--calm {
-  border-color: rgba(165, 243, 252, 0.45);
-  color: #cfe0ff;
+  border-color: rgb(var(--w-cyan-ink) / 0.45);
+  color: rgb(var(--w-ink));
   font-size: 1.125rem;
 }
 .ms-act {
@@ -262,8 +262,8 @@
   min-height: 3.6rem;
   padding: 0.5rem 1rem;
   border-radius: 1.1rem;
-  background: rgba(7, 22, 54, 0.94);
-  border: 1px solid rgba(165, 243, 252, 0.35);
+  background: rgb(var(--w-ground) / 0.94);
+  border: 1px solid rgb(var(--w-cyan-ink) / 0.35);
   font-size: 1.2rem;
   font-weight: 700;
 }
@@ -304,14 +304,14 @@
   font-size: 1.35rem;
 }
 .ms-hint {
-  color: #cfe0ff;
+  color: rgb(var(--w-ink));
 }
 .ms-in {
   height: 2.5rem;
   border-radius: 0.6rem;
-  border: 2px solid #a5f3fc;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  border: 2px solid rgb(var(--w-cyan-ink));
+  background: rgb(var(--w-ink) / 0.08);
+  color: rgb(var(--w-ink));
   font: inherit;
   font-size: 1.3rem;
   font-weight: 800;
@@ -325,7 +325,7 @@
   padding: 0.4rem 1.1rem;
   border: 0;
   border-radius: 0.9rem;
-  background: #a5f3fc;
+  background: rgb(var(--w-cyan));
   color: #072042;
   font: inherit;
   font-size: 1.2rem;
@@ -338,12 +338,12 @@
   cursor: default;
 }
 .ms-btn--go {
-  background: #fbbf24;
+  background: rgb(var(--w-gold));
 }
 .ms-btn--ghost {
   background: transparent;
-  border: 1.5px solid #a5f3fc;
-  color: #a5f3fc;
+  border: 1.5px solid rgb(var(--w-cyan-ink));
+  color: rgb(var(--w-cyan-ink));
 }
 /* « ورقتي »: a ruled sheet, laid out as an exam copy */
 .ms-book {
@@ -351,7 +351,12 @@
   flex-direction: column;
   padding: 0.6rem 0.9rem 0.8rem;
   border-radius: 0.5rem;
-  background: repeating-linear-gradient(#fdfbf3, #fdfbf3 2.05rem, #dbe7ff 2.05rem, #dbe7ff calc(2.05rem + 1px));
+  background: repeating-linear-gradient(
+    #fdfbf3,
+    #fdfbf3 2.05rem,
+    rgb(var(--w-paper)) 2.05rem,
+    rgb(var(--w-paper)) calc(2.05rem + 1px)
+  );
   color: #1c2437;
   box-shadow: 0 10px 26px rgba(3, 10, 30, 0.35);
   overflow: hidden;
@@ -420,15 +425,15 @@
   margin-bottom: auto;
   padding: 0.8rem 1rem;
   border-radius: 1rem;
-  background: rgba(7, 22, 54, 0.94);
-  border: 1px solid rgba(165, 243, 252, 0.35);
+  background: rgb(var(--w-ground) / 0.94);
+  border: 1px solid rgb(var(--w-cyan-ink) / 0.35);
 }
 .ms-root .ms-connect__goal {
   align-self: center;
   margin: 0;
   padding: 0.35rem 1.1rem;
   border-radius: 0.7rem;
-  background: #bfdbfe;
+  background: rgb(var(--w-soft));
   color: #10244a;
   font-size: 1.25rem;
   font-weight: 800;
@@ -438,7 +443,7 @@
   height: 5.5rem;
 }
 .ms-connect line {
-  stroke: #fbbf24;
+  stroke: rgb(var(--w-gold-ink));
   stroke-width: 0.6;
   vector-effect: non-scaling-stroke;
   stroke-width: 3px;
@@ -451,7 +456,7 @@
   flex: 1 1 0;
   padding: 0.4rem 0.3rem;
   border-radius: 0.6rem;
-  border: 2px solid #a5f3fc;
+  border: 2px solid rgb(var(--w-cyan-ink));
   background: #fdfbf3;
   color: #1c2437;
   font: inherit;
@@ -461,8 +466,8 @@
   cursor: pointer;
 }
 .ms-chip.is-on {
-  border-color: #fbbf24;
-  background: #fde68a;
+  border-color: rgb(var(--w-gold-ink));
+  background: rgb(var(--w-gold));
 }
 .ms-model {
   align-self: center;
@@ -507,7 +512,7 @@
 /* THE FIRST STEP IS TO READ: the paper stands out, everything else waits, and a call moves toward the text */
 .ms-root.is-reading .ms-paper {
   box-shadow:
-    0 0 0 4px #fbbf24,
+    0 0 0 4px rgb(var(--w-gold-ink)),
     0 10px 30px rgba(3, 10, 30, 0.45);
 }
 .ms-root.is-reading .ms-book {
@@ -521,16 +526,16 @@
   flex: none;
   padding: 0.15rem 0.8rem;
   border-radius: 999px;
-  border: 1.5px solid #a5f3fc;
+  border: 1.5px solid rgb(var(--w-cyan-ink));
   background: transparent;
-  color: #a5f3fc;
+  color: rgb(var(--w-cyan-ink));
   font: inherit;
   font-size: 1.125rem;
   font-weight: 800;
   cursor: pointer;
 }
 .ms-tool.is-on {
-  background: #a5f3fc;
+  background: rgb(var(--w-cyan));
   color: #072042;
 }
 .ms-ink {
@@ -560,20 +565,20 @@
   gap: 0.5rem;
   padding: 0.45rem 0.7rem;
   border-radius: 1.1rem;
-  background: #0b1b3f;
-  border: 1px solid rgba(165, 243, 252, 0.5);
+  background: rgb(var(--w-ground));
+  border: 1px solid rgb(var(--w-cyan-ink) / 0.5);
   box-shadow: 0 10px 26px rgba(3, 10, 30, 0.45);
 }
 .ms-pen {
   width: 2.2rem;
   height: 2.2rem;
   border-radius: 50%;
-  border: 3px solid #fff;
+  border: 3px solid rgb(var(--w-ink));
   background: var(--pen);
   cursor: pointer;
 }
 .ms-pen.is-on {
-  box-shadow: 0 0 0 3px #fbbf24;
+  box-shadow: 0 0 0 3px rgb(var(--w-gold-ink));
 }
 
 /* A RIGHT ANSWER IS CELEBRATED: a word and its coins rise and fade; the end of the mission gets the big one */
@@ -607,7 +612,7 @@
   align-items: center;
   padding: 0.5rem 1.6rem;
   border-radius: 1.2rem;
-  background: #fbbf24;
+  background: rgb(var(--w-gold));
   color: #072042;
   box-shadow: 0 14px 34px rgba(3, 10, 30, 0.45);
   pointer-events: none;
@@ -629,7 +634,7 @@
   z-index: 46;
   display: grid;
   place-items: center;
-  background: rgba(5, 14, 36, 0.7);
+  background: rgb(var(--w-ground) / 0.7);
   overflow: hidden;
 }
 @keyframes ms-pop {
@@ -653,23 +658,23 @@
   width: min(92%, 36rem);
   padding: 1.6rem 2rem;
   border-radius: 1.4rem;
-  border: 2px solid #fbbf24;
-  background: #0b1b3f;
+  border: 2px solid rgb(var(--w-gold-ink));
+  background: rgb(var(--w-ground));
   text-align: center;
   animation: ms-pop 0.5s ease-out both;
 }
 .ms-finale__card > svg {
-  color: #fbbf24;
+  color: rgb(var(--w-gold-ink));
 }
 .ms-root .ms-finale__card h2 {
   margin: 0;
   font-size: 2.2rem;
   font-weight: 800;
-  color: #fff;
+  color: rgb(var(--w-ink));
 }
 .ms-root .ms-finale__card p {
   margin: 0;
-  color: #eef5ff;
+  color: rgb(var(--w-ink));
   font-size: 1.3rem;
   line-height: 1.7;
 }
@@ -679,7 +684,7 @@
   gap: 0.6rem;
 }
 .ms-finale__stars svg {
-  color: rgba(255, 255, 255, 0.25);
+  color: rgb(var(--w-ink) / 0.25);
 }
 @keyframes ms-star {
   0% {
@@ -693,8 +698,8 @@
   }
 }
 .ms-finale__stars svg.is-on {
-  color: #fbbf24;
-  fill: #fbbf24;
+  color: rgb(var(--w-gold-ink));
+  fill: rgb(var(--w-gold));
   animation: ms-star 0.5s ease-out both;
 }
 .ms-finale__stars svg.is-on:nth-child(2) {
@@ -770,7 +775,7 @@
   padding: 0 0.6rem;
   border-radius: 999px;
   background: #dc2626;
-  color: #fff;
+  color: rgb(var(--w-ink));
   font-size: 1.125rem;
   font-weight: 800;
   line-height: 1.7;
@@ -820,7 +825,7 @@
   }
   50% {
     box-shadow:
-      0 0 0 5px #fbbf24,
+      0 0 0 5px rgb(var(--w-gold-ink)),
       0 10px 30px rgba(3, 10, 30, 0.45);
   }
 }
@@ -834,7 +839,7 @@
   padding: 0.1rem 0.6rem;
   border-radius: 0.5rem;
   background: #dc2626;
-  color: #fff;
+  color: rgb(var(--w-ink));
   font-size: 1.2rem;
   font-weight: 800;
   text-align: center;
@@ -893,7 +898,7 @@
   cursor: pointer;
 }
 .ms-review__line:hover:not(:disabled) {
-  border-color: #f59e0b;
+  border-color: rgb(var(--w-gold-ink));
 }
 .ms-review__line.is-wrong {
   border-color: #dc2626;
@@ -905,4 +910,133 @@
 .ms-root .ms-book ol li[dir='rtl'] {
   white-space: normal;
   line-height: 1.6;
+}
+
+/*
+ * UNIT 9's PIECES (`wadiya-idmajiya-talis`, opt-in by data). LIGHT, in the world's palette `--w-*` (GAME_WORLD.md « The
+ * palette »; owner, 2026-11-28: no night glass inside a lesson) — the light values of the islands' sheet, given here to
+ * the mission's own pieces.
+ */
+.ms-root {
+  --w-ink: 30 42 56;
+  --w-soft: 85 103 122;
+  --w-paper: 255 255 255;
+  --w-ground: 244 248 251;
+  --w-cyan: 150 205 232;
+  --w-cyan-ink: 36 99 156;
+  --w-gold: 242 179 61;
+  --w-gold-ink: 146 90 0;
+  /* the figure panel's height: at most 240 px (the design's 360 × 240), never under 180 px */
+  --ms-figure-max: 15rem;
+  --ms-figure-min: 11.25rem;
+}
+/* THE FIGURE PANEL: at the top of the middle column, the first thing to shrink when the step below needs room */
+.ms-figure {
+  flex: 0 1 var(--ms-figure-max);
+  min-height: var(--ms-figure-min);
+  max-height: var(--ms-figure-max);
+  align-self: center;
+  max-width: 100%;
+  margin-bottom: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.9rem;
+  border: 1px solid rgb(var(--w-ink) / 0.14);
+  background: rgb(var(--w-paper));
+  color: rgb(var(--w-ink));
+  box-shadow: 0 8px 22px rgb(var(--w-ink) / 0.18);
+}
+.ms-figure__draw {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.5rem;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.ms-figure__draw > figure,
+.ms-figure__inset > figure {
+  height: 100%;
+  width: auto;
+  margin: 0;
+}
+.ms-figure__draw svg {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+}
+.ms-figure__inset {
+  height: 55%;
+  padding-inline-start: 0.4rem;
+  border-inline-start: 1px dashed rgb(var(--w-ink) / 0.25);
+}
+.ms-root .ms-figure__note {
+  margin: 0;
+  color: rgb(var(--w-soft));
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+/* a fraction in a line of boxes: its two terms over a real bar */
+.ms-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 0.25rem;
+  line-height: 1.2;
+}
+.ms-frac__n {
+  padding: 0 0.2rem 0.15rem;
+}
+.ms-frac__d {
+  align-self: stretch;
+  padding: 0.15rem 0.2rem 0;
+  border-top: 2px solid currentColor;
+  text-align: center;
+}
+/* a choice that is a drawing: its panel of 180 × 120 on light paper */
+.ms-btn.ms-btn--fig {
+  flex-direction: column;
+  padding: 0.3rem;
+  border-color: rgb(var(--w-cyan-ink) / 0.6);
+  background: rgb(var(--w-paper));
+  color: rgb(var(--w-ink));
+}
+.ms-choice-fig {
+  display: grid;
+  place-items: center;
+  width: 11.25rem;
+  height: 7.5rem;
+}
+.ms-choice-fig > span,
+.ms-choice-fig svg {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+/*
+ * ── THE COLOURS (owner, 2026-11-28: no night screen inside a lesson) ──
+ * A mission is played on paper laid on the isle's sand: every colour above is a token of the palette `--w-*`
+ * (GAME_WORLD.md « The palette »: an INK is dark, a SHAPE stays bright), whose light values are given here for the
+ * runner wherever it is mounted and for the mission world's own cards (missionIsle.css).
+ */
+.ms-root,
+.di-root[data-gameworld='mission-isle'] {
+  --w-ink: 43 33 24;
+  --w-soft: 107 90 69;
+  --w-cyan: 150 205 232;
+  --w-cyan-ink: 31 95 139;
+  --w-gold: 242 179 61;
+  --w-gold-ink: 146 90 0;
+  --w-green: 111 207 151;
+  --w-green-ink: 30 110 62;
+  --w-violet: 196 170 250;
+  --w-violet-ink: 109 40 217;
+  --w-orange: 250 165 90;
+  --w-orange-ink: 170 80 20;
+  --w-ground: 251 245 228;
+  --w-paper: 255 255 255;
 }

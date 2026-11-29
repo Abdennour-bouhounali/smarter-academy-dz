@@ -1,0 +1,234 @@
+/*
+ * The experiment `stake` and its case in the mirror (aksiya-talis) — LIGHT only: the palette `--w-*` (given on
+ * `.rf-root`, GAME_WORLD.md « The palette ») and the light literals of `inquiry.css`. The forge's frame is designed
+ * 1280 × 720 (zoom ≈ 1.067 at 1366 × 768): what he reads is 1.08rem or more (≥ 18 px), the sheet is drawn 1:1 (its
+ * letters 22, its lengths 19 user units). Nothing scrolls: `plant` is a sheet of 600 × 440 beside its column; `extend`
+ * a strip of 1180 × 300 above its row.
+ */
+.np-stake .np-stake__row {
+  display: flex;
+  gap: 1.2rem;
+  align-items: flex-start;
+  min-height: 0;
+}
+.np-stake .np-stake__sheet {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  overflow: hidden;
+  border-radius: 0.8rem;
+  box-shadow:
+    inset 0 0 0 1px #cbd5e1,
+    0 6px 18px rgba(15, 23, 42, 0.08);
+  line-height: 0;
+}
+.np-stake.is-extend .np-stake__sheet {
+  align-self: center;
+}
+.np-stake .np-stake__side-col,
+.np-stake .np-stake__act {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+.np-stake .np-stake__below {
+  display: flex;
+  gap: 1.4rem;
+  align-items: flex-start;
+}
+.np-stake .np-stake__sides .np-stake__side.is-on {
+  border-color: rgb(var(--w-cyan-ink));
+  background: rgb(var(--w-cyan) / 0.35);
+  box-shadow: 0 0 0 2px rgb(var(--w-cyan-ink) / 0.35);
+  opacity: 1;
+}
+.np-stake .np-stake__side:disabled:not(.is-on) {
+  opacity: 0.45;
+}
+.np-stake .np-stake__say {
+  min-width: 7rem;
+  font-size: 1.15rem;
+}
+.np-stake .np-stake__fact.is-on {
+  color: rgb(var(--w-green-ink));
+}
+.np-stake .np-stake__fact.is-short {
+  color: rgb(var(--w-orange-ink));
+}
+.np-stake .np-stake__fact.is-over,
+.np-stake .np-stake__fact.is-meet {
+  color: rgb(var(--w-violet-ink));
+}
+/* the register: the given lengths (and, in `extend`, the two quotients), written left to right */
+.np-stake-reg {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 0.25rem 1.4rem;
+  margin: 0;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.8rem;
+  list-style: none;
+  background: rgb(var(--w-paper));
+  box-shadow: inset 0 0 0 1px #e7dcc0;
+  font-size: 1.15rem;
+  color: rgb(var(--w-ink));
+  justify-self: start;
+  align-self: flex-start;
+  width: fit-content;
+}
+.np-stake.is-extend .np-stake-reg {
+  grid-template-columns: none;
+  grid-auto-columns: max-content;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  align-items: center;
+}
+
+/* ── the sheet ── */
+.np-sk {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.np-sk .np-sk__paper {
+  fill: #fff;
+}
+.np-sk .np-sk__grid {
+  stroke: #dbe4f0;
+  stroke-width: 1;
+}
+.np-sk .np-sk__road {
+  stroke: #94a3b8;
+  stroke-width: 1.5;
+  stroke-dasharray: 7 6;
+}
+.np-sk .np-sk__ref {
+  stroke: #2f7df6;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.np-sk .np-sk__new {
+  stroke: rgb(var(--w-orange-ink));
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  animation: np-sk-in 0.35s ease-out;
+}
+.np-sk .np-sk__long {
+  stroke-width: 2;
+  animation: np-sk-in 0.6s ease-out;
+}
+.np-sk .np-sk__long--ref {
+  stroke: #2f7df6;
+}
+.np-sk .np-sk__long--new {
+  stroke: rgb(var(--w-orange-ink));
+}
+.np-sk .np-sk__cord {
+  stroke: rgb(var(--w-gold-ink));
+  stroke-width: 3;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+.np-sk .np-sk__gap {
+  stroke: rgb(var(--w-orange));
+  stroke-width: 7;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+.np-sk .np-sk__past {
+  stroke: rgb(var(--w-violet-ink));
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.np-sk .np-sk__on {
+  fill: none;
+  stroke: rgb(var(--w-gold));
+  stroke-width: 3.5;
+}
+.np-sk .np-sk__end {
+  fill: rgb(var(--w-gold-ink));
+}
+.np-sk .np-sk__radius {
+  stroke: rgb(var(--w-gold-ink) / 0.55);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+}
+.np-sk .np-sk__arc {
+  fill: none;
+  stroke: rgb(var(--w-gold-ink));
+  stroke-width: 2;
+}
+.np-sk .np-sk__landing {
+  fill: #fff;
+  stroke: rgb(var(--w-gold-ink));
+  stroke-width: 2.5;
+}
+.np-sk .np-sk__meet-ring {
+  fill: rgb(var(--w-violet) / 0.35);
+  stroke: rgb(var(--w-violet-ink));
+  stroke-width: 2.5;
+  animation: np-sk-in 0.6s ease-out;
+}
+.np-sk .np-sk__dot {
+  fill: #0f172a;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+.np-sk .np-sk__letter {
+  fill: #0f172a;
+  font-family: KaTeX_Math, 'Times New Roman', serif;
+  font-size: 22px;
+  font-style: italic;
+  paint-order: stroke;
+  stroke: rgba(255, 255, 255, 0.9);
+  stroke-width: 4px;
+}
+.np-sk .np-sk__len {
+  fill: #334155;
+  font-family: KaTeX_Main, 'Times New Roman', serif;
+  font-size: 19px;
+  paint-order: stroke;
+  stroke: rgba(255, 255, 255, 0.92);
+  stroke-width: 4px;
+}
+.np-sk.is-thumb {
+  width: 100%;
+}
+@keyframes np-sk-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .np-sk .np-sk__new,
+  .np-sk .np-sk__long,
+  .np-sk .np-sk__meet-ring {
+    animation: none;
+  }
+}
+
+/* ── the case in the mirror and in the log ── */
+.np-stake-mirror .np-stake-mirror__fig {
+  overflow: hidden;
+  border-radius: 0.8rem;
+  box-shadow: inset 0 0 0 1px #cbd5e1;
+  line-height: 0;
+}
+.np-stake-line .np-stake-line__chip {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  background: rgb(var(--w-green));
+}
+.np-stake-line .np-stake-line__chip.is-short {
+  background: rgb(var(--w-orange));
+}
+.np-stake-line .np-stake-line__chip.is-over,
+.np-stake-line .np-stake-line__chip.is-meet {
+  background: rgb(var(--w-violet));
+}

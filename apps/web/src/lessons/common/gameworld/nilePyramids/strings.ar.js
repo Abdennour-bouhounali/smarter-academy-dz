@@ -41,7 +41,9 @@ export const WORLD_TEXT = {
   held: (n) => `الحبل ${n} م`,
   prompt: {
     take: (p) => `خذ طرف الحبل عند الوتد ${iso(p)}`,
-    drop: 'اترك الحبل',
+    /** A planting slide of a story's ground: its two acts while he holds the rope (Enter / Space, and E). */
+    plant: 'اغرس الوتد هنا',
+    drop: 'ضع الحبل',
     predict: 'اكتب طول القناة',
     order: 'اطلب مدماكًا من المقلع',
     board: (name) => `اركب الفلوكة إلى « ${name} »`,
@@ -104,6 +106,33 @@ export const WORLD_TEXT = {
     sail: 'الفلوكة تُبحر إلى المرسى التالي.',
   },
   recall: { title: 'من المرسى السابق' },
+  /**
+   * A stage on a STORY'S GROUND (the shared contract of lessons 2 and 3): the world's default words — a story gives its
+   * own (`story.text.objective[stepId]`, `story.text.fact[stepId]` or `story.text.fact.on · under · over`).
+   */
+  ground: {
+    objective: {
+      plant: (from, toward) =>
+        `خذ الحبل عند الوتد $${from}$، وامشِ بالسهمين على المستقيم $(${from}${toward})$ إلى العقدة التي تختارها، ثمّ اضغط « اغرس الوتد هنا ».`,
+      between: (from, to) =>
+        `مُدّ الحبل من الوتد $${from}$ نحو $${to}$: اضغط E عند $${from}$، ثمّ اضغط السهمين حتّى آخر عقدة قبل $${to}$.`,
+      card: (at) => `افتح بطاقة المهمّة: اضغط E عند $${at}$.`,
+    },
+    fact: {
+      carry: {
+        under: 'الحبل المنقول يقف قبل الخطّ.',
+        on: 'الحبل المنقول يبلغ الخطّ تمامًا.',
+        over: 'الحبل المنقول يتجاوز الخطّ.',
+      },
+      lots: {
+        under: 'القطعة الأخيرة تنتهي قبل آخر الحدّ.',
+        on: 'القطع تملأ الحدّ تمامًا.',
+        over: 'القطعة الأخيرة تتجاوز آخر الحدّ.',
+      },
+      between: (m) => `الحبل بين العقدتين $${m}$ و $${m + 1}$.`,
+    },
+    hud: { planted: 'غرستَ' },
+  },
   /**
    * A level of « فضاء التدريب », sailed on the river (`practice.js`): the run's cards (`kit/GateRunHud.jsx ›
    * content.text`); the level's name is its title. Never a rule, never « wrong »: a buoy that was not the one shows a fact.
@@ -190,6 +219,9 @@ export const WORLD_TEXT = {
       check: 'تحقّق',
       later: 'لاحقًا',
       notToScale: 'الشكل تخطيطيّ: ليس بمقياس حقيقيّ.',
+      /** Under the figure the world redrew true to scale (`mission.verdict`): it closes the card. */
+      continue: 'واصل',
+      trueScale: 'الشكل بمقياسه الحقيقيّ: ما بنيتَه أنت.',
     },
     hud: { triangle: 'مثلّث العصا المرسوم' },
     say: {

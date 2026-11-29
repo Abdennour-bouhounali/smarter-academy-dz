@@ -203,6 +203,8 @@ function thalesOf(q, c) {
   expect(c.butterfly && p.some((x) => x != null), `${q.id}: a butterfly has no piece`).toBeFalsy();
   shows(q, ...[...s, ...b, ...p].filter((x) => x != null));
   for (const i of [0, 1]) if (b[i] == null && s[i] != null && p[i] != null) b[i] = write(plus(s[i], p[i]));
+  // a length from the vertex is the side less its piece (a cylinder's height IO given in a cone: SI = SO − IO)
+  for (const i of [0, 1]) if (s[i] == null && b[i] != null && p[i] != null) s[i] = write(minus(b[i], p[i]));
   const i0 = [0, 1, 2].find((i) => s[i] != null && b[i] != null);
   expect(i0, `${q.id}: a pair of partners is known`).toBeDefined();
   const k = over(s[i0], b[i0]);

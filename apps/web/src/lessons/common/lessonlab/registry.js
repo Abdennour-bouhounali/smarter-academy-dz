@@ -217,6 +217,21 @@ export const TOOLS = [
     range: { a: [2, 30], b: [2, 30] },
     load: () => import('./tools/RopeTriangle'),
   },
+  {
+    // the same triangle, its two knotted ropes running on beyond A: the hand ties M and N on any knot, either side of A;
+    // the rope carried from M to N says on · short · over, and the lines prolonged say where they meet — the lesson's
+    // one law (logic.js › ropeCrossOf). Facts only: it names no key of its lesson, writes no ratio, runs nothing
+    id: 'rope-cross',
+    lesson: 'aksiya-talis',
+    lessonTitle: 'الخاصية العكسية لخاصية طالس وإثبات التوازي',
+    icon: '🧶',
+    name: 'الحبلان المتقاطعان',
+    hint: 'اعقد عقدتين على الحبلين، من أيّ جهة شئت للرأس: متى يوازي القطعُ الضلعَ الثالث؟',
+    needs: 'ab',
+    labels: { a: 'الحبل AB', b: 'الحبل AC' },
+    range: { a: [2, 20], b: [2, 20] },
+    load: () => import('./tools/RopeCross'),
+  },
 ];
 
 export const toolById = (id) => TOOLS.find((t) => t.id === id) ?? null;

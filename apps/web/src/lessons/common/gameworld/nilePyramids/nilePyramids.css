@@ -236,9 +236,60 @@
 .di-root .np-card .np-card__lines {
   margin-top: 0.6rem;
 }
+/* what he types reads dark on its white box: the forge's ink (`--rf-ink`) is not defined outside the forge, and the
+   card's white text was inherited — the typed numbers were white on white (the walk, 2026-11-29) */
+.di-root .np-card .rf-use input {
+  color: #1e3a8a;
+}
+/* `mission.row` = n: its first n lines on one row (right to left), the lines after it across the card */
+.di-root .np-card[data-np-row] .rf-uselines {
+  grid-template-columns: repeat(var(--np-row-n, 3), auto);
+  justify-content: center;
+}
+.di-root .np-card[data-np-row='2'] {
+  --np-row-n: 2;
+}
+.di-root .np-card[data-np-row='3'] .rf-uselines > .rf-use:nth-child(n + 4),
+.di-root .np-card[data-np-row='2'] .rf-uselines > .rf-use:nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
 .di-root .np-card .np-card__fact {
   margin: 0.5rem 0 0;
   color: #b45309;
   font-size: 1.125rem;
   font-weight: 700;
+}
+/* A stage on a story's ground: the plant button beside the rope (a light piece, the brand blue — GAME_WORLD.md « The
+   palette »), a row the story's help lights, the mission card's figure redrawn true to scale */
+.di-root .np-rope__plant {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  border: 2px solid #1d4ed8;
+  border-radius: 0.9rem;
+  background: #fffbf0;
+  color: #1d4ed8;
+  font-size: 1.125rem;
+  font-weight: 800;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.di-root .np-rope__plant:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.di-root .np-rope__plant kbd {
+  padding: 0 0.4rem;
+  border-radius: 0.35rem;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-size: 1rem;
+}
+.di-root .np-register li.is-lit {
+  border-radius: 0.4rem;
+  background: rgba(253, 224, 71, 0.55);
+}
+.di-root .np-card__fig--true {
+  border: 2px solid #1d4ed8;
 }

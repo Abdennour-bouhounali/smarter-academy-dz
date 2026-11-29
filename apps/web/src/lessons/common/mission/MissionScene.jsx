@@ -1,8 +1,5 @@
 import FoldStripScene from './FoldStripScene';
 import CourtyardSlabsScene from './CourtyardSlabsScene';
-import PaintWallScene from './PaintWallScene';
-import TifoBannerScene from './TifoBannerScene';
-import ShadowSquareScene from './ShadowSquareScene';
 import NeighbourhoodPitchScene from './NeighbourhoodPitchScene';
 import TurfRollsScene from './TurfRollsScene';
 import StandsPitchScene from './StandsPitchScene';
@@ -20,7 +17,7 @@ import ClubCounterScene from './ClubCounterScene';
 
 /**
  * LA SCÈNE d'une mission (rollout 2026-11-08) : chaque leçon dessine la sienne, choisie par `mission.scene` dans sa config
- * (les scènes des leçons 1–7 de l'unité 1 — `'library'`, `'library-wall'`, `'construction-wall'`, `'flower-shop'`, `'school-bags'`, `'sewing-workshop'`, `'math-club'` — et celle de la leçon 8, `'bakery'`, ainsi que `'garden-bed'` et `'carpet-loom'`, les scènes des leçons 1 et 2 de l'unité 2, et `'night-cinema'`, celle de la leçon 1 de l'unité 9, sont supprimées avec leur lecteur de mission : ces leçons sont v2, LESSON_V2.md §2 ; `'fold-strip'` — la bande pliée de la foire scientifique de la leçon muadalat-x-murabba, `'courtyard-slabs'` — la cour de l'école pavée de dalles carrées de la leçon amaliyat-judhur, `'courtyard-big'` — la même cour repavée de dalles plus grandes, leçon tawzif-khawass-judhur, `'paint-wall'` — le mur du stade repeint devant un tréteau en X, leçon aksiya-talis, `'tifo-banner'` — la banderole du derby étendue dans la salle des jeunes, leçon inshaat-talis, `'shadow-square'` — la place à l'heure de l'ombre, la synthèse wadiya-idmajiya-talis). Une nouvelle scène =
+ * (les scènes des leçons 1–7 de l'unité 1 — `'library'`, `'library-wall'`, `'construction-wall'`, `'flower-shop'`, `'school-bags'`, `'sewing-workshop'`, `'math-club'` — et celle de la leçon 8, `'bakery'`, ainsi que `'garden-bed'` et `'carpet-loom'`, les scènes des leçons 1 et 2 de l'unité 2, `'night-cinema'`, celle de la leçon 1 de l'unité 9, `'shadow-square'`, celle de la synthèse de l'unité 9, `'tifo-banner'`, celle de la leçon 3 de l'unité 9, et `'paint-wall'` (le mur du stade repeint devant un tréteau en X), celle de la leçon 2 de l'unité 9, sont supprimées avec leur lecteur de mission : ces leçons sont v2, LESSON_V2.md §2 ; `'fold-strip'` — la bande pliée de la foire scientifique de la leçon muadalat-x-murabba, `'courtyard-slabs'` — la cour de l'école pavée de dalles carrées de la leçon amaliyat-judhur, `'courtyard-big'` — la même cour repavée de dalles plus grandes, leçon tawzif-khawass-judhur). Une nouvelle scène =
  * un composant `<Nom>Scene({ fill, label, className })` dessiné en code, ajouté à ce registre ; `fill` ∈ [0, 1] suit les outils gagnés.
  */
 const SCENES = {
@@ -28,13 +25,6 @@ const SCENES = {
   'courtyard-slabs': CourtyardSlabsScene,
   // la MÊME cour, repavée de dalles plus GRANDES (leçon tawzif-khawass-judhur, conseil du 2026-11-10) : une variante, pas une scène de plus
   'courtyard-big': CourtyardBigScene,
-  // unité 9, leçon 2 aksiya-talis (conseil du 2026-11-10, L2.8) : le mur du stade repeint, le tréteau en X et son niveau — primitives communes de
-  // l'unité dans thalesSceneKit.jsx, une scène mince par leçon
-  'paint-wall': PaintWallScene,
-  // unité 9, leçon 3 inshaat-talis (2026-11-10) : la banderole du « tifo » au sol, le compas et la règle non graduée — mêmes primitives
-  'tifo-banner': TifoBannerScene,
-  // unité 9, la synthèse wadiya-idmajiya-talis (2026-11-10) : la place à l'heure de l'ombre — une tour SANS symbole, la perche, un rayon
-  'shadow-square': ShadowSquareScene,
   // unité 3, leçon 1 nashr-tabsit (2026-11-11) : le terrain du quartier et les bancs le long du couloir coupé — primitives communes de l'unité
   // dans pitchSceneKit.jsx, une scène mince par leçon
   'neighbourhood-pitch': NeighbourhoodPitchScene,

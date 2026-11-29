@@ -133,6 +133,7 @@ export function createWalk(name, { foreign = [], foreignNumbers = [], fontFloor 
   const errors = [];
   let n = 0;
   let browser = null;
+  let lastPage = null; // the screen a walk stopped on is kept (`run`): no check is made on it
   const shrunk = new Map();
 
   /** A HARD expectation: the walk cannot go on without it. */
@@ -212,6 +213,7 @@ export function createWalk(name, { foreign = [], foreignNumbers = [], fontFloor 
       [uid, lessonId, seed, grade],
     );
     const page = await ctx.newPage();
+    lastPage = page;
     page.on('pageerror', (e) => {
       errors.push(e.message);
       console.log('pageerror', e.message);
@@ -449,6 +451,11 @@ export function createWalk(name, { foreign = [], foreignNumbers = [], fontFloor 
         console.log('FAIL', `the walk stopped: ${String(e.message).split('\n')[0]}`);
         fails.push(`stopped: ${String(e.message).split('\n')[0]}`);
       }
+      if (lastPage && !lastPage.isClosed())
+        await lastPage
+          .screenshot({ path: `${out}/99-STOPPED.png` })
+          .then(() => console.log(`NOTE  the screen the walk stopped on: ${out}/99-STOPPED.png`))
+          .catch(() => {});
       process.exitCode = 1;
     }
     await finish();

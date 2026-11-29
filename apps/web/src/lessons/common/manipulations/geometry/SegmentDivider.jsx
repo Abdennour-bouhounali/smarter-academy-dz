@@ -94,7 +94,7 @@ import * as L from '../logic/segmentDivider';
 const COLORS = ['#059669', '#ffffff', '#e11d48'];
 
 /*
- * LECTEUR DE MISSION (rollout 2026-11-10, unité 9 leçon 3 `inshaat-talis` ; conseil du 2026-11-10, verdict L3.1–L3.7) : joué en MANCHES (LabRounds).
+ * LECTEUR DE MISSION (rollout 2026-11-10, unité 9 leçon 3 ; conseil du 2026-11-10, verdict L3.1–L3.7) : joué en MANCHES (LabRounds).
  * Tout ce qui suit est gardé par `useInMissionPlayer()` ; hors lecteur (page, enseignant, mode classe) le labo est INCHANGÉ.
  *   - Un ESSAI reste ce qu'il est sur la page : une construction FINIE (equal) ou une règle posée (ratio). `onVerdict { groups, exact, free? }`
  *     (`logic › verdictOf` : equal → le rang de la marque reliée ; ratio → 1 le point de [AB], 2 le point hors de [AB], 0 un autre rapport) ; le

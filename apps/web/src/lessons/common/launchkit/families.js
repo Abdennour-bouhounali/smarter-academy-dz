@@ -2098,3 +2098,203 @@ export function grade(q, answer) {
   if (x > q.a) return { correct: false, mistake: 'overshoot' };
   return { correct: false, mistake: x % q.b === 0 ? 'not-greatest' : 'not-multiple' };
 }
+
+// ───────────────────────── 3am.m1.r08 — كسران متساويان (for « الخاصية العكسية لخاصية طالس ») ─────────────────────────
+// The block of unit 9 lesson 2 (design UNIT9_L2 §7.3, gate condition C5): it measures what the student HOLDS — two fractions
+// that REDUCE to one fraction are equal, and the missing term of an equal fraction — and never the lesson's second key:
+// no rounded value, no product named as the way to decide, no word of the lesson's keys (tested). Every fraction is
+// built from an irreducible p/q (p < q) times two different numbers s, t: a/b = (p·s)/(q·s), c/d = (p·t)/(q·t). Its only
+// slip is the same number added to both terms (`add-not-times`). One self-contained block (other lessons append theirs):
+// it registers itself in FAMILIES at its end.
+/**
+ * The numbers of the lesson's world (its cases and its practice figures, the lesson's `world/math.js`, 2026-11-29), from
+ * 10 up, one group a line: a question of this family never shows TWO numbers of one group (`launchkit.test.js` reads the
+ * world and checks it).
+ */
+const EQ_AVOID = [
+  '39 42 45',
+  '21 42 45',
+  '26 36 40',
+  '34 36 40',
+  '18 27 34 51',
+  '16 24 38 45',
+  '16 24 38 57',
+  '13 16 19 24',
+  '14 16 21 24',
+  '41 46',
+  '11 12 16 24',
+  '16 24 26 39',
+  '18 23 32 41',
+  '35 41 49 65 91',
+  '12 20 39 65',
+  '15 21 35 49',
+  '14 22 35 55',
+  '10 14 45 63',
+  '15 20 39 52',
+  '12 24 28 56',
+  '15 25 39 65',
+  '21 33 35 55',
+  '24 44',
+  '14 16 28',
+  '35 44 56',
+  '11 16 19 28',
+  '11 18 19 31',
+  '13 21 23 37',
+  '12 17 29 43',
+  '15 30 55 88',
+].map((line) => line.split(' ').map(Number));
+const eqPairKey = (x, y) => (x < y ? `${x};${y}` : `${y};${x}`);
+const EQ_PAIRS = new Set(EQ_AVOID.flatMap((g) => g.flatMap((x, i) => g.slice(i + 1).map((y) => eqPairKey(x, y)))));
+/** Do the numbers shown hold no pair of the world (numbers below 10 stand everywhere: never a pair)? */
+const eqFree = (xs) => {
+  const big = [...new Set(xs.filter((x) => x >= 10))];
+  return big.every((x, i) => big.slice(i + 1).every((y) => !EQ_PAIRS.has(eqPairKey(x, y))));
+};
+/** Where a level draws: the denominator q of the reduced fraction, the two multipliers, the largest term. */
+const EQ_FROM = {
+  first: { q: [2, 4], m: [2, 3], top: 8 },
+  1: { q: [2, 7], m: [2, 6], top: 45 },
+  2: { q: [3, 9], m: [3, 11], top: 99 },
+};
+const EQ_CACHE = {};
+/** Every pair of equal fractions a level may show, each fraction reducible, the additive slip never equal to the truth. */
+function eqPool(level) {
+  if (EQ_CACHE[level]) return EQ_CACHE[level];
+  const R = EQ_FROM[level];
+  const list = [];
+  for (let q = R.q[0]; q <= R.q[1]; q += 1)
+    for (let p = 1; p < q; p += 1) {
+      if (gcdOf(p, q) !== 1) continue;
+      for (let s = R.m[0]; s <= R.m[1]; s += 1)
+        for (let t = R.m[0]; t <= R.m[1]; t += 1) {
+          if (s === t) continue;
+          const E = { p, q, s, t, a: p * s, b: q * s, c: p * t, d: q * t };
+          if (Math.max(E.b, E.d) > R.top) continue;
+          if (level === 2 && Math.max(E.b, E.d) < 20) continue;
+          // the slip « the difference added »: c + (b − a) — never the truth (C17), never on the world's pairs
+          const slip = E.c + (E.b - E.a);
+          if (slip === E.d) continue;
+          // a fraction turned upside down never gives a whole term: the family names one slip only
+          if ((E.a * E.c) % E.b === 0) continue;
+          if (!eqFree([E.a, E.b, E.c, E.d, slip, E.d + 1])) continue;
+          list.push(E);
+        }
+    }
+  EQ_CACHE[level] = list;
+  return list;
+}
+const eqOf = (rand, level, first = false) => pick(rand, eqPool(first ? 'first' : level));
+const eqTex = (n, d) => `\\frac{${n}}{${d}}`;
+
+/** « a/b = c/▢ » — the term that keeps the value (the fourth proportional of 3AM): two real fraction bars, one box. */
+function eqComplete(rand, level, first) {
+  const E = eqOf(rand, level, first);
+  const c = { op: 'fourth', a: E.a, b: E.b, c: E.c };
+  return {
+    gesture: 'write',
+    calc: c,
+    prompt: 'أكمل لتكون المساواة صحيحة.',
+    tokens: [{ frac: [String(E.a), String(E.b)] }, '=', { frac: [String(E.c), S('v', 'المقام', String(E.d).length)] }],
+  };
+}
+
+/**
+ * Three equalities « a/b = c/d » on three different reduced fractions: true (both reduce to p/q), the same number added
+ * to both terms (`add-not-times`, a trap), or a neighbour (the second denominator moved by 1: unequal, no slip named).
+ */
+function eqSort(rand, level) {
+  const make = (kind, id, E) => {
+    const card = (c, d, trap = null) => ({
+      id,
+      text: `$${eqTex(E.a, E.b)} = ${eqTex(c, d)}$`,
+      n: E.a,
+      d: E.b,
+      x: c,
+      y: d,
+      bin: E.a * d === E.b * c ? 'yes' : 'no',
+      trap,
+    });
+    if (kind === 'yes') return card(E.c, E.d);
+    if (kind === 'add') return card(E.c, E.c + (E.b - E.a), 'add-not-times');
+    return card(E.c, E.d + 1);
+  };
+  const kinds = shuffle(
+    rand,
+    pick(rand, [
+      ['yes', 'add', 'near'],
+      ['yes', 'yes', 'add'],
+      ['add', 'near', 'yes'],
+      ['yes', 'near', 'near'],
+    ]),
+  );
+  const cards = [];
+  const used = new Set();
+  for (const kind of kinds) {
+    let E = eqOf(rand, level);
+    for (let i = 0; i < 60 && used.has(`${E.p}/${E.q}`); i += 1) E = eqOf(rand, level);
+    used.add(`${E.p}/${E.q}`);
+    cards.push(make(kind, `c${cards.length + 1}`, E));
+  }
+  return {
+    gesture: 'sort',
+    prompt: 'هل الكسران متساويان في كلّ مساواة؟ أرسلها إلى صندوقها.',
+    bins: [
+      { id: 'yes', label: 'صحيحة' },
+      { id: 'no', label: 'خاطئة' },
+    ],
+    cards,
+  };
+}
+
+/** The worked example: each fraction reduced, then compared; its first step answers the slip shown. */
+function eqExample(rand, level, { mistake = null } = {}) {
+  const E = eqOf(rand, level === 2 ? 2 : 1);
+  const first =
+    mistake === 'add-not-times'
+      ? `$${eqTex(E.a + (E.d - E.b), E.d)}$ لا يساوي $${eqTex(E.a, E.b)}$: أضفنا العدد نفسه إلى الحدّين. نقسم الحدّين على العدد نفسه أو نضربهما فيه، ولا نضيف إليهما.`
+      : 'كسران متساويان حين يعطيان الكسر نفسه بعد الاختزال.';
+  return {
+    title: 'كسران متساويان',
+    steps: [
+      first,
+      `$${eqTex(E.a, E.b)} = ${eqTex(`${E.a} \\div ${E.s}`, `${E.b} \\div ${E.s}`)} = ${eqTex(E.p, E.q)}$.`,
+      `$${eqTex(E.c, E.d)} = ${eqTex(`${E.c} \\div ${E.t}`, `${E.d} \\div ${E.t}`)} = ${eqTex(E.p, E.q)}$.`,
+      `الكسران يعطيان $${eqTex(E.p, E.q)}$، إذن $${eqTex(E.a, E.b)} = ${eqTex(E.c, E.d)}$.`,
+    ],
+  };
+}
+
+FAMILIES['3am.m1.r08'] = {
+  item: '3am.m1.r08',
+  name: 'كسران متساويان',
+  icon: '🟰',
+  // NO instrument: the 3AM lesson of this item is not built in « مختبري »
+  labTool: null,
+  mistakes: ['add-not-times'],
+  forms: { 1: ['complete', 'equal'], 2: ['sort', 'complete'] },
+  make: (rand, level, form, { first = false } = {}) =>
+    form === 'complete' ? eqComplete(rand, level, first) : eqSort(rand, form === 'equal' ? 1 : 2),
+  example: eqExample,
+  rules: [
+    {
+      id: 'equal-fractions',
+      title: 'كسران متساويان',
+      text: 'كسران متساويان إذا أعطيا الكسر نفسه بعد الاختزال: نقسم حدَّي كلّ كسر على العدد نفسه.',
+      example: '$\\frac{6}{15} = \\frac{2}{5}$ و $\\frac{8}{20} = \\frac{2}{5}$ ، إذن $\\frac{6}{15} = \\frac{8}{20}$.',
+      check: { x: 6, y: 15, u: 8, z: 20 },
+    },
+    {
+      id: 'complete-fraction',
+      title: 'نكمل كسرًا مساويًا',
+      text: 'لنكمل $\\frac{a}{b} = \\frac{c}{\\dots}$ نختزل الكسر الأوّل، ثمّ نضرب حدَّيه في العدد نفسه حتى يصير بسطه $c$.',
+      example:
+        '$\\frac{6}{15} = \\frac{2}{5}$ ، و $\\frac{2 \\times 4}{5 \\times 4} = \\frac{8}{20}$ ، إذن $\\frac{6}{15} = \\frac{8}{20}$.',
+      check: { x: 6, y: 15, u: 8, z: 20 },
+    },
+  ],
+  memo: [
+    'كسران متساويان إذا أعطيا الكسر نفسه بعد الاختزال: $\\frac{12}{18} = \\frac{2}{3}$ و $\\frac{10}{15} = \\frac{2}{3}$.',
+    'نضرب حدَّي الكسر في العدد نفسه أو نقسمهما عليه، ولا نضيف إليهما العدد نفسه: $\\frac{2 + 2}{3 + 2}$ لا يساوي $\\frac{2}{3}$.',
+    'لنكمل $\\frac{12}{18} = \\frac{10}{\\dots}$: الكسر الأوّل $\\frac{2}{3}$ ، و $\\frac{2 \\times 5}{3 \\times 5} = \\frac{10}{15}$.',
+  ],
+};

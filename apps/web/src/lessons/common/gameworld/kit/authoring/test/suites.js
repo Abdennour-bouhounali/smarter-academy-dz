@@ -1068,7 +1068,7 @@ export const PROVEN_LIMITS = {
   tile: 32, // the longest tile of a forge
   slotHeading: 35, // a column's heading
   chip: 54, // the chip of a picked tile
-  slots: [2, 4], // columns of tiles (trusted.md: 2 to 4)
+  slots: [1, 4], // columns of tiles (trusted.md: 2 to 4; ONE walked 2026-11-29 — aksiya-talis 🧭, its frame and tiles)
   tilesPerSlot: 4,
   buildLead: 135, // the lead above the tiles
   ruleText: 145, // his rule as one sentence
@@ -1160,6 +1160,8 @@ const bankAnswer = (q) =>
       : { value: String(q.bank.expectedAnswer) };
 /** « DA » left as MONEY: glued to a number or after one (« 900DA », `$1500$ DA`, `11225\,DA`), `\text{ DA}`, « (DA) ». */
 const MONEY_DA = /(?:\d\$?|\\,|\\text\{)\s*DA(?![A-Za-z])|\(\s*DA\s*\)|بال(?:ـ|دينار)\s*DA(?![A-Za-z])/;
+/** A LINE named by its points D and A — « $(DA)$ », « $(DA) \\parallel (BC)$ » — is geometry, not money: inside mathematics « (DA) » is set aside (first met in the bank of unit 9 lesson 2 (UNIT9_L2), 2026-11-29). */
+const noLineDA = (l) => l.replace(/\$[^$]*\$/g, (m) => m.replace(/\(\s*DA\s*\)/g, '(··)'));
 
 /**
  * « الامتحان الأبيض » — `world/sitting.js` (one call to `createBankSittings`): the REAL bank, every sheet whole, every
@@ -1211,7 +1213,7 @@ export function describeSitting({ id, lesson, sittings, levels }) {
             expect(sittings.model(q).length, q.id).toBeGreaterThan(0);
             if (q.key) expect(lesson.keys).toContain(q.key);
             for (const l of shown(q).filter(Boolean)) {
-              expect(l).not.toMatch(MONEY_DA);
+              expect(noLineDA(l)).not.toMatch(MONEY_DA);
               expect(l).not.toMatch(/undefined|NaN/);
             }
           }

@@ -77,6 +77,8 @@ const SPACE = '[ \\u00a0\\u202f]';
 const LATEX_GAP = String.raw`(?:\s|\\[,;:! ]|~)*`;
 const MATH_END_TEXT = new RegExp(String.raw`${LATEX_GAP}\\(?:text|mathrm)\{\s*DA\s*\}${LATEX_GAP}$`);
 const MATH_END_NUM = new RegExp(String.raw`(\d)${LATEX_GAP}DA${LATEX_GAP}$`);
+/** DA set off by an explicit LaTeX space at the END of a formula is a UNIT, whatever stands before it (`\times x\,DA`, bank of « أدمج تعلّماتي » unit 9): a name is never spaced off. */
+const MATH_END_GAP = /(?:\\[,;:!]|~)\s*DA\s*$/;
 const MATH_TEXT = /\\(?:text|mathrm)\{\s*DA\s*\}/g;
 const MATH_NUM = new RegExp(String.raw`(\d)${LATEX_GAP}DA(?![A-Za-z])`, 'g');
 const WORDS_AMOUNT = new RegExp(`(?<![\\d])(\\d{1,3}(?:${SPACE}\\d{3})+|\\d+)${SPACE}*DA(?![A-Za-z])`, 'g');
@@ -99,6 +101,9 @@ export function cashDj(text) {
           unit = ` ${DJ}`;
         } else if (MATH_END_NUM.test(body)) {
           body = body.replace(MATH_END_NUM, '$1');
+          unit = ` ${DJ}`;
+        } else if (MATH_END_GAP.test(body)) {
+          body = body.replace(MATH_END_GAP, '');
           unit = ` ${DJ}`;
         }
         body = body.replace(MATH_TEXT, `\\text{ ${DJ}}`).replace(MATH_NUM, `$1\\text{ ${DJ}}`);

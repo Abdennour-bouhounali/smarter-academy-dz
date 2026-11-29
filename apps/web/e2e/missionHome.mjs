@@ -1,5 +1,9 @@
 /**
- * The walk of the HOME of an integration lesson (« جزيرة المهمّات », dev server on :5173): `node e2e/missionHome.mjs <out>`.
+ * The walk of the HOME of an integration lesson (« جزيرة المهمّات », dev server on :5173):
+ *   `node e2e/missionHome.mjs <out>` — unit 1's home (`/__qa/missions`), below, exactly as before;
+ *   `node e2e/missionHome.mjs <lesson> <out>` — the home of a lesson that has players in `e2e/lib/missions/index.mjs`,
+ *   from its REAL address (`?world=1`): `lib/missions/home.mjs` (its cards, recap, exam door, endless door, and mission 5,
+ *   the bank's sheet in exam form), e.g. `node e2e/missionHome.mjs wadiya-idmajiya-talis /tmp/l4-home`.
  * At 1366×768 it opens every door through the UI — the three mission cards, the exam sitting (a level, then out), the
  * bank mission (the sitting of the top level, then out), the unit's recap — and checks no text of the home under
  * 18 px, nothing beyond the screen, no page error.
@@ -7,7 +11,29 @@
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { GL_ARGS } from './lib/gpu.mjs';
+import { PLAYERS } from './lib/missions/index.mjs';
 
+if (PLAYERS[process.argv[2]]) {
+  const lessonId = process.argv[2];
+  const { loadMissionNumbers } = await import('./lib/missions/data.mjs');
+  const { walkHome } = await import('./lib/missions/home.mjs');
+  const { url } = await loadMissionNumbers(lessonId);
+  // what the home must show — the lesson's own (`world/index.js`): its missions in order, then its bank's sheet
+  const LESSON = {
+    'wadiya-idmajiya-talis': {
+      recap: ['talis-hisab-atwal', 'aksiya-talis', 'inshaat-talis'],
+      backdrop: 'nile',
+    },
+  }[lessonId];
+  const defects = await walkHome({
+    lessonId,
+    url,
+    out: process.argv[3] ?? `/tmp/mission-home-${lessonId}`,
+    cards: [...PLAYERS[lessonId].map((x) => x.id), 'bank-sheet'],
+    ...LESSON,
+  });
+  process.exit(defects ? 1 : 0);
+}
 const out = process.argv[2] ?? '/tmp/mission-home';
 mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ args: GL_ARGS });

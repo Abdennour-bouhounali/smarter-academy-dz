@@ -17,10 +17,14 @@ import { sheetFigure } from '../kit/sheetFigure';
 import { caseId, runCase, THALES_TEXT } from './ruleForge';
 import { Gauge } from './Gauge';
 import Inquiry from './Inquiry';
+import { StakeMirror, StakeLine, isStakeCase } from './StakeMirror';
+import { ConstructMirror, ConstructLine } from './constructParts';
 import './forge.css';
 
 /** The case in the mirror: its figure, then (built) the gauge beside it. */
 export function Mirror({ c, stage, tight = false }) {
+  if (isStakeCase(c)) return <StakeMirror c={c} stage={stage} tight={tight} />;
+  if (c.kind === 'construct') return <ConstructMirror c={c} stage={stage} tight={tight} />;
   const done = stage === 'done';
   const lie = mirrorFigure(c);
   const spec = figureSpec(c, { show: c.show ?? 'all', parallel: c.parallel ?? null, turn: lie.turn });
@@ -46,6 +50,8 @@ export function Mirror({ c, stage, tight = false }) {
 
 /** A case as one line of the evidence. */
 export function Line({ c, children }) {
+  if (isStakeCase(c)) return <StakeLine c={c}>{children}</StakeLine>;
+  if (c.kind === 'construct') return <ConstructLine c={c}>{children}</ConstructLine>;
   const { aligned } = runCase(c);
   return (
     <div className="np-line" data-np-line={aligned ? 'aligned' : 'apart'}>

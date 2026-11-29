@@ -352,20 +352,35 @@ export default {
     const ob = add(o1, o2);
     return { o1: Number(o1), o2: Number(o2), ob: Number(write(ob)), bc: write(div(mul(image, ob), depth)) };
   },
+  // since 2026-11-29 the learning net's SUPPORT of this lesson, the equal fractions of 3AM (`3am.m1.r08`), has a family
+  // too: the launch charges TWO tools, the triangle's ratios first (core), then the equal fractions — what
+  // `launchkit.test.js` asserts (« takes the tools of « خاصية طالس وحساب الأطوال » »)
   launch: {
-    scenario: 'one',
-    tool: {
-      item: '3am.m2.r03',
-      name: 'النسب في المثلث',
-      year: 'من السنة الثالثة متوسط',
-      home: 'تناسبية الأطوال في المثلث',
-      // a 3AM lesson not built on the platform: the result card says « الدرس قريبًا »
-      homeSoon: true,
-      memo: 4,
-      // level 1 asks « a/b = c/▢ » first, then a length of the triangle: both written on the keypad
-      second: 'write',
-      // the very first question: a fourth proportional of a triangle with sides of 8 at most
-      firstOk: (x) => x.calc?.op === 'fourth' && x.calc.b <= 8 && Number.isInteger((x.calc.b * x.calc.c) / x.calc.a),
-    },
+    scenario: 'pair',
+    tools: [
+      {
+        item: '3am.m2.r03',
+        name: 'النسب في المثلث',
+        year: 'من السنة الثالثة متوسط',
+        home: 'تناسبية الأطوال في المثلث',
+        // a 3AM lesson not built on the platform: the result card says « الدرس قريبًا »
+        homeSoon: true,
+        memo: 4,
+        // level 1 asks « a/b = c/▢ » first, then a length of the triangle: both written on the keypad
+        second: 'write',
+        // the very first question: a fourth proportional of a triangle with sides of 8 at most
+        firstOk: (x) => x.calc?.op === 'fourth' && x.calc.b <= 8 && Number.isInteger((x.calc.b * x.calc.c) / x.calc.a),
+      },
+      {
+        item: '3am.m1.r08',
+        name: 'كسران متساويان',
+        year: 'من السنة الثالثة متوسط',
+        home: 'العمليات على الأعداد الناطقة',
+        memo: 3,
+        // the level-1 « equal » form is a SORT of three equalities
+        second: 'sort',
+        firstOk: () => true,
+      },
+    ],
   },
 };

@@ -1,0 +1,495 @@
+/*
+ * The experiment `construct` (InquiryConstruct.jsx, ConstructSand.jsx, constructParts.jsx) — inside the kit's forge
+ * frame (designed 1280 × 720, zoomed ≈ 1.067 at 1366 × 768: 1rem ≈ 17 px). LIGHT only: the palette `--w-*` (triplets,
+ * with the nile skin's values as fallbacks) and the brand blue of shapes (GAME_WORLD.md « The palette »). What he reads
+ * is 1.08rem or more (≥ 18 px); a key cap is a label (≥ 12 px). The sand is 600 × 430 units drawn about 600 px wide:
+ * an SVG label of 13 units is ≥ 13 px on screen. Every selector is scoped by `.np-cx` / `.np-cxm` / `.np-cxl`.
+ */
+.np-cx {
+  --cx-ink: rgb(var(--w-ink, 43 33 24));
+  --cx-soft: rgb(var(--w-soft, 107 90 69));
+  --cx-paper: rgb(var(--w-paper, 255 255 255));
+  --cx-ground: rgb(var(--w-ground, 255 255 255));
+  --cx-gold: rgb(var(--w-gold, 242 179 61));
+  --cx-gold-ink: rgb(var(--w-gold-ink, 146 90 0));
+  --cx-green-ink: rgb(var(--w-green-ink, 30 110 62));
+  --cx-orange-ink: rgb(var(--w-orange-ink, 170 80 20));
+  --cx-violet: rgb(var(--w-violet, 196 170 250));
+  --cx-violet-ink: rgb(var(--w-violet-ink, 109 40 217));
+  --cx-cyan-ink: rgb(var(--w-cyan-ink, 31 95 139));
+  --cx-blue: #3b5bdb;
+  --cx-blue-bright: #2f7df6;
+  gap: 0.5rem;
+  overflow: hidden;
+}
+.np-cx .np-iq__lead {
+  font-size: 1.12rem;
+  line-height: 1.45;
+}
+.np-cx .np-cx__row {
+  display: flex;
+  gap: 1.1rem;
+  align-items: flex-start;
+  min-height: 0;
+}
+.np-cx .np-cx__sand {
+  flex: 0 1 37.5rem;
+  min-width: 0;
+  border-radius: 1rem;
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--w-soft, 107 90 69) / 0.28),
+    0 6px 18px rgb(var(--w-ink, 43 33 24) / 0.08);
+}
+.np-cx .np-cx__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.np-cx .np-cx__col {
+  flex: 0 0 26rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  align-items: stretch;
+}
+/* ── the column ── */
+.np-cx .np-cx__strip {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.np-cx .np-cx__strip li {
+  flex: 1 1 0;
+  padding: 0.25rem 0.4rem;
+  border-radius: 0.7rem;
+  background: rgb(var(--w-ink, 43 33 24) / 0.06);
+  color: var(--cx-soft);
+  font-size: 1.08rem;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+.np-cx .np-cx__strip li.is-done {
+  background: rgb(var(--w-green-ink, 30 110 62) / 0.12);
+  color: var(--cx-green-ink);
+}
+.np-cx .np-cx__strip li.is-on {
+  background: var(--cx-blue);
+  color: #fff;
+}
+.np-cx .np-cx__say,
+.np-cx .np-cx__record {
+  margin: 0;
+  color: var(--cx-ink);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.np-cx .np-cx__record {
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.8rem;
+  background: rgb(var(--w-gold, 242 179 61) / 0.18);
+  color: var(--cx-gold-ink);
+}
+.np-cx .np-cx__choices,
+.np-cx .np-cx__tools,
+.np-cx .np-cx__marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+.np-cx .np-cx__marks {
+  justify-content: flex-start;
+}
+.np-cx .rf-btn {
+  font-size: 1.08rem;
+}
+.np-cx .rf-btn--main {
+  min-width: 0;
+}
+.np-cx .rf-btn kbd,
+.np-cx .np-cx__arrow kbd {
+  padding: 0.05rem 0.4rem;
+  border-radius: 0.4rem;
+  border: 1px solid currentColor;
+  font-family: inherit;
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+.np-cx .np-cx__choice {
+  white-space: normal;
+  text-align: start;
+}
+.np-cx .np-cx__dial {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.np-cx .np-cx__arrow {
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 2.8rem;
+  border: 0;
+  border-radius: 0.8rem;
+  background: var(--cx-blue);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #2b44a8;
+}
+.np-cx .np-cx__arrow:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #2b44a8;
+}
+.np-cx .np-cx__value {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 7.5rem;
+  line-height: 1.15;
+}
+.np-cx .np-cx__value small {
+  color: var(--cx-soft);
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+.np-cx .np-cx__value b,
+.np-cx .np-cx__count {
+  color: var(--cx-ink);
+  font-size: 1.6rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.np-cx .np-cx__count {
+  min-width: 2rem;
+  text-align: center;
+}
+.np-cx .np-cx__markbtn {
+  min-width: 3rem;
+  height: 2.8rem;
+  border: 2px solid var(--cx-blue);
+  border-radius: 0.8rem;
+  background: var(--cx-paper);
+  color: var(--cx-blue);
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+.np-cx .np-cx__line {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.4rem 0.6rem;
+  border: 2px solid transparent;
+  border-radius: 0.9rem;
+  background: rgb(var(--w-ink, 43 33 24) / 0.04);
+  cursor: pointer;
+}
+.np-cx .np-cx__line.is-on {
+  border-color: var(--cx-blue);
+  background: rgb(59 91 219 / 0.08);
+}
+.np-cx .np-cx__line-name {
+  color: var(--cx-ink);
+  font-size: 1.08rem;
+  font-weight: 800;
+}
+.np-cx .np-cx__line-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.np-cx .np-cx__side {
+  min-height: 2.6rem;
+  padding: 0 0.9rem;
+  border: 2px solid rgb(var(--w-ink, 43 33 24) / 0.2);
+  border-radius: 0.8rem;
+  background: var(--cx-paper);
+  color: var(--cx-ink);
+  font: inherit;
+  font-size: 1.08rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.np-cx .np-cx__side.is-on {
+  border-color: var(--cx-blue);
+  background: var(--cx-blue);
+  color: #fff;
+}
+.np-cx .np-cx__seg-btn {
+  min-width: 4.4rem;
+}
+.np-cx .np-cx__note {
+  margin: 0;
+  color: var(--cx-cyan-ink);
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+.np-cx .np-cx__note.is-refused {
+  color: var(--cx-orange-ink);
+}
+.np-cx .np-cx__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 1rem;
+  background: var(--cx-paper);
+  box-shadow: inset 0 0 0 1px rgb(var(--w-soft, 107 90 69) / 0.3);
+}
+.np-cx .np-cx__fact {
+  margin: 0;
+  color: var(--cx-ink);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.np-cx .np-cx__fact.is-hit,
+.np-cx .np-cx__fact.is-ok {
+  color: var(--cx-green-ink);
+}
+.np-cx .np-cx__fact.is-miss,
+.np-cx .np-cx__fact.is-off {
+  color: var(--cx-orange-ink);
+}
+.np-cx .np-cx__fact.is-mirror {
+  color: var(--cx-violet-ink);
+}
+/* ── the sand ── */
+.np-cx .np-cx__ground {
+  fill: var(--cx-ground);
+}
+.np-cx .np-cx__ripple {
+  fill: none;
+  stroke: rgb(var(--w-gold, 242 179 61) / 0.16);
+  stroke-width: 1.4;
+}
+.np-cx .np-cx__tip {
+  fill: rgb(var(--w-soft, 107 90 69) / 0.8);
+}
+.np-cx .np-cx__seg {
+  stroke: var(--cx-blue);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.np-cx .np-cx__ray,
+.np-cx .np-cx__axis {
+  stroke: rgb(var(--w-soft, 107 90 69) / 0.75);
+  stroke-width: 2;
+}
+.np-cx .np-cx__axis {
+  stroke-dasharray: 2 6;
+}
+.np-cx .np-cx__right {
+  fill: none;
+  stroke: rgb(var(--w-soft, 107 90 69) / 0.8);
+  stroke-width: 1.6;
+}
+.np-cx .np-cx__dot {
+  fill: var(--cx-ink);
+  stroke: #fff;
+  stroke-width: 1.6;
+}
+.np-cx .np-cx__letter {
+  fill: var(--cx-ink);
+  font-family: KaTeX_Math, 'Times New Roman', serif;
+  font-style: italic;
+  paint-order: stroke;
+  stroke: rgb(255 255 255 / 0.92);
+  stroke-width: 4px;
+}
+.np-cx .np-cx__letter.is-gold {
+  fill: var(--cx-gold-ink);
+}
+.np-cx .np-cx__letter.is-mark {
+  fill: var(--cx-cyan-ink);
+}
+.np-cx .np-cx__num,
+.np-cx .np-cx__num text,
+.np-cx .np-cx__knot text,
+.np-cx .np-cx__opening,
+.np-cx .np-cx__stone-n {
+  fill: var(--cx-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: rgb(255 255 255 / 0.92);
+  stroke-width: 3px;
+}
+.np-cx .np-cx__bar {
+  stroke: var(--cx-ink);
+  stroke-width: 1.4;
+}
+.np-cx .np-cx__knot line {
+  stroke: var(--cx-ink);
+  stroke-width: 2;
+}
+.np-cx .np-cx__knot.is-big line {
+  stroke-width: 2.4;
+}
+.np-cx .np-cx__mark circle {
+  fill: var(--cx-paper);
+  stroke: var(--cx-cyan-ink);
+  stroke-width: 2.6;
+}
+.np-cx .np-cx__mark.is-joined circle {
+  fill: var(--cx-orange-ink);
+  stroke: var(--cx-orange-ink);
+}
+.np-cx .np-cx__mark.is-pickable {
+  cursor: pointer;
+}
+.np-cx .np-cx__mark.is-pickable circle {
+  fill: rgb(59 91 219 / 0.12);
+  stroke: var(--cx-blue);
+}
+.np-cx .np-cx__ghost {
+  fill: none;
+  stroke: var(--cx-gold-ink);
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+}
+.np-cx .np-cx__rope {
+  stroke: var(--cx-orange-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.np-cx .np-cx__drawn {
+  stroke: var(--cx-green-ink);
+  stroke-width: 2.2;
+  stroke-dasharray: 8 5;
+}
+.np-cx .np-cx__square polygon {
+  fill: rgb(var(--w-violet, 196 170 250) / 0.45);
+  stroke: var(--cx-violet-ink);
+  stroke-width: 1.6;
+}
+.np-cx .np-cx__square-mark {
+  fill: none;
+  stroke: var(--cx-violet-ink);
+  stroke-width: 1.4;
+}
+.np-cx .np-cx__compass .np-cx__legs {
+  fill: none;
+  stroke: var(--cx-violet-ink);
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+}
+.np-cx .np-cx__arc {
+  fill: none;
+  stroke: var(--cx-violet-ink);
+  stroke-width: 1.8;
+  stroke-dasharray: 4 4;
+}
+.np-cx .np-cx__hinge {
+  fill: var(--cx-violet-ink);
+}
+.np-cx .np-cx__next {
+  fill: none;
+  stroke: var(--cx-violet-ink);
+  stroke-width: 2;
+}
+.np-cx .np-cx__opening {
+  fill: var(--cx-violet-ink);
+}
+.np-cx .np-cx__tick {
+  stroke: var(--cx-gold-ink);
+  stroke-width: 2.4;
+}
+.np-cx .np-cx__meet circle,
+.np-cx .np-cx__meet-dot {
+  fill: var(--cx-gold);
+  stroke: var(--cx-gold-ink);
+  stroke-width: 2;
+}
+.np-cx .np-cx__edge polygon {
+  fill: var(--cx-gold);
+  stroke: var(--cx-gold-ink);
+  stroke-width: 1.5;
+}
+.np-cx .np-cx__par-far {
+  stroke: var(--cx-blue-bright);
+  stroke-width: 1.6;
+  stroke-dasharray: 6 6;
+  opacity: 0.55;
+}
+.np-cx .np-cx__par-near {
+  stroke: var(--cx-blue-bright);
+  stroke-width: 2.4;
+}
+.np-cx .np-cx__par.is-on .np-cx__par-near {
+  stroke-width: 4;
+}
+.np-cx .np-cx__ring {
+  fill: var(--cx-paper);
+  stroke: var(--cx-cyan-ink);
+  stroke-width: 2.2;
+}
+.np-cx .np-cx__stone polygon {
+  fill: var(--cx-gold);
+  stroke: var(--cx-gold-ink);
+  stroke-width: 2;
+}
+.np-cx .np-cx__dim line {
+  stroke: rgb(var(--w-soft, 107 90 69) / 0.9);
+  stroke-width: 1.4;
+}
+.np-cx .np-cx__legs-tri polygon {
+  fill: rgb(var(--w-violet, 196 170 250) / 0.25);
+  stroke: var(--cx-violet-ink);
+  stroke-width: 1.8;
+}
+.np-cx .np-cx__legs-tri.is-past polygon {
+  fill: none;
+  stroke-dasharray: 4 4;
+  opacity: 0.6;
+}
+.np-cx .np-cx__pick {
+  stroke: rgb(59 91 219 / 0.28);
+  stroke-width: 14;
+  stroke-linecap: round;
+  cursor: pointer;
+}
+.np-cx .np-cx__pick:hover {
+  stroke: rgb(59 91 219 / 0.5);
+}
+.np-cx .np-cx__x {
+  stroke: var(--cx-gold);
+  stroke-width: 7;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+.np-cx .np-cx__garden {
+  fill: rgb(var(--w-green, 111 207 151) / 0.35);
+  stroke: var(--cx-green-ink);
+  stroke-width: 2.4;
+}
+.np-cx .np-cx__plan {
+  fill: rgb(59 91 219 / 0.12);
+  stroke: var(--cx-blue);
+  stroke-width: 2.4;
+}
+.np-cx .np-cx__word {
+  fill: var(--cx-ink);
+  font-size: 17px;
+  font-weight: 800;
+}
+.np-cx .np-cx__word.is-knot {
+  fill: var(--cx-blue);
+}
+/* ── the mirror's case ── */
+.np-cxm .np-cxm__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.np-cxm .np-cxm__facts p {
+  margin: 0;
+  color: rgb(var(--w-ink, 43 33 24));
+  font-size: 1.08rem;
+  font-weight: 700;
+}

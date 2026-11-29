@@ -23,6 +23,14 @@
  *                      typed (a misreading is built, never « wrong »); `fact` may be a function of what the world
  *                      built. A wrong answer ALWAYS gets a guidance (`fact`), never the next question.
  * then the model copy and the marker's list. `stage` groups steps under one number of « الخطوة n من N ».
+ *
+ * Opt-in by data (unit 9's integration lesson « أدمج تعلّماتي »; a mission without these fields plays exactly as before):
+ *   a decimal box `{ box, dec: true }` (its value reaches `check` as the exact string « 2,5 ») and a fraction
+ *   `{ frac: { n, d } }` over a real bar (`shape.js`); THE FIGURE PANEL — `sit.figure`, `step.figure` (drawn when the
+ *   step opens; a `review` step's once its fault is found) and the `figure` a `check` or a `try` returns, drawn whatever
+ *   he typed (`parts.jsx › FigurePanel`); choices `{ id, text?, tex?, figure? }`; every sentence holding `$…$` drawn by
+ *   MathText (`parts.jsx › Tx`); `bem: false` for the finale's sentence. The world is called only for a `scene`
+ *   (`shape.js › playScene`): a figure alone never reaches the 3D.
  * A mission left half-way is KEPT: `world.keep(snapshot)` at each step forward, `resume` given back next time.
  * Each right answer is celebrated, the end of the mission more; what must be tapped carries « اضغط هنا ».
  */
@@ -30,13 +38,14 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, Clock, Coins, PenLine, Play, Star, Trophy, X } from 'lucide-react';
 import { M } from '../kit/parts';
 import Ink from './Ink';
-import { Box, Connect, Sheet } from './parts';
+import { Box, Choice, Connect, FigurePanel, Sheet, ShapeLine, Tx } from './parts';
+import { finaleLine, playScene, shapeFull, shapeValues, whole } from './shape';
 import './mission.css';
 
 const BRAVO = ['أحسنت!', 'ممتاز!', 'رائع!', 'صحيح!', 'هكذا!'];
 const WARN = 5;
 const READ = 10;
-const num = (v) => (/^\d+$/.test(String(v ?? '').trim()) ? Number(v) : null);
+const num = whole;
 const clock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const val = (x, ctx) => (typeof x === 'function' ? x(ctx) : x);
 
@@ -57,7 +66,7 @@ function Paper({ sit, mode, data, goals, next, late, onMark, onGoal }) {
                 data-ms-tap={p.mark}
                 onClick={() => onMark(p.mark)}
               >
-                {p.t}
+                <Tx s={p.t} />
               </button>
             );
           else if (p.goal && mode === 'goal' && !goals.includes(p.goal))
@@ -69,17 +78,22 @@ function Paper({ sit, mode, data, goals, next, late, onMark, onGoal }) {
                 data-ms-goal={p.goal}
                 onClick={() => onGoal(p.goal)}
               >
-                {p.t}
+                <Tx s={p.t} />
               </button>
             );
           else if (p.mark || p.goal) {
             const on = p.mark ? data.includes(p.mark) : goals.includes(p.goal);
             el = (
               <mark key={i} className={`ms-phrase ${on ? (p.mark ? 'is-on' : 'is-goal') : ''}`}>
-                {p.t}
+                <Tx s={p.t} />
               </mark>
             );
-          } else el = <span key={i}>{p.t}</span>;
+          } else
+            el = (
+              <span key={i}>
+                <Tx s={p.t} />
+              </span>
+            );
           return p.br ? [el, <br key={`b${i}`} />] : el;
         })}
       </p>
@@ -114,7 +128,9 @@ function Copy({ sit, data, goals, plan, lines, open, onOpen }) {
           {sit.data
             .filter((d) => data.includes(d.id))
             .map((d) => (
-              <li key={d.id}>{d.text}</li>
+              <li key={d.id}>
+                <Tx s={d.text} />
+              </li>
             ))}
         </ul>
       )}
@@ -125,12 +141,12 @@ function Copy({ sit, data, goals, plan, lines, open, onOpen }) {
             .filter((g) => goals.includes(g.id))
             .map((g) => (
               <li key={g.id}>
-                {g.label} {g.text}
+                {g.label} <Tx s={g.text} />
               </li>
             ))}
           {plan.map((id, i) => (
             <li key={id} className="is-key">
-              {i + 1}. {sit.plan.find((x) => x.id === id).text}
+              {i + 1}. <Tx s={sit.plan.find((x) => x.id === id).text} />
             </li>
           ))}
         </ul>
@@ -140,7 +156,7 @@ function Copy({ sit, data, goals, plan, lines, open, onOpen }) {
         <ol>
           {lines.map((l) => (
             <li key={l.id} className={`is-${l.tone ?? 'key'}`} data-ms-line={l.id} dir={l.tex ? 'ltr' : 'rtl'}>
-              {l.tex ? <M>{l.tex}</M> : l.text}
+              {l.tex ? <M>{l.tex}</M> : <Tx s={l.text} />}
             </li>
           ))}
         </ol>
@@ -179,6 +195,11 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
   const [found, setFound] = useState(null);
   const [picked, setPicked] = useState([]); // « أربط »: the data tied to the question
   const [owed, setOwed] = useState(null); // a condition the world has just shown: to add to « المعطيات » // the faulty line he found in a classmate's copy (a `review` step)
+  // THE FIGURE (B3): what the world draws of the situation — the mission's, a step's, or what his answer built
+  const [fig, setFig] = useState(() =>
+    sit.figure ? { spec: val(sit.figure, { vals: {}, fails: 0, data: [], plan: [] }), from: 'mission' } : null,
+  );
+  const [built, setBuilt] = useState(0); // how many figures his answers built (`data-ms-built`)
   const acts = useRef(0);
   const act = () => {
     acts.current += 1;
@@ -189,6 +210,14 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
   const first = sit.data.filter((d) => !d.late);
   const ctx = { vals, fails: fails[step?.id] ?? 0, data, plan };
   const playing = phase === 'play' && read;
+  const shape = step?.kind === 'work' ? (val(step.shape, ctx) ?? []) : null;
+  const full = shape ? shapeFull(shape, v) : false;
+  /** A figure to draw (`undefined`: nothing changes, `null`: the panel is cleared); `made` = his answer built it. */
+  const draw = (spec, from, made = false) => {
+    if (spec === undefined) return;
+    setFig(spec == null ? null : { spec, from });
+    if (made) setBuilt((b) => b + 1);
+  };
 
   useEffect(() => {
     if (!win) return undefined;
@@ -235,6 +264,11 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.length]);
   // « ورقتي » opens on the section he is working on
+  // a step that brings its own figure draws it when it opens (a classmate's copy draws its figure only once its fault is found)
+  useEffect(() => {
+    if (step && step.kind !== 'review') draw(val(step.figure, ctx), step.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
   useEffect(() => {
     if (step)
       setOpen(
@@ -249,7 +283,7 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
   const stars = slips <= 2 ? 3 : slips <= 5 ? 2 : 1;
   // A MISSION LEFT HALF-WAY IS KEPT (his world save, private): at each step forward what his copy holds is handed to the
   // world; the card offers « أكمل من حيث توقّفت » next time. The clock goes on from where it was.
-  const snapshot = { i, data, goals, plan, vals, lines, written, coins, slips, left, found, owed };
+  const snapshot = { i, data, goals, plan, vals, lines, written, coins, slips, left, found, owed, fig, built };
   const keep = useRef(snapshot);
   keep.current = snapshot;
   useEffect(() => {
@@ -270,6 +304,8 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
     setLeft(s.left ?? sit.minutes * 60);
     setFound(s.found ?? null);
     setOwed(s.owed ?? null);
+    if (s.fig !== undefined) setFig(s.fig);
+    setBuilt(s.built ?? 0);
     setRead(true);
     setPhase('play');
   };
@@ -333,9 +369,10 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
     setFound(id);
     if (step.scene) {
       setBusy(true);
-      await world.run(step.scene);
+      await playScene(world, step);
       setBusy(false);
     }
+    if (step.figure !== undefined) draw(val(step.figure, ctx), step.id, true);
     setFact(step.why);
     return undefined;
   };
@@ -346,13 +383,16 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
     const r = step.try(n, ctx);
     act();
     setFact(null);
-    setBusy(true);
-    await world.run(r.scene, r.sceneOpts);
-    setBusy(false);
+    if (r.scene) {
+      setBusy(true);
+      await playScene(world, r);
+      setBusy(false);
+    }
+    draw(r.figure, step.id, r.figure !== undefined);
     const id = r.ok ? `ok-${n}` : 'try';
     setLines((ls) => [
       ...ls.filter((l) => !l.id.startsWith('try-') && !l.id.startsWith(`${id}-`)),
-      ...r.lines.map((l, k) => ({ id: `${id}-${k}`, ...l })),
+      ...(r.lines ?? []).map((l, k) => ({ id: `${id}-${k}`, ...l })),
     ]);
     const was = vals[step.id] ?? { worked: [], fails: [] };
     setVals((s) => ({
@@ -371,18 +411,20 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
     return advance(step.pay ?? 10);
   };
   const submit = async (choice = null) => {
-    const r = step.check(Object.fromEntries(Object.entries(v).map(([k, x]) => [k, num(x)])), ctx, choice);
+    const values = shapeValues(shape ?? [], v);
+    const r = step.check(values, ctx, choice);
     act();
     setFact(null);
-    let built = null;
+    let made = null;
     if (r.scene) {
       setBusy(true);
-      built = await world.run(r.scene, r.sceneOpts);
+      made = await playScene(world, r);
       setBusy(false);
     }
-    const said = typeof r.fact === 'function' ? r.fact(built) : r.fact;
+    draw(r.figure, step.id, r.figure !== undefined);
+    const said = typeof r.fact === 'function' ? r.fact(made) : r.fact;
     if (!r.ok) return slipped(step.id, said);
-    setVals((s) => ({ ...s, [step.id]: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, num(x)])) }));
+    setVals((s) => ({ ...s, [step.id]: values }));
     const fresh = r.lines ?? (r.line ? [r.line] : []);
     if (fresh.length)
       setLines((ls) => [
@@ -462,8 +504,6 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
     );
 
   const long = sit.paper.reduce((s, x) => s + x.t.length, 0) > 420;
-  const shape = step?.kind === 'work' ? val(step.shape, ctx) : null;
-  const full = shape ? shape.every((p) => !p.box || num(v[p.box]) != null) : false;
   return (
     <div
       className={`ms-root ${long ? 'ms-root--long' : ''} ${idle ? 'is-idle' : ''} ${!read ? 'is-reading' : ''}`}
@@ -477,7 +517,9 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
         <b className="ms-count" data-ms-progress={`${stage}/${STAGES}`}>
           الخطوة {stage} من {STAGES}
         </b>
-        <h2 data-ms-ask>{ASK}</h2>
+        <h2 data-ms-ask>
+          <Tx s={ASK} />
+        </h2>
         <span className={`ms-clock ${left === 0 ? 'is-over' : ''}`} dir="ltr" data-ms-clock={left}>
           <Clock size={20} aria-hidden="true" />
           {clock(left)}
@@ -513,9 +555,12 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
           onGoal={goal}
         />
         <div className="ms-stage">
+          {phase === 'play' && fig && <FigurePanel figure={fig.spec} from={fig.from} built={built} />}
           {playing && step.kind === 'plan' && plan.length < step.order.length && (
             <div className="ms-connect" data-ms-plan-pick>
-              <p className="ms-connect__goal">{sit.goals[0].text}</p>
+              <p className="ms-connect__goal">
+                <Tx s={sit.goals[0].text} />
+              </p>
               <div className="ms-connect__items ms-connect__items--plan">
                 {sit.plan
                   .filter((x) => !plan.includes(x.id))
@@ -527,7 +572,7 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
                       data-ms-need={x.id}
                       onClick={() => pick(x.id)}
                     >
-                      {x.text}
+                      <Tx s={x.text} />
                     </button>
                   ))}
               </div>
@@ -560,7 +605,7 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
                       data-ms-suspect={l.id}
                       onClick={() => suspect(l.id)}
                     >
-                      {l.tex ? <M>{l.tex}</M> : l.t}
+                      {l.tex ? <M>{l.tex}</M> : <Tx s={l.t} />}
                     </button>
                   </li>
                 ))}
@@ -576,14 +621,16 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
                     <M>{l.tex}</M>
                   </p>
                 ) : (
-                  <p key={k}>{l.t}</p>
+                  <p key={k}>
+                    <Tx s={l.t} />
+                  </p>
                 ),
               )}
             </div>
           )}
           {fact && phase === 'play' && (
             <p className="ms-fact" data-ms-fact>
-              {fact}
+              <Tx s={fact} />
             </p>
           )}
           <div className="ms-act" data-ms-act>
@@ -649,7 +696,9 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
             )}
             {playing && step.kind === 'tries' && !owed && (
               <>
-                <span>{step.label}</span>
+                <span>
+                  <Tx s={step.label} />
+                </span>
                 <Box
                   value={v.n}
                   onChange={(x) => setV((s) => ({ ...s, n: x }))}
@@ -713,37 +762,25 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
                 onWritten={() => wrote(step.id)}
                 text={val(step.sheet, ctx)}
               >
-                <span className="ms-shape" dir={step.rtl ? 'rtl' : 'ltr'}>
-                  {shape.map((p, k) =>
-                    p.box ? (
-                      <Box
-                        key={k}
-                        value={v[p.box]}
-                        onChange={(x) => setV((s) => ({ ...s, [p.box]: x }))}
-                        label={p.label ?? p.box}
-                        name={p.box}
-                        w={p.w ?? 3}
-                        onEnter={() => full && !busy && !step.choices && submit()}
-                      />
-                    ) : p.tex ? (
-                      <M key={k}>{p.tex}</M>
-                    ) : (
-                      <span key={k}>{p.t}</span>
-                    ),
+                <ShapeLine
+                  shape={shape}
+                  rtl={step.rtl}
+                  box={(p, k) => (
+                    <Box
+                      key={k}
+                      value={v[p.box]}
+                      onChange={(x) => setV((s) => ({ ...s, [p.box]: x }))}
+                      label={p.label ?? p.box}
+                      name={p.box}
+                      w={p.w ?? 3}
+                      dec={Boolean(p.dec)}
+                      onEnter={() => full && !busy && !step.choices && submit()}
+                    />
                   )}
-                </span>
+                />
                 {step.choices ? (
                   step.choices.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      className="ms-btn ms-btn--ghost"
-                      data-ms-name={c.id}
-                      disabled={!full || busy}
-                      onClick={() => submit(c.id)}
-                    >
-                      {c.text}
-                    </button>
+                    <Choice key={c.id} c={c} disabled={!full || busy} onPick={() => submit(c.id)} />
                   ))
                 ) : (
                   <button
@@ -781,7 +818,7 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
                       checked={ticks.includes(k)}
                       onChange={() => setTicks((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]))}
                     />
-                    {m}
+                    <Tx s={m} />
                   </label>
                 ))}
                 <button type="button" className="ms-btn ms-btn--go" data-ms-done onClick={onClose}>
@@ -826,7 +863,7 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
                 <Star key={k} size={46} className={k < stars ? 'is-on' : ''} aria-hidden="true" />
               ))}
             </p>
-            <p>حللتَ وضعية إدماجية من {sit.session}، بورقتك وقلمك.</p>
+            <p data-ms-finale-line>{finaleLine(sit)}</p>
             <p className="ms-finale__coins">
               <Coins size={30} aria-hidden="true" /> {coins} قطعة
               <Clock size={30} aria-hidden="true" /> بقي {clock(left)}

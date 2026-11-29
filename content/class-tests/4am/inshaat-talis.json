@@ -1,0 +1,150 @@
+{
+  "_comment": "« حصّة القسم » — the DEFAULT class tests of lesson « إنشاءات هندسية وتطبيقات خاصية طالس » (docs/architecture/CLASS_SESSION.md §4; design docs/reports/UNIT9_L3_INSHAAT_TALIS_DESIGN.md §8). `start` opens the hour on what the lesson stands on (Thalès on a nested figure, 3am.m2.r03; the square of a hypotenuse, 3am.m4.r03; the fourth proportional, 3am.m1.r08), then two questions of the NEW lesson that ask its NEED only, never its construction (`teaser`: a rope knotted at every metre cuts a length into equal parts ending on knots only when the number of parts divides it — asked again at the end with other numbers and the same answer). `end` closes it on the lesson's item 4am.m2.r01: the parallels of a division (e1), the point of two parallel graduated lines inside (e2) and outside (e3) justified by Thalès, the fourth proportional built (e4), a length no knot gives drawn as a hypotenuse (e5). No check type marks a construction itself (how many marks, which sides, which point is joined): e1 is marked by `restMax` (n − 1 parallels = the arithmetic b − 1), the teasers by `divisible`, e2 and e3 by `thales` on the butterfly and the nested figure the construction draws — said in the build report. The numbers are the platform's own: none of the student's world, none of the board; every pair of lengths of ten and more is clear of the bank (board.test.js). A number answer is a whole number (the board's keypad has digits only). Every question carries a `check` from which its answer is RE-COMPUTED, exactly, by a test (defaultTests.test.js). A class test never changes a student's progress.",
+  "lesson": "inshaat-talis",
+  "grade": "4am",
+  "version": 1,
+  "start": [
+    {
+      "id": "s1",
+      "item": "3am.m2.r03",
+      "kind": "number",
+      "text": "في المثلث $ABC$ ، النقطة $M$ من $[AB]$ والنقطة $N$ من $[AC]$ ، و $(MN) \\parallel (BC)$ . $AM = 13$ و $AB = 20$ و $BC = 40$ . احسب $MN$ .",
+      "answer": 26,
+      "check": { "type": "thales", "s": ["13", null, null], "b": ["20", null, "40"], "ask": "s3" }
+    },
+    {
+      "id": "s2",
+      "item": "3am.m4.r03",
+      "kind": "number",
+      "text": "مثلث قائم ضلعاه القائمان $6$ و $11$ . ما مربّع طول وتره؟",
+      "answer": 157,
+      "check": { "type": "pythagoras", "a": 6, "b": 11 }
+    },
+    {
+      "id": "s3",
+      "item": "3am.m1.r08",
+      "kind": "choice",
+      "text": "ما قيمة $x$ في المساواة $\\dfrac{21}{35} = \\dfrac{x}{30}$؟",
+      "options": ["$18$", "$50$", "$16$"],
+      "answer": 0,
+      "check": { "type": "fourth", "a": "21", "b": "35", "c": "30", "at": "num" }
+    },
+    {
+      "id": "s4",
+      "item": "3am.m2.r03",
+      "kind": "truefalse",
+      "text": "في المثلث $ABC$ ، النقطة $M$ من $[AB]$ والنقطة $N$ من $[AC]$ ، و $(MN) \\parallel (BC)$ . $AM = 14$ و $AB = 20$ و $AC = 50$ ، إذن $AN = 35$ .",
+      "answer": true,
+      "check": { "type": "thales", "s": ["14", null, null], "b": ["20", "50", null], "ask": "s2", "claim": "35" }
+    },
+    {
+      "id": "s5",
+      "item": "3am.m1.r08",
+      "kind": "truefalse",
+      "text": "في المساواة $\\dfrac{25}{35} = \\dfrac{x}{42}$ لدينا $x = 32$.",
+      "answer": false,
+      "check": { "type": "fourth", "a": "25", "b": "35", "c": "42", "at": "num", "claim": "32" }
+    },
+    {
+      "id": "s6",
+      "item": "3am.m2.r03",
+      "kind": "choice",
+      "text": "في المثلث $RST$ ، النقطة $U$ من $[RS]$ والنقطة $V$ من $[RT]$ ، و $(UV) \\parallel (ST)$ . أيّ كتابة صحيحة؟",
+      "options": [
+        "$\\dfrac{RU}{US} = \\dfrac{RV}{VT} = \\dfrac{UV}{ST}$",
+        "$\\dfrac{RU}{RS} = \\dfrac{RT}{RV} = \\dfrac{UV}{ST}$",
+        "$\\dfrac{RU}{RS} = \\dfrac{RV}{RT} = \\dfrac{UV}{ST}$"
+      ],
+      "answer": 2,
+      "check": {
+        "type": "thalesRatios",
+        "vertex": "R",
+        "lines": [
+          ["U", "S"],
+          ["V", "T"]
+        ]
+      }
+    },
+    {
+      "id": "s7",
+      "item": "4am.m2.r01",
+      "kind": "truefalse",
+      "teaser": true,
+      "text": "حبل معقود عند كلّ متر. نقسم به قطعة طولها $41$ م إلى $3$ قطع متساوية، فتنتهي كلّ قطعة عند عقدة.",
+      "answer": false,
+      "check": { "type": "divisible", "a": 41, "k": 3 }
+    },
+    {
+      "id": "s8",
+      "item": "4am.m2.r01",
+      "kind": "truefalse",
+      "teaser": true,
+      "text": "حبل معقود عند كلّ متر. نقسم به قطعة طولها $44$ م إلى $4$ قطع متساوية، فتنتهي كلّ قطعة عند عقدة.",
+      "answer": true,
+      "check": { "type": "divisible", "a": 44, "k": 4 }
+    }
+  ],
+  "end": [
+    {
+      "id": "e1",
+      "item": "4am.m2.r01",
+      "kind": "number",
+      "text": "لتقسيم القطعة $[AB]$ إلى $9$ قطع متقايسة نعيّن على نصف مستقيم مساعد $9$ خطوات متساوية، ونصل العلامة الأخيرة بالنقطة $B$ . كم موازيًا نرسم بعد ذلك؟",
+      "answer": 8,
+      "check": { "type": "restMax", "b": 9 }
+    },
+    {
+      "id": "e2",
+      "item": "4am.m2.r01",
+      "kind": "number",
+      "text": "على موازيين يشملان $A$ و $B$ ، في جهتين مختلفتين من $(AB)$ ، نعيّن بفتحة واحدة $AF = 8$ و $BE = 9$ . المستقيم $(EF)$ يقطع $[AB]$ في $M$ ، و $(AF) \\parallel (BE)$ ، مع $MB = 45$ . احسب $MA$ .",
+      "answer": 40,
+      "check": { "type": "thales", "butterfly": true, "s": [null, null, "8"], "b": ["45", null, "9"], "ask": "s1" }
+    },
+    {
+      "id": "e3",
+      "item": "4am.m2.r01",
+      "kind": "number",
+      "text": "على موازيين يشملان $A$ و $B$ ، في الجهة نفسها من $(AB)$ ، نعيّن بفتحة واحدة $AF = 9$ و $BE = 8$ . المستقيم $(EF)$ يقطع $(AB)$ في $N$ خارج $[AB]$ ، و $(BE) \\parallel (AF)$ ، مع $NA = 72$ . احسب $NB$ .",
+      "answer": 64,
+      "check": { "type": "thales", "s": [null, null, "8"], "b": ["72", null, "9"], "ask": "s1" }
+    },
+    {
+      "id": "e4",
+      "item": "4am.m2.r01",
+      "kind": "choice",
+      "text": "ننشئ بنصفي مستقيم وموازٍ القطعة $x$ حيث $\\dfrac{9}{14} = \\dfrac{27}{x}$ . ما طولها؟",
+      "options": ["$42$", "$32$", "$\\dfrac{243}{14}$"],
+      "answer": 0,
+      "check": { "type": "fourth", "a": "9", "b": "14", "c": "27" }
+    },
+    {
+      "id": "e5",
+      "item": "4am.m2.r01",
+      "kind": "choice",
+      "text": "طول لا تعطيه عقدة نرسمه وترًا لمثلث قائم ضلعاه القائمان $8$ و $13$ . ما مربّع طول هذا الوتر؟",
+      "options": ["$21$", "$441$", "$233$"],
+      "answer": 2,
+      "check": { "type": "pythagoras", "a": 8, "b": 13 }
+    },
+    {
+      "id": "e6",
+      "item": "4am.m2.r01",
+      "kind": "truefalse",
+      "pairOf": "s7",
+      "text": "حبل معقود عند كلّ متر. نقسم به قطعة طولها $50$ م إلى $3$ قطع متساوية، فتنتهي كلّ قطعة عند عقدة.",
+      "answer": false,
+      "check": { "type": "divisible", "a": 50, "k": 3 }
+    },
+    {
+      "id": "e7",
+      "item": "4am.m2.r01",
+      "kind": "truefalse",
+      "pairOf": "s8",
+      "text": "حبل معقود عند كلّ متر. نقسم به قطعة طولها $39$ م إلى $3$ قطع متساوية، فتنتهي كلّ قطعة عند عقدة.",
+      "answer": true,
+      "check": { "type": "divisible", "a": 39, "k": 3 }
+    }
+  ],
+  "pool": []
+}

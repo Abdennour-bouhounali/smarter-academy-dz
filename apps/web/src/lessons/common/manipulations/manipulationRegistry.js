@@ -55,7 +55,6 @@ export const MANIPULATION_COMPONENTS = {
   'group-tanks': lazy(() => import('./stats/GroupTanks')),
   // Unité 9 « خاصية طالس » (2026-10-02).
   'thales-beam': lazy(() => import('./geometry/ThalesBeam')),
-  'parallel-level': lazy(() => import('./geometry/ParallelLevel')),
   'segment-divider': lazy(() => import('./geometry/SegmentDivider')),
   'shadow-stick': lazy(() => import('./geometry/ShadowStick')),
   'shadow-world': lazy(() => import('./geometry/ShadowWorld')),

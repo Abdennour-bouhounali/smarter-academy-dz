@@ -476,7 +476,7 @@ export function angleTo(s, pt) {
   return a;
 }
 
-/* ══════════════ LECTEUR DE MISSION (rollout 2026-11-10, unité 9 leçon 3 `inshaat-talis` ; conseil du 2026-11-10, verdict L3.1–L3.7) ══════════════ */
+/* ══════════════ LECTEUR DE MISSION (rollout 2026-11-10, unité 9 leçon 3 ; conseil du 2026-11-10, verdict L3.1–L3.7) ══════════════ */
 
 /**
  * Ce que la manche reçoit d'un essai (`onVerdict`) :

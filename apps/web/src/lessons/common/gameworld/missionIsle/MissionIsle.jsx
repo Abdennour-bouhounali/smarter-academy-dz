@@ -310,12 +310,17 @@ function Home({ s, game }) {
       </section>
     );
   return (
-    <section className="mi-home" data-mi-home>
+    <section className="mi-home" data-mi-home data-mi-backdrop={lesson.backdrop ?? 'depot'}>
       <header>
         <h1>{text.title}</h1>
         <p>{text.subtitle}</p>
       </header>
-      <div className="mi-cards">
+      {/* as many columns as cards: more than three (four missions and the bank's) take narrower ones (B6) */}
+      <div
+        className={`mi-cards ${cards.length > 3 ? 'mi-cards--many' : ''}`}
+        data-mi-cards={cards.length}
+        style={{ '--mi-n': cards.length }}
+      >
         {cards.map((c, i) => (
           <article
             key={c.id}

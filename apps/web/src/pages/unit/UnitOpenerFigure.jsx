@@ -21,9 +21,8 @@ const FIGURES = {
   ]).then(([{ default: DescartesTable }, { DESCARTES }]) => ({
     default: () => <DescartesTable head={DESCARTES.head} cells={DESCARTES.cells} />,
   })),
-  // p. 103 — « رسم الشكل المقابل » : la minaret, le rayon de soleil, le bâton de 1 m, 10 m et 11,6 m au sol — dessinée par
-  // la synthèse qui reprend le تحدّ (doublon déclaré) ; la hauteur n'y est ni écrite ni graduée (c'est la question).
-  'khassiyat-talis:challenge': () => import('../../lessons/moyen/4am/handasa/khassiyat-talis/wadiya-idmajiya-talis/components/MinaretFigure.jsx'),
+  // (unit 9 « خاصية طالس »: its تحدّ is told in words alone — two shadows and a stick; the minaret its synthesis drew went
+  // with that synthesis' old version, 2026-11-28)
   // p. 163 — « يُمثّل الشكل المقابل دلوًا فيه ماء » : le seau en tronc de cône, son eau et les cotes du manuel (40 / 30 / 7 / 28)
   // — dessiné par la synthèse (wadiya-idmajiya-fada) qui porte le تحدّ ; ni le rayon de la surface, ni le sommet, ni le volume
   // (c'est la question).

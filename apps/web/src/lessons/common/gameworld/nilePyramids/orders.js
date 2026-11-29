@@ -8,6 +8,8 @@
  *   ferry   a ferry rope thrown to the far post       ties · short · slack
  *   flight  a height h: Zero rises along the axis     apex · below · above
  *
+ * A JUDGED SLIDE of a story's ground (`logic.js › judgeTry`) speaks one more vocabulary, under · on · over; `on` holds.
+ *
  * No size of a gap, a shortfall or an overhang is part of a fact (gate P1): the sizes belong to the forge's mirror.
  * A missed order stays in the log; the next try is a new order of his own.
  */
@@ -25,7 +27,7 @@ export const FACTS = Object.freeze({ ...THREE_FACTS, mark: THREE_FACTS.course })
 
 /** Is this fact the one the world wanted (the course fits, the rope reads as he typed…)? */
 export const holds = (fact) =>
-  fact === 'as' || fact === 'fits' || fact === 'ties' || fact === 'apex' || fact === 'sits';
+  fact === 'as' || fact === 'fits' || fact === 'ties' || fact === 'apex' || fact === 'sits' || fact === 'on';
 
 /** The largest capstone base the yard can hold (m): a bigger block is written as the quarry's order, never lifted. */
 const YARD = '20';

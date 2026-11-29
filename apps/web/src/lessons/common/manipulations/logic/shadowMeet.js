@@ -21,7 +21,8 @@
  *
  * RÉEMPLOI (la synthèse de l'unité jouera ce labo avec SA manche — un autre objet, d'autres hauteurs, une autre heure) : rien d'une leçon n'est
  * écrit ici. Une manche nouvelle a besoin de `steps` (ou du raccourci object / height / hour / task / ask) ; `shownValues(props)` liste tout ce
- * que ses écrans peuvent montrer (balayage des valeurs interdites) ; `meetOf`, `heightOptions`, `ratioText` donnent ses nombres.
+ * que ses écrans peuvent montrer (balayage des valeurs interdites) ; `heightOptions`, `ratioText` donnent ses nombres (la rencontre
+ * d'une étape est `{ OA, OB, meetX }` de l'étape, en cm).
  */
 import { HOURS, shadowAt, m, parseHundredths } from './shadowWorld.js';
 
@@ -85,9 +86,6 @@ function stepsOf(props = {}) {
     : [{ object: props.object, objectName: props.objectName, height: props.height ?? '2,75', hour: props.hour ?? '14:00', task: props.task, ask: props.ask }];
   return fz(list.map(stepOf));
 }
-
-/** La rencontre d'une étape, en clair : { OA, OB, BA } (cm). */
-export const meetOf = (step) => fz({ OA: step.OA, OB: step.OB, BA: step.meetX });
 
 /** Le rapport OB ÷ OA d'une étape, réduit : « 2/13 » (= 1 ÷ H quand le bâton mesure 1 m — il ne dépend PAS de l'heure). */
 export function ratioText(step) {

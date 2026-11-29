@@ -387,6 +387,13 @@ card as the error it makes (the piece, the difference, the crossed partner, k no
 **Labels on a figure meet nothing**: a label is set outside its triangle with `labelSide` when the layout would put it on
 another line (a short side inside a small corner, the partner across the meeting point) — the test checks label boxes,
 the eyes check labels against lines.
+**A figure station whose cards are VERDICTS in words** (2026-11-29, `aksiya-talis`, 8 stations: `ask` → `ask` → `name` (🔁),
+`ask` → `ask` → `name` (🧭), two `trace` pages, on a market tent and two irrigation pipes): the same `ask` with its `figure`,
+but its `options` are WORDS (« يوازي الأرض » / « لا يوازي الأرض », « متوازيان » / « غير متوازيين »), carried as strings,
+`words: { card: 'الجواب', held: 'يوافق', fell: 'لا يوافق' }`; a card agrees when it is the `answer`, as for lengths. One
+station of the same lesson mixes in a PRODUCT card (`words: { card: 'الجداء', held: 'يقارَن به', fell: 'لا يقارَن به' }`,
+options the three products). Its `board.test.js` computes every verdict and product from the station's own lengths. No new
+kind of step: nothing changed in `LessonBoard.jsx`. NOT seen in a browser yet (the board walk is written, not run).
 Lessons 2 and 3 are the reference scripts (`qawasim-adad-tabii` 11 stations, `khawass-qawasim` 13: an `ask` whose answer the
 board COMPUTES, then a `name` step that reads the lesson's own tablet; 1AM `qisma-iqlidiya-baqi` has 14 stations). **Tip, tested:**
 a long `cue` is cut in the footer at 1024 px, so keep it at about 70 characters or fewer, and a tablet's `math` holds at most

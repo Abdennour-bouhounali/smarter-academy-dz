@@ -1178,3 +1178,30 @@ which ONE came from this deletion (`shadowMeet.js › stepsOf`, fixed) — the r
 (`gameworld/nilePyramids/*`, the lesson's `world/math.js`) and `lessonScripts.js › ASK_PROOFS`, `kit/exact.js › ratio`,
 `chainHolds`; `check-textbook-coverage.mjs`: 4 problems (« prep », « qcm », « ex-31 » of unit 2, « know-1 »). NOT run:
 the whole suite, a build, `check:lessons`, any walk.
+
+## 19. Unit 9, lesson 3 — `inshaat-talis` (2026-11-29, branch `feat/thales-pyramids`, NOT committed)
+
+Same job and shape as §18. The new version (`world/`, `board/`, `revision.js`, the class test) was written by other
+agents and NOT touched. Its pack was CREATED: `world` (`nile-pyramids`), `phone: false`, `revision`, `knowledge`
+(`world/knowledge.js`), `coach` P1 `taqsim-qita` · P2 `insha-tul` (🪢 and ⚖️ → P1, 📏 → P2), `board`. No lab instrument
+and no new launch family (by design). The lesson was on the MISSION PLAYER (scene `tifo-banner`).
+
+| Reader | Decision |
+|---|---|
+| `lesson.config.js › studentView`, `mission`, `lessonProblem`, `knowledgeMapOpen`, `textbookRef`, the French header, the four `skills` | **deleted**; config REWRITTEN: the catalogue's TWO points as `skills`; modules 0–7 keep ids, numbers, slugs, stages; titles neutral (1–3 the three grounds, 4 « مسألة الدرس », 5–6 « مسألة 2 / 3 », 7 « التقويم »); `resources` kept as data (`segment-divider`, its `sourceElementIds`) |
+| `routes.jsx` (`import.meta.glob`, `loadKnowledge`) | `retiredModules: true` |
+| `modules/` (8), `content/` (8 files + 4 tests), `components/TrialsEvidence.jsx`, root `knowledge.jsx`, `knowledgeGraph.js`, `moduleContext.js` | **deleted** (24 files) |
+| `common/mission/TifoBannerScene.jsx` and `thalesSceneKit.jsx › FloorBanner`, `BigCompass`, `Straightedge` | **deleted** (no other reader; `PaintWallScene` of lesson 2 keeps the rest) |
+| the lab `segment-divider` (`SegmentDivider.jsx`, its logic, i18n, `levels.js`, core types) | **kept**: no page mounts it any more, only `resources` (data) name it — follow-up 53; comments that named the lesson reworded (`lessonPack.test.js`), as in five files of `gameworld/nilePyramids/construct*` |
+| `docs/reports/knowledge-contracts/4am_inshaat-talis.json` | **deleted** (the audit's stale report) |
+| `pages/unit/unitMissions.js` (icon 🚩 of the banner) | 🧭 |
+| `_unit/missionStrings.test.js` | the lesson's signature is now its final mission's answers (765, √85, 7/9, 63, 36), with its own controls; the old banner's (10, 15, 20, 30 …) went with its problem — a knowledge quiz answers « 15 » |
+| `_unit/prepDiagnostic.test.js`, `boardLessons.test.js`, `examCoach.test.js`, `finalSynthesis.test.js` (61 → 60) | the new truth |
+| `check-textbook-coverage.mjs` | no new orphan (3 problems before and after, all of unit 2) |
+
+Walks opening the deleted pages (NOT run, not edited): `lesson-kit/4am-khassiyat-talis.mjs`,
+`lesson-kit/moyen-retrofit-phase1.mjs` — follow-up 51. The lesson's walk: `e2e/lessons/inshaat-talis.walk.mjs` (written,
+not run) and the kind `construct` in `e2e/lib/lessonWalk/worlds/nilePyramidsConstruct.mjs`.
+
+53. `segment-divider` is mounted by no page: delete it (component, logic, tests, i18n, levels, core type) or give it to
+    a lesson — the owner's call.

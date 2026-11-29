@@ -17,6 +17,8 @@ const LESSONS = import.meta.glob('../../../moyen/**/world/sitting.js', { eager: 
 
 /** « DA » that is still MONEY: after a number (glued or not, or the formula that holds it), in a unit « (DA) », « بالـ DA ». */
 const MONEY_DA = /(?:\d\$?|\\,|\\text\{|\\mathrm\{)\s*DA(?![A-Za-z])|\(\s*DA\s*\)|بال(?:ـ|دينار)\s*DA(?![A-Za-z])/;
+/** A LINE named by its points D and A — « $(DA)$ » — is geometry: inside mathematics « (DA) » is set aside (bank of `aksiya-talis`). */
+const noLineDA = (l) => l.replace(/\$[^$]*\$/g, (m) => m.replace(/\(\s*DA\s*\)/g, '(··)'));
 
 const right = (q) =>
   q.answerType === 'choice'
@@ -72,7 +74,7 @@ describe('the sittings of every v2 lesson, on their real banks — money is « �
           expect(s.exercises[0].bankId, file).toBe(id);
           sheets += 1;
           for (const line of shownStrings(sittings, s)) {
-            expect(line, `${id}: ${line}`).not.toMatch(MONEY_DA);
+            expect(noLineDA(line), `${id}: ${line}`).not.toMatch(MONEY_DA);
             // the arithmetic banks name no segment DA, so not one « DA » is left at all
             if (!geometry) expect(line, `${id}: ${line}`).not.toMatch(/(?<![A-Za-z])DA(?![A-Za-z])/);
           }
@@ -85,6 +87,7 @@ describe('the sittings of every v2 lesson, on their real banks — money is « �
 
   it('leaves a name alone: a segment DA is not money', () => {
     expect(cashDj('$AB + DA = 7$')).toBe('$AB + DA = 7$');
+    expect(cashDj('الضريبة $\\dfrac{20}{100} \\times x\\,DA$ .')).toBe('الضريبة $\\dfrac{20}{100} \\times x$ دج .');
     expect(cashDj('القطعة $[DA]$ طولها $5$ cm')).toBe('القطعة $[DA]$ طولها $5$ cm');
   });
 });

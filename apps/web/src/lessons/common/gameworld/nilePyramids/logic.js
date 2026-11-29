@@ -9,7 +9,7 @@
  * Every length that decides what the world does is EXACT (the kit's `kit/exact.js`: « 77,5 », « 5/6 »; never a float).
  * Floats exist here for DRAWING only (positions, the camera, the size of a label).
  */
-import { read, write, compare, times, over, minus, plus, fourth, tryRead, approx } from '../kit/exact';
+import { read, write, compare, times, over, minus, plus, fourth, tryRead, approx, magnitude } from '../kit/exact';
 import { lenRoot } from './surd';
 
 export { write, approx };
@@ -230,3 +230,198 @@ export function frameDistance(w, h, fov = 50, aspect = 1366 / 768, margin = 1.12
  */
 export const labelScale = (px, fov = 60, viewH = 768) =>
   (px * (96 / 64)) / ((viewH / 2) * (1 / Math.tan(((fov / 2) * Math.PI) / 180)));
+
+// ───────────────────────────── a stage on the STORY'S GROUND (the shared contract of lessons 2 and 3) ─────────────────────────────
+// `docs/reports/gates/UNIT9_L3_GATE_A_2.md` « The shared contract »; GAME_WORLD.md §2ter-4 « A stage on the story's
+// ground ». Everything here is pure and EXACT: the world draws in floats (`groundXZ`) and judges in exact numbers.
+
+/**
+ * Where a story's ground stands at each dock: its ANCHOR (the ground's point [0, 0], in world x, z) and the flat FREE
+ * AREA around it, in the ground's own metres — `u` downstream along the bank (the world's −z), `v` inland (+x). No
+ * scenery that stays on a story's ground (the pyramids, the summit's ramp, the docks) stands inside an area, and no two
+ * areas meet. A point, and the whole reach of a slide, stays inside its stage's area (`groundFit`).
+ */
+export const GROUND_AREAS = Object.freeze({
+  field: Object.freeze({ x: 60, z: -10, u: [-65, 75], v: [-55, 140] }),
+  workshop: Object.freeze({ x: 60, z: -100, u: [-5, 70], v: [-55, 140] }),
+  river: Object.freeze({ x: 60, z: -290, u: [0, 220], v: [-55, 140] }),
+  summit: Object.freeze({ x: 140, z: -530, u: [0, 140], v: [-10, 150] }),
+  plateau: Object.freeze({ x: 60, z: -770, u: [-80, 360], v: [-55, 120] }),
+});
+
+/** The facts of a judged try — ONE vocabulary for every lesson: under · on · over (the words are the story's). */
+export const JUDGED = Object.freeze(['under', 'on', 'over']);
+
+/** The ground a story gives a stage (`story.ground[stageId]`), or null: lesson 1's stage then plays as it always has. */
+export const groundOf = (story, stageId) => story?.ground?.[stageId] ?? null;
+
+/** A ground point [u, v] (exact strings or numbers) read exactly: { u, v }. */
+export function exactUV(p) {
+  if (p && typeof p === 'object' && 'u' in p) return { u: read(p.u), v: read(p.v) };
+  return { u: read(String(p[0])), v: read(String(p[1])) };
+}
+/** A ground point in the world, for DRAWING: x inland from the anchor, z downstream. */
+export function groundXZ(stageId, p) {
+  const a = GROUND_AREAS[stageId];
+  const q = exactUV(p);
+  return { x: a.x + approx(q.v), y: 0, z: a.z - approx(q.u) };
+}
+
+const SUB = (a, b) => ({ u: minus(a.u, b.u), v: minus(a.v, b.v) });
+const CROSS = (a, b) => minus(times(a.u, b.v), times(a.v, b.u));
+const SIGN = (x) => compare(x, '0');
+
+/** The exact length of [AB] when it has one among the rationals, else null. */
+export function lineLength(a, b) {
+  const d = SUB(exactUV(b), exactUV(a));
+  return exactRoot(plus(times(d.u, d.u), times(d.v, d.v)));
+}
+
+/**
+ * The point at `knot` metres from `a` on the line towards `b` (signed: a negative knot stands behind `a`) — exact, or
+ * null when the line has no rational length (a planting slide that is judged runs on a line that has one: the story
+ * guarantees it, and the world refuses the try otherwise).
+ */
+export function alongPoint(a, b, knot) {
+  const L = lineLength(a, b);
+  if (L == null) return null;
+  const [A, B] = [exactUV(a), exactUV(b)];
+  const k = over(String(knot), L);
+  const d = SUB(B, A);
+  return { u: plus(A.u, times(d.u, k)), v: plus(A.v, times(d.v, k)) };
+}
+
+/** The point at the exact fraction `at` of [PQ] (a stone laid by the world, `game.buildOn › marks`). */
+export function fractionPoint(p, q, at) {
+  const [P, Q] = [exactUV(p), exactUV(q)];
+  const d = SUB(Q, P);
+  return { u: plus(P.u, times(d.u, at)), v: plus(P.v, times(d.v, at)) };
+}
+
+/** His lot laid n times against the length it must fill: n × knot below, on or past `truth`. */
+export const lotsFact = (n, knot, truth) => JUDGED[compare(times(String(n), String(knot)), truth) + 1];
+
+/**
+ * THE CARRIED ROPE (lesson 2's one verdict, exact, without a root). The rope is laid square from `F` to the line (XY),
+ * carried to `S` and laid square again, the same way: its end reaches the line (`on`), stops before it (`under`), or
+ * passes it (`over` — also when S already stands across the line). With c₁ = cross(Y − X, F − X) and
+ * c₂ = cross(Y − X, S − X): c₂ = c₁ → on; c₂ · sign(c₁) > |c₁| → under; otherwise over.
+ */
+export function carryFact(F, S, X, Y) {
+  const [f, s, x, y] = [F, S, X, Y].map(exactUV);
+  const xy = SUB(y, x);
+  const c1 = CROSS(xy, SUB(f, x));
+  const c2 = CROSS(xy, SUB(s, x));
+  if (SIGN(c1) === 0) throw new Error('nilePyramids: a carried rope starts on its own line');
+  if (compare(c1, c2) === 0) return 'on';
+  return compare(times(c2, String(SIGN(c1))), magnitude(c1)) > 0 ? 'under' : 'over';
+}
+
+/**
+ * Is a signed knot on the other SIDE of `from` than the truth? For `carry`: the knot k* where the carried rope lies on
+ * its line, solved exactly — sign(k*) = sign(c₁ − c₀) · sign(cross(Y − X, toward − from)); for `lots`: the truth's sign.
+ * A knot 0, or a line with no knot that is on, has no side.
+ */
+export function wrongSide(step, pts, knot) {
+  if (SIGN(String(knot)) === 0) return false;
+  const j = step.judge;
+  let truthSign;
+  if (j.kind === 'lots') truthSign = SIGN(j.truth);
+  else {
+    const [from, toward, f, x, y] = [step.from, step.toward, j.from, j.ref[0], j.ref[1]].map((k) => exactUV(pts[k]));
+    const xy = SUB(y, x);
+    const c0 = CROSS(xy, SUB(from, x));
+    const c1 = CROSS(xy, SUB(f, x));
+    const dir = SIGN(CROSS(xy, SUB(toward, from)));
+    truthSign = dir === 0 ? 0 : SIGN(minus(c1, c0)) * dir;
+  }
+  return truthSign !== 0 && truthSign !== SIGN(String(knot));
+}
+
+/**
+ * ONE JUDGED TRY of a slide: the knot he planted (or tied) on → its fact, its side, and the point it stands on (exact
+ * when the line has a rational length). `pts`: the stage's points, exact or as the story wrote them.
+ */
+export function judgeTry(step, pts, knot) {
+  const j = step.judge;
+  const at = alongPoint(pts[step.from], pts[step.toward], knot);
+  let fact;
+  if (j.kind === 'lots') fact = lotsFact(j.n, knot, j.truth);
+  else if (j.kind === 'carry') {
+    if (!at)
+      throw new Error(
+        `nilePyramids: the line of « ${step.id} » has no exact length — a carried rope is judged exactly`,
+      );
+    fact = carryFact(pts[j.from], at, pts[j.ref[0]], pts[j.ref[1]]);
+  } else throw new Error(`nilePyramids: no judge « ${j.kind} »`);
+  return { fact, side: step.back != null ? wrongSide(step, pts, knot) : false, at };
+}
+
+/**
+ * When a judged step is DONE (`until`): `'on'` (the default) when its last try is on; `{ tries: n }` after n tries,
+ * whatever their facts (or as soon as one is on).
+ */
+export function judgedDone(step, tries) {
+  if (tries.some((t) => t.fact === 'on')) return true;
+  const until = step.until ?? 'on';
+  return typeof until === 'object' && until.tries != null && tries.length >= until.tries;
+}
+
+/** A rope stretched to a point no knot reaches (`between`): the knot m before it — the largest whole m with m² ≤ AB². */
+export function betweenKnot(a, b) {
+  const d = SUB(exactUV(b), exactUV(a));
+  const sq = plus(times(d.u, d.u), times(d.v, d.v));
+  let m = Math.floor(Math.sqrt(approx(sq)));
+  while (compare(String(m * m), sq) > 0) m -= 1;
+  while (compare(String((m + 1) * (m + 1)), sq) <= 0) m += 1;
+  return { m, exact: compare(String(m * m), sq) === 0 };
+}
+
+/**
+ * The carried rope for DRAWING (floats, in the ground's u, v): the foot of each end on the line, the rope's end at S
+ * laid the same length as at F (`end`), and the line's direction. `on`: end = footS; `under`: the gap end → footS;
+ * `over`: the overrun footS → end.
+ */
+export function carryShape(F, S, X, Y) {
+  const fl = (p) => {
+    const q = exactUV(p);
+    return { u: approx(q.u), v: approx(q.v) };
+  };
+  const [f, s, x, y] = [F, S, X, Y].map(fl);
+  const L = Math.hypot(y.u - x.u, y.v - x.v) || 1;
+  const t = { u: (y.u - x.u) / L, v: (y.v - x.v) / L };
+  const foot = (p) => {
+    const k = (p.u - x.u) * t.u + (p.v - x.v) * t.v;
+    return { u: x.u + t.u * k, v: x.v + t.v * k };
+  };
+  const footF = foot(f);
+  const d1 = Math.hypot(footF.u - f.u, footF.v - f.v);
+  const n = d1 > 0 ? { u: (footF.u - f.u) / d1, v: (footF.v - f.v) / d1 } : { u: 0, v: 0 };
+  return { f, footF, s, footS: foot(s), end: { u: s.u + n.u * d1, v: s.v + n.v * d1 }, d1 };
+}
+
+/**
+ * Does a story's ground stand inside its dock's free area (`GROUND_AREAS`)? Every point, the table, and the whole reach of
+ * every slide (its `max` towards `toward`, its `back` behind `from`) — the names of what stands outside ([] when it fits).
+ */
+export function groundFit(stageId, ground) {
+  const a = GROUND_AREAS[stageId];
+  if (!a) throw new Error(`nilePyramids: the world has no stage « ${stageId} »`);
+  const out = [];
+  const inside = (q) => q.u >= a.u[0] && q.u <= a.u[1] && q.v >= a.v[0] && q.v <= a.v[1];
+  const fl = (p) => {
+    const q = exactUV(p);
+    return { u: approx(q.u), v: approx(q.v) };
+  };
+  const pts = ground.points ?? {};
+  for (const [k, p] of Object.entries(pts)) if (!inside(fl(p))) out.push(k);
+  for (const s of ground.steps ?? []) {
+    if (s.kind !== 'slide' || !pts[s.from] || !pts[s.toward]) continue;
+    const [A, B] = [fl(pts[s.from]), fl(pts[s.toward])];
+    const L = Math.hypot(B.u - A.u, B.v - A.v) || 1;
+    const at = (k) => ({ u: A.u + ((B.u - A.u) * k) / L, v: A.v + ((B.v - A.v) * k) / L });
+    if (s.max != null && !inside(at(approx(s.max)))) out.push(`${s.id}:max`);
+    if (s.back != null && !inside(at(-approx(s.back)))) out.push(`${s.id}:back`);
+  }
+  return out;
+}

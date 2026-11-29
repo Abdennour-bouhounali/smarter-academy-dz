@@ -4,11 +4,17 @@
  * them from the island's home, plays the one he opens (the scenes are the depot's: `divisorIsles/Depot.js`), keeps
  * what he finished (stars, coins) in his save, and opens the lesson's exam sitting (the bank, the kit's screen).
  * It names no lesson. The robot does not walk here: the island is the stage of the missions.
+ *
+ * `lesson.backdrop: 'nile'` (unit 9, B11): no depot is built — a STATIC Nile stands behind the missions (the river and its
+ * two banks, palms, three stepped pyramids on the far bank, the physical sky: the exports of `nilePyramids/scenery.js`,
+ * imported and never edited). The robot and the camera then take the bank's spot (`spot`); every use of the depot goes
+ * through `this.depot?.`. A mission whose scene is `{ kind: 'figure' }` (B5) never touches the 3D: no crates, no plot.
  */
 import * as THREE from 'three';
 import { WorldRuntime } from '../kit/WorldRuntime';
 import { Depot } from '../divisorIsles/Depot';
 import { glow, makeHoverboard } from '../engine/builders';
+import { makeGround, makePalm, makePhysicalSky, makeStepPyramid, RIVER_W } from '../nilePyramids/scenery';
 
 const SKY = [0x3a8dff, 0xcfeeff, 0xfff6e6, 2.6, 1.0, 0];
 const MISSION_PAN = new THREE.Vector3(0, 2.4, 3.2); // the notebook and the paper stand on the two sides
@@ -19,6 +25,12 @@ const RUN = { x: CENTRE.x - 10, z: CENTRE.z + 60, y: 0.3, lanes: [-2.5, 0, 2.5],
 const laneZ = (lane) => RUN.z + RUN.lanes[lane];
 // faster than lesson 1's run from the first gate (owner, 2026-11-20: « the game is too slow »), and it keeps rising
 const speedOf = (level, score) => Math.min(17, 10.5 + 0.7 * (level - 1) + 0.05 * score);
+// THE NILE BACKDROP: the near bank's edge 30 m in front of the robot (who stands at CENTRE), the river across the view,
+// the pyramids on the far bank. The scenery's own frame (the river along z, the east bank x ≥ 0) is turned a quarter so
+// that the camera looks across it (-z). Its light: the pyramids world's sky and a fixed afternoon sun behind the camera.
+const NILE_AT = { x: CENTRE.x, z: CENTRE.z - 30 };
+const NILE_SKY = [0xa9c4dd, 0xe6cfa2, 0xfff0d6, 4.4, 0.35, 0]; // the values of `nilePyramids/Game.js › SKY`
+const NILE_SUN = new THREE.Vector3(0.5, 0.62, 0.6).normalize();
 
 export class MissionIsleGame extends WorldRuntime {
   initWorld(sv) {
@@ -43,8 +55,55 @@ export class MissionIsleGame extends WorldRuntime {
     return CENTRE;
   }
   buildWorld() {
-    this.depot = new Depot(this);
+    if (this.lesson.backdrop === 'nile') this.buildNile();
+    else this.depot = new Depot(this);
     this.buildTrack();
+  }
+  /** Where the robot stands and where the camera looks from: the depot's, or the Nile bank's. */
+  get spot() {
+    return this.depot ?? this.nile;
+  }
+  /** The static Nile behind the missions (B11): built once, nothing in it moves or answers. */
+  buildNile() {
+    // the physical sky replaces the kit's painted one; no sea of clouds over a desert
+    this.sky.visible = false;
+    for (const c of this.clouds) c.visible = false;
+    this.renderer.toneMappingExposure = 0.5;
+    const sky = makePhysicalSky();
+    this.scene.add(sky.sky);
+    const g = new THREE.Group();
+    g.rotation.y = -Math.PI / 2;
+    g.position.set(NILE_AT.x, 0, NILE_AT.z);
+    g.add(makeGround({ x0: -10, x1: 260, z0: -320, z1: 320 }));
+    // palms on both banks, kept off the middle of the view (the near ones flank it)
+    for (let k = 0; k < 10; k += 1) {
+      const side = k % 2 ? 1 : -1;
+      const p = makePalm(k + 1, 7 + ((k * 37) % 50) / 10);
+      p.position.set(10 + ((k * 13) % 26), 0, side * (34 + k * 16));
+      g.add(p);
+    }
+    for (let k = 0; k < 12; k += 1) {
+      const p = makePalm(k + 21, 8 + ((k * 29) % 40) / 10);
+      p.position.set(-RIVER_W - 20 - ((k * 17) % 50), 0, -330 + k * 58);
+      g.add(p);
+    }
+    for (const [base, h, courses, x, z] of [
+      [230, 146, 64, -RIVER_W - 420, 40],
+      [214, 136, 60, -RIVER_W - 640, -300],
+      [104, 65, 30, -RIVER_W - 300, 330],
+    ]) {
+      const m = makeStepPyramid({ base, h, courses });
+      m.position.set(x, 0, z);
+      g.add(m);
+    }
+    this.scene.add(g);
+    this.nile = {
+      sky,
+      env: null,
+      robotSpot: new THREE.Vector3(CENTRE.x, 0, CENTRE.z),
+      camPos: new THREE.Vector3(CENTRE.x, 14, CENTRE.z + 22),
+      camLook: new THREE.Vector3(CENTRE.x, 4, CENTRE.z - 60),
+    };
   }
 
   // ───────────────────────────── « سباق الأعداد » — the endless game ─────────────────────────────
@@ -133,6 +192,8 @@ export class MissionIsleGame extends WorldRuntime {
   }
   dispose() {
     document.removeEventListener('visibilitychange', this.onHidden);
+    this.nile?.env?.dispose();
+    this.nile?.pmrem?.dispose();
     super.dispose();
   }
   dressGates(set, good = null, picked = null) {
@@ -333,7 +394,7 @@ export class MissionIsleGame extends WorldRuntime {
     this.audio.fast = false;
     this.track.visible = false;
     this.board.visible = false;
-    this.hero.pos.copy(this.depot.robotSpot);
+    this.hero.pos.copy(this.spot.robotSpot);
     this.hero.yaw = 1.9;
     this.set({ run: null, phase: 'home' });
   }
@@ -360,6 +421,19 @@ export class MissionIsleGame extends WorldRuntime {
   }
   stepWorld(dt, ph) {
     if (ph === 'run') this.stepRun(dt);
+    if (this.nile) this.stepNile();
+  }
+  /** The Nile's sky stays round the camera; its light (the environment of the sky) is made once, at the first frame. */
+  stepNile() {
+    const n = this.nile;
+    if (!n.env) {
+      n.sky.setSun(NILE_SUN);
+      n.pmrem = new THREE.PMREMGenerator(this.renderer);
+      n.env = n.pmrem.fromScene(n.sky.envScene, 0.04);
+      this.scene.environment = n.env.texture;
+      this.scene.environmentIntensity = 0.2;
+    }
+    n.sky.sky.position.copy(this.camera.position);
   }
   /** The left and right keys steer the robot while he runs. */
   lanesLive(ph) {
@@ -371,13 +445,20 @@ export class MissionIsleGame extends WorldRuntime {
     return { lift: 0, speed: stopped ? 0 : speedOf(this.runner.level, this.runner.score), sad: stopped };
   }
   spawnPoint() {
-    return this.depot.robotSpot.clone();
+    return this.spot.robotSpot.clone();
   }
   respawnPoint() {
-    return this.depot.robotSpot.clone();
+    return this.spot.robotSpot.clone();
   }
   skyTarget() {
-    return SKY;
+    return this.lesson.backdrop === 'nile' ? NILE_SKY : SKY;
+  }
+  sunDir() {
+    return this.lesson.backdrop === 'nile' ? NILE_SUN : super.sunDir();
+  }
+  /** Over the Nile the far bank and its pyramids stay in sight (the isle's default fog hides all beyond 300 m). */
+  fogRange() {
+    return this.lesson.backdrop === 'nile' ? [600, 5000] : super.fogRange();
   }
   heading() {
     return 1.9;
@@ -419,7 +500,7 @@ export class MissionIsleGame extends WorldRuntime {
       };
     }
     const pan = this.state.mission ? MISSION_PAN : new THREE.Vector3(0, 3.4, 4.6);
-    return { pos: this.depot.camPos.clone().add(pan), look: this.depot.camLook.clone().add(pan), k: 2.4 };
+    return { pos: this.spot.camPos.clone().add(pan), look: this.spot.camLook.clone().add(pan), k: 2.4 };
   }
 
   /** The dev pages `/__qa/…` name a mission in `window.__qaMission`: the world opens on it (never in a real lesson). */
@@ -482,19 +563,21 @@ export class MissionIsleGame extends WorldRuntime {
   startMission(sit) {
     this.audio.unlock();
     this.audio.startMusic();
-    this.depot.clearSim();
-    if (sit.scene?.kind === 'ring') this.depot.setPlot(sit.scene);
+    this.depot?.clearSim();
+    if (sit.scene?.kind === 'ring') this.depot?.setPlot(sit.scene);
+    else if (sit.scene?.kind === 'figure') this.depot?.clearPlot();
     else {
-      this.depot.clearPlot();
-      this.depot.setStock({ a: null, b: null }, sit.kinds);
-      this.depot.stockLabel(null, null, sit.stock);
+      this.depot?.clearPlot();
+      this.depot?.setStock({ a: null, b: null }, sit.kinds);
+      this.depot?.stockLabel(null, null, sit.stock);
     }
     this.input.clear();
     this.set({ phase: 'mission', overlay: null, mission: sit });
   }
   async missionRun(spec, opts = {}) {
     const sit = this.state.mission;
-    if (!sit) return null;
+    // a mission of figures (B5), or no depot to act in: the world does nothing (the runner calls it only for a scene)
+    if (!sit || !spec || sit.scene?.kind === 'figure' || !this.depot) return null;
     if (spec.ring) return this.depot.runRing(spec.ring);
     if (spec.pairing) {
       this.depot.stockLabel(sit.stock.a, sit.stock.b, sit.stock);
@@ -508,7 +591,7 @@ export class MissionIsleGame extends WorldRuntime {
     return null;
   }
   missionStock(a, b) {
-    if (this.state.mission?.scene?.kind) return;
+    if (this.state.mission?.scene?.kind || !this.depot) return;
     this.depot.stockLabel(a, b, this.state.mission?.stock ?? null);
   }
   missionCheer(big = false) {
@@ -572,8 +655,8 @@ export class MissionIsleGame extends WorldRuntime {
     this.save();
   }
   leaveMission() {
-    this.depot.clearSim();
-    this.depot.clearPlot();
+    this.depot?.clearSim();
+    this.depot?.clearPlot();
     this.set({ mission: null, phase: 'home' });
     this.lesson.board?.onLeave?.();
   }

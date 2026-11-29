@@ -23,7 +23,7 @@ final class ClaimVerifier
 {
     public const KINDS = [
         'division', 'product', 'phrase', 'sure', 'containers', 'pair', 'divisors', 'stop', 'divisible',
-        'bracket', 'fullNeeded', 'pgcd', 'coprime', 'commonDivisor', 'fraction', 'scale',
+        'bracket', 'fullNeeded', 'pgcd', 'coprime', 'commonDivisor', 'fraction', 'scale', 'converse',
     ];
 
     /** Les nombres admis : des entiers naturels de taille scolaire. */
@@ -207,6 +207,29 @@ final class ClaimVerifier
                 }
 
                 return $c['says'] === ($p > $q ? 'enlargement' : ($p < $q ? 'reduction' : null)) && $c['says'] !== null;
+            case 'converse':
+                // LA RÉCIPROQUE sur deux droites sécantes en O : A et C sur l'une, B et D sur l'autre, OA = a, OB = b,
+                // OC = c, OD = d (naturels ≥ 1 dans UNE unité), `beyondC` / `beyondD` vrais quand C (D) est de l'autre
+                // côté de O que A (B). (AB) // (CD) exactement quand c × b = d × a ET beyondC === beyondD. `says` (booléen)
+                // est le « parallèles ? » de l'élève ; avec `order` (booléen), sa lecture du « même ordre » ; avec `reason`
+                // ('ratios' | 'order', seulement sur « non parallèles »), la condition qu'il nomme doit être une qui manque.
+                [$a, $b, $cc, $d] = [$n('a'), $n('b'), $n('c'), $n('d')];
+                if ($a === null || $b === null || $cc === null || $d === null || $a === 0 || $b === 0 || $cc === 0 || $d === 0
+                    || ! is_bool($c['beyondC'] ?? null) || ! is_bool($c['beyondD'] ?? null) || ! is_bool($c['says'] ?? null)
+                    || (array_key_exists('order', $c) && ! is_bool($c['order']))) {
+                    return false;
+                }
+                $ratios = $cc * $b === $d * $a;
+                $order = $c['beyondC'] === $c['beyondD'];
+                $parallel = $ratios && $order;
+                if ($c['says'] !== $parallel || (array_key_exists('order', $c) && $c['order'] !== $order)) {
+                    return false;
+                }
+                if (! array_key_exists('reason', $c)) {
+                    return true;
+                }
+
+                return ! $parallel && (($c['reason'] === 'ratios' && ! $ratios) || ($c['reason'] === 'order' && ! $order));
             default:
                 return false;
         }

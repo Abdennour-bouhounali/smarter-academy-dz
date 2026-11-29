@@ -13,24 +13,24 @@
   gap: 1rem;
   font-family: 'Cairo', 'Tajawal', system-ui, sans-serif;
   font-size: 1.125rem;
-  color: #eef5ff;
+  color: rgb(var(--w-ink));
 }
 .mi-home > header {
   padding: 0.5rem 2rem;
   border-radius: 1.2rem;
-  background: rgba(11, 27, 63, 0.92);
+  background: rgb(var(--w-ground) / 0.92);
   text-align: center;
 }
 .di-root .mi-home h1 {
   margin: 0;
   font-size: 2rem;
   font-weight: 800;
-  color: #fff;
+  color: rgb(var(--w-ink));
 }
 .di-root .mi-home > header p {
   margin: 0;
   font-size: 1.2rem;
-  color: #a5f3fc;
+  color: rgb(var(--w-cyan-ink));
 }
 .mi-cards {
   display: grid;
@@ -38,6 +38,9 @@
   gap: 1.2rem;
   justify-content: center;
   width: 100%;
+}
+.mi-cards--many {
+  grid-template-columns: repeat(var(--mi-n), minmax(0, 14.5rem));
 }
 .mi-card {
   position: relative;
@@ -47,13 +50,13 @@
   gap: 0.5rem;
   padding: 1.6rem 1.2rem 1.2rem;
   border-radius: 1.3rem;
-  border: 2px solid rgba(165, 243, 252, 0.45);
-  background: rgba(11, 27, 63, 0.94);
+  border: 2px solid rgb(var(--w-cyan-ink) / 0.45);
+  background: rgb(var(--w-ground) / 0.94);
   box-shadow: 0 14px 34px rgba(3, 10, 30, 0.45);
   text-align: center;
 }
 .mi-card.is-next {
-  border-color: #fbbf24;
+  border-color: rgb(var(--w-gold-ink));
 }
 .mi-card__n {
   position: absolute;
@@ -63,7 +66,7 @@
   width: 2.6rem;
   height: 2.6rem;
   border-radius: 50%;
-  background: #fbbf24;
+  background: rgb(var(--w-gold));
   color: #072042;
   font-size: 1.4rem;
 }
@@ -71,13 +74,13 @@
   margin: 0;
   font-size: 1.6rem;
   font-weight: 800;
-  color: #fff;
+  color: rgb(var(--w-ink));
 }
 .di-root .mi-card p {
   margin: 0;
   font-size: 1.15rem;
   line-height: 1.6;
-  color: #dbe9ff;
+  color: rgb(var(--w-ink));
 }
 .di-root .mi-card .mi-card__need {
   display: inline-flex;
@@ -90,15 +93,15 @@
   font-weight: 800;
 }
 .mi-card__new {
-  color: #fde9b0;
+  color: rgb(var(--w-gold-ink));
   font-weight: 800;
 }
 .mi-stars svg {
-  color: rgba(255, 255, 255, 0.28);
+  color: rgb(var(--w-ink) / 0.28);
 }
 .mi-stars svg.is-on {
-  color: #fbbf24;
-  fill: #fbbf24;
+  color: rgb(var(--w-gold-ink));
+  fill: rgb(var(--w-gold));
 }
 .mi-btn,
 .mi-door,
@@ -114,15 +117,15 @@
   padding: 0.5rem 1.4rem;
   border: 0;
   border-radius: 0.9rem;
-  background: #fbbf24;
+  background: rgb(var(--w-gold));
   color: #072042;
   font-size: 1.25rem;
   font-weight: 800;
 }
 .mi-card.is-done .mi-btn {
   background: transparent;
-  border: 1.5px solid #a5f3fc;
-  color: #a5f3fc;
+  border: 1.5px solid rgb(var(--w-cyan-ink));
+  color: rgb(var(--w-cyan-ink));
 }
 .mi-doors {
   display: flex;
@@ -134,9 +137,9 @@
   gap: 0.5rem;
   padding: 0.55rem 1.6rem;
   border-radius: 999px;
-  border: 1.5px solid #a5f3fc;
-  background: rgba(11, 27, 63, 0.94);
-  color: #a5f3fc;
+  border: 1.5px solid rgb(var(--w-cyan-ink));
+  background: rgb(var(--w-ground) / 0.94);
+  color: rgb(var(--w-cyan-ink));
   font-size: 1.25rem;
   font-weight: 800;
 }
@@ -145,8 +148,8 @@
   inset: 4.6rem 12% 1.2rem;
   padding: 1rem 1.6rem;
   border-radius: 1.3rem;
-  border: 1.5px solid rgba(165, 243, 252, 0.45);
-  background: rgba(11, 27, 63, 0.96);
+  border: 1.5px solid rgb(var(--w-cyan-ink) / 0.45);
+  background: rgb(var(--w-ground) / 0.96);
 }
 .mi-panel--recap {
   inset: 4.6rem 3% 1.2rem;
@@ -163,12 +166,12 @@
   margin: 0;
   font-size: 1.6rem;
   font-weight: 800;
-  color: #fff;
+  color: rgb(var(--w-ink));
 }
 .di-root .mi-panel p {
   margin: 0;
   font-size: 1.2rem;
-  color: #dbe9ff;
+  color: rgb(var(--w-ink));
 }
 .mi-x {
   display: grid;
@@ -176,9 +179,9 @@
   width: 2.6rem;
   height: 2.6rem;
   border-radius: 50%;
-  border: 1.5px solid #a5f3fc;
+  border: 1.5px solid rgb(var(--w-cyan-ink));
   background: transparent;
-  color: #a5f3fc;
+  color: rgb(var(--w-cyan-ink));
   cursor: pointer;
 }
 .mi-levels {
@@ -193,9 +196,9 @@
   gap: 0.4rem;
   padding: 1rem 0.6rem;
   border-radius: 1rem;
-  border: 1.5px solid #fbbf24;
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
+  border: 1.5px solid rgb(var(--w-gold-ink));
+  background: rgb(var(--w-ink) / 0.06);
+  color: rgb(var(--w-ink));
   font-size: 1.125rem;
 }
 .mi-level b {
@@ -203,11 +206,11 @@
 }
 .mi-level small {
   font-size: 1.125rem;
-  color: #fde9b0;
+  color: rgb(var(--w-gold-ink));
 }
 .mi-level:disabled {
-  border-color: rgba(255, 255, 255, 0.25);
-  color: rgba(255, 255, 255, 0.6);
+  border-color: rgb(var(--w-ink) / 0.25);
+  color: rgb(var(--w-ink) / 0.6);
   cursor: default;
 }
 .mi-recap {
@@ -218,13 +221,13 @@
 .mi-recap article {
   padding: 0.5rem 0.8rem;
   border-radius: 0.9rem;
-  background: rgba(255, 255, 255, 0.07);
+  background: rgb(var(--w-ink) / 0.07);
 }
 .di-root .mi-recap h3 {
   margin: 0 0 0.2rem;
   font-size: 1.15rem;
   font-weight: 800;
-  color: #fde9b0;
+  color: rgb(var(--w-gold-ink));
 }
 .mi-recap ul {
   margin: 0;
@@ -236,10 +239,10 @@
   gap: 0.4rem;
   font-size: 1.125rem;
   line-height: 1.55;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgb(var(--w-ink) / 0.6);
 }
 .di-root .mi-recap li.is-mine {
-  color: #fff;
+  color: rgb(var(--w-ink));
 }
 .mi-stars {
   display: inline-flex;
@@ -253,7 +256,7 @@
   z-index: 20;
   font-family: 'Cairo', 'Tajawal', system-ui, sans-serif;
   font-size: 1.125rem;
-  color: #eef5ff;
+  color: rgb(var(--w-ink));
   pointer-events: none;
 }
 .mi-run button {
@@ -262,7 +265,7 @@
 .mi-run--card {
   display: grid;
   place-items: center;
-  background: rgba(5, 14, 36, 0.55);
+  background: rgb(var(--w-ground) / 0.55);
   pointer-events: auto;
 }
 .mi-runcard {
@@ -273,31 +276,31 @@
   width: min(92%, 38rem);
   padding: 1.6rem 2rem;
   border-radius: 1.4rem;
-  border: 2px solid #fbbf24;
-  background: #0b1b3f;
+  border: 2px solid rgb(var(--w-gold-ink));
+  background: rgb(var(--w-ground));
   text-align: center;
 }
 .mi-runcard > svg {
-  color: #fbbf24;
+  color: rgb(var(--w-gold-ink));
 }
 .di-root .mi-runcard h2 {
   margin: 0;
   font-size: 2.2rem;
   font-weight: 800;
-  color: #fff;
+  color: rgb(var(--w-ink));
 }
 .di-root .mi-runcard p {
   margin: 0;
   font-size: 1.25rem;
   line-height: 1.7;
-  color: #dbe9ff;
+  color: rgb(var(--w-ink));
 }
 .di-root .mi-runcard .mi-runcard__best,
 .di-root .mi-runcard .mi-runcard__score {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  color: #fde9b0;
+  color: rgb(var(--w-gold-ink));
   font-weight: 800;
 }
 .di-root .mi-runcard .mi-runcard__score {
@@ -330,9 +333,9 @@
   gap: 0.3rem;
   padding: 0.1rem 0.8rem;
   border-radius: 999px;
-  border: 1.5px solid rgba(255, 255, 255, 0.6);
+  border: 1.5px solid rgb(var(--w-ink) / 0.6);
   background: transparent;
-  color: #fff;
+  color: rgb(var(--w-ink));
   font: inherit;
   cursor: pointer;
 }
@@ -341,7 +344,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  color: #fff;
+  color: rgb(var(--w-ink));
   font-size: 3rem;
   font-weight: 900;
   line-height: 1.2;
@@ -355,10 +358,10 @@
   will-change: transform;
 }
 .mi-gate.is-right {
-  color: #6ef3a5;
+  color: rgb(var(--w-green-ink));
 }
 .mi-gate.is-wrong {
-  color: #ff8b9c;
+  color: #b4231f;
 }
 .mi-up {
   position: absolute;
@@ -368,17 +371,17 @@
   margin: 0;
   padding: 0.5rem 1.4rem;
   border-radius: 1rem;
-  background: #0b1b3f;
-  border: 2px solid #34d399;
+  background: rgb(var(--w-ground));
+  border: 2px solid rgb(var(--w-green-ink));
   font-size: 1.4rem;
   font-weight: 800;
 }
 .di-root .mi-run .mi-up {
-  color: #fde9b0;
+  color: rgb(var(--w-gold-ink));
 }
 .mi-door--game {
-  border-color: #fbbf24;
-  color: #fbbf24;
+  border-color: rgb(var(--w-gold-ink));
+  color: rgb(var(--w-gold-ink));
 }
 
 .mi-paused {
@@ -387,6 +390,6 @@
   z-index: 6;
   display: grid;
   place-items: center;
-  background: rgba(5, 14, 36, 0.55);
+  background: rgb(var(--w-ground) / 0.55);
   pointer-events: auto;
 }

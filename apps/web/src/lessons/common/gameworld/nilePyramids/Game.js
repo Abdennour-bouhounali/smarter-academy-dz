@@ -33,6 +33,12 @@
  *   mission             { title, lead: [..], figure?, lines(), check(vals) → 'ok' | fact, height(vals) → h }
  *   box                 { title, lead: [..], figure?, lines(), check(vals) → 'ok' | fact }  (noon, the camera obscura)
  *   recall(game, id), onArrive(game, id), afterKey[key](game), complete (false: the story is not the whole lesson)
+ *   ground[stageId]     A STAGE ON THE STORY'S GROUND (lessons 2 and 3 — the shared contract,
+ *                       `docs/reports/gates/UNIT9_L3_GATE_A_2.md`; GAME_WORLD.md §2ter-4): its points, stakes, given
+ *                       lengths, lines, field, table and steps are the story's DATA; lesson 1's pieces of that dock
+ *                       are not built (the scenery stays). A judged slide (`judge`, `plants`, `back`, `until`,
+ *                       `between`), `game.buildOn`, `mission.build` / `mission.verdict`, `story.evidence`,
+ *                       `story.onMiss`. A story without `ground` plays lesson 1's stages exactly as before.
  */
 import * as THREE from 'three';
 import { WorldRuntime } from '../kit/WorldRuntime';
@@ -61,11 +67,22 @@ import {
   TURN,
   STAGE_IDS,
   stageRoute,
+  GROUND_AREAS,
+  groundOf,
+  groundXZ,
+  exactUV,
+  alongPoint,
+  fractionPoint,
+  judgeTry,
+  judgedDone,
+  betweenKnot,
+  carryFact,
+  carryShape,
 } from './logic';
 import { order, holds } from './orders';
 import { slide, slideStep, slideTap, knotsOf, slidePoint, tied } from './gestures';
 import { thalesCase } from './ruleForge';
-import { times } from '../kit/exact';
+import { times, read, tex as texExact } from '../kit/exact';
 import { texNum } from './inquiryParts';
 import {
   BANK_X,
@@ -95,6 +112,9 @@ import {
   makeCameraBox,
   makeFlightBeam,
   makeGhostStick,
+  makeGroundLine,
+  makeLots,
+  makeCarry,
 } from './scenery';
 import { makeBeacon } from '../engine/builders';
 import { WORLD_TEXT, withStory } from './strings';
@@ -117,6 +137,83 @@ const ZERO = 0.55; // the kit's robot is about 2,2 units tall: drawn about 1,2 m
 const AMBER = 0xf59e0b;
 const VIOLET = 0x8b5cf6;
 const v3 = (p) => new THREE.Vector3(p.x, p.y ?? 0, p.z);
+/** The key of each stage's points in `this.pts` (the walks read them by it). */
+const PTS_KEY = ['field', 'ws', 'river', 'summit', 'plateau'];
+
+/**
+ * A stage played from the story's ground: its steps are the story's (`ground.steps`), each marked `ground` — a slide as
+ * written (measuring with `target`, planting without), a forge at the ground's table (when the lesson has that forge),
+ * the mission at its point. `longest` is the farthest reach of its slides (the rope's top speed).
+ */
+export function groundStage(id, ground, forges) {
+  const steps = [];
+  let longest = 1;
+  for (const s of ground.steps ?? []) {
+    if (s.kind === 'slide') {
+      steps.push({ ...s, ground: true });
+      longest = Math.max(longest, approx(s.max ?? '1') + approx(s.back ?? '0'));
+    } else if (s.kind === 'forge') {
+      if (forges?.[s.key]) steps.push({ id: `forge:${s.key}`, kind: 'forge', key: s.key, at: 'table', ground: true });
+    } else if (s.kind === 'mission') steps.push({ id: s.id ?? 'mission', kind: 'mission', at: s.at, ground: true });
+    else throw new Error(`nilePyramids: a ground step of kind « ${s.kind} » (slide, forge or mission)`);
+  }
+  const ids = steps.map((s) => s.id);
+  if (new Set(ids).size !== ids.length) throw new Error(`nilePyramids: two steps of « ${id} » share an id`);
+  return { id, ground: true, longest: String(Math.ceil(longest)), steps };
+}
+/** The point a stone of `game.buildOn` stands on: at the exact fraction `at` of [PQ] (`on`), or at [u, v]. */
+function markAt(pts, m) {
+  if (m.on) return fractionPoint(pts[m.on[0]], pts[m.on[1]], read(String(m.at)));
+  return exactUV(m.at);
+}
+/** A point along a line with no rational length, for DRAWING only (never judged). */
+function floatAlong(a, b, knot) {
+  const [A, B] = [a, b].map((q) => ({ u: approx(q.u), v: approx(q.v) }));
+  const L = Math.hypot(B.u - A.u, B.v - A.v) || 1;
+  const f = (x) => read(x.toFixed(6));
+  return { u: f(A.u + ((B.u - A.u) * knot) / L), v: f(A.v + ((B.v - A.v) * knot) / L) };
+}
+/** The two point names a segment's name joins (« AB », « P1Q »), or null. */
+export function segEnds(names, seg) {
+  for (const a of names) if (seg.startsWith(a) && names.includes(seg.slice(a.length))) return [a, seg.slice(a.length)];
+  return null;
+}
+/**
+ * A `game.buildOn` spec read on a stage's exact points (pure): its stones, segments and ropes with their places in floats
+ * (u, v), each carried rope with its FACT (`logic.js › carryFact`). A place is a point's name or [u, v].
+ */
+export function resolveSpec(points, spec) {
+  const pts = { ...points };
+  const marks = (spec.marks ?? []).map((m) => {
+    pts[m.name] = markAt(pts, m);
+    return { name: m.name, at: pts[m.name] };
+  });
+  const P = (ref) => {
+    const q = typeof ref === 'string' ? pts[ref] : exactUV(ref);
+    if (!q) throw new Error(`nilePyramids: no point « ${ref} » to build on`);
+    return q;
+  };
+  const fl = (q) => ({ u: approx(q.u), v: approx(q.v) });
+  const segments = (spec.segments ?? []).map((sg) => ({ a: fl(P(sg.from)), b: fl(P(sg.to)), kind: sg.kind ?? 'tape' }));
+  const ropes = (spec.ropes ?? []).map((rp) => {
+    if (rp.kind === 'carry') {
+      const [F, S, X, Y] = [P(rp.from), P(rp.to), P(rp.ref[0]), P(rp.ref[1])];
+      return { kind: 'carry', fact: carryFact(F, S, X, Y), shape: carryShape(F, S, X, Y) };
+    }
+    if (rp.kind === 'lots') {
+      const [A, B] = [fl(P(rp.from)), fl(P(rp.toward))];
+      const L = Math.hypot(B.u - A.u, B.v - A.v) || 1;
+      const at = (k) => ({ u: A.u + ((B.u - A.u) * k) / L, v: A.v + ((B.v - A.v) * k) / L });
+      const pieces = [];
+      for (let j = 0; j < rp.n; j += 1) pieces.push([at(j * rp.knot), at((j + 1) * rp.knot)]);
+      return { kind: 'lots', pieces };
+    }
+    return { kind: 'rope', a: fl(P(rp.from)), b: fl(P(rp.to)), reads: rp.reads ?? null };
+  });
+  return { marks, segments, ropes, shot: spec.shot ? fl(P(spec.shot)) : null };
+}
+/** A planting slide: no stake to tie to — he plants at the knot he stands on (« plant here »). */
+export const isPlanting = (step) => step?.kind === 'slide' && step.ground && step.target == null && !step.between;
 
 export class NilePyramidsGame extends WorldRuntime {
   // ───────────────────────────── the world's hooks ─────────────────────────────
@@ -127,6 +224,12 @@ export class NilePyramidsGame extends WorldRuntime {
     this.done = { ...(sv?.done ?? {}) }; // step id → what it gave (the knots of a measure, the number of an order)
     this.log = [...(sv?.log ?? [])]; // every order and its fact: { stage, kind, typed, fact }
     this.mirrorLog = { ...(sv?.mirrorLog ?? {}) }; // stage id → the cases a forge's mirror showed
+    this.inquiries = { ...(sv?.inquiries ?? {}) }; // key → the result of its forge's experiment, until the key is sealed
+    // a story's ground (the shared contract): stage id → { point name: { step, knot } } he planted; stage id → the
+    // `game.buildOn` specs drawn there, in order (a spec with an `id` replaces the one before it)
+    this.planted = { ...(sv?.planted ?? {}) };
+    this.builds = { ...(sv?.builds ?? {}) };
+    this.litRows = new Set();
     this.hold = null; // the rope in his hand: { step, s (the slide), sign, cam }
     this.cine = null;
     this.layout();
@@ -197,6 +300,14 @@ export class NilePyramidsGame extends WorldRuntime {
     };
     this.pts = { field, ws, river, summit, plateau };
     this.P = [field, ws, river, summit, plateau];
+    // lesson 1's own points stay here for the scenery a ground keeps (the workshop's pyramid, the summit's ramp)
+    this.L1 = { ...this.pts };
+    // a stage on the story's ground stands on ITS points, nothing of lesson 1's (`groundPoints`)
+    STAGE_IDS.forEach((id, i) => {
+      if (!groundOf(this.story, id)) return;
+      this.P[i] = this.groundPoints(i);
+      this.pts[PTS_KEY[i]] = this.P[i];
+    });
     this.stages = this.stageData().map((st, i) => (this.route.includes(i) ? st : { ...st, steps: [] }));
   }
 
@@ -383,7 +494,10 @@ export class NilePyramidsGame extends WorldRuntime {
           ...(this.story.box ? [{ id: 'box', kind: 'box', at: 'box' }] : []),
         ],
       },
-    ];
+    ].map((st, i) => {
+      const g = groundOf(this.story, STAGE_IDS[i]);
+      return g ? groundStage(st.id, g, this.lesson?.forges) : st;
+    });
   }
 
   /** The docks this story plays, downstream (`logic.js › stageRoute`) — read from the lesson: the state needs it first. */
@@ -414,12 +528,22 @@ export class NilePyramidsGame extends WorldRuntime {
       run: null,
       stars: { ...(sv?.stars ?? {}) },
       hasSave: Boolean(sv && (sv.dock > 0 || Object.keys(sv.done ?? {}).length)),
-      islandName: WORLD_TEXT.docks[at],
+      islandName: (this.lesson?.story?.text?.docks ?? WORLD_TEXT.docks)[at],
     };
   }
   /** `dock`: where he stands — never `at`, which the kit's save keeps for its own date (defects D19). */
   worldSave() {
-    return { dock: this.state.at, done: this.done, log: this.log, mirrorLog: this.mirrorLog, stars: this.state.stars };
+    const out = {
+      dock: this.state.at,
+      done: this.done,
+      log: this.log,
+      mirrorLog: this.mirrorLog,
+      stars: this.state.stars,
+    };
+    // a story's ground: what he planted and what the world built, by stage (lesson 1 saves exactly what it always did)
+    if (this.story?.ground) Object.assign(out, { planted: this.planted, builds: this.builds });
+    if (Object.keys(this.inquiries).length) out.inquiries = this.inquiries;
+    return out;
   }
   worldCentre() {
     return { x: 200, z: -500 };
@@ -523,7 +647,7 @@ export class NilePyramidsGame extends WorldRuntime {
   /** Zero's eye, from the knot he stands on, along the line to the far post (stage 3, `cameraShot('sight')`). */
   sightShot() {
     const p = slidePoint(this.hold.s);
-    const F = this.pts.river.F;
+    const F = this.L1.river.F;
     const s = this.sightCam ?? (this.sightCam = { pos: new THREE.Vector3(), look: new THREE.Vector3() });
     s.pos.set(p.x, 1.25, p.z);
     s.look.set(F.x, 2.5, F.z);
@@ -531,7 +655,7 @@ export class NilePyramidsGame extends WorldRuntime {
   }
   /** On the summit: the top eight metres framed close — the capstone about 150 px wide (§1.5). */
   topShot() {
-    const t = this.pts.summit.top;
+    const t = this.L1.summit.top;
     return {
       pos: new THREE.Vector3(t.x - 8.5, t.y + 4.5, t.z + 8.5),
       look: new THREE.Vector3(t.x, t.y + 0.6, t.z),
@@ -570,6 +694,8 @@ export class NilePyramidsGame extends WorldRuntime {
   }
   shadowBox() {
     const at = this.state.at;
+    const ga = groundOf(this.story, STAGE_IDS[at]) && GROUND_AREAS[STAGE_IDS[at]];
+    if (ga) return { half: 110, near: 1, far: 900, distance: 380, at: { x: ga.x + 40, z: ga.z - 40 } };
     if (at === 4) return { half: 270, near: 10, far: 2000, distance: 900, at: { x: 200, z: GREAT.z } };
     if (at === 3) return { half: 70, near: 1, far: 800, distance: 360, at: SUMMIT };
     if (at === 1) return { half: 75, near: 1, far: 700, distance: 320, at: WORKSHOP };
@@ -609,11 +735,13 @@ export class NilePyramidsGame extends WorldRuntime {
     this.felucca = makeFelucca();
     this.mooring(this.atStart);
     sc.add(this.felucca);
-    this.buildField();
+    // a stage on the story's ground: lesson 1's pieces of that dock are not built, its scenery stays (`buildGrounds`)
+    if (!this.onGroundAt(0)) this.buildField();
     this.buildWorkshop();
     this.buildRiver();
     this.buildSummit();
     this.buildPlateau();
+    this.buildGrounds();
     this.buildTables();
 
     this.rope = makeKnottedRope();
@@ -621,25 +749,11 @@ export class NilePyramidsGame extends WorldRuntime {
     this.laid = new THREE.Group();
     sc.add(this.laid);
 
-    // where a step begins (a stake, the masons' table, the ramp…): E there acts — one interact per place
+    // where a step begins (a stake, the masons' table, the ramp…): E there acts — one interact per place (a point a
+    // story's ground has not got yet — one he will plant — gets its place when it exists, `ensureGuides`)
     this.guides = [];
-    this.P.forEach((pts, i) => {
-      const keys = new Set(this.stages[i].steps.flatMap((s) => [s.from, s.at]).filter(Boolean));
-      for (const k of keys)
-        this.guides.push(
-          Object.assign(
-            this.addInteract(
-              pts[k].x,
-              pts[k].z,
-              () => this.stepPrompt(i, k),
-              () => this.stepAct(i, k),
-              k === 'top' ? 4 : 2.6,
-              (pts[k].y ?? 0) + 3.1,
-            ),
-            { ground: pts[k].y ?? 0 },
-          ),
-        );
-    });
+    this.guideOf = {};
+    this.P.forEach((_, i) => this.ensureGuides(i));
     // the dock of the stage he stands on: board the felucca once the stage is over
     this.route.forEach((i) =>
       this.guides.push(
@@ -658,9 +772,16 @@ export class NilePyramidsGame extends WorldRuntime {
     // the next place is lit from afar — a beam over it, its « E » bubble kept over it (`guideAt`) — after every round
     this.beacon = makeBeacon(1.3);
     sc.add(this.beacon);
-    // the rope in his hand: E lets it go wherever he is (defects D26) — read here, not as a bubble over the knot
+    // the rope in his hand: E lets it go wherever he is (defects D26) — read here, not as a bubble over the knot; on a
+    // planting slide Enter and Space plant at the knot he stands on (the button « plant here » does the same)
     this.onDropKey = (e) => {
-      if (e.code === 'KeyE' && !e.repeat && this.hold && this.state.phase === 'play') this.drop();
+      if (e.repeat || !this.hold || this.state.phase !== 'play') return;
+      if (e.code === 'KeyE') this.drop();
+      else if ((e.code === 'Enter' || e.code === 'Space') && isPlanting(this.hold.step)) {
+        this.input.take('jump');
+        this.input.take('act');
+        this.plant();
+      }
     };
     window.addEventListener('keydown', this.onDropKey);
     this.labelsAt = -1;
@@ -690,20 +811,39 @@ export class NilePyramidsGame extends WorldRuntime {
       this.scene.add(l);
       this.givenLabels.push(l);
     };
-    const f = this.pts.field;
-    at(f.A, f.B, FIELD.AB);
-    at(f.A, f.C, FIELD.AC);
-    at(f.B, f.C, FIELD.BC);
-    const w = this.pts.ws;
-    at(w.S, w.B, FACE.edge);
-    at(w.S, w.C, FACE.edge);
-    at(w.B, w.C, FACE.base);
-    const t = this.pts.summit.top;
-    at({ x: t.x, z: t.z - 4 }, { x: t.x, z: t.z - 4 }, SUMMIT_TOP, t.y + 1.5);
-    const half = approx(FACE.base) / 2;
-    at({ x: SUMMIT.x - half, z: SUMMIT.z + half }, { x: SUMMIT.x - half, z: SUMMIT.z - half }, FACE.base);
-    const p = this.pts.plateau;
-    at(p.Mst, p.Mst, PLATEAU.stick, 4.5);
+    if (!this.onGroundAt(0)) {
+      const f = this.L1.field;
+      at(f.A, f.B, FIELD.AB);
+      at(f.A, f.C, FIELD.AC);
+      at(f.B, f.C, FIELD.BC);
+    }
+    if (!this.onGroundAt(1)) {
+      const w = this.L1.ws;
+      at(w.S, w.B, FACE.edge);
+      at(w.S, w.C, FACE.edge);
+      at(w.B, w.C, FACE.base);
+    }
+    if (!this.onGroundAt(3)) {
+      const t = this.L1.summit.top;
+      at({ x: t.x, z: t.z - 4 }, { x: t.x, z: t.z - 4 }, SUMMIT_TOP, t.y + 1.5);
+      const half = approx(FACE.base) / 2;
+      at({ x: SUMMIT.x - half, z: SUMMIT.z + half }, { x: SUMMIT.x - half, z: SUMMIT.z - half }, FACE.base);
+    }
+    if (!this.onGroundAt(4)) {
+      const p = this.L1.plateau;
+      at(p.Mst, p.Mst, PLATEAU.stick, 4.5);
+    }
+    // a story's ground: the lengths it GIVES (`ground.given`), on their segments — never a length a step asks
+    STAGE_IDS.forEach((id, i) => {
+      const g = groundOf(this.story, id);
+      const P = this.P[i];
+      for (const { seg, len } of g?.given ?? []) {
+        const ends = segEnds(Object.keys(P), seg);
+        if (!ends) continue;
+        at(P[ends[0]], P[ends[1]], write(len));
+        this.givenLabels.at(-1).userData.stage = i;
+      }
+    });
   }
 
   /**
@@ -717,7 +857,10 @@ export class NilePyramidsGame extends WorldRuntime {
     if (on && (this.state.phase !== 'play' || this.state.run || this.state.overlay)) return;
     this.topView = on
       ? topFrame({
-          points: [...Object.values(this.P[this.state.at]), ...this.topExtra(this.state.at)],
+          points: [
+            ...Object.values(this.P[this.state.at]),
+            ...(this.onGroundAt(this.state.at) ? [] : this.topExtra(this.state.at)),
+          ],
           dir: { x: this.camDir.x, z: this.camDir.y },
           aspect: this.camera.aspect || 16 / 9,
         })
@@ -820,7 +963,7 @@ export class NilePyramidsGame extends WorldRuntime {
   }
 
   buildField() {
-    const f = this.pts.field;
+    const f = this.L1.field;
     const [fresh, old] = FIELD.canals;
     this.scene.add(
       makeField(
@@ -832,8 +975,8 @@ export class NilePyramidsGame extends WorldRuntime {
   }
 
   buildWorkshop() {
-    const { B, C, S } = this.pts.ws;
-    this.wsCourse = this.pts.ws.h / WORKSHOP.courses;
+    const { B, C, S } = this.L1.ws;
+    this.wsCourse = this.L1.ws.h / WORKSHOP.courses;
     this.setBuilt(this.builtMark(), false);
     this.colliders.push({ x: WORKSHOP.x, z: WORKSHOP.z, r: approx(FACE.base) / 2 });
     // the four edges, faint, up to the apex not built yet — the rope never walks on them
@@ -845,6 +988,9 @@ export class NilePyramidsGame extends WorldRuntime {
       [-1, 1],
     ])
       this.scene.add(makeRay({ x: WORKSHOP.x + sx * half, y: 0, z: WORKSHOP.z + sz * half }, S, 0.08, 0xfff3d6));
+    this.course = null;
+    // on a story's ground the unfinished pyramid stays as scenery, at its first mark: no stake, no letter, no course
+    if (this.onGroundAt(1)) return;
     this.addStake(1, 'B', { x: B.x - 0.6, z: B.z + 0.6 });
     const cLabel = makeLabel('C', { bg: 'rgba(29,78,216,0.92)' });
     cLabel.position.set(C.x - 0.6, 2.6, C.z - 0.6);
@@ -862,7 +1008,7 @@ export class NilePyramidsGame extends WorldRuntime {
   }
   /** The height of a mark BM up the edge (the level of the course there). */
   levelOf(bm) {
-    return (this.pts.ws.h * approx(bm)) / approx(FACE.edge);
+    return (this.L1.ws.h * approx(bm)) / approx(FACE.edge);
   }
   /** The workshop's pyramid built up to the mark `bm`: whole courses under it. */
   setBuilt(bm, animate) {
@@ -872,7 +1018,7 @@ export class NilePyramidsGame extends WorldRuntime {
     }
     const n = WORKSHOP.courses;
     const upTo = Math.max(1, Math.min(n - 1, Math.floor((approx(bm) / approx(FACE.edge)) * n + 1e-6)));
-    this.wsMesh = makeStepPyramid({ base: approx(FACE.base), h: this.pts.ws.h, courses: n, upTo });
+    this.wsMesh = makeStepPyramid({ base: approx(FACE.base), h: this.L1.ws.h, courses: n, upTo });
     this.wsMesh.position.set(WORKSHOP.x, 0, WORKSHOP.z);
     this.scene.add(this.wsMesh);
     this.wsBuilt = bm;
@@ -885,13 +1031,17 @@ export class NilePyramidsGame extends WorldRuntime {
   }
   /** A point of the edge SB at BM metres from the corner B (for drawing). */
   edgePoint(bm) {
-    const { B, S } = this.pts.ws;
+    const { B, S } = this.L1.ws;
     const k = approx(bm) / approx(FACE.edge);
     return { x: B.x + (S.x - B.x) * k, y: S.y * k, z: B.z + (S.z - B.z) * k };
   }
 
   buildRiver() {
-    const r = this.pts.river;
+    this.ferryRope = new THREE.Group();
+    this.scene.add(this.ferryRope);
+    this.riverR = null;
+    if (this.onGroundAt(2)) return; // lesson 1's stakes, far post, right angles and ferry rope: not on a story's ground
+    const r = this.L1.river;
     for (const k of ['A', 'S', 'E']) this.addStake(2, k, r[k]);
     this.riverR = makeStake('R');
     this.riverR.position.set(r.R.x, 0, r.R.z);
@@ -903,18 +1053,17 @@ export class NilePyramidsGame extends WorldRuntime {
     // the rope-stretchers' right angles: AF ⟂ the bank at A, the walk inland ⟂ the bank at E (3-4-5)
     this.scene.add(makeRightAngle(r.A, { x: 0, z: -1 }, { x: -1, z: 0 }));
     this.scene.add(makeRightAngle(r.E, { x: 0, z: 1 }, { x: 1, z: 0 }));
-    this.ferryRope = new THREE.Group();
-    this.scene.add(this.ferryRope);
   }
 
   buildSummit() {
-    const { h, topY, ramp, top } = this.pts.summit;
+    const { h, topY, ramp, top } = this.L1.summit;
     const pyr = makeStepPyramid({ base: approx(FACE.base), h, courses: SUMMIT.courses, upTo: SUMMIT.upTo });
     pyr.position.set(SUMMIT.x, 0, SUMMIT.z);
     this.scene.add(pyr);
     this.colliders.push({ x: SUMMIT.x, z: SUMMIT.z, r: approx(FACE.base) / 2 });
     this.scene.add(makeRamp({ x: ramp.x, y: 0.4, z: ramp.z }, { x: top.x - 1, y: topY - 0.5, z: top.z + 1.6 }, 3.6));
     this.capstone = null;
+    if (this.onGroundAt(3)) return; // the pyramid and its ramp stay; the ramp's sign and the capstone's order do not
     const rl = makeLabel('↑', { bg: 'rgba(12,72,110,0.92)' });
     rl.position.set(ramp.x, 3.2, ramp.z);
     this.scene.add(rl);
@@ -923,7 +1072,7 @@ export class NilePyramidsGame extends WorldRuntime {
   buildPlateau() {
     const H = approx(PLATEAU.h);
     const base = approx(PLATEAU.base);
-    const p = this.pts.plateau;
+    const p = this.L1.plateau;
     const great = makeStepPyramid({ base, h: H, courses: 64 });
     great.position.set(GREAT.x, 0, GREAT.z);
     this.scene.add(great);
@@ -936,10 +1085,16 @@ export class NilePyramidsGame extends WorldRuntime {
       m.position.set(x, 0, z);
       this.scene.add(m);
     }
+    this.morning = new THREE.Group();
+    this.scene.add(this.morning);
+    this.ghost = null;
+    this.beam = null;
+    this.box = null;
+    // on a story's ground the pyramids stay: no morning shadows, letters, stick, drawn triangle, flight or box
+    if (this.onGroundAt(4)) return;
     // THE SHADOWS THAT CARRY MATHEMATICS ARE DRAWN (B2, B5): the apex's shadow tip A from `shadowTip`, the triangle of
     // the shadow beyond the west base edge, the stick IN THE SUN beside it, its shadow and its ray
     const half = base / 2;
-    this.morning = new THREE.Group();
     this.morning.add(
       makeGroundShadow([
         { x: GREAT.x - half, z: GREAT.z - half },
@@ -948,7 +1103,6 @@ export class NilePyramidsGame extends WorldRuntime {
       ]),
       makeRay({ x: GREAT.x, y: H, z: GREAT.z }, { x: p.tip.x, y: 0, z: p.tip.z }, 0.35, 0xffb21e),
     );
-    this.scene.add(this.morning);
     for (const [k, at, bg] of [
       ['A', p.A, 'rgba(200,85,61,0.94)'],
       ['H', p.H, 'rgba(29,78,216,0.92)'],
@@ -1015,16 +1169,18 @@ export class NilePyramidsGame extends WorldRuntime {
     this.robot.group.scale.setScalar(ZERO);
     for (const st of this.stages)
       for (const step of st.steps)
-        if (step.kind === 'slide' && !step.ghost && this.done[step.id] != null) this.layRope(st, step);
+        if (step.kind === 'slide' && !step.ghost && step.target != null && this.done[step.id] != null)
+          this.layRope(st, step);
     const lastCourse = [...this.log].reverse().find((l) => l.kind === 'course' || l.kind === 'mark');
     if (lastCourse && !(lastCourse.kind === 'course' && holds(lastCourse.fact))) this.layCourse(lastCourse, false);
     const ferry = [...this.log].reverse().find((l) => l.kind === 'ferry');
     if (ferry) this.throwRope(ferry, false);
     const cap = [...this.log].reverse().find((l) => l.kind === 'capstone');
     if (cap) this.setCapstone(cap, false);
-    if (this.done.ER != null) this.riverR.visible = true;
-    if (this.done.ghost != null) this.ghost.position.set(this.pts.plateau.Gh.x - 45, 0, GREAT.z);
+    if (this.done.ER != null && this.riverR) this.riverR.visible = true;
+    if (this.done.ghost != null && this.ghost) this.ghost.position.set(this.L1.plateau.Gh.x - 45, 0, GREAT.z);
     if (this.flags.noon) this.toNoon(false);
+    this.restoreGround();
     this.hero.island = this.state.at;
     this.set({ recall: this.story.recall?.(this, STAGE_IDS[this.state.at]) ?? [], register: this.registerOf() });
     this.refreshObjective();
@@ -1059,8 +1215,398 @@ export class NilePyramidsGame extends WorldRuntime {
     return this.P[stageIndex][k];
   }
 
+  // ───────────────────────────── A STAGE ON THE STORY'S GROUND (the shared contract of lessons 2 and 3) ─────────────────────────────
+  /** Does the story give this stage its own ground? (Then lesson 1's pieces of that dock are not built.) */
+  onGroundAt(i) {
+    return Boolean(groundOf(this.story, STAGE_IDS[i]));
+  }
+  /**
+   * The stage's points, EXACT ({ u, v } in the ground's metres): the story's, the stones `game.buildOn` laid (`marks`),
+   * then the points he planted — each at its signed knot along its slide's line (in floats when that line has no
+   * rational length: such a point is drawn, never judged).
+   */
+  exactPts(i) {
+    const id = STAGE_IDS[i];
+    const g = groundOf(this.story, id);
+    if (!g) return {};
+    const out = {};
+    for (const [k, p] of Object.entries(g.points ?? {})) out[k] = exactUV(p);
+    for (const spec of this.builds[id] ?? []) for (const m of spec.marks ?? []) out[m.name] = markAt(out, m);
+    for (const [name, pl] of Object.entries(this.planted[id] ?? {})) {
+      const step = (g.steps ?? []).find((s) => s.id === pl.step);
+      if (!step || !out[step.from] || !out[step.toward]) continue;
+      out[name] =
+        alongPoint(out[step.from], out[step.toward], pl.knot) ?? floatAlong(out[step.from], out[step.toward], pl.knot);
+    }
+    return out;
+  }
+  /** The stage's points in the world (x, z), the masons' table on its named point. */
+  groundPoints(i) {
+    const id = STAGE_IDS[i];
+    const g = groundOf(this.story, id);
+    const out = {};
+    for (const [k, q] of Object.entries(this.exactPts(i))) out[k] = groundXZ(id, q);
+    if (g.table && out[g.table]) out.table = { ...out[g.table] };
+    return out;
+  }
+  /** After a plant or a stone: the stage's points again, in the SAME object (`this.pts` and the walks read it). */
+  placePoints(i) {
+    Object.assign(this.P[i], this.groundPoints(i));
+    this.ensureGuides(i);
+  }
+  /** The place where each step of a stage begins: E there acts; a place that moved (a new plant) moves its bubble. */
+  ensureGuides(i) {
+    if (!this.guideOf) return;
+    const pts = this.P[i];
+    const keys = new Set(this.stages[i].steps.flatMap((s) => [s.from, s.at]).filter(Boolean));
+    for (const k of keys) {
+      const p = pts[k];
+      if (!p) continue;
+      const key = `${i}:${k}`;
+      const had = this.guideOf[key];
+      if (had) {
+        had.x = p.x;
+        had.z = p.z;
+        continue;
+      }
+      const g = Object.assign(
+        this.addInteract(
+          p.x,
+          p.z,
+          () => this.stepPrompt(i, k),
+          () => this.stepAct(i, k),
+          k === 'top' ? 4 : 2.6,
+          (p.y ?? 0) + 3.1,
+        ),
+        { ground: p.y ?? 0 },
+      );
+      this.guides.push(g);
+      this.guideOf[key] = g;
+    }
+  }
+  /** What a story's ground draws from the start: its field, its lines (a right angle among them), its stakes. */
+  buildGrounds() {
+    STAGE_IDS.forEach((id, i) => {
+      const g = groundOf(this.story, id);
+      if (!g) return;
+      const P = this.P[i];
+      if (g.area?.length >= 3)
+        this.scene.add(
+          makeField(
+            g.area.map((k) => P[k]),
+            [],
+          ),
+        );
+      for (const l of g.lines ?? []) {
+        if (l.kind === 'right') {
+          const at = P[l.at];
+          const dir = (k) => {
+            const q = P[k];
+            const L = Math.hypot(q.x - at.x, q.z - at.z) || 1;
+            return { x: (q.x - at.x) / L, z: (q.z - at.z) / L };
+          };
+          this.scene.add(makeRightAngle(at, dir(l.from), dir(l.to)));
+        } else this.scene.add(makeGroundLine(P[l.from], P[l.to], l.kind));
+      }
+      for (const k of g.stakes ?? []) this.addGroundStake(i, k);
+    });
+  }
+  /** A stake of a story's ground and its letter (moved, when a new try moves the point he planted). */
+  addGroundStake(i, k) {
+    const at = this.P[i][k];
+    if (!at) return;
+    const key = `${STAGE_IDS[i]}:${k}`;
+    const had = this.stakes[key];
+    if (had) {
+      had.position.set(at.x, 0, at.z);
+      Object.assign(had.userData.collider, { x: at.x, z: at.z });
+      return;
+    }
+    const s = makeStake(k);
+    s.position.set(at.x, 0, at.z);
+    s.userData.label.userData.stage = i;
+    s.userData.collider = { x: at.x, z: at.z, r: 0.18 };
+    this.colliders.push(s.userData.collider);
+    this.scene.add(s);
+    this.stakes[key] = s;
+  }
+  /** After a reload: his planted stakes, what the world built, the ropes stretched between two knots. */
+  restoreGround() {
+    STAGE_IDS.forEach((id, i) => {
+      if (!this.onGroundAt(i)) return;
+      this.placePoints(i);
+      for (const name of Object.keys(this.planted[id] ?? {})) this.addGroundStake(i, name);
+      for (const spec of this.builds[id] ?? []) {
+        for (const m of spec.marks ?? []) this.addGroundStake(i, m.name);
+        this.drawBuild(i, spec, this.resolveBuild(i, spec));
+      }
+      for (const step of this.stages[i].steps)
+        if (step.between && this.done[step.id] != null) this.layLine(i, step.from, step.toward);
+    });
+  }
+
+  /** The instruction of a ground step: the story's own (`story.text.objective[stepId]`), else the world's. */
+  groundObjective(step) {
+    const own = this.story.text?.objective?.[step.id];
+    if (own != null) return typeof own === 'function' ? own(this) : own;
+    const G = this.T.ground.objective;
+    if (step.kind === 'slide') {
+      if (step.between) return G.between(step.from, step.toward);
+      if (isPlanting(step)) return G.plant(step.from, step.toward);
+      return this.T.objective.slide(step.from, `[${step.from}${step.toward}]`, step.stake ?? step.toward);
+    }
+    if (step.kind === 'forge') return this.S.objective.forge;
+    return G.card(step.at);
+  }
+
+  /** The register of a ground stage: what it GIVES, then what he measured, stretched and planted, in his order. */
+  groundRegister(i) {
+    const id = STAGE_IDS[i];
+    const g = groundOf(this.story, id);
+    const T = this.T.hud;
+    const rows = (g.given ?? []).map(({ seg, len }) => ({ id: seg, tex: `${seg} = ${texExact(len)}`, kind: 'record' }));
+    for (const step of this.stages[i].steps) {
+      if (step.kind !== 'slide') continue;
+      const v = this.done[step.id];
+      const seg = step.seg ?? (step.plants ? `${step.from}${step.plants}` : null);
+      if (step.between) {
+        if (v != null && seg)
+          rows.push({ id: step.id, tex: `${v.between} < ${seg} < ${v.between + 1}`, kind: 'measured', by: T.reads });
+      } else if (step.target != null) {
+        if (v != null && seg) rows.push({ id: step.id, tex: `${seg} = ${texExact(v)}`, kind: 'measured' });
+      } else {
+        const last = [...this.log].reverse().find((l) => l.kind === 'judge' && l.step === step.id);
+        if (last && seg)
+          rows.push({
+            id: step.id,
+            tex: `${seg} = ${Math.abs(last.knot)}`,
+            kind: 'measured',
+            by: this.T.ground.hud.planted,
+          });
+      }
+    }
+    for (const r of rows) if (this.litRows.has(r.id)) r.lit = true;
+    if (!rows.length) return null;
+    const kept = rows.filter((r) => r.kind === 'record');
+    const his = rows.filter((r) => r.kind !== 'record').slice(-(9 - kept.length));
+    return { title: i === 0 ? T.register : T.plan, rows: [...kept, ...his] };
+  }
+  /** A story's help (`story.onMiss`) lights rows of the register: their ids. */
+  lightRows(ids = []) {
+    this.litRows = new Set(ids);
+    this.set({ register: this.registerOf() });
+  }
+
+  /** « plant here » (the button, Enter or Space): he plants at the knot he stands on — the world judges it. */
+  plant() {
+    const h = this.hold;
+    if (!h || !isPlanting(h.step) || this.state.phase !== 'play') return null;
+    const knot = knotsOf(h.s);
+    if (knot === 0) return null; // the rope is not stretched yet: nothing to plant
+    this.hold = null;
+    this.rope.visible = false;
+    this.audio.play('ui');
+    this.set({ rope: null, sight: false });
+    return this.judged(h.step, knot);
+  }
+  /** The keys let go on a measuring slide that is judged, or on the knot before a point no knot reaches (`between`). */
+  tieGround() {
+    const { step } = this.hold;
+    const i = this.state.at;
+    this.hold = null;
+    this.rope.visible = false;
+    if (step.between) {
+      const { m } = betweenKnot(this.exactPts(i)[step.from], this.exactPts(i)[step.toward]);
+      this.done[step.id] = { between: m };
+      this.layLine(i, step.from, step.toward);
+      this.audio.play('success');
+      this.set({
+        rope: null,
+        sight: false,
+        verdict: { kind: 'between', fact: 'between', m, step: step.id, seg: step.seg ?? null },
+        register: this.registerOf(),
+      });
+      this.save();
+      this.refreshObjective();
+      return Promise.resolve();
+    }
+    // a measuring slide ties by itself, then the world judges where it tied (the step is done on the tie)
+    this.done[step.id] = step.target;
+    this.layRope(this.stages[i], step);
+    this.audio.play('success');
+    this.set({ rope: null, sight: false });
+    return this.judged(step, Number(read(step.target).n / read(step.target).d));
+  }
+  /**
+   * ONE JUDGED TRY at `knot` (signed): its fact (`logic.js › judgeTry`), logged with its side whatever it is; the point
+   * he planted (`plants`) moves there; the world BUILDS the try (his lots, or the carried rope and its close shot) in
+   * place of the try before; the step is done by `until`; a miss calls `story.onMiss(game, stepId, n)`.
+   */
+  judged(step, knot) {
+    const i = this.state.at;
+    const id = STAGE_IDS[i];
+    const res = step.judge ? judgeTry(step, this.exactPts(i), knot) : { fact: null, side: false };
+    const first = !this.log.some((l) => l.kind === 'judge' && l.step === step.id);
+    const entry = {
+      stage: id,
+      step: step.id,
+      kind: 'judge',
+      judge: step.judge?.kind ?? null,
+      knot,
+      fact: res.fact,
+      side: res.side,
+    };
+    this.log.push(entry);
+    if (step.plants) {
+      this.planted = { ...this.planted, [id]: { ...(this.planted[id] ?? {}), [step.plants]: { step: step.id, knot } } };
+      this.placePoints(i);
+      this.addGroundStake(i, step.plants);
+    }
+    const tries = this.log.filter((l) => l.kind === 'judge' && l.step === step.id);
+    if (step.target != null) this.done[step.id] = step.target;
+    else if (!step.judge || judgedDone(step, tries)) this.done[step.id] = { knot, fact: res.fact, side: res.side };
+    this.set({ verdict: null, register: this.registerOf() });
+    this.save();
+    const spec = step.judge ? this.trySpec(step, knot, res) : null;
+    const built = spec ? this.buildOn(id, spec) : Promise.resolve();
+    return built.then(() => {
+      if (this.dead) return;
+      if (step.judge) {
+        this.audio.play(res.fact === 'on' ? 'success' : 'hit');
+        if (res.fact === 'on' && first) this.addStar(id);
+        this.set({
+          verdict: {
+            kind: 'judge',
+            judge: step.judge.kind,
+            fact: res.fact,
+            step: step.id,
+            planted: step.plants ?? null,
+          },
+          register: this.registerOf(),
+        });
+        if (res.fact !== 'on') this.story.onMiss?.(this, step.id, tries.filter((t) => t.fact !== 'on').length);
+      }
+      this.save();
+      this.refreshObjective();
+    });
+  }
+  /** What the world builds for a judged try: his lots laid n times, or the carried rope to the point he stands on. */
+  trySpec(step, knot, res) {
+    const spec = { id: step.id, segments: step.segment ? [step.segment] : [], ropes: [] };
+    if (step.judge.kind === 'lots')
+      spec.ropes.push({ kind: 'lots', from: step.from, toward: step.toward, knot, n: step.judge.n });
+    else {
+      const to = step.plants ?? (res.at ? [write(res.at.u), write(res.at.v)] : step.toward);
+      spec.ropes.push({ kind: 'carry', from: step.judge.from, ref: step.judge.ref, to });
+    }
+    return spec;
+  }
+
+  /**
+   * THE BUILD PRIMITIVE (`game.buildOn(stageId, spec)`, the shared contract §3): stones at exact places (`marks`: on a
+   * segment at an exact fraction, or at [u, v]), lines on the ground (`segments`), ropes laid (`{ from, to, reads? }`),
+   * the carried rope (`{ kind: 'carry', from, ref: [X, Y], to }`) or his lots (`{ kind: 'lots', from, toward, knot, n }`)
+   * — then a close shot on the carried rope's end, the last lot's end, or the point `shot`. Saved by stage and drawn
+   * again on a reload; a spec with an `id` takes the place of the one before it. → the build resolved (the carried
+   * ropes' facts among it).
+   */
+  buildOn(stageId, spec, { animate = true } = {}) {
+    const i = STAGE_IDS.indexOf(stageId);
+    if (!groundOf(this.story, stageId)) throw new Error(`nilePyramids: « ${stageId} » has no ground to build on`);
+    const list = (this.builds[stageId] ?? []).filter((s) => spec.id == null || s.id !== spec.id);
+    this.builds = { ...this.builds, [stageId]: [...list, spec] };
+    if (spec.marks?.length) {
+      this.placePoints(i);
+      for (const m of spec.marks) this.addGroundStake(i, m.name);
+    }
+    const r = this.resolveBuild(i, spec);
+    this.drawBuild(i, spec, r);
+    this.save();
+    if (!animate || this.dead) return Promise.resolve(r);
+    return this.buildShot(i, r).then(() => r);
+  }
+  /** A build spec read on the stage's exact points: every piece's places, and each carried rope's fact (pure). */
+  resolveBuild(i, spec) {
+    return resolveSpec(this.exactPts(i), spec);
+  }
+  /** Draws a resolved build in its own group (the group of the same `id` before it is taken away). */
+  drawBuild(i, spec, r) {
+    const id = STAGE_IDS[i];
+    this.buildGroups ??= {};
+    const key = `${id}:${spec.id ?? Object.keys(this.buildGroups).length}`;
+    const old = this.buildGroups[key];
+    if (old) {
+      this.scene.remove(old);
+      old.traverse((o) => o.geometry?.dispose());
+    }
+    const g = new THREE.Group();
+    const X = (q) => ({ x: GROUND_AREAS[id].x + q.v, y: 0, z: GROUND_AREAS[id].z - q.u });
+    for (const sg of r.segments) g.add(makeGroundLine(X(sg.a), X(sg.b), sg.kind));
+    for (const rp of r.ropes) {
+      if (rp.kind === 'carry') {
+        const sh = rp.shape;
+        g.add(makeCarry({ f: X(sh.f), footF: X(sh.footF), s: X(sh.s), footS: X(sh.footS), end: X(sh.end) }, rp.fact));
+      } else if (rp.kind === 'lots') g.add(makeLots(rp.pieces.map(([a, b]) => [X(a), X(b)])));
+      else {
+        const [a, b] = [X(rp.a), X(rp.b)];
+        g.add(makeTape({ x: a.x, y: 0.1, z: a.z }, { x: b.x, y: 0.1, z: b.z }, 0.08, 0.08));
+        if (rp.reads != null) {
+          const label = makeLabel(write(rp.reads), { bg: 'rgba(120,72,12,0.9)', px: 18 });
+          label.position.set((a.x + b.x) / 2, 1.6, (a.z + b.z) / 2);
+          label.userData.stage = i;
+          g.add(label);
+        }
+      }
+    }
+    this.scene.add(g);
+    this.buildGroups[key] = g;
+  }
+  /**
+   * The close shot of a build (under 3 s): the camera on the rope's first end (0,6 s), then CUT to its far end, held
+   * 1,5 s (`data-np-carry-shot`); then the camera stays over it until he walks again.
+   */
+  buildShot(i, r) {
+    const id = STAGE_IDS[i];
+    const X = (q) => ({ x: GROUND_AREAS[id].x + q.v, y: 0, z: GROUND_AREAS[id].z - q.u });
+    const carry = r.ropes.find((x) => x.kind === 'carry');
+    const lots = r.ropes.find((x) => x.kind === 'lots');
+    let first = null;
+    let last = null;
+    if (carry) [first, last] = [X(carry.shape.f), X(carry.shape.end)];
+    else if (lots?.pieces.length) [first, last] = [X(lots.pieces[0][0]), X(lots.pieces.at(-1)[1])];
+    else if (r.shot) first = last = X(r.shot);
+    if (!last) return Promise.resolve();
+    const close = (p, far = 1) => ({
+      pos: new THREE.Vector3(p.x + 5 * far, 4.2 * far, p.z + 5 * far),
+      look: new THREE.Vector3(p.x, 0.2, p.z),
+    });
+    this.set({ phase: 'build', prompt: null, verdict: null });
+    this.cine = close(first, 1.6);
+    return this.wait(0.6)
+      .then(() => {
+        this.cine = close(last);
+        this.set({ shot: carry?.fact ?? 'shot' });
+        return this.wait(1.5);
+      })
+      .then(() => {
+        this.stickyCine = true;
+        this.set({ phase: 'play', shot: null });
+      });
+  }
+  /** A rope stretched along a whole line (`between`: to a point no knot reaches), with no length written. */
+  layLine(i, from, to) {
+    const [a, b] = [this.point(i, from), this.point(i, to)];
+    this.laid.add(makeTape({ x: a.x, y: 0.1, z: a.z }, { x: b.x, y: 0.1, z: b.z }, 0.08, 0.08));
+  }
+  /** For the walks: a stage's points as the story writes them (a question, never an answer). */
+  groundWritten(stageId) {
+    const i = STAGE_IDS.indexOf(stageId);
+    return Object.fromEntries(Object.entries(this.exactPts(i)).map(([k, q]) => [k, [write(q.u), write(q.v)]]));
+  }
+
   /** The instruction of a step: whole, and it stays on screen (§3.2). */
   objectiveOf(step) {
+    if (step.ground) return this.groundObjective(step);
     const T = this.T.objective;
     const O = this.S.objective;
     if (step.kind === 'slide') {
@@ -1119,6 +1665,7 @@ export class NilePyramidsGame extends WorldRuntime {
   registerOf() {
     const i = this.state.at;
     const st = this.stages[i];
+    if (st.ground) return this.groundRegister(i);
     const rows = [];
     const T = this.T.hud;
     if (i === 0) for (const k of ['AB', 'AC', 'BC']) rows.push({ id: k, tex: `${k} = ${FIELD[k]}`, kind: 'record' });
@@ -1202,16 +1749,26 @@ export class NilePyramidsGame extends WorldRuntime {
   /** E at the stake: the rope's end in his hand, along the step's line; the camera frames the whole line. */
   take(step) {
     const i = this.state.at;
-    const from = step.edge ? this.pts.ws.B : this.point(i, step.from);
+    const from = step.edge ? this.L1.ws.B : this.point(i, step.from);
     const to = this.point(i, step.toward);
     const dir = { x: to.x - from.x, y: (to.y ?? 0) - (from.y ?? 0), z: to.z - from.z };
-    const max = approx(step.max);
+    // a story's slide: planting (no stake: never ties), signed past `from` (`back`), or stretched to a point no knot
+    // reaches (`between`: it ties on the knot before it)
+    const ex = step.ground ? this.exactPts(i) : null;
+    const target = step.between
+      ? betweenKnot(ex[step.from], ex[step.toward]).m
+      : step.ground && step.target == null
+        ? null
+        : approx(step.target);
+    const max = step.max != null ? approx(step.max) : target;
+    const min = step.back != null ? -approx(step.back) : 0;
     const s = slide({
       id: step.id,
       from,
       dir,
       max,
-      target: approx(step.target),
+      min,
+      target,
       top: topRate(this.stageNow().longest ?? step.max),
     });
     // the camera stands beside the line, on the dock's side (or where the step says); the key whose arrow points the
@@ -1225,8 +1782,8 @@ export class NilePyramidsGame extends WorldRuntime {
     n = { x: n.x / nl, z: n.z / nl };
     const right = { x: n.z, z: -n.x };
     const sign = hx * right.x + hz * right.z >= 0 ? 1 : -1;
-    const mid = slidePoint(s, max / 2);
-    const D = Math.max(9, frameDistance(max * 1.25, max * 0.7, 55));
+    const mid = slidePoint(s, (max + min) / 2);
+    const D = Math.max(9, frameDistance((max - min) * 1.25, (max - min) * 0.7, 55));
     const cam = {
       pos: new THREE.Vector3(mid.x + n.x * D * 0.82, mid.y + D * 0.55 + 1.5, mid.z + n.z * D * 0.82),
       look: new THREE.Vector3(mid.x, mid.y + 0.5, mid.z),
@@ -1238,7 +1795,13 @@ export class NilePyramidsGame extends WorldRuntime {
     this.input.take('right');
     this.stickyCine = false;
     this.set({
-      rope: { knots: 0, id: step.id, seg: step.seg ?? step.id, ghost: Boolean(step.ghost) },
+      rope: {
+        knots: 0,
+        id: step.id,
+        seg: step.seg ?? step.id,
+        ghost: Boolean(step.ghost),
+        ...(isPlanting(step) ? { plant: true } : {}),
+      },
       verdict: null,
       sight: Boolean(step.sight),
     });
@@ -1252,14 +1815,14 @@ export class NilePyramidsGame extends WorldRuntime {
     this.hold = null;
     this.rope.visible = false;
     if (h.step.edge) this.standAtFoot(h.step);
-    if (h.step.ghost) this.ghost.position.set(this.pts.plateau.Gh.x, 0, GREAT.z);
+    if (h.step.ghost) this.ghost.position.set(this.L1.plateau.Gh.x, 0, GREAT.z);
     this.set({ rope: null, sight: false });
     this.refreshObjective();
   }
 
   /** Back on the ground beside the stake the slide started from (after a slide up an edge). */
   standAtFoot() {
-    const p = this.pts.ws.B;
+    const p = this.L1.ws.B;
     this.hero.pos.set(p.x - 1.4, 0, p.z + 1.4);
     this.hero.vel.set(0, 0, 0);
     this.hero.grounded = true;
@@ -1268,6 +1831,7 @@ export class NilePyramidsGame extends WorldRuntime {
   /** The keys let go on the stake's knot: the rope ties there and its reading goes into the register. */
   tie() {
     const { step } = this.hold;
+    if (step.ground && (step.between || step.judge)) return this.tieGround();
     const st = this.stageNow();
     this.hold = null;
     this.rope.visible = false;
@@ -1288,7 +1852,7 @@ export class NilePyramidsGame extends WorldRuntime {
       verdict = { kind: 'meet', fact: 'meet' };
       this.audio.play('key');
       // the nested figure is SEEN: the stick's triangle on A, the pyramid's ray above it
-      const A = this.pts.plateau.A;
+      const A = this.L1.plateau.A;
       this.cine = { pos: new THREE.Vector3(A.x - 20, 70, A.z + 150), look: new THREE.Vector3(A.x + 90, 30, A.z) };
       this.stickyCine = true;
     } else if (step.seg) this.say(this.T.say.tied(step.seg, step.target), 4);
@@ -1304,7 +1868,7 @@ export class NilePyramidsGame extends WorldRuntime {
   /** A measured rope stays laid on the ground (or the edge), its knots read over it. */
   layRope(st, step) {
     const i = this.stages.indexOf(st);
-    const from = step.edge ? this.pts.ws.B : this.point(i, step.from);
+    const from = step.edge ? this.L1.ws.B : this.point(i, step.from);
     const to = this.point(i, step.toward);
     const L = Math.hypot(to.x - from.x, (to.y ?? 0) - (from.y ?? 0), to.z - from.z);
     const k = approx(step.target) / L;
@@ -1457,7 +2021,7 @@ export class NilePyramidsGame extends WorldRuntime {
   /** The ferry rope of his number, thrown from A towards the far post F: it ties, falls short in the water, or lies slack. */
   throwRope(entry, animate) {
     this.ferryRope.clear();
-    const { A, F } = this.pts.river;
+    const { A, F } = this.L1.river;
     const W = approx(riverWidth(RIVER));
     const L = approx(entry.typed);
     const reach = Math.min(L, W);
@@ -1494,8 +2058,8 @@ export class NilePyramidsGame extends WorldRuntime {
     this.capstone = null;
     if (entry.built?.quarry) return Promise.resolve(); // too big for the yard: the quarry's order is written, nothing lifted
     const k = approx(entry.typed);
-    const t = this.pts.summit.top;
-    const cap = makeCapstone(approx(FACE.base) * k, this.pts.summit.h * k);
+    const t = this.L1.summit.top;
+    const cap = makeCapstone(approx(FACE.base) * k, this.L1.summit.h * k);
     const y = t.y;
     cap.position.set(t.x, animate ? y + 10 : y, t.z);
     this.scene.add(cap);
@@ -1511,7 +2075,7 @@ export class NilePyramidsGame extends WorldRuntime {
 
   // ───────────────────────────── stage 4: up the ramp, and down ─────────────────────────────
   climb() {
-    const { ramp, top } = this.pts.summit;
+    const { ramp, top } = this.L1.summit;
     this.set({ phase: 'climb', prompt: null });
     this.cine = {
       pos: new THREE.Vector3(ramp.x - 70, 60, ramp.z + 40),
@@ -1535,7 +2099,7 @@ export class NilePyramidsGame extends WorldRuntime {
     });
   }
   descend() {
-    const { ramp } = this.pts.summit;
+    const { ramp } = this.L1.summit;
     this.set({ phase: 'climb', prompt: null });
     const from = this.hero.pos.clone();
     const to = new THREE.Vector3(ramp.x + 1.5, 0, ramp.z + 1.5);
@@ -1569,19 +2133,47 @@ export class NilePyramidsGame extends WorldRuntime {
    */
   checkMission(vals) {
     const m = this.story.mission;
-    const h = m.height?.(vals);
     const out = m.check(vals);
+    const now = this.stepNow();
+    const stepId = now?.kind === 'mission' ? now.id : 'mission';
+    // lesson 3: the card stays open and draws HIS construction true to scale, the fact under it (« continue » closes it)
+    if (m.verdict) {
+      const figure = m.verdict(vals);
+      this.log.push({ stage: this.stageNow().id, step: stepId, kind: 'mission', fact: out === 'ok' ? 'ok' : out });
+      if (out === 'ok') this.done[stepId] = '1';
+      this.save();
+      return { figure, fact: out === 'ok' ? null : out, ok: out === 'ok' };
+    }
+    const h = m.height?.(vals);
     const fly = typedLength(h) ? order('flight', h, PLATEAU.h) : null;
     this.closeOverlay();
     const after = () => {
       if (this.dead) return;
       if (out === 'ok') {
-        this.done.mission = h ?? '1';
+        this.done[stepId] = h ?? '1';
         this.save();
-        this.toNoon(true);
+        // noon and Ibn al-Haytham's box only when the story has the box; else the mission is the end
+        if (this.story.box) this.toNoon(true);
+        else {
+          this.refreshObjective();
+          this.finale();
+          return;
+        }
       } else if (out) this.say(out, 7);
       this.refreshObjective();
     };
+    // lesson 2: the world BUILDS what he chose before the card's fact, right or wrong (defects D16)
+    if (m.build) {
+      this.buildOn(this.stageNow().id, { id: stepId, ...m.build(vals) }).then((r) => {
+        // the right card: the world SAYS what it built (the story's fact of the carried rope, `story.text.fact[stepId]`)
+        // — the sentence of a try before must not stay over the success (play.md §1; the walk, 2026-11-29)
+        const carry = r?.ropes?.find((x) => x.kind === 'carry');
+        const said = this.story.text?.fact?.[stepId];
+        if (out === 'ok' && carry && said && typeof said[carry.fact] === 'string') this.say(said[carry.fact], 5);
+        after();
+      });
+      return;
+    }
     if (!fly) {
       after();
       return;
@@ -1589,12 +2181,19 @@ export class NilePyramidsGame extends WorldRuntime {
     this.log.push({ stage: STAGE_IDS[4], step: 'mission', kind: 'flight', typed: fly.typed, fact: fly.fact });
     this.fly(fly).then(after);
   }
+  /** « continue » under the card's verdict figure: the card closes; the mission done and no box, the end. */
+  closeVerdict() {
+    this.closeOverlay();
+    this.refreshObjective();
+    const now = this.stageNow().steps.find((st) => st.kind === 'mission');
+    if (now && this.done[now.id] != null && !this.story.box) this.finale();
+  }
   fly(out) {
     const h = approx(out.typed);
     const H = approx(PLATEAU.h);
     this.set({ phase: 'fly', prompt: null, verdict: null });
     this.say(this.S.say.rise, 3);
-    this.beam.visible = true;
+    if (this.beam) this.beam.visible = true;
     const start = this.hero.pos.clone();
     this.cine = {
       pos: new THREE.Vector3(GREAT.x - 230, H * 0.75, GREAT.z + 210),
@@ -1602,7 +2201,7 @@ export class NilePyramidsGame extends WorldRuntime {
     };
     return this.tween(3.2, (t) => {
       const y = h * t;
-      this.beam.userData.set(y);
+      this.beam?.userData.set(y);
       this.hero.pos.set(GREAT.x, y, GREAT.z);
     })
       .then(() => {
@@ -1611,7 +2210,7 @@ export class NilePyramidsGame extends WorldRuntime {
         return this.wait(2.6);
       })
       .then(() => {
-        this.beam.visible = false;
+        if (this.beam) this.beam.visible = false;
         this.hero.pos.copy(start);
         this.hero.grounded = true;
         this.cine = null;
@@ -1622,7 +2221,7 @@ export class NilePyramidsGame extends WorldRuntime {
   toNoon(say) {
     this.flags.noon = true;
     this.morning.visible = false;
-    this.box.visible = true;
+    if (this.box) this.box.visible = true;
     this.sunStage = null; // the sky follows
     if (say) this.say(this.S.say.noon, 4);
     this.save();
@@ -1656,6 +2255,9 @@ export class NilePyramidsGame extends WorldRuntime {
   // ───────────────────────────── the forges (the lesson's; the kit's frame) ─────────────────────────────
   /** The world's own evidence of a stage, as cases of `ruleForge.js` (Thalès figures), and what its mirror showed. */
   forgeLog(stageId) {
+    // the story's own evidence (`story.evidence`) in place of lesson 1's cases; a ground stage has none of lesson 1's
+    const own = this.story.evidence?.(this, stageId);
+    if (own || groundOf(this.story, stageId)) return [...(own ?? []), ...(this.mirrorLog[stageId] ?? [])];
     const rows = [];
     const named = (m, n) => ({ V: 'A', M: m, B: 'B', N: n, C: 'C' });
     if (stageId === 'field')
@@ -1724,6 +2326,22 @@ export class NilePyramidsGame extends WorldRuntime {
       prompt: null,
     });
   }
+  /**
+   * A forge's experiment is over (kit/RuleForge.jsx): its result is kept until the key is sealed, so a forge he leaves
+   * (its ✕, a reload) reopens on his tiles, not on the experiment's first round. Kept as JSON (a result that is not, is
+   * not kept: he plays it again).
+   */
+  keepInquiry(key, result) {
+    try {
+      this.inquiries = { ...this.inquiries, [key]: JSON.parse(JSON.stringify(result)) };
+    } catch {
+      return;
+    }
+    this.save();
+  }
+  inquiryKept(key) {
+    return this.inquiries[key] ?? null;
+  }
   /** A case the mirror of a forge showed him: evidence too. */
   logMirror(c) {
     const id = this.stageNow().id;
@@ -1732,6 +2350,10 @@ export class NilePyramidsGame extends WorldRuntime {
   }
   sealRule(key, record) {
     this.rules = { ...this.rules, [key]: record };
+    if (this.inquiries[key]) {
+      const { [key]: _done, ...rest } = this.inquiries;
+      this.inquiries = rest;
+    }
     this.audio.play('key');
     this.set({ rules: this.rules, overlay: { type: 'tablet', key } });
     this.queue.push(() => this.story.afterKey?.[key]?.(this));
@@ -1944,10 +2566,12 @@ export class NilePyramidsGame extends WorldRuntime {
     this.scene.traverse((o) => {
       if (!o.isSprite || !o.userData.set) return;
       o.getWorldPosition(p);
-      if (o.userData.topOnly) o.visible = top && this.stageOf(p.z) === this.state.at;
+      // a label of a story's ground knows its stage (its area may lie nearer another dock's middle)
+      const here = (o.userData.stage ?? this.stageOf(p.z)) === this.state.at;
+      if (o.userData.topOnly) o.visible = top && here;
       else if (ph === 'run') o.visible = false;
       else if (wide || (this.hold && this.hold.step.sight))
-        o.visible = !o.userData.dock && this.stageOf(p.z) === this.state.at && (top || p.distanceTo(cam) < 900);
+        o.visible = !o.userData.dock && here && (top || p.distanceTo(cam) < 900);
       else o.visible = p.distanceTo(cam) < (o.userData.dock ? 120 : 170);
       if (top && o.visible) shown.push(o);
     });
@@ -2015,7 +2639,7 @@ export class NilePyramidsGame extends WorldRuntime {
       }
     }
     if (this.onTop && ph === 'play') {
-      const t = this.pts.summit.top;
+      const t = this.L1.summit.top;
       this.hero.pos.set(t.x - 0.9, t.y, t.z + 0.9);
       this.hero.vel.set(0, 0, 0);
     }
@@ -2043,8 +2667,9 @@ export class NilePyramidsGame extends WorldRuntime {
     const knots = knotsOf(s);
     if (!h.step.ghost) {
       this.rope.visible = true;
-      this.rope.userData.set(s.from, p, s.pos);
-      this.rope.userData.label.userData.set(String(knots));
+      // the rope is as long as its knots, on either side of its stake
+      this.rope.userData.set(s.from, p, Math.abs(s.pos));
+      this.rope.userData.label.userData.set(String(Math.abs(knots)));
     }
     if (knots !== this.state.rope?.knots) this.set({ rope: { ...this.state.rope, knots } });
     if (tied(s)) this.tie();
@@ -2071,6 +2696,8 @@ export const devHandles = {
     stepNow: () => window.__world?.stepNow()?.id ?? null,
     points: () => window.__world?.pts,
     labelRects: () => window.__world?.labelRects() ?? [],
+    /** A story ground's points as the story writes them, planted ones included (a question, never an answer). */
+    ground: (stageId) => window.__world?.groundWritten(stageId) ?? null,
     v3,
   },
 };

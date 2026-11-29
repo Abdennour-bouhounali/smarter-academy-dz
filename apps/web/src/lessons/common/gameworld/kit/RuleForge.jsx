@@ -83,16 +83,29 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
   const { Mirror, Line } = parts;
   const T = forge.text;
   const idOf = forge.caseId;
-  const [rows, setRows] = useState(() => forge.evidence(log));
-  const cases = useMemo(() => forge.predictCases(forge.evidence(log)), []); // eslint-disable-line react-hooks/exhaustive-deps
   // a forge that declares an investigation opens on it: the student acts BEFORE any prediction is asked or tile offered
   const inquiry = forge.inquiry && parts.Inquiry ? forge.inquiry : null;
+  // …unless he played it already and left the forge (its ✕, a reload): the world kept what he did (`game.inquiryKept`,
+  // optional) and the forge reopens where he was, on his tiles — leaving keeps what he did (defects B15). An experiment
+  // that WRITES the rule is played again (its rule is attacked at once, there is no tile to come back to).
+  const [kept] = useState(() => {
+    if (!inquiry || inquiry.writes || !forge.fromInquiry) return null;
+    const result = game.inquiryKept?.(forge.key);
+    if (!result) return null;
+    try {
+      return forge.fromInquiry(result)?.rows ?? null;
+    } catch {
+      return null; // a result kept by an older version of the experiment: he plays it again
+    }
+  });
+  const [rows, setRows] = useState(() => kept ?? forge.evidence(log));
+  const cases = useMemo(() => forge.predictCases(forge.evidence(log)), []); // eslint-disable-line react-hooks/exhaustive-deps
   // …and the investigation takes the place of the predictions; when it also WRITES the rule (`inquiry.writes`: what the
   // student claimed and the world accepted is his rule), no tile is offered either: the mirror attacks that rule at once
   // …and a forge with no investigation and no case to predict (its evidence is what he did in the WORLD, which held the
   // predictions) opens directly on its tiles: no « تنبّأ » step is shown, since none is played
   const beats = inquiry || cases.length ? BEATS : BEATS.slice(1);
-  const [phase, setPhase] = useState(inquiry ? 'inquiry' : cases.length ? 'predict' : 'build');
+  const [phase, setPhase] = useState(kept ? 'build' : inquiry ? 'inquiry' : cases.length ? 'predict' : 'build');
   const [pi, setPi] = useState(0);
   const [results, setResults] = useState([]);
   const [show, setShow] = useState(() => ({ c: cases[0], stage: 'ask', guess: null }));
@@ -240,6 +253,7 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
   // ── 0. the investigation is over: what he did becomes his evidence — and, when it wrote the rule, his rule ──
   const afterInquiry = (result) => {
     const out = forge.fromInquiry?.(result) ?? {};
+    if (!inquiry.writes) game.keepInquiry?.(forge.key, result);
     if (out.rows) setRows(out.rows);
     if (out.rule) {
       setRule(out.rule);

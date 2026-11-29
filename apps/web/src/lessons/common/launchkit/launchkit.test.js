@@ -205,6 +205,7 @@ describe('عُدّة الانطلاق — the question families', () => {
       if (f.item === '1am.m5.r02') return; // a fraction, not a division: its own ranges, checked below
       if (f.item === '3am.m3.r06') return; // a power, not a division: its own ranges, checked below
       if (f.item === '3am.m2.r03') return; // a triangle, not a division: its own ranges, checked below
+      if (f.item === '3am.m1.r08') return; // equal fractions, not a division: equalFractions.test.js
       if (q.gesture === 'write' && level === 1) {
         expect(q.b).toBeLessThanOrEqual(9);
         expect(Math.floor(q.a / q.b)).toBeLessThanOrEqual(9);
@@ -1004,8 +1005,10 @@ describe('عُدّة الانطلاق — the question families', () => {
   it('takes the tools of « خاصية طالس وحساب الأطوال » from the learning net: the triangle of 3AM, its one core tool with a family', () => {
     const links = toolsForLesson('talis-hisab-atwal');
     const tools = planTools(links, (id) => Boolean(familyFor(id)));
+    // since « الخاصية العكسية » (2026-11-29) its support, the equal fractions of 3AM, has a family too
     expect(tools.map((t) => [t.item, t.lesson.code, t.weight])).toEqual([
       ['3am.m2.r03', 'tanasub-atwal-muthallath', 'core'],
+      ['3am.m1.r08', homeLessonOf('3am.m1.r08').code, 'support'],
     ]);
     for (const t of links.filter((l) => l.weight !== 'support')) expect(familyFor(t.id), t.id).toBeTruthy();
   });
@@ -1162,6 +1165,7 @@ describe('عُدّة الانطلاق — the question families', () => {
       '1am.m5.r02': ['sort', 'write'],
       '3am.m3.r06': ['sort', 'write'],
       '3am.m2.r03': ['sort', 'side'],
+      '3am.m1.r08': ['sort', 'complete'],
     });
     for (const item of Object.keys(FAMILIES)) {
       expect(order(item, 1), item).toEqual(FAMILIES[item].forms[1]); // level 1 is never reordered
