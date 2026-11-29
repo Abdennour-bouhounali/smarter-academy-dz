@@ -7,6 +7,7 @@
 //   WORLD=0   the paper alone: the world is never touched (the owner: « he could absolutely not use the world »)
 //   VIA_HOME=1  also left half-way and taken back from its card
 import { typed } from './play.mjs';
+import { noClash, orbitRound } from './clash.mjs';
 
 const state = (p) => p.evaluate(() => window.__set.state());
 async function place(p, id) {
@@ -156,11 +157,13 @@ export const CAKE_COVER = {
       await p.waitForTimeout(900);
       await orbit(560, 360);
       await shot('orbit-beside-paper');
+      await orbitRound(p, check, shot, 'labels-beside-paper', [560, 360]);
       await p.click('[data-ms-orbit-reset]');
       await p.click('[data-ms-to-scene]');
       await p.waitForSelector('[data-ms-scene="on"]', { timeout: 15000 });
       await p.waitForTimeout(1900);
       await shot('stall-open');
+      await noClash(p, check, 'the stall opened');
       // Sara's layers from the empty tray: 9 leave a gap, 10 pierce — never exactly touching
       check(await place(p, 'sara'), 'no lit point at Sara');
       await press(p);
@@ -171,11 +174,20 @@ export const CAKE_COVER = {
       check(/فراغ/.test(await fact()), `9 layers: « ${await fact()} »`);
       await shows(['9 طبقات'], 'Sara’s board');
       await p.waitForTimeout(500);
+      // the magnifier at M: the true room between the top edge and the cover, written
+      const lens = await p.evaluate(() => window.__set.inset());
+      check(
+        lens?.value === '≈ 0,26 cm' && /فراغ/.test(lens.word),
+        `9 layers: the close-up says ${JSON.stringify(lens)}`,
+      );
+      await noClash(p, check, '9 layers');
       await shot('layers-9-gap');
       await press(p, 'ArrowRight', 500);
       s = await state(p);
       check(s.layers === 10 && s.layersFit === 'pierce', `10 layers: ${s.layers}, ${s.layersFit}`);
       check(/تخترق/.test(await fact()), `10 layers: « ${await fact()} »`);
+      const lens10 = await p.evaluate(() => window.__set.inset());
+      check(/خارج/.test(lens10?.word ?? '') && lens10?.value === '≈ 0,26 cm', `10 layers: ${JSON.stringify(lens10)}`);
       await shot('layers-10-pierce');
       await press(p);
       check(!(await state(p)).hold, 'E did not let Sara go');
@@ -186,6 +198,7 @@ export const CAKE_COVER = {
       await shot('cut-axis');
       await orbit(600, 380);
       await shot('cut-axis-turned');
+      await orbitRound(p, check, shot, 'labels-stall', [600, 380]);
       await p.click('[data-ms-orbit-reset]').catch(() => {});
       await place(p, 'glass');
       await press(p);
@@ -235,6 +248,7 @@ export const CAKE_COVER = {
       const focused = await p.evaluate(() => document.activeElement?.getAttribute('data-ms-in'));
       check(focused === 'h', `the answer box lost the focus while the view turned (« ${focused} »)`);
       await shot('orbit-while-typing');
+      await noClash(p, check, 'the view turned while typing');
       await p.mouse.move(640, 380);
       await p.mouse.wheel(0, -300);
       await p.waitForTimeout(700);

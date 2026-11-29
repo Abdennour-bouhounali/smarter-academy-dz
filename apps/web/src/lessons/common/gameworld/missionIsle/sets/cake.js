@@ -19,12 +19,29 @@ import { slide, slideStep, slideTap, knotsOf, slidePoint } from '../../kit/slide
 import { makeLabel, makePalm } from '../../nilePyramids/scenery';
 import { makeBar, makeLitRing, makeMark, makePlaque } from '../setParts';
 
+// a person's box on the screen: from her waist to her crown (`kidFigure3d`: 1,45 m)
+const KID_BOX = new THREE.Box3(new THREE.Vector3(-0.32, 0.72, -0.25), new THREE.Vector3(0.32, 1.5, 0.25));
 const M = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...extra });
 const CM = 0.01;
 const LETTER = { bg: 'rgba(29,78,216,0.92)', px: 20 };
 const LIGHT = (px = 20) => ({ bg: 'rgba(255,250,236,0.96)', fg: '#1c2437', px });
 const BLUE = 0x1d4ed8;
 const SUN = new THREE.Vector3(0.42, 0.78, 0.46).normalize();
+/** A bar finer than `makeBar`'s floor of 1 cm: the close-up's marks are millimetres long. */
+const fineBar = (a, b, w, mat) => {
+  const m = makeBar(a, b, w, w, mat);
+  const set = m.userData.set;
+  m.userData.set = (p, q) => {
+    set(p, q);
+    m.scale.z = Math.max(1e-5, Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z));
+  };
+  m.userData.set(a, b);
+  return m;
+};
+const PALMS = [
+  [-3.3, -1.3, 3],
+  [3.35, -1.25, 4],
+];
 
 export class CakeSet {
   constructor(game, spec, at) {
@@ -168,6 +185,7 @@ export class CakeSet {
       mesh.position.set(x, y, z);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
+      mesh.userData.solid = true; // it hides a label behind it (`labelDeclutter.js`)
       parent.add(mesh);
       return mesh;
     };
@@ -255,11 +273,8 @@ export class CakeSet {
     for (const x of [-1.45, 1.45])
       for (const z of [-1.0, 0.4])
         add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 10), M(0x9a6a3c)), x, 1.2, z);
-    // two palms at the stall's sides
-    for (const [x, z, s] of [
-      [-2.15, 0.9, 3],
-      [2.2, 0.6, 4],
-    ]) {
+    // two palms at the stall's back corners (beside the shop's front: never between the lens and the counter)
+    for (const [x, z, s] of PALMS) {
       const p = makePalm(s, 3.6);
       p.position.set(x, 0, z);
       g.add(p);
@@ -311,6 +326,7 @@ export class CakeSet {
     this.buildDims();
     // SARA behind the counter, her palette knife, her board
     this.kid = makeKid({ girl: true, scarf: 'rose', outfit: 'violet', skin: 'light' });
+    this.kid.group.userData.solid = true;
     this.kid.group.position.set(S.sara.x, 0, S.sara.z);
     this.kid.group.rotation.y = 0;
     g.add(this.kid.group);
@@ -355,7 +371,7 @@ export class CakeSet {
     this.marks = new THREE.Group();
     g.add(this.marks);
     const cl = [-0.7, -0.35, 0, 0.35, 0.7].map((x) => ({ x, z: 0, r: 0.12 }));
-    this.colliders = [...cl, { x: -2.15, z: 0.9, r: 0.18 }, { x: 2.2, z: 0.6, r: 0.18 }];
+    this.colliders = [...cl, ...PALMS.map(([x, z]) => ({ x, z, r: 0.18 }))];
     this.drawCake();
     this.drawGlass();
   }
@@ -447,11 +463,13 @@ export class CakeSet {
     }
     this.solids.add(this.outline);
     this.layerG = new THREE.Group();
+    this.layerG.userData.solid = true;
     this.solids.add(this.layerG);
     this.layerM = [this.clip(M(0xfbe7c2, { roughness: 0.9 })), this.clip(M(0xf5b9cf, { roughness: 0.85 }))];
     this.layerGeo = new THREE.CylinderGeometry(R, R, CM * 0.98, 64);
     // the baked cake: golden sides, cream top, three berries
     this.baked = new THREE.Group();
+    this.baked.userData.solid = true;
     this.bakedBody = new THREE.Mesh(
       new THREE.CylinderGeometry(R, R, 1, 64),
       this.clip(M(0xd99a52, { roughness: 0.7 })),
@@ -507,6 +525,32 @@ export class CakeSet {
     this.mateLabel.position.set(-mate.r * CM - 0.05, mate.h * CM + 0.05, 0.05);
     this.mateLabel.visible = false;
     this.solids.add(this.mateLabel);
+    // THE CLOSE-UP'S OWN MARKS (drawn only in the magnifier, `inset`): the cover's wall in the plane of M (the
+    // generatrix [SA]) and the horizontal room between the top edge and the cover, with its two end ticks
+    const markM = (color) =>
+      new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true, toneMapped: false });
+    const { SO, OA } = this.law.SIZE;
+    this.insetMarks = new THREE.Group();
+    this.wallLine = makeBar(
+      { x: OA * CM, y: 0, z: 0.0005 },
+      { x: 0, y: SO * CM, z: 0.0005 },
+      0.0005,
+      0.0005,
+      markM(0x1d4ed8),
+    );
+    this.roomBar = fineBar({ x: 0, y: 0, z: 0 }, { x: 0.001, y: 0, z: 0 }, 0.0005, markM(0xb91c1c));
+    this.roomTicks = [0, 1].map(() => {
+      const t = fineBar({ x: 0, y: -0.0012, z: 0 }, { x: 0, y: 0.0012, z: 0 }, 0.0004, markM(0xb91c1c));
+      this.insetMarks.add(t);
+      return t;
+    });
+    for (const m of [this.wallLine, this.roomBar, ...this.roomTicks]) {
+      m.castShadow = false;
+      m.renderOrder = 95;
+    }
+    this.insetMarks.add(this.wallLine, this.roomBar);
+    this.insetMarks.visible = false;
+    this.solids.add(this.insetMarks);
   }
 
   /** THE MOULD (diameter 30): a metal ring with no line (gate 6, note 7) until his h; the batter he pours. */
@@ -519,6 +563,7 @@ export class CakeSet {
     const H = S.mould.h * CM;
     const metal = M(0xb9c2cc, { roughness: 0.25, metalness: 0.7, side: THREE.DoubleSide });
     const wall = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.004, r + 0.004, H, 64, 1, true), metal);
+    wall.userData.solid = true;
     wall.position.y = H / 2;
     m.add(wall);
     const bottom = new THREE.Mesh(new THREE.CircleGeometry(r + 0.004, 48), metal);
@@ -659,6 +704,57 @@ export class CakeSet {
       sp.position.set(p.x, p.y, p.z);
       this.statement.add(sp);
     }
+  }
+  /** The labels the screen places apart every frame (`labelDeclutter.js`): the most important stays on its point. */
+  sceneLabels() {
+    return [
+      { sprite: this.tape.userData.label, prio: 6 },
+      // « ؟ » / his h stands on [IO], the axis INSIDE the cake: a dimension, always read (never faded as hidden)
+      ...this.statement.children.map((sprite) =>
+        sprite.userData.statement === 'IO' ? { sprite, prio: 5, through: true } : { sprite, prio: 4 },
+      ),
+      { sprite: this.boardLabel, prio: 3 },
+      { sprite: this.mateLabel, prio: 3 },
+      { sprite: this.kidLabel, prio: 2, own: 'sara' },
+    ];
+  }
+  people() {
+    // her body from the waist up (what stands in sight above a counter or the yard's things), never the floor under her
+    return [{ id: 'sara', obj: this.kid.group, box: KID_BOX }];
+  }
+  /**
+   * THE MAGNIFIER AT M (the polish): the room between the cake's top edge and the cover is a fraction of a centimetre
+   * (« ≈ 0,26 cm » at 9 layers) — invisible at the stall's scale. While a cake stands under the cover, a close-up of the
+   * SAME 3D (a narrow lens a few centimetres from M: never a drawing, never a change of scale in the scene) shows the edge,
+   * the cover's wall in the plane of M, the room between them and its true size (`law.edgeRoom`); the touch and the
+   * pierce likewise. → { at, from, fov, word, value, only } for `Game.js › renderInset`, or null.
+   */
+  inset() {
+    const top = this.cakeTop();
+    if (top == null || this.cover !== 'on' || this.shot === 'mould' || this.shot === 'mate') return null;
+    // while he holds the tape or slides the flat glass, the close-up would speak of something else
+    if (this.hold && this.hold.kind !== 'layers') return null;
+    const law = this.law;
+    const room = law.edgeRoom(this.built.h != null ? this.built.hText : this.layers);
+    const { r } = law.SIZE;
+    const R = r + room.room;
+    const y = top * CM;
+    this.roomBar.visible = room.fit !== 'touch';
+    this.roomBar.userData.set({ x: r * CM, y, z: 0.0006 }, { x: R * CM, y, z: 0.0006 });
+    this.roomTicks[0].position.set(r * CM, y, 0.0006);
+    this.roomTicks[1].position.set(R * CM, y, 0.0006);
+    this.roomTicks[1].visible = room.fit !== 'touch';
+    const M = this.solids.localToWorld((this.tmpM ??= new THREE.Vector3()).set(((r + R) / 2) * CM, y, 0));
+    return {
+      at: M.clone(),
+      from: M.clone().add(new THREE.Vector3(0, 0.003, 0.13)),
+      fov: 6,
+      word: room.word,
+      value: room.value,
+      keep: this.solids,
+      hide: [this.face, this.mateM, this.mateLabel, this.glint],
+      only: [this.insetMarks],
+    };
   }
   /** The texts of the labels standing in the stall now (the walks read them: never an answer). */
   labels() {
@@ -1008,6 +1104,7 @@ export class CakeSet {
       label.position.set(b.x, b.y + 0.07, b.z);
       label.userData.set(text);
     };
+    g.userData.label = label;
     return g;
   }
   takeTape(line) {
@@ -1223,6 +1320,10 @@ export class CakeSet {
       r.userData.animate(t);
     }
     this.kid.update(dt, { speed: 0 });
+    // Sara turns towards the side the lens looks from (never her back to him), within what her place allows
+    const kp = this.kid.group.getWorldPosition((this.tmpK ??= new THREE.Vector3()));
+    const cam = this.game.camera.position;
+    this.kid.turn(Math.max(-1.1, Math.min(1.1, Math.atan2(cam.x - kp.x, cam.z - kp.z))), dt);
     this.turnSilhouettes();
     if (this.glint.visible) {
       this.glint.quaternion.copy(this.game.camera.quaternion);
@@ -1352,8 +1453,9 @@ export class CakeSet {
     }
     const hp = this.game.hero.pos;
     const lx = hp.x - O.x;
-    c.pos.copy(at(lx * 0.5 + 0.1, 2.35, Math.max(2.5, hp.z - O.z + 1.9)));
-    c.look.copy(at(lx * 0.3 + 0.08, 0.98, 0));
+    // high and far enough that Zero (0,95 m) stands low in the picture: the stall is the subject, he the helper
+    c.pos.copy(at(lx * 0.45 + 0.1, 2.15, Math.max(3.0, hp.z - O.z + 2.6)));
+    c.look.copy(at(lx * 0.3 + 0.08, 0.95, 0));
     return { pos: c.pos, look: c.look, k: 4 };
   }
   dispose() {

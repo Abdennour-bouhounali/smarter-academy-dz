@@ -1254,3 +1254,41 @@ tests), `missionIsle/sets/cake.js` (the stall), `e2e/lib/missions/cakeCover.mjs`
 - **Runner and HUD, generic**: a set may publish its own snapshot (`sceneSet.snap`); a mission may give
   `sandbox: { ask, tour }`; the HUD hides the sun's arc and « الأشعّة » for a set without them and says « اترك … » from
   `sceneSet.holdSay`.
+
+## As built — the polish of the two missions before the gate (2026-11-29; branch `polish/talis-missions`)
+
+The four weak points the builders reported, fixed on both sets (the owner: « fix them all »):
+
+- **The labels never on each other** — `missionIsle/labelLayout.js` (pure, tested) and `missionIsle/labelDeclutter.js`,
+  run by `Game.js › beforeDraw` every frame through two new kit hooks (`WorldRuntime › beforeDraw()` / `afterDraw()`,
+  default nothing). A set names its labels with a priority (`sceneLabels()`: the tape's reading 6, « ؟ » / KS 5, the
+  statement's letters and numbers 4, Sara's board and the classmate's cake 3, a person's name and the clock 2) and its
+  people (`people()`: the body from the waist up). Each frame every shown label is measured on the screen; the less
+  important of two that meet moves to the nearest free place round its point (a sprite's `center`, never its world
+  position) with a thin leader line from the point (a 2D layer over the canvas), or fades if nothing is free within
+  150 px (240 px for the statement's own letters and numbers); the header is a band across the whole top. A label never stands on Zero, on a person (but her own name) or on a page box marked `data-scene-avoid` (the
+  answer box, the instruction, the paper, the folded notebook, the HUD, the « E » bubble, the close-up). A label whose
+  point is behind a mesh the set marks `userData.solid` (a building, the counter, the cake, a person — never a line, a
+  mark, a drawn shadow or the see-through cover) fades to 0,6, still read (K, inside the shaft, and « ؟ » on [IO], inside
+  the cake, are marked `through` and never fade). The letters and numbers keep their size in pixels (≥ 18 px) from every angle. The
+  walks turn the view to five angles beside the paper and in the scene (`e2e/lib/missions/clash.mjs`) and check
+  `window.__set.clashes()` is empty at each.
+- **Zero smaller, the camera higher** — the yard scales Zero to 0,72 (1,5 m, Amina's size; `minaret.js › ZERO`, his
+  hand on the hoverboard scaled with him), the stall to 0,44 (0,95 m, `STALL.zero`); both follow cameras stand farther
+  and higher (yard: 9,6 m behind, 5,6 m up; stall: ≥ 3 m in front, 2,15 m up). The stall's two palms moved to its back
+  corners (x ± 3,3, behind the counter): their fronds no longer cross the view.
+- **The magnifier at M** (cake) — `cakeCover.law.js › edgeRoom(h)`: the EXACT horizontal room between the cake's top edge
+  and the cover, R(H − h)/H − r (5/19 cm at 9 layers, written « ≈ 0,26 cm »; « 0 cm » at the touch; « الحافّة العليا خارج
+  الغطاء بـ ≈ 0,26 cm » at 10 layers). While a cake stands under the cover and M is in sight, `cake.js › inset()` gives a
+  close-up rendered from the SAME 3D by a second camera 13 cm from M (`Game.js › renderInset`, a scissored viewport;
+  everything but the solids hidden for that one draw, a plain ground): the edge, the cover's wall in the plane of M (its
+  generatrix, blue) and the room between them (red, with two ticks; `fineBar`, as `makeBar` floors a bar at 1 cm) — drawn
+  only in the close-up. Its frame, a line to M
+  and its caption (what is there, its true size) are on the 2D layer. Nothing in the scene itself changes scale.
+- **The girl reads from behind** — `engine/kidFigure3d.js`: a bodice, a sash at the waist and a skirt (no more cone),
+  rounded shoulders, the scarf falling over the back to mid-back with a darker fold and edge, a knot at the nape; and
+  `turn(yaw, dt)`. Amina faces the lens when she is the focus (the tape on her stick or its shadow, or Zero within 5 m):
+  she steps round her stick, which never moves; Sara turns towards the side the lens looks from (± 63°).
+
+Left: the yard's houses and mosque are still plain boxes; the far shot's leader lines are long when the whole stall is a
+few hundred pixels wide (readable, every label at its full size).

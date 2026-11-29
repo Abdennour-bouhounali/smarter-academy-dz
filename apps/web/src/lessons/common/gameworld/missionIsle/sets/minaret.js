@@ -40,10 +40,14 @@ import {
   makeYardTable,
 } from '../setParts';
 
+// a person's box on the screen: from her waist to her crown (`kidFigure3d`: 1,45 m)
+const KID_BOX = new THREE.Box3(new THREE.Vector3(-0.32, 0.72, -0.25), new THREE.Vector3(0.32, 1.5, 0.25));
 const M = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
 const STONE = 0xf4ecdc;
 const TILE = 0x1f8a70;
 const SWEEP = 3; // seconds the sun takes between the two hours
+// Zero's size in the yard (the polish): 1,5 m — Amina's size, the helper beside the minaret, never the foreground's subject
+const ZERO = 0.72;
 
 export class MinaretSet {
   constructor(game, spec, at) {
@@ -70,6 +74,8 @@ export class MinaretSet {
     this.idle = 0;
     this.built = { ray: null };
     this.its = [];
+    this.robotScale = game.robot.group.scale.x;
+    game.robot.group.scale.setScalar(ZERO);
     this.build();
     game.scene.add(this.group);
     this.attachOrbit();
@@ -209,6 +215,7 @@ export class MinaretSet {
       mesh.position.set(x, y, z);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
+      mesh.userData.solid = true; // it hides a label behind it (`labelDeclutter.js`)
       g.add(mesh);
       return mesh;
     };
@@ -285,6 +292,7 @@ export class MinaretSet {
     const sp = Y.spire;
     const cone = new THREE.Mesh(new THREE.ConeGeometry(sp.r, sp.top - sp.base, 24), M(TILE, { roughness: 0.45 }));
     cone.position.y = (sp.top + sp.base) / 2;
+    cone.userData.solid = true;
     g.add(cone);
     this.labelS = makeLabel('S', { bg: 'rgba(29,78,216,0.92)', px: 20 });
     this.labelS.position.set(0, sp.top + 1.2, 0);
@@ -407,6 +415,7 @@ export class MinaretSet {
 
     // AMINA, her stick and her table
     this.kid = makeKid({ girl: true, scarf: 'lavender', outfit: 'teal', skin: 'wheat' });
+    this.kid.group.userData.solid = true;
     this.kid.group.position.set(Y.amina.x, 0, Y.amina.z);
     this.kid.group.rotation.y = Math.PI;
     g.add(this.kid.group);
@@ -522,6 +531,48 @@ export class MinaretSet {
       this.statement.add(sp);
     }
     this.dimWall.visible = !this.sweep && this.hour === 10;
+  }
+  /** The labels the screen places apart every frame (`labelDeclutter.js`): the most important stays on its point. */
+  sceneLabels() {
+    const letters = [this.labelS, this.labelW, this.labelE, this.labelK, ...this.L.children.filter((c) => c.isSprite)];
+    return [
+      { sprite: this.tape.userData.label, prio: 6 },
+      { sprite: this.labelKS, prio: 5 },
+      ...this.statement.children.map((sprite) => ({ sprite, prio: 4 })),
+      // K is the centre of the minaret's base, INSIDE the shaft: a letter always read (never faded as hidden)
+      ...letters.map((sprite) => ({ sprite, prio: 4, through: sprite === this.labelK })),
+      { sprite: this.clock.userData.label, prio: 2 },
+      { sprite: this.kidLabel, prio: 2, own: 'amina' },
+    ];
+  }
+  people() {
+    // her body from the waist up (what stands in sight above a counter or the yard's things), never the floor under her
+    return [{ id: 'amina', obj: this.kid.group, box: KID_BOX }];
+  }
+  /**
+   * AMINA FACES THE LENS when she is the focus (the polish): while he measures her stick or its shadow, or stands near
+   * her, she steps round her stick to the side the camera looks from and faces it — the stick held upright in front of
+   * her right hand, as before; her spot and the stick never move (the statement's stick stays where it is).
+   */
+  stepAmina(dt) {
+    if (!this.amina) return;
+    const Y = this.Y;
+    const h = this.hold;
+    const near =
+      Math.hypot(this.game.hero.pos.x - this.O.x - Y.stick.x, this.game.hero.pos.z - this.O.z - Y.stick.z) < 5;
+    const focus = (h?.kind === 'tape' && /^stick/.test(h.line.id)) || (near && !this.orbit.on);
+    const cam = this.game.camera.position;
+    const want = focus ? Math.atan2(cam.x - this.O.x - Y.stick.x, cam.z - this.O.z - Y.stick.z) : 0.25;
+    this.kid.turn(want, dt);
+    // the stick stays at her right, a little in front (its place in her frame when she faced 0,25)
+    const a = this.kid.group.rotation.y;
+    const right = { x: Math.cos(a), z: -Math.sin(a) };
+    const front = { x: Math.sin(a), z: Math.cos(a) };
+    this.kid.group.position.set(
+      Y.stick.x - 0.255 * right.x - 0.375 * front.x,
+      0,
+      Y.stick.z - 0.255 * right.z - 0.375 * front.z,
+    );
   }
   /** The texts of the statement's labels standing in the yard now (the walks read them: never an answer). */
   labels() {
@@ -956,10 +1007,10 @@ export class MinaretSet {
       this.publish();
     }
   }
-  /** Zero on his board with his hand at `hand` m (his hand is 0,9 m above his feet). */
+  /** Zero on his board with his hand at `hand` m (his hand is 0,9 m above his feet at his full size). */
   placeZeroAt(x, hand, z) {
     const hero = this.game.hero;
-    const y = Math.max(0, hand - 0.9);
+    const y = Math.max(0, hand - 0.9 * ZERO);
     hero.pos.set(this.O.x + x, y, this.O.z + z);
     hero.vel.set(0, 0, 0);
     hero.grounded = true;
@@ -1282,6 +1333,7 @@ export class MinaretSet {
       r.userData.animate(t);
     }
     this.kid.update(dt, { speed: this.walking ? 1 : 0 });
+    this.stepAmina(dt);
     if (this.handIt) {
       this.handIt.x = this.game.hero.pos.x;
       this.handIt.z = this.game.hero.pos.z;
@@ -1409,9 +1461,10 @@ export class MinaretSet {
       c.look.set(O.x + 10, 3.6, O.z);
       return { pos: c.pos, look: c.look, k: 2.6 };
     }
+    // behind and above Zero (1,5 m here): he stands low in the picture, the yard is the subject
     const d = this.game.camDir;
-    c.pos.set(h.x - d.x * 8.4, 4.9, h.z - d.y * 8.4);
-    c.look.set(h.x + d.x * 4, 1.6, h.z + d.y * 4);
+    c.pos.set(h.x - d.x * 9.6, 5.6, h.z - d.y * 9.6);
+    c.look.set(h.x + d.x * 5, 1.9, h.z + d.y * 5);
     return { pos: c.pos, look: c.look, k: 4 };
   }
   dispose() {
@@ -1422,6 +1475,7 @@ export class MinaretSet {
     window.removeEventListener('pointermove', this.onOrbitMove);
     window.removeEventListener('pointerup', this.onOrbitUp);
     this.game.interactables = this.game.interactables.filter((it) => !this.its.includes(it));
+    this.game.robot.group.scale.setScalar(this.robotScale);
     this.group.removeFromParent();
     this.group.traverse((o) => {
       o.geometry?.dispose?.();

@@ -72,7 +72,7 @@ const val = (x, ctx) => (typeof x === 'function' ? x(ctx) : x);
 /** The exam paper: its text whole; what he taps in it — its data and conditions, then its question. */
 function Paper({ sit, mode, data, goals, next, late, onMark, onGoal, legend = null }) {
   return (
-    <aside className="ms-paper" data-ms-paper>
+    <aside className="ms-paper" data-ms-paper data-scene-avoid="paper">
       <h3>
         {sit.session}
         {legend}
@@ -155,7 +155,7 @@ function Copy({ sit, data, goals, plan, lines, open, onOpen, measured = [] }) {
     </h4>
   );
   return (
-    <aside className="ms-book" data-ms-book={lines.length} ref={book}>
+    <aside className="ms-book" data-ms-book={lines.length} ref={book} data-scene-avoid="book">
       <h3>
         <PenLine size={18} aria-hidden="true" /> ورقتي
       </h3>
@@ -758,7 +758,7 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
         if (n) lastBox.current = n;
       }}
     >
-      <header className="ms-head">
+      <header className="ms-head" data-scene-avoid="head">
         <StepChips
           stages={stages}
           current={stage}
@@ -913,11 +913,11 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
             </div>
           )}
           {fact && phase === 'play' && (
-            <p className="ms-fact" data-ms-fact>
+            <p className="ms-fact" data-ms-fact data-scene-avoid="fact">
               <Tx s={fact} />
             </p>
           )}
-          <div className="ms-act" data-ms-act>
+          <div className="ms-act" data-ms-act data-scene-avoid="answer">
             {!read && (
               <>
                 {reading > 0 && <span className="ms-hint">خذ وقتك في القراءة…</span>}

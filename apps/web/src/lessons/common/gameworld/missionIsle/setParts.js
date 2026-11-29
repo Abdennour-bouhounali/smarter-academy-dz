@@ -237,6 +237,7 @@ export function makeClock() {
   const label = makeLabel('10:00', { bg: 'rgba(11,114,133,0.94)', px: 22, width: 280 });
   label.position.set(0.2, 1.15, 0);
   g.add(face, rim, label);
+  g.userData.label = label;
   g.userData.set = (minutes) => {
     const hrs = minutes / 60;
     hands[0].rotation.x = -((minutes % 60) / 60) * Math.PI * 2;

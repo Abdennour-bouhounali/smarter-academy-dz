@@ -61,7 +61,7 @@ export default function SceneHud({
   if (!set) return null;
   return (
     <div className="ms-scene" data-ms-scene="on" data-ms-tied={set.tape ? 'no' : 'yes'}>
-      <header className="ms-scene__head">
+      <header className="ms-scene__head" data-scene-avoid="head">
         <b className="ms-count" data-ms-progress={`${stage}/${stages}`}>
           الخطوة {stage} من {stages}
         </b>
@@ -91,11 +91,15 @@ export default function SceneHud({
           <X size={20} aria-hidden="true" />
         </button>
       </header>
-      <div className="ms-scene__ask" data-ms-ask>
+      <div className="ms-scene__ask" data-ms-ask data-scene-avoid="ask">
         <Instruction key={ask} text={ask} />
       </div>
       {set.sun !== false && <SunArc t={set.sunT ?? 0} hour={set.hour} />}
-      <aside className={`ms-scene__book ${book ? 'is-open' : ''}`} data-ms-book-tab={book ? 'open' : 'folded'}>
+      <aside
+        className={`ms-scene__book ${book ? 'is-open' : ''}`}
+        data-ms-book-tab={book ? 'open' : 'folded'}
+        data-scene-avoid="book"
+      >
         <button type="button" className="ms-scene__tab" data-ms-book-open onClick={() => setBook((b) => !b)}>
           <NotebookPen size={20} aria-hidden="true" /> ورقتي: المعطيات ({measured.length})
         </button>
@@ -119,7 +123,7 @@ export default function SceneHud({
       </aside>
       {/* THE STATEMENT, whole, readable at any moment in the scene (owner, 2026-11-29) */}
       {paper && sheet && (
-        <aside className="ms-scene__paper" data-ms-scene-paper>
+        <aside className="ms-scene__paper" data-ms-scene-paper data-scene-avoid="paper">
           <h3>{session}</h3>
           <p>
             {paper.map((p, i) => (
@@ -131,7 +135,7 @@ export default function SceneHud({
           </p>
         </aside>
       )}
-      <div className="ms-scene__tools">
+      <div className="ms-scene__tools" data-scene-avoid="tools">
         {paper && (
           <button
             type="button"
@@ -170,7 +174,13 @@ export default function SceneHud({
         )}
       </div>
       {set.fact && !sheet && (
-        <p key={set.fact.id} className={`ms-scene__fact is-${set.fact.tone}`} data-ms-fact data-ms-world-fact>
+        <p
+          key={set.fact.id}
+          className={`ms-scene__fact is-${set.fact.tone}`}
+          data-ms-fact
+          data-ms-world-fact
+          data-scene-avoid="fact"
+        >
           <Tx s={set.fact.text} />
         </p>
       )}
@@ -201,7 +211,11 @@ export function OrbitHint({ set, onReset, paper = false }) {
   if (!set) return null;
   const o = set.orbit ?? {};
   return (
-    <div className={`ms-orbit ${paper ? 'ms-orbit--paper' : ''}`} data-ms-orbit={o.on ? 'on' : 'off'}>
+    <div
+      className={`ms-orbit ${paper ? 'ms-orbit--paper' : ''}`}
+      data-ms-orbit={o.on ? 'on' : 'off'}
+      data-scene-avoid="orbit"
+    >
       {!o.turned && (
         <span className="ms-orbit__hint" data-ms-orbit-hint>
           <Move3d size={18} aria-hidden="true" /> اسحب بالفأرة لتدور حول المشهد

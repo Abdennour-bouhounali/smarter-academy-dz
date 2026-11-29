@@ -15,6 +15,7 @@ import {
   coverText,
   crackAt,
   dims,
+  edgeRoom,
   fit,
   flatFace,
   layersFit,
@@ -181,5 +182,21 @@ describe('the statement in the scene, and the consequences of his answers', () =
     expect(STALL.counter.x1 - STALL.counter.x0).toBeCloseTo(1.6, 12);
     expect(toStall({ x: 0, y: 38, z: 0 }).y).toBeCloseTo(1.295, 9);
     expect(STALL.zero * 2.15).toBeLessThan(1.3);
+    // Zero is the helper, never the subject: under a metre, his head below the cover's apex
+    expect(STALL.zero * 2.15).toBeLessThan(1.0);
+  });
+  it('the close-up at M writes the TRUE room between the top edge and the cover (the polish)', () => {
+    // 9 layers: 20 × 29 / 38 − 15 = 5/19 cm of room, written to the hundredth with « ≈ »
+    expect(edgeRoom(9)).toMatchObject({ fit: 'gap', value: '≈ 0,26 cm' });
+    expect(edgeRoom(9).room).toBeCloseTo(5 / 19, 12);
+    expect(edgeRoom(9).word).toMatch(/فراغ/);
+    // the touch, exactly at h = 9,5: no room at all
+    expect(edgeRoom('9,5')).toMatchObject({ fit: 'touch', room: 0, value: '0 cm' });
+    // 10 layers: the edge stands 5/19 cm OUTSIDE the cover
+    expect(edgeRoom(10)).toMatchObject({ fit: 'pierce', value: '≈ 0,26 cm' });
+    expect(edgeRoom(10).room).toBeCloseTo(-5 / 19, 12);
+    expect(edgeRoom(10).word).toMatch(/خارج/);
+    // a room that is not a whole number of hundredths is written with « ≈ » (1 layer: 20 × 37 / 38 − 15)
+    expect(edgeRoom(1).value.startsWith('≈ ')).toBe(true);
   });
 });

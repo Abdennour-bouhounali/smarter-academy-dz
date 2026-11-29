@@ -114,3 +114,11 @@ the endless game, the board (four stations), the lesson's address and teacher pa
 | The knowledge map with opaque cards (`kit/styles/knowledge.css`) | the maps of `aksiya-talis`, `inshaat-talis`, `bahth-pgcd` | — |
 | The forge's frame, last-step facts and the tablet's own rule through MathText (`kit/RuleForge.jsx`, `kit/Tablet.jsx`) | a frame with two `\dfrac` ratios; a 📏 fact with two `\dfrac` on its one line | the shared `describeLimits` (a formula counted by its letters) |
 | The mirror of a far meeting (`StakeMirror.jsx`: scale kept, distance written) | X2 of `aksiya-talis` (140 m) | `aksiya-talis/world/forges.test.js` |
+
+## Added by the polish of unit 9's two missions (2026-11-29, branch `polish/talis-missions` — walked at 1366×768 and looked at)
+
+| Screen | Proven for | Data test |
+|---|---|---|
+| A built mission's scene labels laid out every frame (`missionIsle/labelLayout.js`, `labelDeclutter.js`: apart, leader lines, off Zero / a person / `data-scene-avoid` boxes, faded behind a `userData.solid`) | the yard (16 labels, orbit 12–62 m) and the stall (14 labels, orbit 0,55–4,5 m), five orbit angles beside the paper, in the scene and with the answer box open | `missionIsle/labelLayout.test.js`; the walks' `clash.mjs` |
+| The magnifier of a set (`Game.js › renderInset`, a set's `inset()`): a second camera on the same 3D, its caption on the 2D layer | the cake's top edge at 1–12 layers and his h (gap, touch, pierce), beside the paper and in the stall | `cakeCover.law.test.js › edgeRoom` |
+| The 3D girl from every side (`engine/kidFigure3d.js`: bodice, sash, skirt, shoulders, the scarf's back; `turn`) | Amina (1,45 m) in the yard, Sara behind the counter | `engine/kidFigure3d.test.js` |

@@ -105,3 +105,23 @@ screens of this batch (walks only), the endless levels 3–8 on screen (unit-tes
 
 Found on the way: a hot reload of a TEST file (Tailwind scans it) reloads the walked page — the first paper-only run stopped
 at « cut »; the walk's orbit check read the yaw of an earlier orbit (fixed in the walk: the yaw after the drag starts).
+
+## The polish of the two missions (2026-11-29, branch `polish/talis-missions`; worktree server :5192, 1366×768, one walk at a time)
+
+Labels laid apart every frame, Zero smaller, the magnifier at M, the girl from behind (design page « As built — the
+polish »). New checks in the walks: five orbit angles beside the paper and in the scene (and the answer box open, mission
+1) with no label on another, on Zero, on a person or on a page box (`e2e/lib/missions/clash.mjs`); the close-up writes
+« ≈ 0,26 cm » at 9 layers (« فراغ ») and at 10 (« خارج »).
+
+| Walk | Result |
+|---|---|
+| `VIA_HOME=1 mission.mjs wadiya-idmajiya-talis cake-cover` | 181 ok, 0 FAIL |
+| `mission.mjs wadiya-idmajiya-talis cake-cover` | 177 ok, 0 FAIL |
+| `VIA_HOME=1 mission.mjs wadiya-idmajiya-talis minaret-shadow` | 132 ok, 0 FAIL |
+| `mission.mjs wadiya-idmajiya-talis minaret-shadow` | 128 ok, 0 FAIL |
+| `missionHome.mjs wadiya-idmajiya-talis` | 16 ok, 0 FAIL |
+| unit 1: `mission.mjs wadiya-idmajiya-aadad 1` | NO DEFECT |
+
+Left: a leader line's dot can fall on another label's edge in the far views (the label stays readable); the tape's
+reading over a stick in the close framing is pushed above the instruction and faded when nothing is free (the HUD's chip
+« الشريط يقرأ … » carries it); Zero still stands large in the close framing of the tape on Amina's stick.
