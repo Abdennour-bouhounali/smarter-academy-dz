@@ -79,7 +79,12 @@ class AdminPushTest extends TestCase
 
         [$endpoints, $payload] = $this->last();
         $this->assertSame(['https://fcm.googleapis.com/fcm/send/device-1'], $endpoints);
-        $this->assertStringStartsWith('طلب جديد · BK-', $payload['title']);
+        // Numéro court (2026-11-29) ; le message est GARDÉ 3 jours pour un téléphone hors réseau.
+        $this->assertSame('طلب جديد · A-001', $payload['title']);
+        $this->assertSame('book_order', $payload['topic']);
+        $this->assertSame(259200, $payload['ttl']);
+        $this->assertSame('high', $payload['urgency']);
+        $this->assertSame('book-order-'.BookOrder::firstOrFail()->id, $payload['tag'], 'une notification par commande, jamais remplacée par la suivante');
         $this->assertSame('الجزائر · 2 نسخ · 2000دج', $payload['body']);
         $this->assertSame('/admin/livres/commandes/'.BookOrder::firstOrFail()->id, $payload['url']);
         $this->assertStringNotContainsString('Samir', json_encode($payload, JSON_UNESCAPED_UNICODE));

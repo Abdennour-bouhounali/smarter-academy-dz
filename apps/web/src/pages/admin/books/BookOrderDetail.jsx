@@ -25,7 +25,7 @@ export default function AdminBookOrderDetail() {
     >
       <OrderDetailPanel
         orderId={id}
-        onLoaded={(order) => setReference(order.reference)}
+        onLoaded={(order) => setReference(order.kind === 'incomplete' ? A.incomplete.mark : order.reference)}
         onDeleted={() => navigate('/admin/livres/commandes')}
       />
     </AdminPage>

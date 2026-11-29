@@ -139,6 +139,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // `last_used_at` écrit au plus toutes les cinq minutes, pas à chaque requête.
         \Laravel\Sanctum\Sanctum::usePersonalAccessTokenModel(\App\Models\PersonalAccessToken::class);
+        // Tableau de bord : session glissante de 30 jours d'INACTIVITÉ (PersonalAccessToken::stillAlive).
+        \Laravel\Sanctum\Sanctum::authenticateAccessTokensUsing([\App\Models\PersonalAccessToken::class, 'stillAlive']);
 
         Gate::define('admin', fn (User $user) => $user->role === 'admin');
 

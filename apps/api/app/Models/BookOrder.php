@@ -60,7 +60,7 @@ class BookOrder extends Model
     public const DELIVERY_STATUSES = [self::SHIPPED, self::IN_TRANSIT, self::DELIVERED, self::RETURNED];
 
     protected $fillable = [
-        'reference', 'kind', 'draft_token', 'book_id', 'customer_name', 'phone', 'email', 'wilaya', 'commune',
+        'reference', 'legacy_reference', 'kind', 'draft_token', 'book_id', 'customer_name', 'phone', 'email', 'wilaya', 'commune',
         'address', 'customer_note', 'quantity', 'unit_price', 'delivery_fee', 'delivery_mode', 'call_status', 'delivery_status', 'admin_note',
     ];
 

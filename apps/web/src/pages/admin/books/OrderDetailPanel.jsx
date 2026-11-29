@@ -6,13 +6,13 @@ import { ConfirmDialog } from '../../../components/admin/ui/Modal';
 import { LoadingState, ErrorState } from '../../../components/admin/ui/states';
 import { useAdminResource } from '../../../hooks/useAdminResource';
 import {
-  fetchBookOrder, updateBookOrder, updateBookOrderStatus, convertBookOrder,
+  fetchBookOrder, updateBookOrder, updateBookOrderStatus,
   addBookOrderPayment, removeBookOrderPayment, deleteBookOrder,
 } from '../../../features/books/bookService';
 import { S, formatDa } from '../../../features/books/strings';
 import { DELIVERY_MODES } from '../../../features/books/delivery';
 import { Pill, PAYMENT_TONES, CallStatusSelect, DeliveryStatusSelect, CopyPhone, deliveryKey } from './orderUi';
-import { shown } from './orderScope';
+import { missingFields, shown } from './orderScope';
 import IncompleteOrderCard from './IncompleteOrderCard';
 
 const A = S.admin;
@@ -91,11 +91,22 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
 
   const remaining = Math.max(0, o.total - o.paidAmount);
   const incomplete = o.kind === 'incomplete';
+  const missing = missingFields(o);
+  // Un colis ne part pas sans nom, wilaya et commune : dit ici, refusé aussi par le serveur (422).
+  const changeDelivery = (deliveryStatus) => {
+    if (deliveryStatus && incomplete && missing.length) {
+      setProblem(A.incomplete.noParcel);
+      return;
+    }
+    run(() => updateBookOrderStatus(token, o.id, { deliveryStatus }));
+  };
 
   return (
     <div className="space-y-5">
       <p className="font-inter text-xs text-slate-500">
         {o.book?.title ?? ''} · {formatDate(o.createdAt, { withTime: true })}
+        {/* Renumérotée le 2026-11-29 : l'ancien numéro, celui que le client a reçu. */}
+        {o.legacyReference && o.kind !== 'incomplete' && <> · {A.legacyReference} <span dir="ltr" className="font-mono-jetbrains">{o.legacyReference}</span></>}
       </p>
       {problem && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 font-inter text-sm text-rose-700">{problem}</p>}
 
@@ -122,34 +133,26 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
               <span className="font-inter text-xs font-semibold text-slate-500">{A.columns.call}</span>
               <CallStatusSelect status={o.callStatus} disabled={busy} onChange={(callStatus) => run(() => updateBookOrderStatus(token, o.id, { callStatus }))} />
             </div>
-            {incomplete ? (
-              <div className="flex items-center justify-between gap-3">
-                <span className="font-inter text-xs font-semibold text-slate-500">{A.columns.status}</span>
-                <Pill tone="bg-slate-100 text-slate-600 border-slate-200"><span dir="ltr" lang="fr">{A.orderKind.incomplete}</span></Pill>
-              </div>
-            ) : (
-              <>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-inter text-xs font-semibold text-slate-500">{A.columns.delivery}</span>
-                  <DeliveryStatusSelect status={o.deliveryStatus} disabled={busy} onChange={(deliveryStatus) => run(() => updateBookOrderStatus(token, o.id, { deliveryStatus }))} />
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-inter text-xs font-semibold text-slate-500">{A.columns.payment}</span>
-                  <Pill tone={PAYMENT_TONES[o.paymentStatus]}>{A.payment[o.paymentStatus]}</Pill>
-                </div>
-              </>
-            )}
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-inter text-xs font-semibold text-slate-500">{A.columns.delivery}</span>
+              <DeliveryStatusSelect status={o.deliveryStatus} disabled={busy} onChange={changeDelivery} />
+            </div>
+            {/* Une ligne incomplète : le colis attend nom, wilaya et commune — la fiche le dit. */}
+            {incomplete && missing.length > 0 && <p className="font-inter text-xs text-amber-700">{A.incomplete.noParcel}</p>}
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-inter text-xs font-semibold text-slate-500">{A.columns.payment}</span>
+              <Pill tone={PAYMENT_TONES[o.paymentStatus]}>{A.payment[o.paymentStatus]}</Pill>
+            </div>
           </div>
         </AdminCard>
       </div>
 
-      {/* 1bis. Une ligne incomplète : la compléter après l'appel, puis la convertir en commande. */}
+      {/* 1bis. Une ligne incomplète : la compléter au téléphone ; complète, elle devient une commande. */}
       {incomplete && (
         <IncompleteOrderCard
           order={o}
           busy={busy}
           onSave={(patch) => run(() => updateBookOrder(token, o.id, patch))}
-          onConvert={() => run(() => convertBookOrder(token, o.id))}
         />
       )}
 
@@ -183,18 +186,26 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
         <div className="mt-4"><button type="button" disabled={busy || (fee === null && note === null && mode === null)} onClick={saveDetails} className={btnPrimary}>{A.save}</button></div>
       </AdminCard>
 
-      {/* 4. Paiements — pas sur une ligne incomplète (rien n'est encore commandé). */}
-      {!incomplete && (
-      <AdminCard title={A.payments}>
+      {/* 4. Paiements — repliés : « Livrée » encaisse toute seule (ligne automatique, BOOKS_STORE.md
+          §2quinquies). On les ouvre pour une correction, un remboursement, un CCP avant livraison. */}
+      <details className="group rounded-2xl border border-slate-200 bg-white p-4">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-space text-sm font-bold text-slate-900">
+          <span>{A.payments} <span className="font-inter text-xs font-semibold text-slate-500">· {A.paid} <Num>{formatDa(o.paidAmount)}</Num></span></span>
+          <ChevronDown size={16} className="text-slate-400 transition group-open:rotate-180" />
+        </summary>
+        <div className="mt-3">
         {o.payments.length === 0 ? <p className="mb-4 font-inter text-sm text-slate-500">{A.noPayments}</p> : (
           <ul className="mb-4 divide-y divide-slate-100">
             {o.payments.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 py-2.5 font-inter text-sm">
                 <span>
                   <span className={p.kind === 'refund' ? 'font-bold text-rose-600' : 'font-bold text-emerald-700'}>{A.kind[p.kind]} <Num>{formatDa(p.amount)}</Num></span>
-                  <span className="text-slate-500"> · {A.method[p.method]} · {formatDate(p.receivedAt, { withTime: true })}{p.note ? ` · ${p.note}` : ''}</span>
+                  <span className="text-slate-500"> · {p.automatic ? A.automaticPayment : A.method[p.method]} · {formatDate(p.receivedAt, { withTime: true })}{p.note ? ` · ${p.note}` : ''}</span>
                 </span>
-                <button type="button" disabled={busy} aria-label={A.remove} onClick={() => window.confirm(A.confirmRemovePayment) && run(() => removeBookOrderPayment(token, p.id))} className="text-slate-400 hover:text-rose-600"><Trash2 size={15} /></button>
+                {/* La ligne automatique suit l'état « Livrée » : elle ne se supprime pas à la main. */}
+                {p.automatic
+                  ? <span className="font-inter text-[11px] text-slate-400">{A.automaticHint}</span>
+                  : <button type="button" disabled={busy} aria-label={A.remove} onClick={() => window.confirm(A.confirmRemovePayment) && run(() => removeBookOrderPayment(token, p.id))} className="text-slate-400 hover:text-rose-600"><Trash2 size={15} /></button>}
               </li>
             ))}
           </ul>
@@ -211,8 +222,8 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
           <input placeholder={A.paymentNote} aria-label={A.paymentNote} className={input} value={pay.note} onChange={(e) => setPay({ ...pay, note: e.target.value })} />
           <div className="col-span-2 flex justify-end xl:col-span-4"><button type="submit" disabled={busy} className={btnPrimary}>{A.addPayment}</button></div>
         </form>
-      </AdminCard>
-      )}
+        </div>
+      </details>
 
       {/* 5. Historique, replié : on le consulte, on ne le lit pas à chaque appel. */}
       <details className="group rounded-2xl border border-slate-200 bg-white p-4">
@@ -231,6 +242,8 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
                   {['customer_name', 'wilaya', 'commune', 'quantity'].includes(e.type) && <span>{shown(e.from)} ← {shown(e.to)}</span>}
                   {e.type === 'delivery_mode' && (A.deliveryModes[e.to] ?? '—')}
                   {['payment', 'refund', 'delivery_fee'].includes(e.type) && (e.to ? formatDa(e.to) : A.deliveryUnset)}
+                  {e.type === 'auto_payment' && formatDa(e.to)}
+                  {e.type === 'auto_payment_removed' && formatDa(e.from)}
                 </span>
               )}
               <span className="text-slate-400">· {formatDate(e.createdAt, { withTime: true })}{e.by ? ` · ${e.by}` : ''}</span>

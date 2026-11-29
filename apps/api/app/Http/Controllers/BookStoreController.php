@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Books\BookPresenter;
 use App\Domain\Books\DeliveryFees;
+use App\Domain\Books\OrderNumber;
 use App\Domain\Books\Wilayas;
 use App\Domain\Push\AdminPush;
 use App\Models\Book;
@@ -12,7 +13,6 @@ use App\Models\BookOrder;
 use App\Models\BookOrderEvent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -50,7 +50,8 @@ class BookStoreController extends Controller
         // Pot de miel : un humain ne remplit pas un champ caché. La réponse est
         // un faux succès, pour ne rien apprendre au robot.
         if (filled($request->input('website'))) {
-            return response()->json(['success' => true, 'reference' => 'BK-0'], 201);
+            // Un faux numéro de la forme réelle (A-001…) : le robot n'apprend rien.
+            return response()->json(['success' => true, 'reference' => OrderNumber::format(random_int(1, OrderNumber::PER_LETTER))], 201);
         }
 
         $book = Book::published()->where('slug', $slug)->firstOrFail();
@@ -97,12 +98,13 @@ class BookStoreController extends Controller
             if ($draft) {
                 // La ligne incomplète DEVIENT la commande (sa date de création reste celle du
                 // premier champ rempli) ; ses états, réglés peut-être à un rappel, sont gardés.
-                $draft->fill($fields + ['kind' => BookOrder::KIND_ORDER])->save();
+                // Elle prend SON numéro maintenant (une ligne incomplète n'en consomme pas).
+                $draft->fill($fields + ['kind' => BookOrder::KIND_ORDER, 'reference' => OrderNumber::next()])->save();
                 BookOrderEvent::create(['book_order_id' => $draft->id, 'type' => 'kind', 'from_value' => BookOrder::KIND_INCOMPLETE, 'to_value' => BookOrder::KIND_ORDER]);
                 $order = $draft;
             } else {
                 $order = BookOrder::create($fields + [
-                    'reference' => $this->newReference(),
+                    'reference' => OrderNumber::next(),
                     'kind' => BookOrder::KIND_ORDER,
                     'draft_token' => $data['draftToken'] ?? null,
                     'book_id' => $book->id,
@@ -193,7 +195,7 @@ class BookStoreController extends Controller
                 return;
             }
             $draft = BookOrder::create($fields + [
-                'reference' => $this->newReference(),
+                'reference' => $this->provisionalReference(),
                 'kind' => BookOrder::KIND_INCOMPLETE,
                 'book_id' => $book->id,
                 'call_status' => BookOrder::CALL_NEW,
@@ -262,10 +264,11 @@ class BookStoreController extends Controller
         return response()->json(['success' => true], 201);
     }
 
-    private function newReference(): string
+    /** La référence interne d'une ligne incomplète : unique, jamais un numéro de commande. */
+    private function provisionalReference(): string
     {
         do {
-            $reference = 'BK-'.now()->format('ymd').'-'.Str::upper(Str::random(4));
+            $reference = OrderNumber::provisional();
         } while (BookOrder::where('reference', $reference)->exists());
 
         return $reference;

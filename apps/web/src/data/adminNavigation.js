@@ -114,13 +114,14 @@ export const adminNavSections = [
     icon: Library,
     roles: BOOKS_ROLES,
     links: [
-      { labelKey: 'nav.booksOrders', path: '/admin/livres/commandes', icon: ShoppingBag, roles: BOOKS_ROLES },
-      // La même liste, trois portées (BOOKS_STORE.md §4) : en cours (ci-dessus), terminées
-      // (livrées, retournées, annulées), incomplètes (formulaire rempli, jamais envoyé).
+      // `badge` : le nombre de nouveautés depuis la dernière visite de CE compte (useBookAlerts).
+      { labelKey: 'nav.booksOrders', path: '/admin/livres/commandes', icon: ShoppingBag, roles: BOOKS_ROLES, badge: 'book_order' },
+      // La même liste (BOOKS_STORE.md §4) : en cours (ci-dessus), terminées (livrées, retournées,
+      // annulées) et, à part, les seules lignes incomplètes — qui vivent AUSSI dans les deux autres.
       { labelKey: 'nav.booksEnded', path: '/admin/livres/terminees', icon: PackageCheck, roles: BOOKS_ROLES },
-      { labelKey: 'nav.booksIncomplete', path: '/admin/livres/incompletes', icon: FilePen, roles: BOOKS_ROLES },
+      { labelKey: 'nav.booksIncomplete', path: '/admin/livres/incompletes', icon: FilePen, roles: BOOKS_ROLES, badge: 'incomplete' },
       { labelKey: 'nav.booksCatalog', path: '/admin/livres', icon: Library, end: true, roles: BOOKS_ROLES },
-      { labelKey: 'nav.booksMessages', path: '/admin/livres/messages', icon: MessageSquare, roles: BOOKS_ROLES },
+      { labelKey: 'nav.booksMessages', path: '/admin/livres/messages', icon: MessageSquare, roles: BOOKS_ROLES, badge: 'book_message' },
       // « مسيّرو المكتبة » : l'administrateur seul les crée.
       { labelKey: 'nav.booksManagers', path: '/admin/livres/gestionnaires', icon: UserCheck },
     ],

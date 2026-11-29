@@ -3,12 +3,15 @@
 namespace Tests\Feature;
 
 use App\Domain\Books\DeliveryFees;
+use App\Domain\Books\DeliveryPayment;
+use App\Domain\Books\OrderNumber;
 use App\Domain\Books\Wilayas;
 use App\Models\Book;
 use App\Models\BookOrder;
 use App\Models\BookOrderEvent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /** La librairie : vitrine publique, commande sans paiement en ligne, suivi admin. */
@@ -171,7 +174,9 @@ class BookStoreTest extends TestCase
     public function test_le_pot_de_miel_ne_cree_rien(): void
     {
         $this->book();
-        $this->postJson('/api/v1/books/smart-protocol/orders', $this->orderPayload(['website' => 'http://spam']))->assertCreated();
+        $res = $this->postJson('/api/v1/books/smart-protocol/orders', $this->orderPayload(['website' => 'http://spam']))->assertCreated();
+        // Un faux numéro, de la forme réelle, et rien de consommé au compteur.
+        $this->assertMatchesRegularExpression('/^A-\d{3}$/', $res->json('reference'));
         $this->assertSame(0, BookOrder::count());
     }
 
@@ -298,7 +303,8 @@ class BookStoreTest extends TestCase
         $this->assertSame(1, $row->quantity);
         $this->assertSame(1400, $row->unit_price);
         $this->assertSame('new', $row->call_status);
-        $this->assertStringStartsWith('BK-', $row->reference);
+        // Pas de numéro de commande : une référence interne provisoire (2026-11-29).
+        $this->assertStringStartsWith('DRAFT-', $row->reference);
         $this->assertSame(['created'], $row->events()->pluck('type')->all());
     }
 
@@ -363,7 +369,9 @@ class BookStoreTest extends TestCase
         $this->assertSame(1, BookOrder::count());
         $order = BookOrder::firstOrFail();
         $this->assertSame($draft->id, $order->id);
-        $this->assertSame($draft->reference, $res->json('reference'));
+        // Elle prend son numéro en devenant une commande ; le brouillon n'en avait pas consommé.
+        $this->assertSame('A-001', $res->json('reference'));
+        $this->assertSame('A-001', $order->reference);
         $this->assertSame(['order', 'Samir Benali', 'الجزائر - Alger', 2, 500], [$order->kind, $order->customer_name, $order->wilaya, $order->quantity, $order->delivery_fee]);
         $this->assertTrue($order->created_at->equalTo($draft->created_at));
         $this->assertDatabaseHas('book_order_events', ['book_order_id' => $order->id, 'type' => 'kind', 'from_value' => 'incomplete', 'to_value' => 'order']);
@@ -383,7 +391,7 @@ class BookStoreTest extends TestCase
         $this->assertSame('order', BookOrder::firstOrFail()->kind);
     }
 
-    public function test_les_trois_listes_et_leurs_filtres(): void
+    public function test_les_deux_listes_portent_les_deux_genres_et_leurs_filtres(): void
     {
         $book = $this->book();
         $make = fn (string $ref, string $kind, string $call, ?string $delivery) => BookOrder::create([
@@ -397,26 +405,34 @@ class BookStoreTest extends TestCase
         $make('BK-RET', 'order', 'confirmed', 'returned');
         $make('BK-CAN', 'order', 'cancelled', null);
         $make('BK-INC', 'incomplete', 'new', null);
+        $make('BK-INX', 'incomplete', 'cancelled', null);
         $h = ['Authorization' => 'Bearer '.$this->admin()];
         $refs = fn (string $q) => collect($this->withHeaders($h)->getJson('/api/v1/admin/book-orders'.$q)->assertOk()->json('orders'))->pluck('reference')->sort()->values()->all();
 
-        $this->assertSame(['BK-NEW', 'BK-SHIP'], $refs(''));
-        $this->assertSame(['BK-NEW', 'BK-SHIP'], $refs('?scope=active'));
-        $this->assertSame(['BK-CAN', 'BK-DLV', 'BK-RET'], $refs('?scope=ended'));
-        $this->assertSame(['BK-INC'], $refs('?scope=incomplete'));
+        // Les lignes incomplètes vivent DANS les deux listes (owner, 2026-11-29).
+        $this->assertSame(['BK-INC', 'BK-NEW', 'BK-SHIP'], $refs(''));
+        $this->assertSame(['BK-INC', 'BK-NEW', 'BK-SHIP'], $refs('?scope=active'));
+        $this->assertSame(['BK-CAN', 'BK-DLV', 'BK-INX', 'BK-RET'], $refs('?scope=ended'));
+        $this->assertSame(['BK-INC'], $refs('?kind=incomplete'));
+        $this->assertSame(['BK-INX'], $refs('?scope=ended&kind=incomplete'));
+        // La page « غير المكتملة » : toutes les lignes incomplètes, en cours ou terminées.
+        $this->assertSame(['BK-INC', 'BK-INX'], $refs('?scope=all&kind=incomplete'));
+        $this->assertSame(['BK-NEW', 'BK-SHIP'], $refs('?kind=order'));
+        // Une portée inconnue reste la liste des commandes en cours.
+        $this->assertSame(['BK-INC', 'BK-NEW', 'BK-SHIP'], $refs('?scope=incomplete'));
         // Un filtre ne fait jamais sortir une commande d'une autre liste.
         $this->assertSame([], $refs('?deliveryStatus=delivered'));
         $this->assertSame([], $refs('?callStatus=cancelled'));
-        $this->assertSame(['BK-NEW'], $refs('?callStatus=new'));
+        $this->assertSame(['BK-INC', 'BK-NEW'], $refs('?callStatus=new'));
         $this->assertSame(['BK-DLV'], $refs('?scope=ended&deliveryStatus=delivered'));
         $this->assertSame([], $refs('?scope=ended&callStatus=new'));
-        $this->assertSame(['BK-INC'], $refs('?scope=incomplete&search=BK-INC'));
-        $this->assertSame([], $refs('?scope=incomplete&search=BK-NEW'));
+        $this->assertSame(['BK-INC'], $refs('?kind=incomplete&search=BK-INC'));
+        $this->assertSame([], $refs('?kind=incomplete&search=BK-NEW'));
 
         // Corriger l'état ramène une commande terminée sur la page des commandes.
         $dlv = BookOrder::where('reference', 'BK-DLV')->value('id');
         $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$dlv/status", ['deliveryStatus' => 'in_transit'])->assertOk();
-        $this->assertSame(['BK-DLV', 'BK-NEW', 'BK-SHIP'], $refs(''));
+        $this->assertSame(['BK-DLV', 'BK-INC', 'BK-NEW', 'BK-SHIP'], $refs(''));
         $this->assertTrue(BookOrder::where('reference', 'BK-CAN')->firstOrFail()->isEnded());
         $this->assertFalse(BookOrder::where('reference', 'BK-SHIP')->firstOrFail()->isEnded());
     }
@@ -441,7 +457,7 @@ class BookStoreTest extends TestCase
             ->assertJsonPath('incompleteOrders', 1);
     }
 
-    public function test_l_admin_complete_puis_convertit_une_commande_incomplete(): void
+    public function test_l_admin_complete_une_ligne_incomplete_qui_devient_commande_toute_seule(): void
     {
         $book = $this->book();
         $this->draft(['deliveryMode' => 'home'])->assertOk();
@@ -449,28 +465,152 @@ class BookStoreTest extends TestCase
         $h = ['Authorization' => 'Bearer '.$this->admin()];
 
         $this->withHeaders($h)->getJson("/api/v1/admin/book-orders/$id")->assertJsonPath('order.kind', 'incomplete')->assertJsonPath('order.customerName', null);
-        $this->withHeaders($h)->postJson("/api/v1/admin/book-orders/$id/convert")->assertStatus(422)
-            ->assertJsonValidationErrors(['customerName', 'wilaya', 'commune']);
+        // L'appel se suit librement ; un colis ne part pas tant qu'il manque nom, wilaya ou commune.
+        $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id/status", ['callStatus' => 'contacted'])->assertOk()->assertJsonPath('order.callStatus', 'contacted');
+        $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id/status", ['deliveryStatus' => 'shipped'])->assertStatus(422)->assertJsonValidationErrors(['deliveryStatus']);
+        $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id/status", ['deliveryStatus' => null])->assertOk();
 
         $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id", ['customerName' => 'Samir', 'wilaya' => 'Atlantide'])->assertStatus(422);
         $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id", ['customerName' => 'Samir', 'wilaya' => 'الجزائر - Alger', 'quantity' => 2])
-            ->assertOk()->assertJsonPath('order.customerName', 'Samir')->assertJsonPath('order.quantity', 2)->assertJsonPath('order.deliveryFee', 500);
-        $this->withHeaders($h)->postJson("/api/v1/admin/book-orders/$id/convert")->assertStatus(422)->assertJsonValidationErrors(['commune']);
-        $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id", ['commune' => 'Bab Ezzouar'])->assertOk();
+            ->assertOk()->assertJsonPath('order.customerName', 'Samir')->assertJsonPath('order.quantity', 2)->assertJsonPath('order.deliveryFee', 500)
+            ->assertJsonPath('order.kind', 'incomplete');
+        $this->assertSame(0, $this->withHeaders($h)->getJson('/api/v1/admin/book-orders/stats')->json('totalOrders'));
+
+        // Le prix a changé entre-temps : la sauvegarde qui complète la commune fige le prix EN VIGUEUR.
+        $book->changePrice(1200);
+        $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id", ['commune' => 'Bab Ezzouar'])->assertOk()
+            ->assertJsonPath('order.kind', 'order')->assertJsonPath('order.unitPrice', 1200)->assertJsonPath('order.total', 2 * 1200 + 500)
+            ->assertJsonPath('order.callStatus', 'contacted');
         foreach (['customer_name', 'wilaya', 'quantity', 'commune'] as $type) {
             $this->assertDatabaseHas('book_order_events', ['book_order_id' => $id, 'type' => $type]);
         }
-
-        // Le prix a changé entre-temps : la conversion fige le prix EN VIGUEUR.
-        $book->changePrice(1200);
-        $this->withHeaders($h)->postJson("/api/v1/admin/book-orders/$id/convert")->assertOk()
-            ->assertJsonPath('order.kind', 'order')->assertJsonPath('order.unitPrice', 1200)->assertJsonPath('order.total', 2 * 1200 + 500);
         $this->assertDatabaseHas('book_order_events', ['book_order_id' => $id, 'type' => 'kind', 'to_value' => 'order']);
         $this->assertDatabaseHas('admin_activity_logs', ['action' => 'book_order.converted']);
+        $this->assertSame(1, $this->withHeaders($h)->getJson('/api/v1/admin/book-orders/stats')->json('totalOrders'));
 
-        // Une vraie commande ne se « complète » pas et ne se reconvertit pas.
+        // Une vraie commande ne se « complète » pas ; l'ancienne route de conversion n'existe plus.
         $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id", ['customerName' => 'X'])->assertStatus(422);
-        $this->withHeaders($h)->postJson("/api/v1/admin/book-orders/$id/convert")->assertStatus(422);
+        $this->withHeaders($h)->postJson("/api/v1/admin/book-orders/$id/convert")->assertNotFound();
+    }
+
+    public function test_une_ligne_incomplete_complete_part_en_colis_et_devient_commande(): void
+    {
+        $this->book();
+        $this->draft(['customerName' => 'Samir', 'wilaya' => 'الجزائر - Alger', 'commune' => 'Bab Ezzouar', 'deliveryMode' => 'desk'])->assertOk();
+        $id = BookOrder::firstOrFail()->id;
+        $this->assertSame('incomplete', BookOrder::firstOrFail()->kind);
+        $this->withHeaders(['Authorization' => 'Bearer '.$this->admin()])->patchJson("/api/v1/admin/book-orders/$id/status", ['deliveryStatus' => 'shipped'])
+            ->assertOk()->assertJsonPath('order.kind', 'order')->assertJsonPath('order.deliveryStatus', 'shipped');
+    }
+
+    // ── « Livrée » encaisse toute seule (2026-11-29) ───────────────────────
+
+    /** Une commande de 2 × 1400 + 500 (Alger, domicile) = 3300. */
+    private function placedOrder(): int
+    {
+        $this->book();
+        $this->postJson('/api/v1/books/smart-protocol/orders', $this->orderPayload(['deliveryMode' => 'home']))->assertCreated();
+
+        return BookOrder::firstOrFail()->id;
+    }
+
+    private function setDelivery(int $id, ?string $delivery)
+    {
+        return $this->withHeaders(['Authorization' => 'Bearer '.$this->admin()])->patchJson("/api/v1/admin/book-orders/$id/status", ['deliveryStatus' => $delivery]);
+    }
+
+    public function test_livree_encaisse_le_total_puis_l_annule_si_l_etat_est_corrige(): void
+    {
+        $id = $this->placedOrder();
+        $res = $this->setDelivery($id, 'delivered')->assertOk()->assertJsonPath('order.paidAmount', 3300)->assertJsonPath('order.paymentStatus', 'paid')
+            ->assertJsonPath('order.payments.0.automatic', true)->assertJsonPath('order.payments.0.method', 'cash_on_delivery');
+        $this->assertCount(1, $res->json('order.payments'));
+        $this->assertDatabaseHas('book_order_events', ['book_order_id' => $id, 'type' => 'auto_payment', 'to_value' => '3300']);
+        $this->withHeaders(['Authorization' => 'Bearer '.$this->admin()])->getJson('/api/v1/admin/book-orders/stats')
+            ->assertJsonPath('collected', 3300)->assertJsonPath('toCollect', 0);
+
+        // Le même état renvoyé ne double rien.
+        $this->setDelivery($id, 'delivered')->assertOk()->assertJsonCount(1, 'order.payments');
+        // Retour à « en livraison » : la ligne part.
+        $this->setDelivery($id, 'in_transit')->assertOk()->assertJsonPath('order.paidAmount', 0)->assertJsonCount(0, 'order.payments');
+        $this->assertDatabaseHas('book_order_events', ['book_order_id' => $id, 'type' => 'auto_payment_removed']);
+        // Livrée puis retournée : la ligne part aussi.
+        $this->setDelivery($id, 'delivered')->assertOk()->assertJsonPath('order.paidAmount', 3300);
+        $this->setDelivery($id, 'returned')->assertOk()->assertJsonPath('order.paidAmount', 0);
+    }
+
+    public function test_le_frais_change_sur_une_commande_livree_ajuste_la_ligne(): void
+    {
+        $id = $this->placedOrder();
+        $this->setDelivery($id, 'delivered')->assertOk();
+        $this->withHeaders(['Authorization' => 'Bearer '.$this->admin()])->patchJson("/api/v1/admin/book-orders/$id", ['deliveryFee' => 700])
+            ->assertOk()->assertJsonPath('order.total', 3500)->assertJsonPath('order.paidAmount', 3500)->assertJsonPath('order.paymentStatus', 'paid')
+            ->assertJsonCount(1, 'order.payments');
+    }
+
+    public function test_un_paiement_avant_livraison_laisse_le_reste_a_la_ligne_automatique(): void
+    {
+        $id = $this->placedOrder();
+        $h = ['Authorization' => 'Bearer '.$this->admin()];
+        $this->withHeaders($h)->postJson("/api/v1/admin/book-orders/$id/payments", ['kind' => 'payment', 'amount' => 1000, 'method' => 'ccp'])->assertCreated();
+        $res = $this->setDelivery($id, 'delivered')->assertOk()->assertJsonPath('order.paidAmount', 3300);
+        $auto = collect($res->json('order.payments'))->firstWhere('automatic', true);
+        $this->assertSame(2300, $auto['amount']);
+        // La ligne saisie n'est jamais touchée.
+        $this->assertSame(1000, collect($res->json('order.payments'))->firstWhere('automatic', false)['amount']);
+    }
+
+    public function test_un_paiement_complet_avant_livraison_ne_cree_pas_de_ligne_automatique(): void
+    {
+        $id = $this->placedOrder();
+        $this->withHeaders(['Authorization' => 'Bearer '.$this->admin()])->postJson("/api/v1/admin/book-orders/$id/payments", ['kind' => 'payment', 'amount' => 3300, 'method' => 'baridimob'])->assertCreated();
+        $this->setDelivery($id, 'delivered')->assertOk()->assertJsonPath('order.paidAmount', 3300)->assertJsonCount(1, 'order.payments')
+            ->assertJsonPath('order.payments.0.automatic', false);
+    }
+
+    public function test_la_ligne_automatique_ne_se_supprime_pas_a_la_main(): void
+    {
+        $id = $this->placedOrder();
+        $paymentId = $this->setDelivery($id, 'delivered')->json('order.payments.0.id');
+        $this->withHeaders(['Authorization' => 'Bearer '.$this->admin()])->deleteJson("/api/v1/admin/book-order-payments/$paymentId")->assertStatus(422);
+        $this->assertDatabaseHas('book_order_payments', ['id' => $paymentId]);
+    }
+
+    public function test_une_ligne_incomplete_n_a_jamais_de_ligne_automatique(): void
+    {
+        $this->book();
+        $this->draft()->assertOk();
+        $order = BookOrder::firstOrFail();
+        // Même forcée en « livrée » hors API, la synchronisation ne l'encaisse pas.
+        $order->update(['delivery_status' => 'delivered']);
+        DeliveryPayment::sync($order);
+        $this->assertSame(0, $order->payments()->count());
+    }
+
+    public function test_le_rattrapage_encaisse_les_commandes_deja_livrees(): void
+    {
+        $book = $this->book();
+        $make = fn (string $ref, ?string $delivery, string $kind = 'order') => BookOrder::create([
+            'reference' => $ref, 'kind' => $kind, 'book_id' => $book->id, 'customer_name' => 'N', 'phone' => '0555000000',
+            'wilaya' => '16 الجزائر', 'commune' => 'x', 'quantity' => 1, 'unit_price' => 1000, 'delivery_fee' => 300,
+            'call_status' => 'confirmed', 'delivery_status' => $delivery,
+        ]);
+        $unpaid = $make('BK-A', 'delivered');
+        $partial = $make('BK-B', 'delivered');
+        $partial->payments()->create(['kind' => 'payment', 'amount' => 500, 'method' => 'ccp', 'received_at' => now()]);
+        $paid = $make('BK-C', 'delivered');
+        $paid->payments()->create(['kind' => 'payment', 'amount' => 1300, 'method' => 'ccp', 'received_at' => now()]);
+        $transit = $make('BK-D', 'in_transit');
+
+        $migration = require database_path('migrations/2026_11_29_000001_add_automatic_to_book_order_payments.php');
+        $migration->backfill();
+        $migration->backfill(); // rejouable
+
+        $this->assertSame([1300], $unpaid->payments()->where('automatic', true)->pluck('amount')->all());
+        $this->assertSame([800], $partial->payments()->where('automatic', true)->pluck('amount')->all());
+        $this->assertSame(0, $paid->payments()->where('automatic', true)->count());
+        $this->assertSame(0, $transit->payments()->count());
+        $this->assertSame('paid', $partial->fresh()->paymentStatus());
     }
 
     public function test_une_commande_incomplete_se_supprime(): void
@@ -562,5 +702,97 @@ class BookStoreTest extends TestCase
         $student = User::factory()->create(['role' => User::ROLE_STUDENT])->createToken('s')->plainTextToken;
         $this->withHeader('Authorization', "Bearer $student")->postJson("/api/v1/admin/books/{$book->id}/price", ['price' => 1])->assertForbidden();
         $this->assertSame(1300, $book->fresh()->price);
+    }
+
+    // ── Numéros courts A-001… (2026-11-29) ─────────────────────────────────
+
+    public function test_les_commandes_ont_des_numeros_qui_se_suivent_et_ne_reviennent_jamais(): void
+    {
+        $this->book();
+        $h = ['Authorization' => 'Bearer '.$this->admin()];
+        $first = $this->postJson('/api/v1/books/smart-protocol/orders', $this->orderPayload())->assertCreated()->json('reference');
+        $second = $this->postJson('/api/v1/books/smart-protocol/orders', $this->orderPayload(['phone' => '0666123456']))->assertCreated()->json('reference');
+        $this->assertSame(['A-001', 'A-002'], [$first, $second]);
+
+        // Une ligne incomplète ne consomme pas de numéro…
+        $this->postJson('/api/v1/books/smart-protocol/orders/draft', ['draftToken' => self::TOKEN, 'phone' => '0777123456'])->assertOk();
+        $draft = BookOrder::incomplete()->firstOrFail();
+        $this->assertTrue(OrderNumber::isProvisional($draft->reference));
+
+        // …un numéro supprimé n'est jamais redonné…
+        $id = BookOrder::where('reference', 'A-002')->value('id');
+        $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id/status", ['callStatus' => 'cancelled'])->assertOk();
+        $this->withHeaders($h)->deleteJson("/api/v1/admin/book-orders/$id")->assertOk();
+
+        // …et la ligne incomplète prend le SUIVANT quand l'administration la complète.
+        $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/{$draft->id}", ['customerName' => 'Nadia', 'wilaya' => 'الجزائر - Alger', 'commune' => 'Hydra'])
+            ->assertOk()->assertJsonPath('order.kind', 'order')->assertJsonPath('order.reference', 'A-003');
+        $this->assertSame('A-004', $this->postJson('/api/v1/books/smart-protocol/orders', $this->orderPayload(['phone' => '0555999999']))->json('reference'));
+    }
+
+    public function test_la_renumerotation_garde_l_ancien_numero_et_reprend_le_compteur(): void
+    {
+        $book = $this->book();
+        $make = fn (string $ref, string $kind, string $at) => tap(BookOrder::create([
+            'reference' => $ref, 'kind' => $kind, 'book_id' => $book->id, 'customer_name' => 'N', 'phone' => '0555000000',
+            'wilaya' => '16 الجزائر', 'commune' => 'x', 'quantity' => 1, 'unit_price' => 1400, 'call_status' => 'new',
+        ]), fn (BookOrder $o) => $o->forceFill(['created_at' => $at])->save());
+        $third = $make('BK-261120-CCCC', 'order', '2026-11-20 10:00:00');
+        $first = $make('BK-261101-AAAA', 'order', '2026-11-01 10:00:00');
+        $second = $make('BK-261110-BBBB', 'order', '2026-11-10 10:00:00');
+        $draft = $make('BK-261115-DDDD', 'incomplete', '2026-11-15 10:00:00');
+        DB::table('book_order_counters')->delete();
+
+        $migration = require database_path('migrations/2026_11_29_000002_short_book_order_numbers.php');
+        $migration->renumber();
+        $migration->renumber(); // un second passage ne change rien
+
+        $this->assertSame(['A-001', 'BK-261101-AAAA'], [$first->fresh()->reference, $first->fresh()->legacy_reference]);
+        $this->assertSame('A-002', $second->fresh()->reference);
+        $this->assertSame(['A-003', 'BK-261120-CCCC'], [$third->fresh()->reference, $third->fresh()->legacy_reference]);
+        $this->assertSame('DRAFT-'.$draft->id, $draft->fresh()->reference);
+        $this->assertSame(3, (int) DB::table('book_order_counters')->where('name', 'order')->value('value'));
+
+        // La commande suivante prend A-004 ; l'ancien numéro reste trouvable.
+        $this->assertSame('A-004', $this->postJson('/api/v1/books/smart-protocol/orders', $this->orderPayload())->json('reference'));
+        $h = ['Authorization' => 'Bearer '.$this->admin()];
+        $this->withHeaders($h)->getJson('/api/v1/admin/book-orders?search=BK-261110')->assertJsonPath('total', 1)
+            ->assertJsonPath('orders.0.reference', 'A-002')->assertJsonPath('orders.0.legacyReference', 'BK-261110-BBBB');
+        $this->withHeaders($h)->getJson('/api/v1/admin/book-orders?search=A-003')->assertJsonPath('total', 1);
+    }
+
+    // ── « منذ آخر زيارة » (2026-11-29) ──────────────────────────────────────
+
+    public function test_ce_qui_est_arrive_depuis_la_derniere_visite_se_compte_par_compte(): void
+    {
+        $this->book();
+        $manager = User::factory()->create(['role' => User::ROLE_BOOK_MANAGER]);
+        $h = ['Authorization' => 'Bearer '.$manager->createToken('m')->plainTextToken];
+
+        $this->withHeaders($h)->postJson('/api/v1/admin/book-alerts/seen', ['topic' => 'book_order'])->assertOk();
+        $this->withHeaders($h)->postJson('/api/v1/admin/book-alerts/seen', ['topic' => 'incomplete'])->assertOk();
+        $this->withHeaders($h)->postJson('/api/v1/admin/book-alerts/seen', ['topic' => 'nope'])->assertStatus(422);
+
+        // Le compte était déconnecté : deux commandes, une ligne incomplète, un message arrivent.
+        $this->travel(1)->minutes();
+        $this->postJson('/api/v1/books/smart-protocol/orders', $this->orderPayload())->assertCreated();
+        $this->postJson('/api/v1/books/smart-protocol/orders', $this->orderPayload(['phone' => '0666123456']))->assertCreated();
+        $this->draft(['phone' => '0777123456'])->assertOk();
+        $this->postJson('/api/v1/books/messages', [
+            'fullName' => 'Nadia', 'email' => 'n@example.com', 'role' => 'teacher', 'subject' => 'general',
+            'message' => 'Une question sur le livre, merci.', 'consent' => true,
+        ])->assertCreated();
+
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders($h)->getJson('/api/v1/admin/book-alerts')->assertOk()
+            ->assertJsonPath('counts.book_order', 2)->assertJsonPath('counts.incomplete', 1)->assertJsonPath('counts.book_message', 1);
+
+        // Il ouvre la liste : vu. Un AUTRE compte garde ses propres nouveautés.
+        $this->travel(1)->minutes();
+        $previous = $this->withHeaders($h)->postJson('/api/v1/admin/book-alerts/seen', ['topic' => 'book_order'])->assertOk()->json('previous');
+        $this->assertNotNull($previous);
+        $this->withHeaders($h)->getJson('/api/v1/admin/book-alerts')->assertJsonPath('counts.book_order', 0)->assertJsonPath('counts.incomplete', 1);
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => 'Bearer '.$this->admin()])->getJson('/api/v1/admin/book-alerts')->assertJsonPath('counts.book_order', 2);
     }
 }

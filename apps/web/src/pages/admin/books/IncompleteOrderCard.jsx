@@ -1,25 +1,23 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
-import { AdminCard, btnPrimary, btnSecondary, input, label } from '../adminUi';
-import { ConfirmDialog } from '../../../components/admin/ui/Modal';
+import { AdminCard, btnPrimary, input, label } from '../adminUi';
 import { fetchWilayas } from '../../../features/books/bookService';
 import { S } from '../../../features/books/strings';
+import { missingFields } from './orderScope';
 
 const A = S.admin;
 const I = A.incomplete;
-// Ce qu'il faut pour faire d'une ligne incomplète une commande (le serveur refuse sinon : 422).
-const REQUIRED = [['customerName', A.event.customer_name], ['wilaya', A.event.wilaya], ['commune', A.event.commune]];
+const FIELD_LABEL = { customerName: A.event.customer_name, wilaya: A.event.wilaya, commune: A.event.commune };
 
 /**
- * Une commande INCOMPLÈTE (formulaire rempli, jamais envoyé — BOOKS_STORE.md §2) : après
- * l'appel, l'administration complète le nom, la wilaya (la liste du formulaire public),
- * la commune et la quantité, puis la convertit en commande. Chaque champ changé est dans
- * l'historique ; le prix du livre est figé à la conversion.
+ * Une ligne INCOMPLÈTE (formulaire rempli, jamais envoyé — BOOKS_STORE.md §2quater) : au
+ * téléphone, l'administration complète le nom, la wilaya (la liste du formulaire public), la
+ * commune et la quantité. La sauvegarde qui rend les trois premiers présents en fait une
+ * COMMANDE, toute seule (owner, 2026-11-29 : plus d'étape « convertir ») — prix figé au prix
+ * en vigueur. Chaque champ changé est dans l'historique.
  */
-export default function IncompleteOrderCard({ order, busy, onSave, onConvert }) {
+export default function IncompleteOrderCard({ order, busy, onSave }) {
   const [wilayas, setWilayas] = useState([]);
   const [draft, setDraft] = useState({});
-  const [confirm, setConfirm] = useState(false);
   useEffect(() => {
     fetchWilayas().then((d) => setWilayas(d.wilayas ?? [])).catch(() => setWilayas([]));
   }, []);
@@ -27,13 +25,19 @@ export default function IncompleteOrderCard({ order, busy, onSave, onConvert }) 
   const value = (key) => draft[key] ?? order[key] ?? '';
   const set = (key) => (event) => setDraft((d) => ({ ...d, [key]: event.target.value }));
   const changed = Object.keys(draft).length > 0;
-  const missing = REQUIRED.filter(([key]) => !String(order[key] ?? '').trim()).map(([, text]) => text);
+  // Ce qui manquera APRÈS la sauvegarde : vide = elle fera de la ligne une commande.
+  const missing = missingFields({ ...order, ...draft }).map((key) => FIELD_LABEL[key]);
 
+  // Les quatre champs partent ensemble (le serveur n'historise que ceux qui changent) : une ligne
+  // déjà complète (le visiteur avait tout rempli) devient ainsi une commande d'un clic.
   const save = async () => {
-    const patch = {};
-    Object.entries(draft).forEach(([key, v]) => {
-      patch[key] = key === 'quantity' ? Math.min(10, Math.max(1, Number(v) || 1)) : (String(v).trim() || null);
-    });
+    const text = (key) => String(value(key)).trim() || null;
+    const patch = {
+      customerName: text('customerName'),
+      wilaya: text('wilaya'),
+      commune: text('commune'),
+      quantity: Math.min(10, Math.max(1, Number(value('quantity')) || 1)),
+    };
     if (await onSave(patch)) setDraft({});
   };
 
@@ -64,22 +68,9 @@ export default function IncompleteOrderCard({ order, busy, onSave, onConvert }) 
         </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button type="button" disabled={busy || !changed} onClick={save} className={btnSecondary}>{A.save}</button>
-        <button type="button" disabled={busy || changed || missing.length > 0} onClick={() => setConfirm(true)} className={btnPrimary}>
-          <CheckCircle2 size={14} />{I.convert}
-        </button>
-        {missing.length > 0 && <p className="font-inter text-xs text-slate-500">{I.missing}{missing.join('، ')}</p>}
+        <button type="button" disabled={busy || (!changed && missing.length > 0)} onClick={save} className={btnPrimary}>{A.save}</button>
+        <p className="font-inter text-xs text-slate-500">{missing.length > 0 ? `${I.missing}${missing.join('، ')}` : I.becomesOrder}</p>
       </div>
-
-      <ConfirmDialog
-        open={confirm}
-        onClose={() => setConfirm(false)}
-        title={I.convert}
-        message={I.confirmConvert}
-        confirmLabel={I.convert}
-        busy={busy}
-        onConfirm={async () => { if (await onConvert()) setConfirm(false); }}
-      />
     </AdminCard>
   );
 }

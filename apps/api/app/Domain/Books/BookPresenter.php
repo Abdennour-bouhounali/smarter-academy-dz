@@ -48,7 +48,10 @@ final class BookPresenter
     {
         $data = [
             'id' => $order->id,
+            // A-001… ; une ligne incomplète porte une référence provisoire (DRAFT-…) que l'écran
+            // n'affiche pas. `legacyReference` : l'ancien numéro (BK-…) d'avant le 2026-11-29.
             'reference' => $order->reference,
+            'legacyReference' => $order->legacy_reference,
             // `order` | `incomplete` (formulaire rempli, jamais envoyé — BOOKS_STORE.md §2).
             'kind' => $order->kind ?? BookOrder::KIND_ORDER,
             'book' => $order->book ? ['id' => $order->book->id, 'title' => $order->book->title, 'slug' => $order->book->slug] : null,
@@ -83,6 +86,8 @@ final class BookPresenter
                     'method' => $p->method,
                     'note' => $p->note,
                     'receivedAt' => $p->received_at,
+                    // La ligne posée par « Livrée » (DeliveryPayment) : elle suit l'état, ne se supprime pas.
+                    'automatic' => (bool) $p->automatic,
                 ])->values(),
                 'events' => $order->events->map(fn (BookOrderEvent $e) => [
                     'id' => $e->id,

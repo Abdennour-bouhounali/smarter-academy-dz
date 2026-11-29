@@ -53,18 +53,19 @@ export const saveAdminBook = (token, id, body) => call(id ? `/admin/books/${id}`
 // Le prix : UNE action, qui écrit l'historique ; les commandes reçues gardent le leur (BOOKS_STORE.md §2ter).
 export const changeAdminBookPrice = (token, id, body) => call(`/admin/books/${id}/price`, send('POST', token, body), 'Changement de prix impossible.');
 export const fetchAdminBookPrices = (token, id) => call(`/admin/books/${id}/prices`, get(token), 'Impossible de charger l’historique du prix.');
-// `filters.scope` : `active` (défaut) | `ended` | `incomplete`.
+// `filters.scope` : `active` (défaut) | `ended` | `all` ; `filters.kind` : `order` | `incomplete` (dans la portée).
 export const fetchBookOrders = (token, filters) => call(`/admin/book-orders${query(filters)}`, get(token), 'Impossible de charger les commandes.');
 export const fetchBookOrderStats = (token, filters) => call(`/admin/book-orders/stats${query(filters)}`, get(token), 'Impossible de charger les statistiques.');
 export const fetchBookOrder = (token, id) => call(`/admin/book-orders/${id}`, get(token), 'Commande introuvable.');
 export const updateBookOrder = (token, id, body) => call(`/admin/book-orders/${id}`, send('PATCH', token, body), 'Mise à jour impossible.');
 // `patch` : { callStatus } et/ou { deliveryStatus } (null = pas encore expédiée) — libres, sans transition imposée.
 export const updateBookOrderStatus = (token, id, patch) => call(`/admin/book-orders/${id}/status`, send('PATCH', token, patch), 'Changement d’état impossible.');
-// Une commande incomplète devient une commande (422 tant que nom, wilaya ou commune manque).
-export const convertBookOrder = (token, id) => call(`/admin/book-orders/${id}/convert`, send('POST', token), 'Conversion impossible.');
 export const addBookOrderPayment = (token, id, body) => call(`/admin/book-orders/${id}/payments`, send('POST', token, body), 'Enregistrement impossible.');
 export const removeBookOrderPayment = (token, paymentId) => call(`/admin/book-order-payments/${paymentId}`, send('DELETE', token), 'Suppression impossible.');
 export const deleteBookOrder = (token, id) => call(`/admin/book-orders/${id}`, send('DELETE', token), 'Suppression impossible.');
+// « منذ آخر زيارة » (BOOKS_STORE.md §6quater) : les nombres, et « vu » pour un sujet (rend le « vu » précédent).
+export const fetchBookAlerts = (token) => call('/admin/book-alerts', get(token), 'Impossible de charger les nouveautés.');
+export const markBookAlertsSeen = (token, topic) => call('/admin/book-alerts/seen', send('POST', token, { topic }), 'Impossible d’enregistrer la visite.');
 export const fetchBookMessages = (token, filters) => call(`/admin/book-messages${query(filters)}`, get(token), 'Impossible de charger les messages.');
 // « مسيّرو المكتبة » : l'administrateur seul (BOOKS_STORE.md §6ter).
 export const fetchBookManagers = (token) => call('/admin/book-managers', get(token), 'Impossible de charger les gestionnaires.');

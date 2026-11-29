@@ -1,39 +1,43 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Columns3, ExternalLink, PackageSearch } from 'lucide-react';
+import { Columns3, ExternalLink, PackageSearch, Trash2 } from 'lucide-react';
 import { AdminPage, formatDate, Num, btnSecondary } from '../adminUi';
 import DataTable from '../../../components/admin/ui/DataTable';
-import Modal from '../../../components/admin/ui/Modal';
+import Modal, { ConfirmDialog } from '../../../components/admin/ui/Modal';
 import { EmptyState } from '../../../components/admin/ui/states';
 import { FilterBar, SearchInput, SelectFilter, Pagination } from '../../../components/admin/ui/FilterBar';
 import { useAdminResource } from '../../../hooks/useAdminResource';
 import { useDebounced } from '../../../hooks/useDebounced';
 import { useDocumentMeta } from '../../../hooks/useDocumentMeta';
-import { fetchAdminBooks, fetchBookOrders, fetchBookOrderStats, updateBookOrderStatus } from '../../../features/books/bookService';
+import { deleteBookOrder, fetchAdminBooks, fetchBookOrders, fetchBookOrderStats, markBookAlertsSeen, updateBookOrderStatus } from '../../../features/books/bookService';
 import { S, formatDa } from '../../../features/books/strings';
 import { storage } from '../../../utils/storage';
 import AdminNotifications from '../notifications/AdminNotifications';
 import { AuthContext } from '../../../context/AuthContext';
-import { CallStatusSelect, DeliveryStatusSelect, CopyPhone } from './orderUi';
-import { orderScope, shown } from './orderScope';
+import { CallStatusSelect, DeliveryStatusSelect, CopyPhone, Pill } from './orderUi';
+import { missingFields, orderScope, shown } from './orderScope';
 import OrderDetailPanel from './OrderDetailPanel';
+import { announceBookAlerts, freshIds, useLiveRefresh } from './liveRefresh';
 
 const A = S.admin;
 const HIDDEN_COLUMNS_KEY = 'admin_book_orders_hidden_columns';
 
 /**
- * Trois pages, UNE liste (BOOKS_STORE.md §4) — la portée `scope` de l'API :
- * - `active` « طلبات الكتب » : les commandes en cours, avec les chiffres ;
+ * Trois pages, UNE liste (BOOKS_STORE.md §4) — la portée `scope` et le genre `kind` de l'API :
+ * - `active` « طلبات الكتب » : en cours, avec les chiffres ;
  * - `ended` « المنتهية » : livrées, retournées ou annulées (corriger l'état ramène la commande) ;
- * - `incomplete` « غير المكتملة » : formulaires remplis jamais envoyés, à rappeler.
- * Chaque page n'offre que les filtres d'état qui peuvent y exister.
+ * - `incomplete` « غير المكتملة » : les SEULES lignes incomplètes, en cours ou terminées
+ *   (`scope=all`, `kind=incomplete` fixé).
+ * Les lignes INCOMPLÈTES (formulaire jamais envoyé) vivent AUSSI dans les deux premières comme
+ * les autres (owner, 2026-11-29) : marque « غير مكتمل », « — » pour ce qui manque, filtre `kind`,
+ * suppression directe. Chaque page n'offre que les filtres d'état qui peuvent y exister.
  */
 const ACTIVE_CALLS = ['new', 'contacted', 'no_answer', 'confirmed'];
 const ACTIVE_DELIVERIES = ['none', 'shipped', 'in_transit'];
 export const VIEWS = {
-  active: { title: A.ordersTitle, subtitle: A.ordersSubtitle, calls: ACTIVE_CALLS, deliveries: ACTIVE_DELIVERIES, payments: true, stats: true },
-  ended: { title: A.endedTitle, subtitle: A.endedSubtitle, calls: Object.keys(A.callStatus), deliveries: Object.keys(A.deliveryStatus), payments: true },
-  incomplete: { title: A.incompleteTitle, subtitle: A.incompleteSubtitle, calls: Object.keys(A.callStatus), deliveries: null, payments: false },
+  active: { scope: 'active', title: A.ordersTitle, subtitle: A.ordersSubtitle, calls: ACTIVE_CALLS, deliveries: ACTIVE_DELIVERIES, stats: true },
+  ended: { scope: 'ended', title: A.endedTitle, subtitle: A.endedSubtitle, calls: Object.keys(A.callStatus), deliveries: Object.keys(A.deliveryStatus) },
+  incomplete: { scope: 'all', kind: 'incomplete', title: A.incompleteTitle, subtitle: A.incompleteSubtitle, calls: Object.keys(A.callStatus), deliveries: Object.keys(A.deliveryStatus) },
 };
 const pick = (map, keys) => keys.map((value) => ({ value, label: map[value] }));
 
@@ -89,12 +93,12 @@ function ColumnsMenu({ columns, hidden, onToggle }) {
 
 /**
  * « طلبات الكتب » : les chiffres et la liste. L'appel et le colis se changent DANS la liste ;
- * un clic sur une ligne ouvre la fiche dans une fenêtre. `view` = `active` | `ended` |
- * `incomplete` (VIEWS). Une commande dont l'état change de portée quitte la page en cours.
+ * un clic sur une ligne ouvre la fiche dans une fenêtre. `view` = `active` | `ended` | `incomplete` (VIEWS).
+ * Une commande dont l'état change de portée quitte la page en cours.
  */
 export default function AdminBookOrders({ view = 'active' }) {
   const v = VIEWS[view] ?? VIEWS.active;
-  const scope = VIEWS[view] ? view : 'active';
+  const { scope } = v;
   useDocumentMeta(v.title);
   const { user, token } = useContext(AuthContext);
   const [searchParams] = useSearchParams();
@@ -103,6 +107,11 @@ export default function AdminBookOrders({ view = 'active' }) {
   const [callStatus, setCallStatus] = useState(() => fromUrl('callStatus', v.calls));
   const [deliveryStatus, setDeliveryStatus] = useState(() => fromUrl('deliveryStatus', v.deliveries));
   const [paymentStatus, setPaymentStatus] = useState();
+  // `incomplete` | `order` : les lignes incomplètes seules (ou les vraies commandes seules).
+  const [kindFilter, setKind] = useState(() => fromUrl('kind', ['incomplete', 'order']));
+  const kind = v.kind ?? kindFilter;
+  const [toDelete, setToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [bookId, setBookId] = useState(searchParams.get('bookId') ?? undefined);
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState(null);
@@ -111,7 +120,8 @@ export default function AdminBookOrders({ view = 'active' }) {
   const [rowProblem, setRowProblem] = useState(null);
   const q = useDebounced(search, 300);
 
-  const loader = useCallback((t) => fetchBookOrders(t, { scope, search: q, callStatus, deliveryStatus, paymentStatus, bookId, page }), [scope, q, callStatus, deliveryStatus, paymentStatus, bookId, page]);
+  const params = useMemo(() => ({ scope, kind, search: q, callStatus, deliveryStatus, paymentStatus, bookId, page }), [scope, kind, q, callStatus, deliveryStatus, paymentStatus, bookId, page]);
+  const loader = useCallback((t) => fetchBookOrders(t, params), [params]);
   const { data, loading, error, reload, setData } = useAdminResource(loader, [loader]);
   // Les chiffres : sur la page des commandes seulement (ils comptent TOUTES les commandes).
   const statsLoader = useCallback((t) => (v.stats ? fetchBookOrderStats(t, { bookId }) : Promise.resolve(null)), [bookId, v.stats]);
@@ -121,6 +131,45 @@ export default function AdminBookOrders({ view = 'active' }) {
   // Un seul livre au catalogue : la colonne et le filtre « الكتاب » n'apprennent rien.
   const severalBooks = (booksData?.books?.length ?? 0) > 1;
 
+  // « منذ آخر زيارة » : ce compte regarde ce sujet maintenant ; ce qui est arrivé depuis sa visite
+  // précédente est marqué « جديد » (BOOKS_STORE.md §6quater).
+  const seenTopic = kind === 'incomplete' ? 'incomplete' : (scope === 'active' ? 'book_order' : null);
+  const [seenSince, setSeenSince] = useState(null);
+  const markSeen = useCallback((keepSince = false) => {
+    if (!seenTopic || !token) return;
+    markBookAlertsSeen(token, seenTopic)
+      .then((r) => { if (!keepSince) setSeenSince(r.previous ?? null); announceBookAlerts(); })
+      .catch(() => {});
+  }, [seenTopic, token]);
+  useEffect(() => { markSeen(); }, [markSeen]);
+
+  // La liste se met à jour seule, SANS écran de chargement : la fenêtre ouverte, les filtres, la
+  // page et le défilement restent ; une ligne arrivée entre-temps est marquée « جديد ».
+  const knownRef = useRef({ key: null, ids: null });
+  const [fresh, setFresh] = useState(() => new Set());
+  useEffect(() => {
+    if (!data?.orders) return;
+    const key = JSON.stringify(params);
+    const known = knownRef.current.key === key ? knownRef.current.ids : null;
+    const arrived = freshIds(known, data.orders);
+    knownRef.current = { key, ids: new Set(data.orders.map((o) => o.id)) };
+    if (arrived.length) {
+      setFresh((current) => new Set([...current, ...arrived]));
+      markSeen(true);
+    }
+  }, [data, params, markSeen]);
+  const silentRefresh = useCallback(async () => {
+    if (!token) return;
+    try {
+      const next = await fetchBookOrders(token, params);
+      setData(next);
+    } catch { /* hors ligne un instant : le tour suivant réessaie */ }
+    if (v.stats) reloadStats();
+  }, [token, params, setData, v.stats]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLiveRefresh(silentRefresh);
+  const isNew = (o) => fresh.has(o.id) || (seenSince !== null && new Date(o.createdAt) > new Date(seenSince));
+  const newOnPage = (data?.orders ?? []).filter(isNew).length;
+
   const meta = data ? { current_page: data.page, last_page: data.lastPage, total: data.total, from: (data.page - 1) * 20 + 1, to: Math.min(data.page * 20, data.total) } : null;
   const reset = (setter) => (value) => { setter(value); setPage(1); };
 
@@ -128,22 +177,44 @@ export default function AdminBookOrders({ view = 'active' }) {
   // la QUITTE si elle n'appartient plus à cette page (terminée, rouverte, convertie) : rien
   // n'est supprimé, elle est sur l'autre page.
   const replaceRow = useCallback((order) => {
-    const stays = orderScope(order) === scope;
+    const stays = (scope === 'all' || orderScope(order) === scope) && (!kind || order.kind === kind);
     setData((current) => current && {
       ...current,
       orders: stays ? current.orders.map((o) => (o.id === order.id ? { ...o, ...order } : o)) : current.orders.filter((o) => o.id !== order.id),
       total: stays ? current.total : Math.max(0, current.total - (current.orders.some((o) => o.id === order.id) ? 1 : 0)),
     });
     reloadStats();
-  }, [setData, reloadStats, scope]);
+  }, [setData, reloadStats, scope, kind]);
 
   const changeStatus = async (order, patch) => {
     setRowProblem(null);
+    // Un colis ne part pas sans nom, wilaya et commune (le serveur refuse aussi : 422).
+    if (patch.deliveryStatus && order.kind === 'incomplete' && missingFields(order).length) {
+      setRowProblem(A.incomplete.noParcel);
+      return;
+    }
     try {
       const result = await updateBookOrderStatus(token, order.id, patch);
       replaceRow(result.order);
     } catch (caught) {
       setRowProblem(caught.message || A.statusUpdateFailed);
+    }
+  };
+
+  // Une ligne incomplète se supprime d'ici, définitivement (une confirmation).
+  const removeIncomplete = async () => {
+    setDeleting(true);
+    setRowProblem(null);
+    try {
+      await deleteBookOrder(token, toDelete.id);
+      setToDelete(null);
+      reload();
+      reloadStats();
+    } catch (caught) {
+      setRowProblem(caught.message);
+      setToDelete(null);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -156,17 +227,42 @@ export default function AdminBookOrders({ view = 'active' }) {
   };
 
   const allColumns = useMemo(() => [
-    { key: 'ref', label: A.columns.ref, render: (o) => <span className="whitespace-nowrap font-mono-jetbrains text-xs font-semibold text-violet-700"><Num>{o.reference}</Num></span> },
+    {
+      key: 'ref',
+      label: A.columns.ref,
+      render: (o) => (
+        <div className="space-y-1">
+          {/* Une ligne incomplète n'a pas encore de numéro (sa référence DRAFT-… est interne). */}
+          {/* La corbeille est sur la ligne même (suppression définitive, une confirmation) : pas de colonne de plus. */}
+          {o.kind === 'incomplete'
+            ? (
+              <div className="flex items-center gap-1">
+                <span className="whitespace-nowrap"><Pill tone="bg-amber-50 text-amber-700 border-amber-200">{A.incomplete.mark}</Pill></span>
+                <button
+                  type="button"
+                  aria-label={A.incomplete.delete}
+                  title={A.incomplete.delete}
+                  onClick={(e) => { e.stopPropagation(); setToDelete(o); }}
+                  className="rounded-md p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            )
+            : <span className="whitespace-nowrap font-mono-jetbrains text-xs font-semibold text-violet-700"><Num>{o.reference}</Num></span>}
+          {isNew(o) && <div><Pill tone="bg-blue-50 text-blue-700 border-blue-200">{A.newMark}</Pill></div>}
+        </div>
+      ),
+    },
     { key: 'customer', label: A.columns.customer, render: (o) => (<div><span className="font-semibold text-slate-900">{shown(o.customerName)}</span><CopyPhone phone={o.phone} className="text-xs text-slate-500" /></div>) },
     ...(severalBooks ? [{ key: 'book', label: A.columns.book, render: (o) => o.book?.title ?? '—' }] : []),
     { key: 'wilaya', label: A.columns.wilaya, render: (o) => (<div>{shown(o.wilaya)}{o.deliveryMode && <span className="block text-[11px] text-slate-400">{A.deliveryModes[o.deliveryMode]}</span>}</div>) },
     { key: 'qty', label: A.columns.qty, render: (o) => <Num>{o.quantity}</Num> },
     { key: 'total', label: A.columns.total, render: (o) => (<div><Num className="whitespace-nowrap">{formatDa(o.total)}</Num>{o.deliveryFee === null && <span className="block text-[11px] text-slate-400">{A.deliveryPending}</span>}</div>) },
     { key: 'call', label: A.columns.call, render: (o) => <CallStatusSelect status={o.callStatus} onChange={(value) => changeStatus(o, { callStatus: value })} /> },
-    // Une ligne incomplète n'est pas un colis : pas de colonne « التوصيل ».
-    ...(v.deliveries ? [{ key: 'delivery', label: A.columns.delivery, render: (o) => <DeliveryStatusSelect status={o.deliveryStatus} onChange={(value) => changeStatus(o, { deliveryStatus: value })} /> }] : []),
+    { key: 'delivery', label: A.columns.delivery, render: (o) => <DeliveryStatusSelect status={o.deliveryStatus} onChange={(value) => changeStatus(o, { deliveryStatus: value })} /> },
     { key: 'date', label: A.columns.date, render: (o) => <span className="whitespace-nowrap text-slate-500">{formatDate(o.createdAt, { withTime: true })}</span> },
-  ], [severalBooks, v.deliveries]); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [severalBooks, fresh, seenSince]); // eslint-disable-line react-hooks/exhaustive-deps
   const columns = allColumns.filter((c) => !hidden.includes(c.key));
 
   const inTransit = stats ? (stats.byDelivery.shipped ?? 0) + (stats.byDelivery.in_transit ?? 0) : 0;
@@ -201,11 +297,25 @@ export default function AdminBookOrders({ view = 'active' }) {
             <SearchInput value={search} onChange={reset(setSearch)} placeholder={A.searchPlaceholder} />
             {severalBooks && <SelectFilter value={bookId} onChange={reset(setBookId)} label={A.columns.book} allLabel={A.allBooks} options={booksData.books.map((b) => ({ value: String(b.id), label: b.title }))} />}
             <SelectFilter value={callStatus} onChange={reset(setCallStatus)} label={A.columns.call} allLabel={A.allCallStatuses} options={pick(A.callStatus, v.calls)} />
-            {v.deliveries && <SelectFilter value={deliveryStatus} onChange={reset(setDeliveryStatus)} label={A.columns.delivery} allLabel={A.allDeliveryStatuses} options={pick(A.deliveryStatus, v.deliveries)} />}
-            {v.payments && <SelectFilter value={paymentStatus} onChange={reset(setPaymentStatus)} label={A.columns.payment} allLabel={A.allPayments} options={pick(A.payment, Object.keys(A.payment))} />}
+            <SelectFilter value={deliveryStatus} onChange={reset(setDeliveryStatus)} label={A.columns.delivery} allLabel={A.allDeliveryStatuses} options={pick(A.deliveryStatus, v.deliveries)} />
+            <SelectFilter value={paymentStatus} onChange={reset(setPaymentStatus)} label={A.columns.payment} allLabel={A.allPayments} options={pick(A.payment, Object.keys(A.payment))} />
+            {/* Les lignes incomplètes seules — leur nombre (chiffres de la page des commandes). */}
+            {!v.kind && (
+            <SelectFilter
+              value={kind}
+              onChange={reset(setKind)}
+              label={A.incomplete.filter}
+              allLabel={A.incomplete.filterAll}
+              options={[
+                { value: 'incomplete', label: stats ? `${A.incomplete.filterOnly} (${stats.incompleteOrders ?? 0})` : A.incomplete.filterOnly },
+                { value: 'order', label: A.incomplete.filterOrders },
+              ]}
+            />
+            )}
           </FilterBar>
           <ColumnsMenu columns={allColumns} hidden={hidden} onToggle={toggleColumn} />
         </div>
+        {newOnPage > 0 && <p role="status" className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 font-inter text-sm text-blue-800">{A.newSinceVisit(newOnPage)}</p>}
         {rowProblem && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 font-inter text-sm text-rose-700">{rowProblem}</p>}
 
         <DataTable
@@ -213,8 +323,8 @@ export default function AdminBookOrders({ view = 'active' }) {
           loading={loading && !data}
           error={error}
           onRetry={reload}
-          onRowClick={(o) => { setOpenId(o.id); setOpenRef(o.reference); }}
-          empty={<EmptyState icon={PackageSearch} title={scope === 'incomplete' ? A.noIncomplete : A.noOrders} />}
+          onRowClick={(o) => { setOpenId(o.id); setOpenRef(o.kind === 'incomplete' ? A.incomplete.mark : o.reference); }}
+          empty={<EmptyState icon={PackageSearch} title={kind === 'incomplete' ? A.noIncomplete : A.noOrders} />}
           columns={columns}
         />
         <Pagination meta={meta} onPage={setPage} />
@@ -238,6 +348,17 @@ export default function AdminBookOrders({ view = 'active' }) {
           />
         )}
       </Modal>
+
+      <ConfirmDialog
+        open={toDelete !== null}
+        onClose={() => setToDelete(null)}
+        title={A.incomplete.delete}
+        message={A.incomplete.confirmDelete}
+        confirmLabel={A.incomplete.delete}
+        tone="danger"
+        busy={deleting}
+        onConfirm={removeIncomplete}
+      />
     </AdminPage>
   );
 }

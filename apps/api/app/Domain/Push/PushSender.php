@@ -16,8 +16,11 @@ interface PushSender
     public function publicKey(): ?string;
 
     /**
+     * `ttl` (secondes de garde pour un appareil hors réseau) et `urgency` règlent l'envoi et ne
+     * partent pas dans le message.
+     *
      * @param  iterable<PushSubscription>  $subscriptions
-     * @param  array{title:string, body:string, url:string, tag?:string}  $payload
+     * @param  array{title:string, body:string, url:string, tag?:string, topic?:string, ttl?:int, urgency?:string}  $payload
      * @return array<int, string> les `endpoint` EXPIRÉS (404/410) — l'appelant les supprime
      */
     public function send(iterable $subscriptions, array $payload): array;

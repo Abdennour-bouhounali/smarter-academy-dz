@@ -10,6 +10,7 @@ use App\Models\StudentReport;
 use App\Models\SubscriptionRequest;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -37,6 +38,15 @@ class AdminPush
         'subscription_request' => [User::ROLE_ADMIN],
     ];
 
+    /**
+     * Combien de temps le service de notifications du téléphone GARDE un message pour un appareil
+     * éteint ou hors réseau (2026-11-29). C'était 1 h pour tout : un téléphone hors réseau plus
+     * d'une heure perdait la commande. Une commande ou un message : 3 jours ; le reste : 1 jour.
+     */
+    public const TTL = ['book_order' => 259200, 'book_message' => 259200];
+
+    public const DEFAULT_TTL = 86400;
+
     private const REPORT_LABELS = [
         StudentReport::CATEGORY_MATH_ERROR => 'خطأ رياضي',
         StudentReport::CATEGORY_MANIPULATION => 'النشاط لا يعمل',
@@ -61,13 +71,24 @@ class AdminPush
         return array_keys(array_filter(self::TOPICS, fn (array $roles) => in_array($role, $roles, true)));
     }
 
-    /** Programme l'envoi APRÈS la réponse. Ne lève jamais. */
+    /**
+     * Programme l'envoi APRÈS la réponse (dans le même processus PHP, une fois la réponse
+     * partie : `fastcgi_finish_request` / `litespeed_finish_request`). Ne lève jamais : une
+     * panne est JOURNALISÉE (`webpush.later_failed`) — elle était avalée sans trace.
+     */
     public static function later(string $topic, int $id): void
     {
         try {
-            dispatch(fn () => app(self::class)->send($topic, $id))->afterResponse();
-        } catch (Throwable) {
+            dispatch(function () use ($topic, $id) {
+                try {
+                    app(self::class)->send($topic, $id);
+                } catch (Throwable $e) {
+                    Log::warning('webpush.later_failed', ['topic' => $topic, 'id' => $id, 'message' => $e->getMessage()]);
+                }
+            })->afterResponse();
+        } catch (Throwable $e) {
             // L'événement (inscription, commande…) prime sur sa notification.
+            Log::warning('webpush.later_failed', ['topic' => $topic, 'id' => $id, 'message' => $e->getMessage()]);
         }
     }
 
@@ -80,7 +101,13 @@ class AdminPush
         if ($payload === null) {
             return;
         }
-        $this->deliver($this->recipients($topic)->get(), $payload);
+        // `topic` : le service worker prévient la page ouverte (elle recharge sa liste) ;
+        // `ttl` / `urgency` : lus par l'émetteur, ils ne partent pas dans le message.
+        $this->deliver($this->recipients($topic)->get(), $payload + [
+            'topic' => $topic,
+            'ttl' => self::TTL[$topic] ?? self::DEFAULT_TTL,
+            'urgency' => 'high',
+        ]);
     }
 
     /** @return array{title:string, body:string, url:string, tag:string}|null */

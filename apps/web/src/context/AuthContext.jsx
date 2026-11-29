@@ -1,5 +1,6 @@
 import { createContext, useState, useEffect } from 'react';
-import { fetchCurrentUser, fetchCurrentSession, logout as logoutRequest, updateGrade as updateGradeRequest, updateProfile as updateProfileRequest } from '../services/authService';
+import { fetchCurrentUser, logout as logoutRequest, updateGrade as updateGradeRequest, updateProfile as updateProfileRequest } from '../services/authService';
+import { isDashboardRole, sessionRefused } from './sessionRules';
 import { storage, migrateLegacyStorageToUser } from '../utils/storage';
 import { setCurrentUserId } from '../utils/authUserId';
 import { flushStudyTimeNow } from '../services/studyTimeService';
@@ -41,6 +42,11 @@ export const AuthProvider = ({ children }) => {
     applyUser(userData, jwtToken);
     setToken(jwtToken);
     storage.setItem('token', jwtToken);
+    // Tableau de bord : l'appareil déjà abonné aux notifications est rattaché à ce compte
+    // (BOOKS_STORE.md §6quater). Chargé à la demande : rien de plus dans le lot d'entrée.
+    if (isDashboardRole(userData?.role)) {
+      import('../pages/admin/notifications/pushDevice').then((m) => m.reattachPushDevice(jwtToken)).catch(() => {});
+    }
   };
 
   const clearSession = () => {
@@ -56,6 +62,11 @@ export const AuthProvider = ({ children }) => {
     // The last study-time beat must leave while the token is still valid
     // (docs/architecture/PARENT_SPACE.md §3) — bounded, never throws.
     await flushStudyTimeNow();
+    // Une déconnexion VOLONTAIRE détache cet appareil des notifications du compte (avant que
+    // le jeton ne soit révoqué) ; la prochaine connexion le rattache.
+    if (currentToken && isDashboardRole(user?.role)) {
+      await import('../pages/admin/notifications/pushDevice').then((m) => m.detachPushDevice(currentToken)).catch(() => {});
+    }
     // Clear local state immediately so the UI reflects logout without
     // waiting on the network; the revocation call happens best-effort after.
     clearSession();
@@ -93,23 +104,16 @@ export const AuthProvider = ({ children }) => {
     }
 
     try {
-      const session = await fetchCurrentSession(token);
-      // Jeton renouvelé par le serveur (comptes du tableau de bord, AuthController::me) :
-      // l'application installée sur le téléphone reste connectée tant qu'elle est ouverte
-      // au moins une fois par mois.
-      const activeToken = session.token ?? token;
-      if (session.token) {
-        storage.setItem('token', session.token);
-        setToken(session.token);
-      }
-      applyUser(session.user, activeToken);
+      // Le tableau de bord installé reste connecté tant qu'il est ouvert au moins une fois tous
+      // les 30 jours : le SERVEUR fait glisser la vie du jeton sur sa dernière utilisation
+      // (PersonalAccessToken::stillAlive, 2026-11-29) — plus de jeton neuf à recevoir ici.
+      applyUser(await fetchCurrentUser(token), token);
     } catch (error) {
       console.error('Error fetching user:', error);
       // Seul un refus du SERVEUR ferme la session : une coupure réseau ou une erreur
       // 5xx au démarrage (téléphone qui se réveille) ne jette plus le jeton — la
       // prochaine ouverture le réessaie.
-      const refused = error?.type === 'AUTHENTICATION_ERROR' || error?.type === 'AUTHORIZATION_ERROR';
-      if (refused) clearSession();
+      if (sessionRefused(error)) clearSession();
     } finally {
       setLoading(false);
     }
