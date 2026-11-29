@@ -1,4 +1,381 @@
-# 4AM unit 9, lesson 4 — `wadiya-idmajiya-talis` « أدمج تعلّماتي » — DESIGN v5.1 (2026-11-29)
+# 4AM unit 9, lesson 4 — `wadiya-idmajiya-talis` « أدمج تعلّماتي » — DESIGN v9.1 (2026-11-29): TWO missions — the minaret and the cake
+
+**v9.1**: gate A's sixth reading (`docs/reports/gates/UNIT9_L4_GATE_A_6.md`) gave the cake a « go » with three conditions and six
+notes, folded in below (v9.1–v9.4, « The cut to two missions — v9 ») and listed in « Gate A, sixth reading, answered » at the end of
+this v9 block: the cake is not baked yet; the glass has two places only; the bank card's removal is owned in the engine.
+
+## v9 — mission 2 is THE CAKE (owner, 2026-11-29)
+
+**The owner's decision**: mission 2 is « الكعكة تحت الغطاء » — the cake under its conical cover, through its axial section —
+because it carries P2 (gate A's fifth reading, `docs/reports/gates/UNIT9_L4_GATE_A_5.md`, point 1: with the canal no mission of
+the unit taught the cone, the cylinder and the axial section, 34 of the bank's 164 questions). **The canal (v8.1) is REPLACED and
+deleted; the ironing board too.** The lesson keeps two missions: 1 « ظلّ المئذنة » (built) and 2 « الكعكة تحت الغطاء » (below),
+on the owner's model (v8.0, which stands). Gate 5's conditions that still apply are folded in: the person the statement names is
+in the scene; no gesture that is really a step; the tags as they are (P2, P3); the deletion list completed (`world/text.js`,
+`journey`, the walk helpers, `UNIT9_L4_WALKS.md`); what `allDone` waits for. Committing mission 1 before the base set is
+extracted is the main session's.
+
+**The numbers** (v3's, since corrected; unchanged): the cover — a cone of revolution, apex S, height **SO = 38 cm**, base
+radius **OA = 20 cm** (base diameter 40); the mould — diameter **30 cm**, so the cake's radius **15**; the tallest cake **h = 9,5**;
+**V = 2137,5π ≈ 6715 cm³**; the cover **15200/3 π ≈ 15917 cm³**. (The coordinator's note « its base diameter 30 » is the MOULD's: a
+cover of base diameter 30 would have the cake's own radius and no cake under it.)
+
+### v9.1 Mission 2 — « الكعكة تحت الغطاء » (P2, P3) — 25 minutes
+
+**The statement (complete, as an exam sheet)**:
+
+> في محلّ حلويات الحيّ، تريد سارة أن تخبز أكبر كعكة تُعرض تحت غطاء شفّاف على شكل مخروط دوران رأسه $S$، ارتفاعه
+> $SO = 38\,\mathrm{cm}$ ونصف قطر قاعدته $OA = 20\,\mathrm{cm}$. الكعكة أسطوانة دوران، قاعدتها على قاعدة الغطاء ومحورها
+> محوره، تُخبز في قالب قطره $30\,\mathrm{cm}$. في المقطع المحوري، $I$ مركز الدائرة العليا للكعكة و $M$ نقطة من حافّتها العليا على الغطاء، و $N$ قدم $M$
+> على القاعدة.
+> (ا) ما أكبر ارتفاع $h$ يمكن أن تكون عليه الكعكة تحت الغطاء؟ (ب) احسب حجم الكعكة بدلالة $\pi$، ثمّ أعط قيمته المقرّبة إلى
+> $1\,\mathrm{cm}^3$. (ج) قارن حجم الكعكة بحجم الغطاء: هل نتيجتك ملائمة؟
+
+(The statement says « على الغطاء » for M — the tallest cake touches: an exam sheet says it, and the sandbox SHOWS why. v3's
+withholding of « تلمس » for a `tries` step is void under the model: nothing is withheld.)
+
+**Sizes in the set** (gate 6, note 6): the counter 90 cm high and 1,6 m long; the cover 38 cm high and 40 cm across on it — its apex
+at 1,28 m from the floor, below Sara's eyes; Sara 1,45 m behind the counter, her shoulders above the cover; Zero 1,2 m in front of
+it, his head at the cover's middle. A girl behind a counter with a cake cover on it — not a cone taller than she is. The set is
+built in metres like mission 1 (no ×0,05): the camera frames the counter close.
+
+**The cast** (cm, TO SCALE in a set in metres, in the yard style of mission 1: an outdoor bakery STALL on the isle's near bank —
+a counter under an awning, a tiled floor, two palms; framed close: the counter fills the middle third):
+
+| Thing | Built | Labels (statement's letters and numbers; « ؟ » on unknowns) |
+|---|---|---|
+| the counter and the tray | a wooden counter, a round tray, its centre O marked by a small cross | O |
+| the cover | a transparent cone of height 38 and base radius 20; its rim and the apex drawn SOLID (a ring and a knob), a dashed axis from S to O | S at the apex; « 38 cm » on the axis's dimension line; « 20 cm » on [OA]; A on the rim |
+| the mould | a metal ring of diameter 30 beside the tray | « 30 cm » across it |
+| the cake (planned, NOT baked — gate 6, condition 1) | at first nothing on the tray but a dashed OUTLINE of the planned cake (radius 15, its height drawn as a « ؟ » band, not to a number); the layers Sara spreads start from the EMPTY tray, 1 cm each; the BAKED cake exists only as the consequence of his h | I, M, N on the outline; « ؟ » on [IO]; the count of layers « 9 طبقات » on Sara's board — **the one number the world adds** (gate 6, note 5) |
+| Sara | the 3D girl (`engine/kidFigure3d.js`), behind the counter, holding a palette knife | « سارة » |
+| the cutting glass | a thin glass sheet on a stand beside the counter, which can be slid INTO the solids | — |
+| the tape | mission 1's, in centimetres | its reading |
+
+**The sandbox** (free; « إلى الساحة »; nothing asked, nothing judged; he may answer everything without it):
+
+| He may | The world shows (TRUE) | What it lets him see |
+|---|---|---|
+| orbit (mouse, wheel), at any moment | the cone and the cake from every side; labels readable from every angle | the top circle of the cake against the cone |
+| E at Sara, ← →: « أضيفي طبقة / أزيلي طبقة » (she spreads or lifts one 1 cm layer under the cover, from the empty tray; her board shows the count) | up to 9 layers: a GAP between the cake's top edge and the cover (the cover's radius at that height is larger than 15: 15,26 at 9); from 10 layers: the edge PIERCES the cone (the glass cracks there, drawn) — never exactly touching: the answer is not a whole number of layers | the tallest cake touches the cover, somewhere between 9 and 10 cm |
+| E at the cutting glass: it has TWO places only (gate 6, condition 2) — « عموديّ، عبر المحور » and « أفقيّ » (E switches; ← → moves the horizontal glass up and down only); no off-axis vertical place (it would cut a hyperbola, not a triangle) | **vertical, through the axis**: the solids are CUT — the cover's half in front is hidden, the section's face is drawn: an isosceles triangle with a rectangle standing on its base, the half section SOA tinted, I, M, N on it, (IM) ∥ (OA) marked, the right angles at O, I, N; **horizontal, at a height**: two circles — the cover's (shrinking as the glass rises) and the cake's (15, until its top) | the axial section — the Thalès figure he needs — and why the horizontal cut does not give it |
+| E at the cover's knob | Sara lifts the cover / puts it back | the layers alone (the tape still checks the statement's lengths only; nothing of the planned cake is measurable: it does not exist yet) |
+| the tape on a given length: across the mould, O → A on the tray, along the axis's ruler (S → O) | « كما في نصّ التمرين »; no line on [IO], [SI] or [IM] beyond the statement | — |
+
+**No gesture is a step**: none is asked, none writes a datum, none unlocks the paper; the paper-only walk finishes the mission
+without touching the world.
+
+**After his answers (consequences, never steps)**: h typed → Sara bakes the cake at HIS height (it replaces the outline and the layers) under the cover: it touches (the
+top edge on the glass, a small glint), leaves a gap, or pierces; « ؟ » on [IO] becomes his number. V typed → the batter of HIS
+volume is poured into the mould (radius 15) — the mould carries no line before (gate 6, note 7); his h of step 6 is then marked on it, and the batter rises to V ÷ (225π) — to the cake's top line exactly when V = 2137,5π, short of
+it or overflowing otherwise (a true fill: the mould's radius is the cake's). The cover's volume typed → its number written on the
+cover. The classmate's copy (step 10) → the classmate's cake, of radius 30, set on the tray: wider than the cover's base (20) —
+the scene says it at once.
+
+**The questions (the paper, in order; v3's kept where they fit)**:
+
+| # | Kind | Asked | Right | Wrong → FACT |
+|---|---|---|---|---|
+| 1 | data | underline every number and condition (« مخروط دوران », « قاعدتها على قاعدة الغطاء », « على الغطاء ») | — | — |
+| 2 | goal | (ا), (ب), (ج) | — | — |
+| 3 | work | ✍️ « اكتب نصف قطر الكعكة » `r = [ ]` | 15 | 30 → « $30$ قطر القالب، ونصف القطر نصفه » |
+| 4 | work + choices | « ما الشكل الذي يُظهر $h$ و $SO$ معًا؟ » (three of one form, in words) | « المقطع المحوري: مثلّث متساوي الساقين ومستطيل » | « مقطع أفقيّ: دائرتان » → « الدائرتان لا تُظهران الارتفاعين » · « منظر من الأعلى: دائرتان » → « من الأعلى لا يظهر أيّ ارتفاع » (gate 6, note 4) |
+| 5 | work + choices | « أيّ مساواة تعطيك $h$ ؟ » (four bare equalities, two right) | `\dfrac{SI}{SO} = \dfrac{IM}{OA}` · `\dfrac{AN}{AO} = \dfrac{NM}{OS}` | `\dfrac{h}{SO} = \dfrac{IM}{OA}` → « $h$ هو $IO$ ، لا $SI$ . بهذه المساواة تخترق الكعكة الغطاء. » · `\dfrac{SI}{IO} = \dfrac{IM}{OA}` → « $IO$ قطعة، والضلع من الرأس هو $SO$ » |
+| 6 | work (built) | ✍️ « حلّ المساواة التي اخترتها » `h = [dec]` | 9,5 | 28,5 → « هذا $SI$ ، جزء المحور فوق الكعكة » · −19 (the diameter in the equality) → « لا ارتفاع سالب » (−19 never written) · other → the consequence shows gap / pierce |
+| 7 | work (built) | ✍️ « اكتب حجم الكعكة بدلالة $\pi$ » `V = \pi \times [ ]^2 \times [dec] = [dec]\,\pi` | 15 · 9,5 · 2137,5 | 142,5 (r not squared) → « اربّع نصف القطر » (no value written: 225 and 142,5 stand in the bank) · 8550 → « $30$ قطر القالب » · 712,5 → « الكعكة أسطوانة: لا ثلث في حجمها » |
+| 8 | work | « القيمة المقرّبة إلى $1\,\mathrm{cm}^3$ » `V \approx [ ]` | 6715 | 6712 (π = 3,14) → « استعمل $\pi$ في الحاسبة » |
+| 9 | work | ✍️ « اكتب حجم الغطاء بدلالة $\pi$ » `V' = \dfrac{[ ]}{[ ]}\,\pi` | 15200/3 (any equal fraction) | 15200/1 → « الغطاء مخروط » |
+| 10 | review | « زميلك وجد $V \approx 26861\,\mathrm{cm}^3$ والغطاء $\approx 15917\,\mathrm{cm}^3$. ابحث عن السطر الخطأ » — ① `\dfrac{38-h}{38} = \dfrac{15}{20}` ② `h = 9{,}5` ③ `V = \pi \times 30^2 \times 9{,}5` ④ `V = 8550\pi \approx 26861` | ③ | ④ `holds` « الحساب صحيح — لكنّ الكعكة لا تكون أكبر من غطائها: الخطأ قبله » · ① ② `holds` « صحيح » · ③ `why` « $30$ قطر القالب » |
+| 11 | work | « حرّر جوابك » | 9,5 · 2137,5 · 6715 · « أصغر من حجم الغطاء: النتيجة ملائمة » | — |
+
+**The legend** (each point lights in the world): S « رأس الغطاء » · O « مركز القاعدة » · A « نقطة من حافّة القاعدة » · I « مركز الدائرة
+العليا للكعكة، و $IO = h$ » (gate 6, note 8) · M « نقطة من حافّتها العليا، على الغطاء » · N « قدم $M$ على القاعدة ».
+Keys: 🔑 in the half section (two routes), 🔍 (the small cone over the cake = the cover × 3/4, in the model copy), the volumes, the
+equation. **Tags: P2, P3** (as they are).
+
+### v9.2 The numbers of mission 2
+
+```
+k = 15/20 = 3/4 ; SI = 28,5 ; h = 38 - 28,5 = 9,5 ; second route 5/20 = h/38 -> 9,5
+V = 225 x 9,5 pi = 2137,5 pi ~ 6715,15 -> 6715 ; pi = 3,14 -> 6711,75
+cover = 400 x 38 / 3 pi = 15200/3 pi ~ 15917,4
+the classmate (diameter): 900 x 9,5 = 8550 pi ~ 26860,6 ; r not squared 142,5 ; the third 712,5 ; the diameter in the equality h = -19
+the layers: at 9 cm the cover's radius is 15,26 (a gap), at 10 cm 14,74 (pierces)
+the batter of V into the mould: height V / (225 pi) -> 9,5 for 2137,5 pi
+```
+
+`node scripts/lesson-bank-numbers.mjs wadiya-idmajiya-talis --check 38,20,30,15,9.5,28.5,2137.5,6715,15200,3,15917,8550,26861,712.5,6711.75,9,10`
+→ CLEAR except **225** (15², in l3-009) and **142,5** (l4-010): neither is ever WRITTEN (the facts say « اربّع نصف القطر »; 142,5 is
+only what a student may type) — the mission's test asserts no string holds them. Against mission 1 (16,5 · 3 · 1,5 · 18 · 24,2 · 26,5
+· 2,5 · 2,2 · 1,6 · 1,2 · 2 · 116 · 0,2 · 23,2 · 24): no common value ≥ 3 but 3 (the fraction's denominator here, the shaft's side
+there — never on one screen); the ratios are 4/3 and 3/4 — inverse, on different triangles, accepted. Lesson 1's groups: only
+« 38 ; 19 » (its attack 38, 32, 19, 16) — 19 is never written. Lessons 2–3's designs: « 15 ; 30 » with L2's canal AM = 30 and « 15/55 »
+— a simplified fraction and an attack's piece, not a figure's pair: **remains for the last numbers check** (as since v3).
+
+### v9.3 Engine deltas for mission 2 — mission 1's pieces REUSED
+
+Reused: the set host and walking (`missionIsle/Game.js`), `sets.js`, `setParts.js` (tape, lit rings, marks, labels), `kit/slide.js`,
+`engine/kidFigure3d.js` (Sara: the girl, as Amina), the runner's scene mode, `SceneHud`, the orbit, the review and the legend,
+the decimal and fraction boxes, MathText.
+
+| # | Delta | Size (source + tests) | Files | Who |
+|---|---|---|---|---|
+| R1 | the base set extracted from `sets/minaret.js` (1 373 lines) — AFTER mission 1 is committed | ≈ 450 moved, ≈ 60 new; mission 1's two walks re-run | `sets/base.js`, `sets/minaret.js` | main (3D) |
+| S2 | **the cake set**: the stall (counter, awning, floor, palms), the tray and O, the mould, Sara and her board, the planned outline, the layers from the empty tray both ways (gap / pierce, the crack), the cover lifted and put back, the classmate's cake, the consequences (the baked cake at his h, the line of his h on the mould, the batter poured to V ÷ 225π) | ≈ 620 (gate 6, note 9) | `sets/cake.js`; `sets.js` (one line, last) | main (3D) |
+| T1 | **the transparent cone** — new 3D: NOT a transmission material (it costs a second render of the scene every frame, too much for a weak school machine); a `MeshStandardMaterial` with `transparent: true`, opacity ≈ 0,22, `depthWrite: false`, rendered after the opaque meshes, `side: DoubleSide`, plus its solid rim ring, apex knob and two silhouette lines; the cake's top edge stays visible through it; the glint where it touches | ≈ 90 | `sets/cake.js` | main (3D) |
+| T2 | **the cutting plane** — new 3D: `renderer.localClippingEnabled`, one `THREE.Plane` set as `clippingPlanes` on the cone's and the layers' materials; the CUT FACE is not a stencil cap: a flat mesh computed EXACTLY by the law at the glass's two places only (through the axis: the isosceles triangle and the rectangle; horizontal at its height: two circles' rings), with its letters and the ∥ and right-angle marks; the glass sheet itself | ≈ 170 | `sets/cake.js`, `setParts.js › makeSectionFace` | main (3D) |
+| L2 | the cake's law, pure and exact: the cover's radius at any height, the fit verdict for any h (gap · touch · pierce), the section face at the glass's two places only (the axial triangle and rectangle; the two circles at a height), the batter's height for any V, the labels and their places, the legend's points, every consequence | ≈ 420 + ≈ 300 tests | `<L>/missions/cakeCover.law.js` (+ test) | opus |
+| D2 | the mission's data rewritten on the model (the statement of v9.1, `set: { id: 'cake', law }`, the steps and facts of v9.1, the legend); `numbers.js › M2S` (the cake's, replacing `M3`) | ≈ 330 + ≈ 200 tests | `<L>/missions/cakeCover.js` (+ test), `numbers.js` | opus |
+| B12 | **the bank card's removal, owned** (gate 6, condition 3): `missionIsle/Game.js › allDone` reads `this.lesson.bank` only if it exists (« finished » = the lesson's missions), `openBank` and the bank result's handler return when there is no `lesson.bank`; `MissionIsle.jsx › Home` builds the bank's card only when `lesson.bank` exists; `apps/web/scripts/lesson-v2-status.mjs › M3` becomes « the unit's recap is declared » (`recap: [`), the bank no longer required. The SAME change serves unit 1's lesson, whose third mission (its bank card) the owner also cut — its walks (`missionHome`, `mission 1/2`) re-run after it | ≈ 40 + tests | `missionIsle/Game.js`, `MissionIsle.jsx` (main); `lesson-v2-status.mjs` (Content) | main + Content |
+| W2 | its walks: one paper-only run (`WORLD=0`) and one sandbox run (the layers both ways, the two cuts, the cover lifted, every label of the statement found in the scene, the orbit while a box is open, each consequence) | ≈ 240 | `e2e/lib/missions/cakeCover.mjs` | opus (alone) |
+
+**Total: ≈ 1 780 lines of source (≈ 940 of them 3D: R1's new part, S2, T1, T2) plus the bank card's removal B12 (≈ 40, below), ≈ 580 of tests, ≈ 240 of walk.** The canal was
+≈ 1 560; the cake costs ≈ 100 more for the cone and the cut, less for the absent strings, square and pieces. **Weak-machine
+cost**: one transparent mesh sorted after the opaque ones and two clipping planes — no second render pass; the cut face is plain
+geometry. Measured only on the walk machine; the review looks at the frame rate the walk records.
+
+### v9.4 Build plan — mission 2 and the cut
+
+| Wave | Agent | Owns (writes ONLY) | Needs | Checks |
+|---|---|---|---|---|
+| 0 | main | commit mission 1 as it stands | — | — |
+| 1 | **3D-base** (main) | `sets/base.js` (new), `sets/minaret.js` (slimmed); **B12 in `missionIsle/Game.js` and `MissionIsle.jsx`** | wave 0 | mission 1's two walks green after the extraction; the isle's `game.test.js` |
+| 1 | **Law-2** (opus) | `<L>/missions/cakeCover.law.js` + test | this page | its tests; the bank script |
+| 1 | **Cut** (opus) | every deletion of « The cut to two missions » below | — | the lesson's tests, the board's and memo's, the class test's, `endless.test.js`, `geoFigure.test.js`, the runner's render test; `check:unreached`, `check:unused` once each |
+| 2 | **Data-2** (opus) | `<L>/missions/cakeCover.js` + test (rewritten), `numbers.js › M2S` | Law-2, Cut | its tests |
+| 2 | **3D-cake** (main) | `sets/cake.js`, `setParts.js › makeSectionFace`; `sets.js` (registry line, last) | base, Law-2 | a look; the frame rate |
+| 3 | **Content** (opus) | `apps/web/scripts/lesson-v2-status.mjs › M3` (B12: the recap only); `<L>/world/index.js` (+ test): two missions; NO `bank` (« finished » = the two missions, B12); `journey … stages: 2`; its header; `<L>/world/text.js › subtitle` « وضعيتان تبنيهما بيديك، ثمّ الامتحان الأبيض. »; `<L>/board/*` (two stations — mission 1, then mission 2; the memo's two openings; mission 1's numbers corrected: 26,5) | Data-2, Cut | tests; the status line |
+| 4 | **Walks** (opus, alone, frozen copy) | `e2e/lib/missions/cakeCover.mjs` (rewritten), `index.mjs`, `home.mjs` (two cards, no bank card); `e2e/missionHome.mjs` (unit 1: its bank card gone); `docs/reports/gates/UNIT9_L4_WALKS.md` rewritten for two built missions | all merged | mission 2 paper-only and sandbox; mission 1 again; the home; unit 1's missions and home (B12 shared) |
+| 5 | main | review (≈ ten screens: the stall, Sara, the layers at 9 and 10, the vertical cut and its face, the horizontal cut, the cake at 9,5 touching, the batter filling, the classmate's cake, the boy/girl figure seen close), fixes, repo checks one at a time, docs, commit | — | — |
+
+---
+
+## The cut to two missions — v9 (replaces v8's list)
+
+**The lesson keeps mission 1 « ظلّ المئذنة » and mission 2 « الكعكة تحت الغطاء ».** Deleted: the canal (v3 paper, built) and the
+ironing board (v3 paper, built); the designed canal of v8.1 and the shadow theatre are dropped.
+
+| Where | What is deleted | Kept / note |
+|---|---|---|
+| `<L>/missions/` | `canalPipe.js`, `canalPipe.test.js`, `ironingBoard.js`, `ironingBoard.test.js` | `cakeCover.js` rewritten (Data-2) |
+| `<L>/missions/figures.js` (+ test) | `canal`, `board`; `cuts`, `section`, `solids` once the rewritten cake no longer imports them — then the file and its test | — |
+| `<L>/missions/numbers.js` (+ test) | `M2` (the canal), `M4` (the board), `M3` renamed `M2S`'s source (the cake's numbers kept); `M1` (v3's paper) once the memo no longer reads it | `M1S` |
+| `<L>/missions/test/rules.js` | its cases for the canal and the board | the rules |
+| `<L>/world/index.js` (+ test) | the canal's and the board's cards; the bank card (recommended); the header's « four missions »; `journey … stages: 5` → 2 | the exam door, the recap, the endless game |
+| `<L>/world/text.js` | `subtitle` « أربع وضعيات من الحياة ووضعية من الامتحان » → « وضعيتان تبنيهما بيديك، ثمّ الامتحان الأبيض. » | — |
+| `<L>/world/endless.js` (+ test) | nothing: the kind « القطعة المجهولة » (`from: 'المهمّة 2'`, the canal) is relabelled `from: '3 متوسط'`; « حجم الأسطوانة » and « حجم المخروط » relabelled `from: 'المهمّة 2'` (the cake is now mission 2) | — |
+| `<L>/board/script.js`, `memo.js` (+ tests) | the canal's and the board's stations and openings; « missions 2 and 4 are for a third and a fourth hour » | two stations: mission 1, then mission 2 (the cake) |
+| `content/class-tests/4am/wadiya-idmajiya-talis.json` | « mission 3 » in its `_comment` and teaser framing → « mission 2 »; the teaser « the unknown part of a side — mission 2's equation » (the canal's) → rephrased as the unit's tool | the cylinder questions (s8, its end pair, e4, e5, p3) KEPT |
+| `e2e/lib/missions/canalPipe.mjs`, `ironingBoard.mjs`; their lines in `index.mjs`; `home.mjs` (four → two cards); in `play.mjs` and `data.mjs` the paper-figure paths if nothing reads them after the cut | the players | `minaretShadow.mjs`, `cakeCover.mjs` (rewritten) |
+| `docs/reports/gates/UNIT9_L4_WALKS.md` | its four paper missions | rewritten for two built missions (Walks, wave 4) |
+| `components/GeoFigure.jsx`, `geoFigure.js` (+ test) — `ellipses` (B8) | deleted when `figures.js` goes (its only reader besides the runner's render-test fixture); `ConeCylinder.jsx` draws its own | — |
+| the runner's B3 figure panel and B4 figure choices | deleted if no mission reads them (both missions use their sets); `check:unreached` / `check:unused` decide | boxes, MathText, scene mode |
+| `missionIsle/Game.js` (`allDone`, `openBank`, the bank result), `MissionIsle.jsx › Home`, `lesson-v2-status.mjs › M3` | their unguarded reads of `lesson.bank` (B12) | « finished » = the lesson's missions; the status line's M3 = the recap; unit 1's lesson benefits (its bank card cut too) |
+| this page | v8.1 (the canal), v8.5–v8.8, v8's « cut », §3.2, §3.4 are marked REPLACED / DROPPED | — |
+
+**P2** is now taught by mission 2 (the axial section, the equation, the volumes) and measured by the sitting (the evidence) and the
+class test. **« finished »** = the two missions done: with B12, `allDone` reads `lesson.missions` only when the lesson has no `bank` (this lesson,
+and unit 1's after its cut); still no evidence: the end card sends to « الامتحان الأبيض ».
+
+### Gate A, sixth reading, answered (`UNIT9_L4_GATE_A_6.md`)
+
+| # | Point | Where |
+|---|---|---|
+| 1 | the cake measurable before he answers | not baked yet: « تريد سارة أن تخبز أكبر كعكة… »; a dashed outline with « ؟ », layers from the empty tray, the baked cake only as his h's consequence — v9.1 statement, cast, sandbox, consequences |
+| 2 | off-axis vertical cut | the glass has two places (through the axis; horizontal); the law draws the face at those only — v9.1 sandbox, L2, T2 |
+| 3 | the bank card's code | B12 owned (main: `Game.js`, `MissionIsle.jsx`; Content: the status script), shared with unit 1, its walks re-run — v9.3, v9.4, the cut |
+| 4 | step 4's third option | « منظر من الأعلى: دائرتان » with its own fact — v9.1 step 4 |
+| 5 | the layers' count | « 9 طبقات » on Sara's board, the one number the world adds — v9.1 cast |
+| 6 | the sizes | counter 90 cm, cover 38 cm on it, Sara 1,45 m, Zero 1,2 m; the set in metres — v9.1 « Sizes in the set » |
+| 7 | the batter's line | the mould carries no line until his h of step 6 — v9.1 consequences |
+| 8 | h and [IO] | the legend's I: « و $IO = h$ » — v9.1 legend |
+| 9 | S2's size | ≈ 620; T2 ≈ 170 with the two places; total ≈ 1 780 + B12 — v9.3 |
+
+---
+
+
+## v8 — mission 2 on the owner's model, and the cut to two missions (2026-11-29)
+
+**Scope (owner, 2026-11-29): « we will keep only 2 missions for each أدمج تعلّماتي; delete the last 3 missions ».** This lesson
+keeps mission 1 (built) and mission 2 (v8.1). v8.2–v8.4 (missions 3, 4, 5) are DROPPED; « The cut to two missions » below
+says what is deleted.
+
+**Why.** The owner played mission 1 (built from v5.1, corrected by him into v6/v7 — « As built » at the end of this page,
+`docs/reports/gates/UNIT9_L4_PROTOTYPE.md`) and asked to build the others the same way; the owner then cut the lesson to two missions. **This section
+REPLACES, for mission 2, the « path of acts » of §3.2–§3.4 and their v5 conditions, and, for a fifth mission, §1.4's « no
+fifth » and §3.5's sketch.** Their numbers, choices, facts and classmates' copies are KEPT where they still make sense (they
+were checked pair by pair). §2.3's « paper alternates with the scene, opened at a table » and every « free measuring step »
+are void: the owner's model below holds instead.
+
+### v8.0 The owner's model, as mission 1 now has it (binding for mission 2 and every later integration lesson)
+
+1. **The statement is complete, exactly as an exam sheet gives it** — every number written, readable at any moment; nothing
+   withheld for him to measure. The data step underlines numbers and conditions in it (the runner's `data`, no `late`).
+2. **The same numbers appear in the world**, as labels on the things they measure (light labels, readable from every angle);
+   the statement's letters stand on their points; **the unknown shows « ؟ »** until he computes it, then HIS number.
+3. **The mouse turns the world at any moment** (orbit, wheel; « المشهد من البداية » resets), above all while an answer box is
+   open and focused.
+4. **The world is a FREE sandbox beside the exercise**: never blocks, never asks, never guides, never judges; he may answer
+   every question without touching it. Its gestures are the isle's (« إلى الساحة »: Zero walks, E at a lit thing, ← → slide;
+   « إلى الورقة » back). **The tape CHECKS a length of the statement** (« كما في نصّ التمرين ») and has no line on an unknown —
+   the sandbox never yields an answer, it lets him SEE why.
+5. **After each of his answers the world may SHOW it** — his number built where « ؟ » was (a consequence to look at, never a
+   step); the paper's own check gives the verdict and its fact.
+6. Being added to the runner for every mission (generic): the first-time highlight to « إلى الساحة » / « إلى الورقة »; earlier
+   steps reviewable read-only; **the legend of the named points** — each point of the statement, one line saying what it is,
+   tapping it lights the point in the world.
+7. **People the statement names stand in the scene** (`engine/kidFigure3d.js`, Amina's module); Zero helps, never replaces.
+   So each statement names a child who acts (the shared cast is children — §2.4).
+
+### v8.1 Mission 2 — « أنبوب فوق القناة » — REPLACED by v9.1 (the canal is deleted)
+
+**The statement (complete)**:
+
+> يساعد وليدٌ أباه الفلّاح في مدّ أنبوب ماء فوق قناة سقي مستقيمة ضفّتاها متوازيتان، من النقطة $E$ على حافّة الضفّة
+> القريبة إلى فتحة الحوض $M$ على حافّة الضفّة البعيدة. على حافّة الضفّة البعيدة أيضًا عمود كهرباء $N$، و
+> $MN = 12{,}6\,\mathrm{m}$ (من مخطّط المزرعة).
+> غرس وليد وتدًا $S$ بعيدًا عن القناة بحيث النقط $S$ و $E$ و $M$ على استقامة واحدة، ووتدًا $F$ على حافّة الضفّة القريبة
+> بحيث النقط $S$ و $F$ و $N$ على استقامة واحدة، ثمّ قاس $SE = 6\,\mathrm{m}$ و $EF = 5{,}4\,\mathrm{m}$. المستقيم المارّ بـ $S$
+> العمودي على الضفّتين يقطع حافّة الضفّة القريبة في $H$ وحافّة الضفّة البعيدة في $K$، و $SH = 4{,}8\,\mathrm{m}$.
+> يدخل الأنبوب $0{,}5\,\mathrm{m}$ في كلّ ضفّة، ويُباع قطعًا طول كلّ منها $4\,\mathrm{m}$.
+> (ا) احسب طول الأنبوب فوق الماء $EM$. (ب) احسب عرض القناة $HK$. (ج) كم قطعة يشتري وليد؟
+
+**The cast** (metres, TO SCALE; the farm on the near bank of the isle's Nile backdrop — the canal is a farm channel, not the
+Nile):
+
+| Thing | Built | Labels |
+|---|---|---|
+| the canal | a straight concrete channel, water 6,4 m wide, both edges drawn as straight kerbs (parallel by construction), 30 m long in view | « ضفّتاها متوازيتان » on a small sign; ∥ marks on the two kerbs in the legend's highlight |
+| the basin M, the pole N | a concrete basin mouth on the far kerb; an electricity pole with its wire; 12,6 m apart | M, N; « 12,6 m » on a dimension line along the far kerb |
+| the farm's plan | a board by the gate showing the channel, M and N, « 12,6 m » | — |
+| the stake S | 4,8 m from the near kerb | S |
+| Walid | the 3D boy (`kidFigure3d`), at S | « وليد » |
+| the two strings | taut strings from S over E and over F to the near kerb, continued over the water as dashed sight lines to M and N | E, F on two stakes on the kerb; « 6 m » on [SE], « 5,4 m » on [EF] |
+| the set-square, H, K | a big wooden right angle lying on the kerb, its arm through S; H at its foot, K across on the far kerb | H, K; « 4,8 m » on [SH]; « ؟ » on [HK] |
+| the pipe | a grey pipe lying on the bank beside E (not over the water) | « ؟ » on [EM] (a dimension line over the water) |
+| the pieces | a pile of 4 m pipe pieces, a saw | « 4 m » on a piece; « 0,5 m » on the two slots cut in the kerbs |
+
+**The sandbox** (Zero walks; nothing is asked):
+
+| He may | The world shows (TRUE) | What it lets him see |
+|---|---|---|
+| orbit, and the top view button | the channel from above: the two kerbs, the two strings meeting at S | the two triangles SEF and SMN, one inside the other, the parallels |
+| E at Walid | Walid walks along his string from S to E and back | S, E, M aligned |
+| E at the small triangle's lit corner (E), then ← → | the ghost of SEF GROWS from S along the two strings (its base staying along a kerb line) until its base lies on the far kerb — it covers SMN exactly; ← → back shrinks it | the second triangle is the first, enlarged from S (k — no number written) |
+| the tape on the near bank: S→E, E→F, S→H, a piece | « كما في نصّ التمرين » | the data are the world's |
+| slide the set-square along the near kerb | its arm lights when it passes through S; H follows | why (SH) ⟂ the banks gives H |
+| take pieces from the pile and lay them along the near kerb, saw one | pieces joined end to end, a sawn piece (always on the dry bank) | 4 m pieces, a cut |
+
+**No line over the water**: the tape, the pipe and the pieces never go over it — the water is where the unknowns are.
+
+**After his answers (consequences)**: x typed → the pipe of HIS length is laid from E over the water toward M: it stops in
+the water, reaches M, or passes it; « ؟ » on [EM] becomes his number. HK typed → a plank of HIS length is laid from H across:
+it reaches K or not. The number of pieces → Walid lays that many pieces from slot to slot and saws the last one at the far
+slot (three: the off-cut of 3 m lies on the bank; two: the pipe stops a metre short).
+
+**The questions (the paper, in order; v3/v5 kept)**: data · goal · plan of (ا) (توازي · المساواة · الطول) · why (EF) ∥ (MN)
+(three sentences of one form) · which equality gives x (three; `6/(6+x) = 5,4/12,6`) · the cross product distributed
+(32,4 · 75,6) · `x = 8` · the check (SM = 14, 5,4 × 14 = 75,6) · the classmate's (ب), width 11,2 (the copy before his own) ·
+`HK = 6,4` · the pipe 8 + 0,5 + 0,5 = 9 and the pieces (3; « قطعتان » → « $2 \times 4 = 8 < 9$ ») · the answer.
+**The legend**: S « الوتد »; E « بداية الأنبوب على الضفّة القريبة »; F « الوتد الثاني على الضفّة القريبة »; M « فتحة الحوض »; N « عمود
+الكهرباء »; H, K « قدما العمودي على الضفّتين ».
+
+### v8.2–v8.4 Missions 3, 4 and 5 — DROPPED (owner, 2026-11-29: « since each mission takes a long time → we will keep only 2 missions for each أدمج تعلّماتي; delete the last 3 missions »)
+
+The cake under its cover, the ironing board and the shadow theatre are not built. What exists of missions 3 and 4 in the code
+is deleted (« The cut to two missions », below). Their designs stay in this page's git history only.
+
+### v8.5 The numbers of mission 2 (the canal) — REPLACED by v9.2
+
+v3/v5's, unchanged: `6 ; 5,4 ; 12,6 ; 8 ; 14 ; 4,8 ; 11,2 ; 6,4 ; 9 ; 4 ; 2,25 ; 3,6` and `32,4 ; 75,6 ; 43,2 ; 11,4` — **CLEAR** in
+`scripts/lesson-bank-numbers.mjs` (re-run for v8); lesson 1's groups: clear; lessons 2–3's designs: single digits only (8, 9,
+14, 4, 6 beside small numbers). Against mission 1 (1,6 · 1,2 · 2 · 16,5 · 3 · 1,5 · 18 · 24,2 · 26,5 · 2,5 · 2,2 · 116 · 0,2 · 23,2 ·
+24): no common value ≥ 13; the two missions run on 4/3 and 3/7. The world adds no number: every label is a number of the
+statement, and « ؟ » on [EM] and [HK].
+
+### v8.6 Engine deltas for the canal — REPLACED by v9.3
+
+Reused as they are: the set host in `missionIsle/Game.js` (walking, camera, `sceneMode`, `window.__set`), `sets.js`'s contract,
+`setParts.js` (bars, lit rings, marks, the tape and the laid tape, plaques), `kit/slide.js`, `engine/kidFigure3d.js` (Walid: its
+boy — to look at, it was not looked at for mission 1), the runner's scene mode, « إلى الساحة / إلى الورقة », `skip`, `back`, the
+watch after a build, `SceneHud.jsx` with `OrbitHint`, the light skin, and the review of earlier steps and the legend of points
+being added to the runner now.
+
+| # | Delta | Size (source + tests) | Files | Who |
+|---|---|---|---|---|
+| R1 | **a base set** extracted from `sets/minaret.js` (1 270 lines): the orbit and its reset, the statement's labels (light, every angle), lit points and E's dispatch, the tape that checks (« كما في نصّ التمرين »), Zero's placing, snapshot / restore, publish → `sets/base.js`; `minaret.js` keeps the yard. With TWO sets it is still worth it: the canal would otherwise copy ≈ 450 lines | ≈ 450 moved, ≈ 60 new; mission 1's two walks re-run | `missionIsle/sets/base.js`, `sets/minaret.js` | main (3D) |
+| S2 | **the canal set**: the farm and the channel (water 6,4 m, two straight kerbs), M (the basin mouth), N (the pole and its wire), the plan board, the stakes S, E, F, the two strings and their dashed sight lines over the water, Walid, the set-square sliding on the kerb (its arm lights through S; H follows), K across; the growing ghost of SEF from S along the strings onto SMN; the pile of 4 m pieces and the saw (on the dry bank); the consequences: the pipe of his x laid over the water from E, the plank of his HK from H, his pieces laid slot to slot with the last one sawn | ≈ 700 | `missionIsle/sets/canal.js`; `sets.js` (one line, last) | main (3D) |
+| L2 | the canal's law, pure and exact: the points (S(0, −4,8), H(0, 0), K(0, 6,4), E(3,6, 0), F(9, 0), M(8,4, 6,4), N(21, 6,4)), the statement's labels, the lines the tape checks, the ghost's growth (k from 1 to 7/3), the set-square's position for which its arm passes S, every consequence for any typed x, HK and number of pieces, what the legend lights | ≈ 450 + ≈ 300 tests | `<L>/missions/canalPipe.law.js` (+ test) | opus |
+| D2 | the mission's data rewritten on the model: the complete statement (v8.1), `set: { id: 'canal', law }`, the steps of v8.1's « questions » with their facts (v3's kept), the legend's lines; `numbers.js › M2S` | ≈ 350 + ≈ 200 tests | `<L>/missions/canalPipe.js` (+ test), `numbers.js` | opus |
+| W2 | its walks: one paper-only run (`WORLD=0`: the world never touched, the mission finished) and one sandbox run (every gesture, every number and letter of the statement found among the scene's labels, the orbit while a box is open and focused, each consequence) | ≈ 230 | `e2e/lib/missions/canalPipe.mjs` | opus (alone) |
+
+**Total for mission 2: ≈ 1 560 lines of source (≈ 760 of them 3D: R1's new part and S2), ≈ 560 of tests, ≈ 230 of walk.**
+Against mission 1 as built (set 1 270, law 579, data 368, walk 231): the set is smaller because the base carries ≈ 450 of it
+and the canal has no sun, no clock and no rising board.
+
+### v8.7 Build plan (the canal) — REPLACED by v9.4
+
+| Wave | Agent | Owns (writes ONLY) | Needs | Checks |
+|---|---|---|---|---|
+| 1 | **3D-base** (main) | `sets/base.js` (new), `sets/minaret.js` (slimmed) | mission 1 as built | mission 1's two walks green after the extraction |
+| 1 | **Law-2** (opus) | `<L>/missions/canalPipe.law.js` + test | this page (v8.1) | its tests; the bank script |
+| 1 | **Cut** (opus) | the deletions of « The cut to two missions » (missions 3 and 4 everywhere listed there) | — | the lesson's tests, the board's and memo's, `defaultTests.test.js`, `endless.test.js`, `geoFigure.test.js`, the runner's render test; `check:unreached`, `check:unused` once each |
+| 2 | **Data-2** (opus) | `<L>/missions/canalPipe.js` + test; `numbers.js › M2S` (the Cut agent has removed M3, M4 before) | Law-2, Cut | its tests |
+| 2 | **3D-canal** (main) | `sets/canal.js`; `sets.js` (registry line, last) | base, Law-2 | a look |
+| 3 | **Content** (opus) | `<L>/world/index.js` (+ test): two missions; `<L>/board/*`: two stations, the memo's two openings (mission 1's numbers corrected: 26,5, not 24,5) | Data-2, Cut | tests; the status line |
+| 4 | **Walks** (opus, alone, frozen copy) | `e2e/lib/missions/canalPipe.mjs`, `e2e/lib/missions/index.mjs`, the home's walk (two cards) | all merged | mission 2 paper-only and sandbox; mission 1 again (base extracted); the home; unit 1's missions (the runner shared) |
+| 5 | main | review (≈ ten screens: the canal from the bank and from above, the strings and sight lines, Walid, the set-square through S, the ghost on SMN, the pipe at 8 and at 14, the plank at 11,2, three pieces with the off-cut), fixes, repo checks one at a time, docs, commit | — | — |
+
+### v8.8 Open points for the owner
+
+1. **The bank card**: with two built missions, the home holds two mission cards and « الامتحان الأبيض ». *Recommendation: no bank
+   card (a sheet cannot be built); the sitting is the evidence.*
+2. **The adult farmer**: Walid, his son, is the actor (the shared cast is children). *Recommendation: as written.*
+
+**Unsure**: `kidFigure3d.js`'s boy; labels crowding in the top view over a 21 m channel; whether the growing ghost of SEF reads as
+« the same triangle, larger » or as decoration.
+
+---
+
+## The cut to two missions (v8) — REPLACED by « The cut to two missions — v9 »
+
+**This lesson keeps mission 1 « ظلّ المئذنة » (built) and mission 2 « أنبوب فوق القناة » (v8.1).** Missions 3, 4 (built from v3 as
+paper) and the designed mission 5 are dropped.
+
+**What is DELETED** (one agent, « Cut », wave 1; each deletion followed by the tests that read it):
+
+| Where | What | Kept / why |
+|---|---|---|
+| `<L>/missions/` | `cakeCover.js`, `cakeCover.test.js`, `ironingBoard.js`, `ironingBoard.test.js` | — |
+| `<L>/missions/figures.js` (+ test) | the figures of missions 3 and 4 (`cuts`, `section`, `solids`, `board`); `canal` too once mission 2 is rebuilt on its set (Data-2 deletes the file when nothing imports it) | — |
+| `<L>/missions/numbers.js` (+ test) | `M3`, `M4` and what only they read; `M1` (v3's paper numbers) if nothing but the old memo reads it after Content's correction | `M1S`, `M2` → `M2S` |
+| `<L>/missions/test/rules.js` | its cases of missions 3 and 4 | the rules themselves |
+| `<L>/world/index.js` (+ test) | the two cards (missions 3, 4) from `missions` | the home: two mission cards, the exam door, the recap, the endless game |
+| `<L>/board/script.js`, `memo.js` (+ tests) | the stations and the memo's openings of missions 3 and 4 (« mission 3 in a second hour ») | two stations: mission 1 then mission 2 |
+| `e2e/lib/missions/cakeCover.mjs`, `ironingBoard.mjs`; their lines in `e2e/lib/missions/index.mjs` | the walk players | — |
+| `content/class-tests/4am/wadiya-idmajiya-talis.json` | the words « mission 3 » in its `_comment` and its teasers' framing | **the cylinder questions s8, its end pair, e4, e5, p3 are KEPT**: they are the class test's coverage of P2 (they check a nested `thales` configuration, not the mission) |
+| `<L>/world/endless.js` (+ test) | nothing deleted: the kinds `cylinder` and `cone` are relabelled `from: '2 متوسط'` / `'3 متوسط'` (they no longer come from « المهمّة 3 ») | the endless game keeps the volumes as bare calculations |
+| `components/GeoFigure.jsx`, `geoFigure.js` (+ test) — the `ellipses` part (B8) | deleted IF nothing else reads it after `figures.js` goes: today only `figures.js › solids` and `missions/MissionRunner.render.test.jsx` (a fixture) use it; `manipulations/geometry/ConeCylinder.jsx` draws its own ellipses | the Cut agent greps, deletes the part and the fixture's line, runs `geoFigure.test.js` |
+| the runner's B3 figure panel and B4 figure choices | deleted IF no mission reads them after the cut (mission 1 and the rebuilt mission 2 use the set, not the panel); `check:unreached` / `check:unused` decide | the decimal and fraction boxes, MathText, `scene` mode |
+| `apps/web/scripts/lesson-v2-status.mjs` | nothing: its M1 check counts mission files (two remain, each with its test) | — |
+| this page | §3.3, §3.4, §3.5, v8.2–v8.4 are marked DROPPED | — |
+
+**P2 « ربط المجسّمات (المخروط والأسطوانة) بمقطعها المحوري، وصياغة معادلة لحساب بُعد ثم حجم » loses its mission.** Mission 2
+cannot carry it (a canal is plane), and grafting a cone onto mission 1 or 2 would be a second exercise inside one. **Recommendation:
+P2 is met by the bank** — the exam sitting « الامتحان الأبيض » serves the bank as it is, with its 34 P2 questions (levels 1–5:
+r from h, h from r, h = r, then V = kπ), and it is the lesson's EVIDENCE, re-judged by the server — **and by the class test**,
+whose cylinder questions (s8, its end pair, e4, e5, p3) stay. The missions do not touch P2 any more; the home says so in the
+exam door's sentence (« الامتحان الأبيض: تمارين الوحدة كلّها، ومنها المجسّمات ومقطعها المحوري »). Mission 2 keeps P2's other
+half, the EQUATION (6 / (6 + x)).
+
+**What « finished » rests on**: the two missions done (`allDone` reads `lesson.missions` — and `lesson.bank` only if a bank card
+is kept: open point 1). Missions are never evidence, so « finished » carries NO evidence of a الكفاءة; the evidence of P1, P2
+and P3 is the sitting's alone. After the two missions the end card sends to it: « أنهيتَ المهمّتين. الآن الامتحان الأبيض: هو
+الذي يقيس كفاءاتك. »
+
+**For the main session** (`CLAUDE.md`, not this page): the bullet « The LAST lesson of each unit … is three missions … » now
+reads, by the owner's word: « … is TWO built missions (the rule below), a recap of the unit and the bank as training exams ».
+
 
 **v5.1**: gate A's fourth reading (`docs/reports/gates/UNIT9_L4_GATE_A_4.md`) gave mission 1 a « go » with ten conditions; they
 are folded in on the page where each sits (§2.3, §2.4, §3.1, §4, §5.0, the Build plan) and listed in « Gate A, fourth reading,
@@ -366,7 +743,7 @@ measure), Amina in the yard with her stick — **the first 3D person of the plat
 
 Keys: 🔑, 📐 (the half base, as lesson 1), the configuration seen by the slide. P1, P3.
 
-### 3.2 Mission 2 — « أنبوب فوق القناة » (P1, P2, P3) — 25 minutes
+### 3.2 Mission 2 — « أنبوب فوق القناة » — DELETED (v9: mission 2 is the cake)
 
 **The paper**: « يريد فلّاح مدّ أنبوب ماء فوق قناة سقي مستقيمة ضفّتاها متوازيتان، من النقطة $E$ على حافّة الضفّة القريبة إلى
 فتحة الحوض $M$ على حافّة الضفّة البعيدة. على حافّة الضفّة البعيدة عمود كهرباء $N$. غرس الفلّاح وتدًا $S$ بعيدًا عن القناة،
@@ -420,7 +797,7 @@ plan board, steps 4 and 11's measures become ONE free scene step (« قس ما �
 
 Keys: 🔑 (banks), 📐, the equation, k = 3/7 twice. P1, P2, P3.
 
-### 3.3 Mission 3 — « الكعكة تحت الغطاء » (P2, P3) — 25 minutes
+### 3.3 Mission 3 — « الكعكة تحت الغطاء » (P2, P3) — 25 minutes — v9: this is mission 2 again, rebuilt on the owner's model in v9.1
 
 **The paper**: « في واجهة محلّ حلويات، تُعرض كعكة تحت غطاء شفّاف على شكل مخروط دوران. الكعكة أسطوانة دوران، قاعدتها على
 قاعدة الغطاء، تُخبز في قالب. (ا) ما أكبر ارتفاع $h$ يمكن أن تكون عليه الكعكة تحت الغطاء؟ (ب) احسب حجم الكعكة، ثمّ أعط
@@ -465,7 +842,7 @@ Zero stretches the tape and stacks the rings; the measures are one free scene st
 Keys: 🔑 in the section (two routes), 🔍 (the small cone over the cake = the cover × 3/4, in the model copy), the volumes, the
 equation. P2, P3.
 
-### 3.4 Mission 4 — « طاولة الكيّ » (P1, P3) — 30 minutes
+### 3.4 Mission 4 — « طاولة الكيّ » (P1, P3) — 30 minutes — DROPPED (the cut to two missions)
 
 **The paper**: « اشترت ريم طاولة كيّ، وهي مطويّة في علبتها مع ورقة تعليمات. قبل أن تفتحها تريد أن تعرف: (ا) هل يكون اللوح
 أفقيًّا بعد الفتح؟ علّل. (ب) ما المسافة $AB$ تحت اللوح؟ (ج) ما ارتفاع اللوح عن الأرض، وهل يناسبها لوح ارتفاعه بين
@@ -524,7 +901,7 @@ Keys: the converse (both ways), 🦋 or 🔍, Pythagoras, the isosceles altitude
 is his act »)**: before opening, the height cannot be read — it is the unknown; after opening, the tape reading is the WORLD's
 verdict on his number, given only after he typed it.
 
-### 3.5 (Not built) a fifth situation if the owner wants five — « مسرح خيال الظلّ »
+### 3.5 (Not built) a fifth situation if the owner wants five — « مسرح خيال الظلّ » — DROPPED (the cut to two missions)
 
 A lamp L, a cut-out camel 0,24 m tall, a screen 3 m from the lamp and 1,2 m tall (a school club's shadow theatre). Acts: the
 tape lamp → screen (3), the cut-out's height (0,24), the slide of the cut-out along the bench (its shadow grows and shrinks
