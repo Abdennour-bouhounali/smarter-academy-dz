@@ -5,11 +5,13 @@
  * with « اترك », the rays, and what the world has just answered on the RIGHT edge (world.css « WHERE THE MESSAGES
  * STAND »). The kit's « E » prompt stands at the bottom centre (`LessonWorld`). Everything is read from the set's state
  * (`set`, published by the world); it computes nothing. Light: the palette of a sheet (`mission.css › .ms-scene`).
+ * `tour === 'paper'` (`tour.js`, the first visit only): « إلى الورقة » carries the gold ring and its bubble.
  */
 import { useState } from 'react';
 import { Clock, Coins, FileText, Move3d, NotebookPen, PenLine, RotateCcw, Sun, X } from 'lucide-react';
 import { Instruction } from '../kit/Instruction';
 import { Tx } from './parts';
+import { TOUR_SAYS } from './tour';
 
 const clock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -52,6 +54,7 @@ export default function SceneHud({
   onPutDown,
   onRays,
   onPaper = null,
+  tour = null,
 }) {
   const [book, setBook] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -71,9 +74,18 @@ export default function SceneHud({
           {coins}
         </span>
         {onPaper && (
-          <button type="button" className="ms-btn ms-btn--go" data-ms-to-paper onClick={onPaper}>
-            <PenLine size={18} aria-hidden="true" /> إلى الورقة
-          </button>
+          <span className="ms-beacon-at">
+            <button
+              type="button"
+              className={`ms-btn ms-btn--go ${tour === 'paper' ? 'ms-beacon' : ''}`}
+              data-ms-to-paper
+              data-ms-beacon={tour === 'paper' ? 'on' : undefined}
+              onClick={onPaper}
+            >
+              <PenLine size={18} aria-hidden="true" /> إلى الورقة
+            </button>
+            {tour === 'paper' && <TourBubble text={TOUR_SAYS.paper} at="paper" />}
+          </span>
         )}
         <button type="button" className="ms-x" aria-label="خروج" data-ms-close onClick={onClose}>
           <X size={20} aria-hidden="true" />
@@ -158,6 +170,19 @@ export default function SceneHud({
       )}
       <span hidden data-ms-ghost={set.ghost ?? 'none'} data-ms-string={set.string} data-ms-table={set.table} />
     </div>
+  );
+}
+
+/**
+ * THE WAY INTO THE YARD (`tour.js`): the bubble under the button the ring stands on — « إلى الساحة » over the paper,
+ * « إلى الورقة » in the yard. It says what the yard is for, never an answer; it takes no click (`pointer-events: none`)
+ * and stands under the header's left end, away from the robot, the statement and the answer box. `leaving`: it fades.
+ */
+export function TourBubble({ text, at, leaving = false }) {
+  return (
+    <span className={`ms-tour ${leaving ? 'is-leaving' : ''}`} data-ms-tour-bubble={at} role="status">
+      {text}
+    </span>
   );
 }
 

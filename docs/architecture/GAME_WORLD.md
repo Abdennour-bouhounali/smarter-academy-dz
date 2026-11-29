@@ -348,7 +348,27 @@ of the first build were removed by the owner's rule. The scene's HUD is LIGHT (`
 `data-ms-scene`, `data-ms-tape`, `data-ms-tape-read`, `data-ms-hour`, `data-ms-ghost`, `data-ms-string`, `data-ms-ray`,
 `data-ms-orbit`, `data-ms-orbit-hint`, `data-ms-to-scene`, `data-ms-to-paper`; `window.__set` (dev: read the state and the
 labels, PLACE Zero at a lit point facing a way — never an answer). The half-way save keeps `snapshot.set` (the hour, the
-string, the ghost) and `world.restoreSet` rebuilds the yard. People of a statement are the 3D child
+string, the ghost) and `world.restoreSet` rebuilds the yard.
+**The way into the yard, shown once (owner, 2026-11-29: « the student may not know the ability to move inside the world »;
+`missions/tour.js`, generic: every mission with `set`).** At the mission's start a gold ring (the warm accent of the light
+palette, pulsing; still under reduced motion) stands on « إلى الساحة » with a bubble under it (« ادخل ساحة التمرين: غيّر ساعة
+المسجد فتتحرّك الشمس والظلال، ودُر حول المشهد بالفأرة. »); once the yard is open the ring moves to « إلى الورقة » (« جرّب
+ما شئت هنا، ثمّ عُد إلى ورقتك وابدأ الحلّ. »); back on the paper it is over. It blocks nothing: the bubbles take no click
+and stand under the header's left end; an answer on the paper (the robot's first gesture excepted), or 4 s of typing,
+makes the ring fade. Its end is kept in the half-way save (`snapshot.tour: 'done'`): a reload or a resume never shows it
+again (a mission FINISHED loses its half-way save, so a replay shows it once more). Hooks: `data-ms-tour` on the root
+(`scene` → `paper` → `done`, or `fade` → `done`), `data-ms-beacon="on"`, `data-ms-tour-bubble`.
+**Looking back and around, at any moment (owner, 2026-11-29: « the student must be able at any time to review the previous
+questions' answers »; `missions/review.js`, `missions/Look.jsx`, generic: every mission).** Beside « الخطوة n من N » a chip
+per passed stage (`data-ms-steps`, `data-ms-peek`) opens that stage READ-ONLY over the middle column (`data-ms-past`): each
+step's question as asked, what he wrote (his data, his questions, his plan, or his lines of « ورقتي »), what was said at its
+success (`snapshot.past`). « عُد إلى الخطوة n » (`data-ms-peek-back`) closes it: the current step was never unmounted, so
+its half-typed boxes are intact, and the box he typed in last takes the focus back (the chips never take the focus). A
+mission's NAMED POINTS (`sit.points: [{ id, text, from? }]`, one line each from the statement and the steps' sentences,
+never a number; `from`: listed from that step on) get the legend « النقاط » at the head of the paper (`data-ms-legend-open`,
+`data-ms-legend`, `data-ms-point`); pointing at a letter calls `world.spot(id)` → `Game.sceneSpot` → the set's
+`spotPoint(id)`: a gold ring pulses on its place for 3 s and the orbit turns, centred on it (`sceneSet.spot`). « ورقتي »
+stays the left column of every step, its sections unfolded on demand. People of a statement are the 3D child
 `engine/kidFigure3d.js` (KidFigure's palette). Shared parts: `missionIsle/setParts.js` (drawn shadows on a wall or a roof,
 lit rings, tie marks, the tape and its reading, the level string, the table, the clock, a plaque, a bar oriented by a
 quaternion). **Shared helpers moved to the kit the same day:** `kit/slide.js` (the slide with a `step` in metres a mark,

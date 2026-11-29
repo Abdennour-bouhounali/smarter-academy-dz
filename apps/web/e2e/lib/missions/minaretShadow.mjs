@@ -5,7 +5,11 @@
 // ← → slide it mark by mark until the screen's reading says the mark, E ties it; the clock, Amina, the string, the
 // ghost, the table, the paper. Every value typed is the lesson's own (`numbers.js › M1S`); which mistake comes first is
 // this walk's (§7): one wrong act and the FACT that answers it, a measure he does not need simply written, the
-// judgement built (his ray on E or not).
+// judgement built (his ray on E or not). Then (owner, 2026-11-29): the way into the yard shown once (a ring on « إلى الساحة »,
+// then on « إلى الورقة », never again — not after a resume; on the paper alone it fades after his first answer), step 3
+// opened read-only while « KL » is half-typed (the value and its focus kept), and L shown from the legend « النقاط ».
+import { typed } from './play.mjs';
+
 const state = (p) => p.evaluate(() => window.__set.state());
 const markOf = (read) => Math.round(Number(String(read).replace(',', '.')) * 10);
 
@@ -107,9 +111,50 @@ export const MINARET_SHADOW = {
       check(o?.on && Math.abs(o.yaw - yaw0) > 0.3, `the view did not turn with the mouse (${JSON.stringify(o)})`);
     };
 
+    // ── THE WAY INTO THE YARD, once (MissionRunner › tour.js): the ring on « إلى الساحة », then on « إلى الورقة » ──
+    const tour = () => p.getAttribute('.ms-root', 'data-ms-tour').catch(() => null);
+    const rings = () => p.locator('[data-ms-beacon="on"], [data-ms-tour-bubble]').count();
+    check(
+      await p
+        .waitForSelector('[data-ms-to-scene][data-ms-beacon="on"]', { timeout: 15000 })
+        .then(() => true)
+        .catch(() => false),
+      'no ring on « إلى الساحة » at the mission’s start',
+    );
+    check((await p.locator('[data-ms-tour-bubble="scene"]').count()) === 1, 'no bubble beside « إلى الساحة »');
+    await p.waitForTimeout(700);
+    await shot('tour-to-yard');
+    if (world) {
+      await p.click('[data-ms-to-scene]');
+      await p.waitForSelector('[data-ms-scene="on"]', { timeout: 15000 });
+      check(
+        (await p.locator('[data-ms-to-paper][data-ms-beacon="on"]').count()) === 1 &&
+          (await p.locator('[data-ms-tour-bubble="paper"]').count()) === 1,
+        'the ring did not move to « إلى الورقة » once the yard was open',
+      );
+      await p.waitForTimeout(900);
+      await shot('tour-to-paper');
+      await p.click('[data-ms-to-paper]');
+      await p.waitForSelector('[data-ms-paper]', { timeout: 15000 });
+      check(
+        (await tour()) === 'done' && !(await rings()),
+        `the guidance did not end on the paper (« ${await tour()} »)`,
+      );
+    }
     await dataStep();
+    // the paper alone: his first answer made the ring fade, for good
+    await p.waitForTimeout(800);
+    check(
+      (await tour()) === 'done' && !(await rings()),
+      `the ring is still there after his answers (« ${await tour()} »)`,
+    );
     await goalStep();
     await p.waitForSelector('[data-ms-at="hourPick"]', { timeout: 20000 });
+    // the legend « النقاط »: the statement's points only (W and L come with their steps)
+    await p.click('[data-ms-legend-open]');
+    const early = (await p.getAttribute('[data-ms-legend]', 'data-ms-legend').catch(() => '')) ?? '';
+    check(early === 'K,S,E', `the legend at the hour's step lists « ${early} », not K,S,E`);
+    await p.click('[data-ms-legend-open]');
     check(!(await sceneOn()), 'the scene opened by itself: the paper must never wait for the world');
     await shows(
       [m(M1S.side), m(M1S.face), m(M1S.E), m(M1S.riser), `${w(M1S.stairs)} درجة`, m(M1S.stick), m(M1S.ten), '؟'],
@@ -206,6 +251,48 @@ export const MINARET_SHADOW = {
       await shot('orbit-closer');
       await p.click('[data-ms-orbit-reset]');
     }
+    if (process.env.VIA_HOME === '1')
+      check((await tour()) === 'done' && !(await rings()), 'the ring came back after the resume');
+    // ── LOOKING BACK (Look.jsx): step 3 read-only while « KL » is half-typed, then back — the value and its focus kept ──
+    await p.waitForSelector('[data-ms-written]:not([disabled])', { timeout: 8000 }).catch(() => {});
+    if (await p.locator('[data-ms-written]').count()) await p.click('[data-ms-written]');
+    const half = typed(N, M1S.E);
+    await p.fill('[data-ms-in="kl"]', half);
+    await p.focus('[data-ms-in="kl"]');
+    check(
+      (await p.getAttribute('[data-ms-steps]', 'data-ms-steps').catch(() => '')) === '1,2,3,4',
+      'the chips of the passed steps are not 1,2,3,4',
+    );
+    await p.click('[data-ms-peek="3"]');
+    const card = (
+      await p
+        .locator('[data-ms-past="3"]')
+        .innerText()
+        .catch(() => '')
+    ).replace(/\s+/g, ' ');
+    check(/أيّ ظلّ للعصا/.test(card) && /العاشرة/.test(card), `step 3 read-only shows « ${card.slice(0, 120)} »`);
+    await p.waitForTimeout(500);
+    await shot('review-step-3');
+    await p.click('[data-ms-peek-back]');
+    await p.waitForTimeout(300);
+    const back = await p.evaluate(() => ({
+      v: document.querySelector('[data-ms-in="kl"]')?.value,
+      f: document.activeElement?.getAttribute('data-ms-in'),
+    }));
+    check(
+      back.v === half && back.f === 'kl',
+      `back from step 3: KL holds « ${back.v} », the focus is on « ${back.f} »`,
+    );
+    // ── THE POINTS (the legend): L is listed from this step on, and pointing at it shows it in the scene ──
+    await p.click('[data-ms-legend-open]');
+    const now = (await p.getAttribute('[data-ms-legend]', 'data-ms-legend').catch(() => '')) ?? '';
+    check(now.split(',').includes('L'), `the legend at « KL » lists « ${now} », no L`);
+    await p.click('[data-ms-point="L"]');
+    await p.waitForTimeout(1300);
+    check((await state(p)).spot === 'L', `L was not shown in the scene (spot « ${(await state(p)).spot} »)`);
+    await shot('legend-L');
+    await p.click('[data-ms-legend-open]');
+    await p.focus('[data-ms-in="kl"]');
     await work('kl', { kl: M1S.E, le: '20' }, { wrong: true });
     await work('kl', { kl: M1S.E, le: M1S.face });
     await work('ratio', { le: M1S.face, a: M1S.ten, b: M1S.stick, ls: '12,375' }, { wrong: true });

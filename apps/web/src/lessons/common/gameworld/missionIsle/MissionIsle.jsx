@@ -424,6 +424,7 @@ const WORLD = {
             putDown: () => game.scenePutDown(),
             rays: () => game.sceneRays(),
             viewReset: () => game.sceneViewReset(),
+            spot: (id) => game.sceneSpot(id),
           }}
           set={s.sceneSet}
           resume={s.partial[s.mission.id] ?? null}

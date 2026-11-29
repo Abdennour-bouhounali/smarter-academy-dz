@@ -39,6 +39,14 @@
  * act: 'free' })`: Zero walks; back with « إلى الورقة » or E at Amina's table). A check's `scene` is SHOWN by the world
  * without holding the paper (`world.run`, not awaited); the verdict is the check's. `skip(ctx)` passes a step over; a
  * `check` may return `back: stepId` after its fact. The half-way save keeps the set's state (`world.restoreSet`).
+ * THE WAY INTO THE YARD, once (`tour.js`, owner 2026-11-29): a mission with a world opens with a ring and a bubble on
+ * « إلى الساحة », then on « إلى الورقة » once the yard is open, then never again (`tour: 'done'` in the half-way save).
+ * It blocks nothing: an answer on the paper, or a few seconds of typing, and the ring fades for good.
+ * LOOKING BACK AND AROUND at any moment (`review.js`, `Look.jsx`, owner 2026-11-29): the chips beside « الخطوة n من N »
+ * open a passed step READ-ONLY (its question, what he wrote, what was said: `past`) over the middle of the paper, and
+ * « عُد » gives the current step back as he left it (its boxes, and the focus of the one he was typing in); a mission
+ * with named points (`sit.points`: { id, text, from? }) has the legend « النقاط » at the head of the paper — pointing at
+ * a letter calls `world.spot(id)` (the set pulses it and turns the view to it).
  * A mission left half-way is KEPT: `world.keep(snapshot)` at each step forward, `resume` given back next time.
  * Each right answer is celebrated, the end of the mission more; what must be tapped carries « اضغط هنا ».
  */
@@ -48,7 +56,10 @@ import { M } from '../kit/parts';
 import Ink from './Ink';
 import { Box, Choice, Connect, FigurePanel, Sheet, ShapeLine, Tx } from './parts';
 import { finaleLine, playScene, shapeFull, shapeValues, whole } from './shape';
-import SceneHud, { OrbitHint } from './SceneHud';
+import SceneHud, { OrbitHint, TourBubble } from './SceneHud';
+import { LegendToggle, PastCard, PointLegend, StepChips } from './Look';
+import { passedStages, passedSteps, pointsMet } from './review';
+import { TOUR_FADE_MS, TOUR_SAYS, TOUR_TYPING_MS, tourKept, tourNext, tourStart } from './tour';
 import './mission.css';
 
 const BRAVO = ['أحسنت!', 'ممتاز!', 'رائع!', 'صحيح!', 'هكذا!'];
@@ -59,10 +70,13 @@ const clock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Ma
 const val = (x, ctx) => (typeof x === 'function' ? x(ctx) : x);
 
 /** The exam paper: its text whole; what he taps in it — its data and conditions, then its question. */
-function Paper({ sit, mode, data, goals, next, late, onMark, onGoal }) {
+function Paper({ sit, mode, data, goals, next, late, onMark, onGoal, legend = null }) {
   return (
     <aside className="ms-paper" data-ms-paper>
-      <h3>{sit.session}</h3>
+      <h3>
+        {sit.session}
+        {legend}
+      </h3>
       <p>
         {sit.paper.map((p, i) => {
           let el;
@@ -232,16 +246,25 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
   const [open, setOpen] = useState('data');
   const [found, setFound] = useState(null);
   const [picked, setPicked] = useState([]); // « أربط »: the data tied to the question
-  const [owed, setOwed] = useState(null); // a condition the world has just shown: to add to « المعطيات » // the faulty line he found in a classmate's copy (a `review` step)
+  const [owed, setOwed] = useState(null);
+  const [past, setPast] = useState({}); // what was said at each passed step (its card, read-only)
+  const [peek, setPeek] = useState(null); // the passed stage open read-only, or null
+  const [legend, setLegend] = useState(false);
+  const [lit, setLit] = useState(null);
+  const lastBox = useRef(null); // the box he typed in last: it takes the focus back when the card closes // a condition the world has just shown: to add to « المعطيات » // the faulty line he found in a classmate's copy (a `review` step)
   // THE FIGURE (B3): what the world draws of the situation — the mission's, a step's, or what his answer built
   const [fig, setFig] = useState(() =>
     sit.figure ? { spec: val(sit.figure, { vals: {}, fails: 0, data: [], plan: [] }), from: 'mission' } : null,
   );
   const [built, setBuilt] = useState(0); // how many figures his answers built (`data-ms-built`)
+  // the way into the yard, shown once per mission (`tour.js`): 'scene' → 'paper' → 'done' (or 'fade' → 'done')
+  const [tour, setTour] = useState(() => tourStart(sit, resume));
   const acts = useRef(0);
-  const act = () => {
+  /** He did something on the paper (`own: false` — the robot's first gesture, which is not his). */
+  const act = (own = true) => {
     acts.current += 1;
     setIdle(false);
+    if (own && phase === 'play' && read) setTour((t) => tourNext(t, 'answer'));
   };
   const step = phase === 'play' ? steps[i] : null;
   const late = sit.data.filter((d) => d.late).map((d) => d.id);
@@ -263,6 +286,22 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
   const sceneOn = Boolean(sit.set) && playing && away;
   const sceneAct = sceneOn ? 'free' : null;
   const sceneReady = sceneOn;
+  // the yard opened moves the ring to « إلى الورقة »; back on the paper, the guidance is over
+  useEffect(() => {
+    setTour((t) => tourNext(t, sceneOn ? 'open' : 'close'));
+  }, [sceneOn]);
+  // a few seconds of typing while the ring still waits on « إلى الساحة »: it leaves by itself
+  const typing = Object.values(v).some((x) => x != null && String(x).trim() !== '');
+  useEffect(() => {
+    if (tour !== 'scene' || !typing) return undefined;
+    const t = setTimeout(() => setTour((x) => tourNext(x, 'typed')), TOUR_TYPING_MS);
+    return () => clearTimeout(t);
+  }, [tour, typing]);
+  useEffect(() => {
+    if (tour !== 'fade') return undefined;
+    const t = setTimeout(() => setTour((x) => tourNext(x, 'faded')), TOUR_FADE_MS);
+    return () => clearTimeout(t);
+  }, [tour]);
   const shape = step?.kind === 'work' ? (val(step.shape, ctx) ?? []) : null;
   const full = shape ? shapeFull(shape, v) : false;
   /** A figure to draw (`undefined`: nothing changes, `null`: the panel is cleared); `made` = his answer built it. */
@@ -352,6 +391,7 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
   const stars = slips <= 2 ? 3 : slips <= 5 ? 2 : 1;
   // A MISSION LEFT HALF-WAY IS KEPT (his world save, private): at each step forward what his copy holds is handed to the
   // world; the card offers « أكمل من حيث توقّفت » next time. The clock goes on from where it was.
+  const over = tourKept(tour);
   const setSnap = set
     ? {
         hour: set.hour ?? 10,
@@ -378,13 +418,27 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
     fig,
     built,
     set: setSnap,
+    tour: over,
+    past,
   };
   const keep = useRef(snapshot);
   keep.current = snapshot;
   useEffect(() => {
     if (phase === 'play' && read && (i > 0 || data.length > 0)) world.keep?.(keep.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, read, i, data.length, goals.length, plan.length, lines.length, measured.length, set?.string, set?.ghost]);
+  }, [
+    phase,
+    read,
+    i,
+    data.length,
+    goals.length,
+    plan.length,
+    lines.length,
+    measured.length,
+    set?.string,
+    set?.ghost,
+    over,
+  ]);
   const takeBack = () => {
     const s = resume;
     setI(Math.min(s.i ?? 0, steps.length - 1));
@@ -401,7 +455,9 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
     setOwed(s.owed ?? null);
     if (s.fig !== undefined) setFig(s.fig);
     setBuilt(s.built ?? 0);
+    setPast(s.past ?? {});
     if (s.set) world.restoreSet?.(s.set);
+    setTour(tourStart(sit, s));
     setRead(true);
     setPhase('play');
   };
@@ -413,6 +469,8 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
   const advance = (pay = 10) => {
     act();
     setV({});
+    setPeek(null);
+    lastBox.current = null;
     setPicked([]);
     // a step that has nothing to ask now is passed over (`skip`: the hour, when he measured one stick shadow only)
     let j = i + 1;
@@ -440,7 +498,7 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
   };
 
   const mark = (id, demo = false) => {
-    act();
+    act(!demo);
     setData((d) => (d.includes(id) ? d : [...d, id]));
     const d = sit.data.find((x) => x.id === id);
     setFact(demo ? `الروبوت سطّر « ${d.text} » وكتبه في المعطيات. دورك: سطّر كلّ ما يلزمك من النصّ.` : d.say);
@@ -475,6 +533,7 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
     }
     if (step.figure !== undefined) draw(val(step.figure, ctx), step.id, true);
     setFact(step.why);
+    setPast((x) => ({ ...x, [step.id]: step.why }));
     return undefined;
   };
   // FREE TRIES: the world carries out his number whatever it is (a free try is never a slip); the lines of a try that
@@ -504,6 +563,7 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
     }));
     if (r.owe && !data.includes(r.owe)) setOwed(r.owe);
     setFact(r.fact);
+    if (r.ok && r.fact) setPast((x) => ({ ...x, [step.id]: r.fact }));
   };
   const tie = () => {
     const miss = step.must.find((id) => !picked.includes(id));
@@ -550,10 +610,24 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
         ...fresh.map((l, k) => ({ id: fresh.length > 1 ? `${step.id}-${k}` : step.id, ...l })),
       ]);
     setFact(said ?? null);
+    if (said) setPast((x) => ({ ...x, [step.id]: said }));
     return advance(step.pay ?? 10);
   };
 
   const stage = phase === 'play' ? step.stage : STAGES;
+  const stages = passedStages(steps, i, phase);
+  const looking = peek != null && stages.includes(peek);
+  const met = pointsMet(sit, i, phase);
+  /** « عُد »: the current step again, as he left it; the box he was typing in takes the focus back. */
+  const unpeek = () => {
+    setPeek(null);
+    const n = lastBox.current;
+    if (n) requestAnimationFrame(() => document.querySelector(`.ms-root [data-ms-in="${n}"]`)?.focus());
+  };
+  const spot = (id) => {
+    setLit(id);
+    world.spot?.(id);
+  };
   const nextMark = first.find((d) => !data.includes(d.id))?.id;
   const ASK = !read
     ? 'اقرأ التمرين كلّه أوّلًا، حتّى آخر سؤال.'
@@ -631,11 +705,13 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
         data-ms-busy={busy}
         data-ms-read={read}
         data-ms-away={away ? 'yes' : 'no'}
+        data-ms-tour={tour}
       >
         <SceneHud
           set={set}
           ask="ساحة التمرين: الساعة والشريط ومثلّث العصا والخيط بين يديك."
           onPaper={() => setAway(false)}
+          tour={tour}
           stage={stage}
           stages={STAGES}
           left={left}
@@ -671,8 +747,20 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
       data-ms-read={read}
       data-ms-ray={set?.ray ?? 'none'}
       data-ms-table={set ? 'open' : undefined}
+      data-ms-tour={sit.set ? tour : undefined}
+      data-ms-looking={looking ? peek : undefined}
+      onFocusCapture={(e) => {
+        const n = e.target.getAttribute?.('data-ms-in');
+        if (n) lastBox.current = n;
+      }}
     >
       <header className="ms-head">
+        <StepChips
+          stages={stages}
+          current={stage}
+          peek={looking ? peek : null}
+          onPeek={(k) => (k ? setPeek(k) : unpeek())}
+        />
         <b className="ms-count" data-ms-progress={`${stage}/${STAGES}`}>
           الخطوة {stage} من {STAGES}
         </b>
@@ -698,9 +786,21 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
           {coins}
         </span>
         {sit.set && playing && (
-          <button type="button" className="ms-tool" data-ms-to-scene disabled={busy} onClick={() => setAway(true)}>
-            إلى الساحة
-          </button>
+          <span className="ms-beacon-at">
+            <button
+              type="button"
+              className={`ms-tool ${tour === 'scene' || tour === 'fade' ? 'ms-beacon' : ''} ${tour === 'fade' ? 'is-leaving' : ''}`}
+              data-ms-to-scene
+              data-ms-beacon={tour === 'scene' ? 'on' : undefined}
+              disabled={busy}
+              onClick={() => setAway(true)}
+            >
+              إلى الساحة
+            </button>
+            {(tour === 'scene' || tour === 'fade') && (
+              <TourBubble text={TOUR_SAYS.scene} at="scene" leaving={tour === 'fade'} />
+            )}
+          </span>
         )}
         <button type="button" className="ms-x" aria-label="خروج" data-ms-close onClick={onClose}>
           <X size={20} aria-hidden="true" />
@@ -717,10 +817,26 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
           late={late}
           onMark={(id) => mark(id)}
           onGoal={goal}
+          legend={met.length ? <LegendToggle open={legend} onToggle={() => setLegend((x) => !x)} /> : null}
         />
         <div className="ms-stage">
-          {phase === 'play' && fig && <FigurePanel figure={fig.spec} from={fig.from} built={built} />}
-          {playing && step.kind === 'plan' && plan.length < step.order.length && (
+          {looking && (
+            <PastCard
+              stage={peek}
+              current={phase === 'play' ? stage : null}
+              steps={passedSteps(steps, i, phase).filter((x) => x.stage === peek)}
+              sit={sit}
+              ctx={ctx}
+              lines={lines}
+              data={data}
+              goals={goals}
+              plan={plan}
+              past={past}
+              onBack={unpeek}
+            />
+          )}
+          {!looking && phase === 'play' && fig && <FigurePanel figure={fig.spec} from={fig.from} built={built} />}
+          {!looking && playing && step.kind === 'plan' && plan.length < step.order.length && (
             <div className="ms-connect" data-ms-plan-pick>
               <p className="ms-connect__goal">
                 <Tx s={sit.goals[0].text} />
@@ -742,7 +858,7 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
               </div>
             </div>
           )}
-          {playing && step.kind === 'connect' && (
+          {!looking && playing && step.kind === 'connect' && (
             <Connect
               goal={sit.goals.find((g) => g.id === step.goal)}
               items={[
@@ -756,7 +872,7 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
               }}
             />
           )}
-          {playing && step.kind === 'review' && (
+          {!looking && playing && step.kind === 'review' && (
             <div className="ms-model ms-review" data-ms-review={found ?? 'open'}>
               <h3>{step.title}</h3>
               <ol>
@@ -776,7 +892,7 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
               </ol>
             </div>
           )}
-          {phase === 'model' && (
+          {!looking && phase === 'model' && (
             <div className="ms-model" data-ms-copy>
               <h3>{sit.session} — الحلّ</h3>
               {sit.model.map((l, k) =>
@@ -1005,7 +1121,10 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
         />
       </div>
 
-      {sit.set && step?.kind !== 'review' && <OrbitHint set={set} onReset={() => world.viewReset?.()} paper />}
+      {legend && met.length > 0 && <PointLegend points={met} lit={lit} onSpot={spot} />}
+      {sit.set && !looking && step?.kind !== 'review' && (
+        <OrbitHint set={set} onReset={() => world.viewReset?.()} paper />
+      )}
       {win && !finale && (
         <div key={win.id} className="ms-win" data-ms-win={win.pay} aria-live="polite">
           <b>{win.word}</b>
