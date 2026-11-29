@@ -1,23 +1,37 @@
 /**
- * The walk of « سباق الأعداد », the endless game of a unit's last lesson (dev server on :5173):
- * `node e2e/missionRun.mjs <out>`. Through the UI at 1366×768: the door of the home, the game's card, a run played
+ * The walk of the ENDLESS GAME of a unit's last lesson (dev server on :5173, or E2E_BASE):
+ *   `node e2e/missionRun.mjs <out>` — « سباق الأعداد » of unit 1 (`/__qa/missions`), as before;
+ *   `node e2e/missionRun.mjs <lesson> <out>` — the endless game of a lesson with players in `e2e/lib/missions/`, from
+ *   its REAL address (`?world=1`, a student signed in on a mocked API), e.g. `wadiya-idmajiya-talis` « سباق الأطوال ».
+ * Through the UI at 1366×768: the door of the home, the game's card, a run played
  * with the keys — right gates (the score rises, a level is passed), then wrong gates on purpose (a heart is lost, the
  * fact of the wrong gate is shown, the run stops while it is read), the end card and the best score, back to the island.
  * It reads the right lane from the page's own data (`window.__world.runner.round.right`): the walk checks the GAME, not
  * the maths (the rounds are unit-tested). Fails on a text under 18 px, a gate number off the screen or over another, a
- * page error.
+ * page error — and on a sign that is not ONE BARE CALCULATION (owner, 2026-11-27: no letter, no figure on the sign).
  */
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { GL_ARGS } from './lib/gpu.mjs';
 
-const out = process.argv[2] ?? '/tmp/mission-run';
+const BASE = process.env.E2E_BASE || 'http://localhost:5173';
+const lessonArg = /^[a-z][a-z0-9-]*$/.test(process.argv[2] ?? '') ? process.argv[2] : null;
+const out = (lessonArg ? process.argv[3] : process.argv[2]) ?? `/tmp/mission-run${lessonArg ? `-${lessonArg}` : ''}`;
 mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ args: GL_ARGS });
-const p = await b.newPage({ viewport: { width: 1366, height: 768 } });
+let p;
+if (lessonArg) {
+  const { loadMissionNumbers } = await import('./lib/missions/data.mjs');
+  const { studentPage } = await import('./lib/missions/play.mjs');
+  const { url } = await loadMissionNumbers(lessonArg);
+  ({ page: p } = await studentPage(b, { uid: 9413, lessonId: lessonArg, url }));
+} else {
+  p = await b.newPage({ viewport: { width: 1366, height: 768 } });
+}
 const errors = [];
 const bad = [];
 p.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+if (!lessonArg) await p.goto(`${BASE}/__qa/missions`);
 let n = 0;
 const shot = async (name) => {
   n += 1;
@@ -52,13 +66,45 @@ const state = () =>
     right: window.__world.runner?.round.right,
     x: window.__world.runner?.x,
   }));
+/** The sign asks ONE bare calculation: no Latin letter in what it shows (KaTeX's drawing, not its source), no figure. */
+const seen = new Set();
+const bare = async (round) => {
+  if (seen.has(round)) return;
+  seen.add(round);
+  const r = await p.evaluate(() => {
+    const sign = document.querySelector('.mi-run .di-dash__say');
+    if (!sign) return null;
+    const shown = [...sign.querySelectorAll('.katex-html')].map((e) => e.textContent).join(' ');
+    const words = [...sign.querySelectorAll('*')]
+      .filter((e) => !e.closest('.katex'))
+      .flatMap((e) => [...e.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent))
+      .join(' ');
+    return {
+      shown,
+      words,
+      figures: document.querySelectorAll('.mi-run svg[role="img"], .mi-run [data-geo-figure]').length,
+    };
+  });
+  if (!r) return;
+  const letters = `${r.shown} ${r.words}`.match(/[A-Za-z]/g);
+  console.log(`   round ${round}: « ${r.words.trim()} » ${r.shown.trim()}`);
+  if (letters) bad.push(`round ${round}: the sign holds a letter (${letters.join('')}): « ${r.shown} »`);
+  if (r.figures) bad.push(`round ${round}: a figure on the sign`);
+};
 /** Plays one gate: steers to the right lane (or away from it), then waits for the gate to be judged. */
 const gate = async (wrong = false) => {
-  await p.waitForFunction(() => window.__world.runner && window.__world.getState().run.stage === 'go', null, {
-    timeout: 20000,
-  });
+  // a gate judged while a fact is read holds the run (stage « hit »): on a slow machine the next one comes late
+  await p
+    .waitForFunction(() => window.__world.runner && window.__world.getState().run.stage === 'go', null, {
+      timeout: 45000,
+    })
+    .catch(async (e) => {
+      console.log('   the run is not going:', JSON.stringify(await state()));
+      throw e;
+    });
   const s = await state();
   const round = s.n;
+  await bare(round);
   const target = wrong ? (s.right + 1) % 3 : s.right;
   for (let k = 0; k < 3; k += 1) {
     const now = (await state()).lane;
@@ -77,8 +123,7 @@ const gate = async (wrong = false) => {
   return state();
 };
 
-await p.goto('http://localhost:5173/__qa/missions');
-await p.waitForSelector('[data-mi-door="run"]', { timeout: 60000 });
+await p.waitForSelector('[data-mi-door="run"]', { timeout: 120000 });
 await p.click('[data-mi-door="run"]');
 await p.waitForSelector('[data-mi-run="ready"]');
 await p.waitForTimeout(900);

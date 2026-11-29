@@ -64,7 +64,8 @@ function minaretView({ top = M1.KS, known = false, L = false, tint = null, paral
     { from: 'W', to: 'E', label: m(M1.wall), tone: 'slate' },
   ];
   if (points.L) segments.push({ from: 'L', to: 'E', dashed: !parallel, arrows: parallel ? 1 : 0, tone: 'slate' });
-  const hidden = [];
+  // V, the wall's top, is never named: its letter would sit on E's (the wall is 4 m on a minaret of 26,5 m)
+  const hidden = ['V'];
   rays.forEach((hour, i) => {
     const p = M1.ray(top, hour === 'five' ? M1.slope17 : M1.slope10);
     const id = `r${i}`;
@@ -78,6 +79,8 @@ function minaretView({ top = M1.KS, known = false, L = false, tint = null, paral
     segments,
     polygons,
     rightAngles: [['S', 'K', 'W']],
+    // E above the wall's top: beside it, its letter sat on the label « 2,5 m »
+    labels: { E: 'n' },
     hidden,
     ariaLabel: 'المئذنة وظلّها على الشارع ثمّ على الجدار',
     maxWidth: 360,
@@ -89,15 +92,18 @@ function minaretView({ top = M1.KS, known = false, L = false, tint = null, paral
 /**
  *   pipe    a pipe of that length laid from E towards M (what his x gives)
  *   width   a width of that length drawn from H across the canal (what he wrote)
+ *   bare    no length written but the width's (the classmate's copy, where the figure has the least room: it shows the
+ *           width that copy gave against the canal; the data stay in the exam's text)
  */
-export function canal({ pipe = null, width = null, found = {} } = {}) {
+export function canal({ pipe = null, width = null, found = {}, bare = false } = {}) {
   const P = M2.points;
   const far = P.K[1];
   const points = { ...P, n1: [-2, 0], n2: [24, 0], f1: [-2, far], f2: [24, far] };
   const segments = [
     { from: 'n1', to: 'n2', tone: 'sky', bold: true },
     { from: 'f1', to: 'f2', tone: 'sky', bold: true },
-    { from: 'S', to: 'E', label: m(M2.SE) },
+    // « 6 m » inside the angle at S (beside [SH] it sat on « H » and on « 4,8 m » once the panel is small)
+    { from: 'S', to: 'E', label: m(M2.SE), labelSide: 1 },
     { from: 'E', to: 'M', label: found.EM ? m(found.EM) : '?' },
     { from: 'S', to: 'F' },
     { from: 'F', to: 'N' },
@@ -106,6 +112,8 @@ export function canal({ pipe = null, width = null, found = {} } = {}) {
     { from: 'S', to: 'H', label: m(M2.SH), tone: 'slate' },
     { from: 'H', to: 'K', label: found.HK ? m(found.HK) : '?', tone: 'slate' },
   ];
+  // bare: only the width is written — the canal's « ? » and, below, the width the copy gave
+  if (bare) segments.forEach((sg) => sg.from !== 'H' && delete sg.label);
   const hidden = ['n1', 'n2', 'f1', 'f2'];
   if (pipe != null && num(pipe) > 0) {
     const x = num(pipe);
@@ -117,7 +125,8 @@ export function canal({ pipe = null, width = null, found = {} } = {}) {
   if (width != null && num(width) > 0) {
     points.w = [P.H[0], P.H[1] + num(width)];
     hidden.push('w');
-    segments.push({ from: 'H', to: 'w', tone: 'rose', bold: true, label: m(width) });
+    // its length on the canal's side: on the outer side it sat on « K »
+    segments.push({ from: 'H', to: 'w', tone: 'rose', bold: true, label: m(width), labelSide: 1 });
   }
   return {
     points,
@@ -126,6 +135,7 @@ export function canal({ pipe = null, width = null, found = {} } = {}) {
       ['S', 'H', 'E'],
       ['H', 'K', 'M'],
     ],
+    labels: { H: 'w' },
     hidden,
     ariaLabel: 'القناة بضفّتيها، والوتدان، والأنبوب من E إلى M',
     maxWidth: 360,
@@ -198,7 +208,15 @@ export function section({ h = M3.h, tint = null, bare = true, small = false } = 
   if (cake) {
     Object.assign(points, { N: [r3, 0], M: [r3, t], 'N′': [-r3, 0], 'M′': [-r3, t], I: [0, t] });
     segments.push(
-      { from: 'N', to: 'M', tone: 'amber', label: small || bare ? undefined : cm(h), arrows: tint === 'ANM' ? 1 : 0 },
+      // the cake's height inside it: on the outer side its label sat on « M »
+      {
+        from: 'N',
+        to: 'M',
+        tone: 'amber',
+        label: small || bare ? undefined : cm(h),
+        labelSide: -1,
+        arrows: tint === 'ANM' ? 1 : 0,
+      },
       { from: 'M′', to: 'M', tone: 'amber', arrows: tint === 'SIM' ? 1 : 0 },
       { from: 'M′', to: 'N′', tone: 'amber' },
     );
@@ -265,8 +283,10 @@ export const cuts = {
  *   level   the board's height above the floor the world draws (his IJ, or the true one); the legs keep theirs
  *   moved   the hole of [BC] moved: B₂C₂ and the tilted board A–B₂
  *   labels  the lengths printed beside the figure (what he has found)
+ *   bare    no length written (the classmate's copy, where the figure has the least room: it shows the board that copy
+ *           raised over the legs; the lengths stay in the exam's text and on his sheet)
  */
-export function board({ AB = null, level = null, moved = false, found = {} } = {}) {
+export function board({ AB = null, level = null, moved = false, found = {}, bare = false } = {}) {
   const P = M4.points;
   const O = P.O;
   const t = AB == null ? num(M4.k) : num(AB) / num(M4.CD);
@@ -279,7 +299,8 @@ export function board({ AB = null, level = null, moved = false, found = {} } = {
   const points = { I: P.I, O, D: P.D, C: P.C, A, B, J: [0, y], f1: [-f, 0], f2: [f, 0], b1: [-e, y], b2: [e, y] };
   const segments = [
     { from: 'f1', to: 'f2', tone: 'slate', bold: true },
-    { from: 'A', to: 'O', tone: 'indigo', label: cm(M4.OA), bold: true },
+    // outside the X: inside it, « 50 cm » sat on the board's « 60 cm »
+    { from: 'A', to: 'O', tone: 'indigo', label: cm(M4.OA), labelSide: 1, bold: true },
     { from: 'O', to: 'D', tone: 'indigo', label: cm(M4.OD), bold: true },
     { from: 'I', to: 'D', tone: 'slate', label: cm(M4.ID) },
     { from: 'O', to: 'I', tone: 'slate', dashed: true, label: found.OI ? cm(found.OI) : undefined },
@@ -302,13 +323,18 @@ export function board({ AB = null, level = null, moved = false, found = {} } = {
     segments.push(
       { from: 'C', to: 'B', tone: 'indigo', bold: true },
       { from: 'b1', to: 'b2', tone: 'amber', bold: true },
-      { from: 'A', to: 'B', tone: 'amber', label: found.AB ? cm(found.AB) : undefined },
+      // under [AB], between the legs: above it, the board and J take the room
+      { from: 'A', to: 'B', tone: 'amber', label: found.AB ? cm(found.AB) : undefined, labelSide: 1 },
     );
   }
+  if (bare) segments.forEach((sg) => delete sg.label);
   return {
     points,
     segments,
     rightAngles: [['O', 'I', 'D']],
+    // J above the board, the board's « 60 cm » under [AB]: both above, the letter sat on the length; O beside the
+    // crossing, off the dashed axis
+    labels: { J: 'n', O: 'e' },
     hidden,
     ariaLabel: 'طاولة الكيّ من الجانب: ساقان متقاطعتان في O، واللوح فوقهما',
     maxWidth: 360,

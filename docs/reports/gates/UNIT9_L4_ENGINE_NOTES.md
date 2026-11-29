@@ -32,17 +32,22 @@ Drawn with a real bar (`data-ms-frac`). Its boxes are found by `forgeBlocks › 
   « الشكل تخطيطيّ » under the drawing; `id` (optional) is written in `data-ms-figure`.
 - A result that builds a figure and NO `scene` never calls the world (`world.run` only when a `scene` exists — gate note
   12). `scene: { kind: 'figure' }` on the mission: no crates, no plot (B5).
-- The panel sits at the top of the middle column, at most 360 × 240 px, shrinking first (never under 180 px high).
-  **Warning — label size**: GeoFigure writes its letters at 14 units in a ≈ 368-unit viewBox. A PORTRAIT or square figure
-  limited to 240 px of height draws its letters at about 9 px (mission 1: 18 × 26,5 m; mission 3: 40 × 38 cm) — under the
-  walks' 12 px floor. Landscape figures (missions 2 and 4) reach ≈ 13 px at 360 px wide. The cap is ONE token
-  (`--ms-figure-max` in `missions/mission.css`) for the main session to decide after looking.
+- The panel sits at the top of the middle column. **As walked (2026-11-29, `UNIT9_L4_WALKS.md`)**: it takes the room
+  the step below leaves (`.ms-figure-room`, measured by `parts.jsx › FigurePanel`), at most 540 × 300 and never under
+  150 high (`shape.js › PANEL`), and its drawing is LAID OUT for that room and drawn at ONE TO ONE
+  (`shape.js › fitFigure` → GeoFigure's new optional `size`, the drawing's largest side): the letters stay 14 / 13 / 12
+  px whatever the room; a portrait figure is laid out smaller, never squeezed. (As first built the panel squeezed the
+  SVG by `height: 100%` in a box of no width: it drew NOTHING — a 0 px wide figure; the 9 px letters of the warning
+  below were never reached.) The token `--ms-figure-max` is gone. Where the room is least (a classmate's copy, its
+  fact and its sheet), a figure with many lengths draws `bare` (missions 2 and 4: `canal({ bare })`, `board({ bare })`).
+  The walk measures every label ON SCREEN and fails on two labels over each other (`lib/missions/play.mjs`).
 - Snapshot: the figure on screen is kept in the half-way save and drawn again on « أكمل من حيث توقّفت ».
 
 ## 4. Choices (B4)
 
 `choices: [{ id, text?, tex?, figure? }]`. `text` goes through MathText when it holds `$…$`; `tex` is drawn as a formula
-(left to right); `figure` (a GeoFigure spec) is drawn in a light panel of 180 × 120 px inside the button. **In a 180 px
+(left to right); `figure` (a GeoFigure spec) is drawn in a light panel of 180 × 120 px inside the button — its SVG sized
+172 × 112 in `mission.css` (as first built it drew past the panel and the row cut it). **In a 180 px
 panel a letter is ≈ 7 px: hide every point name (`hidden: [...]`) and every length label of a figure choice** (defect
 B35: a thumbnail draws the shape only). A `work` step whose row has no box gives `shape: []` (or omits `shape`).
 

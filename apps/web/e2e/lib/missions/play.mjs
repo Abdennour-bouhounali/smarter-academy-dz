@@ -44,7 +44,8 @@ export async function studentPage(browser, { uid, lessonId, url }) {
       window.fetch = async (input, init) => {
         const u = typeof input === 'string' ? input : input.url;
         if (!u.includes('/api/')) return real(input, init);
-        if (u.includes('/game-evidence')) (window.__posts ??= []).push({ url: u, body: init?.body ?? null });
+        // every write is recorded (the game's evidence, the sitting's practice session and answers): nothing reaches a server
+        if ((init?.method ?? 'GET') !== 'GET') (window.__posts ??= []).push({ url: u, body: init?.body ?? null });
         const res = u.includes('/auth/me') ? { success: true, user } : { success: true, data: [] };
         return new Response(JSON.stringify(res), { status: 200, headers: { 'Content-Type': 'application/json' } });
       };
@@ -86,6 +87,18 @@ export async function walkMission({ lessonId, mission, out, uid = 9411, answers 
     bad.push(msg);
     console.log('FAIL', msg);
   };
+  // every check is counted: the walk's last line says how many held (a walk that checks nothing must show it)
+  let oks = 0;
+  const check = (ok, msg) => {
+    if (ok) oks += 1;
+    else fail(msg);
+    return ok;
+  };
+  const appears = (sel, timeout = 20000) =>
+    p.waitForSelector(sel, { timeout }).then(
+      () => true,
+      () => false,
+    );
   const said = new Set(data.map((x) => typed(N, x)));
   const found = new Set();
   const owed = answers.map(([id, values]) => [
@@ -109,6 +122,11 @@ export async function walkMission({ lessonId, mission, out, uid = 9411, answers 
         min = Math.min(min, parseFloat(getComputedStyle(e).fontSize));
         low = Math.max(low, box.bottom);
       });
+      // a control is whole on the screen too (a « كتبتُ على ورقتي » cut by the window's edge passed the text measure)
+      document.querySelectorAll('.ms-root button, .ms-root input').forEach((e) => {
+        const box = e.getBoundingClientRect();
+        if (box.width && box.height) low = Math.max(low, box.bottom);
+      });
       // the figure panel's labels, measured ON SCREEN (the drawing's own scale included: defects.md C22)
       let fig = 99;
       document.querySelectorAll('[data-ms-figure] svg text, [data-ms-choice-fig] svg text').forEach((t) => {
@@ -120,13 +138,56 @@ export async function walkMission({ lessonId, mission, out, uid = 9411, answers 
         fig = Math.min(fig, px);
         low = Math.max(low, rr.bottom);
       });
-      const wide = [...document.querySelectorAll('.ms-paper,.ms-book,.ms-stage > *')].filter(
+      let wide = [...document.querySelectorAll('.ms-paper,.ms-book,.ms-stage > *')].filter(
         (e) => e.scrollWidth > e.clientWidth + 2,
       ).length;
-      return { min, fig: Math.round(fig * 10) / 10, low: Math.round(low), wide };
+      // a line of « ورقتي » or of the paper wider than its sheet is CUT by its `overflow: hidden` (« HK = SK − SH = 11,2 −
+      // 4,8 = » and no more): its content is measured against the sheet's box, whatever the box's own scroll says
+      document.querySelectorAll('.ms-book, .ms-paper').forEach((sheet) => {
+        const edge = sheet.getBoundingClientRect();
+        sheet.querySelectorAll('li, p').forEach((li) => {
+          const range = document.createRange();
+          range.selectNodeContents(li);
+          const r = range.getBoundingClientRect();
+          if (r.width && (r.left < edge.left - 1 || r.right > edge.right + 1)) wide += 1;
+        });
+      });
+      // a figure choice's drawing inside its button (it drew past it, cut by the row)
+      document.querySelectorAll('[data-ms-choice-fig]').forEach((btn) => {
+        const edge = btn.getBoundingClientRect();
+        const r = btn.querySelector('svg')?.getBoundingClientRect();
+        if (
+          r &&
+          (r.top < edge.top - 1 || r.bottom > edge.bottom + 1 || r.left < edge.left - 1 || r.right > edge.right + 1)
+        )
+          wide += 1;
+      });
+      // two labels of the figure panel on each other (« H », « 6 m » and « E » in one blot): the ink box of a glyph run is
+      // about the middle 70 % of its font box, so boxes are taken that much in from top and bottom
+      const ink = [...document.querySelectorAll('[data-ms-figure] svg text')]
+        .filter((t) => t.textContent.trim())
+        .map((t) => {
+          const b = t.getBoundingClientRect();
+          return {
+            s: t.textContent.trim(),
+            x0: b.left,
+            x1: b.right,
+            y0: b.top + b.height * 0.15,
+            y1: b.bottom - b.height * 0.15,
+          };
+        });
+      const clash = [];
+      ink.forEach((a, i) =>
+        ink.slice(i + 1).forEach((b) => {
+          if (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1)
+            clash.push(`${a.s}/${b.s}`);
+        }),
+      );
+      return { min, fig: Math.round(fig * 10) / 10, low: Math.round(low), wide, clash };
     });
-    const flag = r.min < 18 || r.fig < 12 || r.low > SIZE[1] || r.wide ? ' <<< DEFECT' : '';
-    if (flag) bad.push(name);
+    if (r.clash.length) console.log(`   labels on each other: ${r.clash.join(' · ')}`);
+    const flag = r.min < 18 || r.fig < 12 || r.low > SIZE[1] || r.wide || r.clash.length ? ' <<< DEFECT' : '';
+    check(!flag, `${name}: the screen above has a defect`);
     console.log(
       `${String(n).padStart(2, '0')} ${name} | min ${r.min}px | figure ${r.fig}px | lowest ${r.low} | wide ${r.wide}${flag}`,
     );
@@ -152,12 +213,12 @@ export async function walkMission({ lessonId, mission, out, uid = 9411, answers 
     await p.waitForTimeout(250);
     const w = await p.locator('[data-ms-win]').count();
     wins.push(`${label}:${w}`);
-    if (w > 0 !== want) fail(`success ${label}: ${w}, ${want ? 'one' : 'none'} expected`);
+    check(w > 0 === want, `success ${label}: ${w}, ${want ? 'one' : 'none'} expected`);
   };
   /** The fact on screen; it must exist after a wrong answer, and write no value a step still asks. */
   const factCheck = async (id, typedNow = []) => {
     const loc = p.locator('[data-ms-fact]');
-    if (!(await loc.count())) return fail(`${id}: a wrong answer got no fact`);
+    if (!check((await loc.count()) > 0, `${id}: a wrong answer got no fact`)) return null;
     const text = await loc.innerText();
     // what he typed now, and what a step already answered holds, are his: only the values still asked are guarded
     const now = new Set([...typedNow, ...owed.filter(([sid]) => found.has(sid)).flatMap(([, vs]) => vs)]);
@@ -165,7 +226,7 @@ export async function walkMission({ lessonId, mission, out, uid = 9411, answers 
       .filter(([sid]) => !found.has(sid))
       .flatMap(([, vs]) => vs)
       .filter((s) => !now.has(s) && numbersOf(text).includes(s));
-    if (leak.length) fail(`${id}: the fact writes ${leak.join(', ')} — a value still asked (« ${text.slice(0, 80)} »)`);
+    check(!leak.length, `${id}: the fact writes ${leak.join(', ')} — a value still asked (« ${text.slice(0, 80)} »)`);
     console.log(`   ${id} fact: « ${text.replace(/\s+/g, ' ').slice(0, 90)} »`);
     return text;
   };
@@ -190,24 +251,30 @@ export async function walkMission({ lessonId, mission, out, uid = 9411, answers 
     if (name) await shot(name);
     if (builds) {
       const after = await built();
-      if (!(after > before)) fail(`${id}: the figure did not build what he typed (built ${before} → ${after})`);
+      check(after > before, `${id}: the figure did not build what he typed (built ${before} → ${after})`);
+      // a wrong answer: the panel draws what he typed (this step's figure); a right one moves the mission on, and the
+      // step now on screen may bring its own figure (drawn when it opens, `MissionRunner › draw`): either is right
       const from = await p.getAttribute('[data-ms-figure]', 'data-ms-figure').catch(() => null);
-      if (from !== id) fail(`${id}: the figure panel shows « ${from} », not this step's figure`);
+      const now = await at();
+      check(
+        from === id || (!wrong && from === now),
+        `${id}: the figure panel shows « ${from} », not this step's figure (the step on screen: « ${now} »)`,
+      );
     }
     if (wrong) {
       await factCheck(id, sent);
       await win(`${id}-wrong`, false);
-      if ((await at()) !== id) fail(`${id}: a wrong answer moved the mission on`);
+      check((await at()) === id, `${id}: a wrong answer moved the mission on`);
     } else {
       found.add(id);
       const now = await at();
-      if (now === id)
-        fail(
-          `${id}: the right answer was refused (${await p
-            .locator('[data-ms-fact]')
-            .innerText()
-            .catch(() => '')})`,
-        );
+      check(
+        now !== id,
+        `${id}: the right answer was refused (${await p
+          .locator('[data-ms-fact]')
+          .innerText()
+          .catch(() => '')})`,
+      );
     }
   };
   /** The data: the robot underlines the first, he taps every other target; the header counts them. */
@@ -242,7 +309,7 @@ export async function walkMission({ lessonId, mission, out, uid = 9411, answers 
     await p.waitForTimeout(1700); // the success of the question has left
     await shot('plan');
     await p.click(`[data-ms-need="${early}"]`);
-    if (!(await p.locator('[data-ms-fact]').count())) fail('plan: a step taken too early got no answer');
+    check((await p.locator('[data-ms-fact]').count()) > 0, 'plan: a step taken too early got no answer');
     await win('plan-too-early', false);
     for (const k of order) await p.click(`[data-ms-need="${k}"]`);
     await shot('plan-done');
@@ -255,15 +322,17 @@ export async function walkMission({ lessonId, mission, out, uid = 9411, answers 
     await p.waitForTimeout(1700);
     await p.click(`[data-ms-suspect="${sound}"]`);
     await shot('copy-sound-line');
-    if (!(await p.locator('[data-ms-fact]').count())) fail('copy: a sound line suspected gets no answer');
+    check((await p.locator('[data-ms-fact]').count()) > 0, 'copy: a sound line suspected gets no answer');
     await win('copy-sound-line', false);
     const before = await built();
     await p.click(`[data-ms-suspect="${faulty}"]`);
     await idle();
     await shot('copy-faulty-line');
-    if ((await p.getAttribute('[data-ms-review]', 'data-ms-review')) !== faulty)
-      fail('copy: the faulty line is not marked');
-    if (builds && !((await built()) > before)) fail('copy: the figure of the faulty copy is not drawn');
+    check(
+      (await p.getAttribute('[data-ms-review]', 'data-ms-review')) === faulty,
+      'copy: the faulty line is not marked',
+    );
+    check(!builds || (await built()) > before, 'copy: the figure of the faulty copy is not drawn');
     await written();
   };
   /** Free tries: each `n` typed and carried out; `expect(n)` is the walk's own word for what the world must say. */
@@ -275,27 +344,27 @@ export async function walkMission({ lessonId, mission, out, uid = 9411, answers 
       await p.click('[data-ms-try]');
       await idle();
       await shot(`try-${t}`);
-      if (!((await built()) > before)) fail(`try ${t}: the figure did not build the try`);
+      check((await built()) > before, `try ${t}: the figure did not build the try`);
       await p.click('[data-ms-open="work"]').catch(() => {});
       const lines = await p.locator('[data-ms-line]').allInnerTexts();
       const want = word(t);
-      if (!lines.some((l) => l.includes(want)))
-        fail(`try ${t}: « ${want} » is not written on his sheet (${lines.join(' | ')})`);
+      check(
+        lines.some((l) => l.includes(want)),
+        `try ${t}: « ${want} » is not written on his sheet (${lines.join(' | ')})`,
+      );
       // a condition the world has just shown goes to his data
       if (await p.locator('[data-ms-sheet^="owed-"]').count()) {
         await shot(`try-${t}-owed`);
         await written();
       }
     }
-    await p.waitForSelector('[data-ms-more]:not([disabled])', { timeout: 20000 }).catch(() => fail('tries: no way on'));
+    check(await appears('[data-ms-more]:not([disabled])'), 'tries: no way on');
     await p.click('[data-ms-more]');
     found.add('tries');
   };
 
   // ── the home, the card ──
-  await p
-    .waitForSelector('[data-gameworld="mission-isle"] [data-mi-home]', { timeout: 120000 })
-    .catch(() => fail('the island home is not on screen'));
+  check(await appears('[data-gameworld="mission-isle"] [data-mi-home]', 120000), 'the island home is not on screen');
   await p.waitForTimeout(1000);
   await p.screenshot({ path: `${out}/00-home.png` });
   await p.click(`[data-mi-open="${mission}"]`);
@@ -303,7 +372,7 @@ export async function walkMission({ lessonId, mission, out, uid = 9411, answers 
   await shot('card');
   await p.click('[data-ms-start]');
   await p.waitForSelector('[data-ms-clock-warn]');
-  if (await p.locator('[data-ms-clock-warn] button').count()) fail('the clock warning has a button');
+  check(!(await p.locator('[data-ms-clock-warn] button').count()), 'the clock warning has a button');
   await p.waitForSelector('.is-reading', { timeout: 30000 });
   await shot('read');
   await p.waitForSelector('[data-ms-read-done]', { timeout: 20000 });
@@ -316,15 +385,15 @@ export async function walkMission({ lessonId, mission, out, uid = 9411, answers 
     await p.click('.ms-head [data-ms-close]');
     await p.waitForSelector('[data-mi-home]', { timeout: 20000 });
     await p.screenshot({ path: `${out}/home-half-way.png` });
-    if (!(await p.locator(`[data-mi-card="${mission}"]`).innerText()).includes('توقّفتَ في منتصفها'))
-      fail('the home does not say the mission was left half-way');
+    check(
+      (await p.locator(`[data-mi-card="${mission}"]`).innerText()).includes('توقّفتَ في منتصفها'),
+      'the home does not say the mission was left half-way',
+    );
     await p.click(`[data-mi-open="${mission}"]`);
     await p.waitForSelector('[data-ms-resume]', { timeout: 20000 });
     await shot('resume-card');
     await p.click('[data-ms-resume]');
-    await p
-      .waitForSelector(`[data-ms-at="${step}"]`, { timeout: 20000 })
-      .catch(() => fail('the step was not given back'));
+    check(await appears(`[data-ms-at="${step}"]`), 'the step was not given back');
   };
 
   try {
@@ -334,8 +403,7 @@ export async function walkMission({ lessonId, mission, out, uid = 9411, answers 
     await p.waitForTimeout(1300);
     await shot('finale');
     const line = await p.locator('[data-ms-finale-line]').innerText();
-    if (!line.includes('حللتَ وضعية إدماجية'))
-      fail(`the finale says « ${line} » (a mission of the platform: bem false)`);
+    check(line.includes('حللتَ وضعية إدماجية'), `the finale says « ${line} » (a mission of the platform: bem false)`);
     console.log(
       'finale:',
       await p.getAttribute('[data-ms-stars]', 'data-ms-stars'),
@@ -360,14 +428,16 @@ export async function walkMission({ lessonId, mission, out, uid = 9411, answers 
     await p.screenshot({ path: `${out}/home-after.png` });
     const done = await p.locator(`[data-mi-card="${mission}"].is-done`).count();
     console.log('back home: card done', done);
-    if (!done) fail('the mission is not marked done on the home');
+    check(done > 0, 'the mission is not marked done on the home');
   } catch (e) {
     fail(`the walk stopped at « ${await at()} »: ${String(e).split('\n')[0]}`);
     await p.screenshot({ path: `${out}/zz-stopped.png` }).catch(() => {});
   }
   console.log('small successes:', wins.join(' '));
   console.log('page errors:', errors.length, errors);
+  check(!errors.length, `page errors: ${errors.join(' | ')}`);
   console.log(bad.length ? `DEFECTS: ${bad.join(' | ')}` : 'NO DEFECT');
+  console.log(`walk mission-${lessonId}-${mission} @ ${SIZE.join('x')}: ${oks} ok, ${bad.length} FAIL`);
   await browser.close();
-  return bad.length + errors.length;
+  return bad.length;
 }

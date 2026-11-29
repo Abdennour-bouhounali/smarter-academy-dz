@@ -1,19 +1,27 @@
 /**
- * The BOARD of a unit's last lesson (dev server on :5173): `node e2e/missionBoard.mjs <out>`.
+ * The BOARD of a unit's last lesson (dev server on :5173, or E2E_BASE):
+ *   `node e2e/missionBoard.mjs <out>` — unit 1's « أدمج تعلّماتي » (`wadiya-idmajiya-aadad`), as before;
+ *   `node e2e/missionBoard.mjs <lesson> <out>` — any other integration lesson, e.g. `wadiya-idmajiya-talis`.
  * As a teacher with one class (the API is answered by the walk; nothing is written): the lesson's card now offers
  * « حصّة القسم »; the written memo opens with its parts; the lesson moment of the hour shows the station « a mission on
  * the board », which opens the lesson's own world ON that mission over the whole window; leaving the mission comes back
- * to the station; the second station is the second mission.
+ * to the station; then EVERY mission station of the hour, one after the other (« التالي »), opens its own mission —
+ * the one its script names — and comes back.
  */
 import { chromium } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { GL_ARGS } from './lib/gpu.mjs';
+import { entryOf } from './lib/missions/data.mjs';
+import { PLAYERS } from './lib/missions/index.mjs';
 
-const ID = 'wadiya-idmajiya-aadad';
-const out = process.argv[2] ?? '/tmp/mission-board';
+const BASE = process.env.E2E_BASE || 'http://localhost:5173';
+const lessonArg = /^[a-z][a-z0-9-]*$/.test(process.argv[2] ?? '') ? process.argv[2] : null;
+const ID = lessonArg ?? 'wadiya-idmajiya-aadad';
+const out = (lessonArg ? process.argv[3] : process.argv[2]) ?? `/tmp/mission-board${lessonArg ? `-${ID}` : ''}`;
+const ENTRY = entryOf(ID);
 mkdirSync(out, { recursive: true });
 const DEFAULT = JSON.parse(
-  readFileSync(new URL(`../../../content/class-tests/4am/${ID}.json`, import.meta.url), 'utf8'),
+  readFileSync(new URL(`../../../content/class-tests/${ENTRY.grade}/${ID}.json`, import.meta.url), 'utf8'),
 );
 const STUDENTS = Array.from({ length: 6 }, (_, i) => ({
   id: 100 + i,
@@ -77,7 +85,7 @@ const settle = async () => {
 const text = async () => (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ');
 
 // the lesson's card: the class block and every tool but the knowledge card
-await page.goto(`http://localhost:5173/courses/moyen/4am/ansab_al_aadad_wal_hisab/${ID}`, {
+await page.goto(`${BASE}/courses/${ENTRY.level}/${ENTRY.grade}/${ENTRY.chapter}/${ID}`, {
   waitUntil: 'domcontentloaded',
 });
 await settle();
@@ -95,7 +103,7 @@ if (tabs.join() !== 'lesson,session,memo,file,bank,track') bad.push(`header tabs
 if (!(await page.locator('[data-teacher-session]').count())) bad.push('no « حصّة القسم » on the card');
 
 // the written memo
-await page.goto(`http://localhost:5173/enseignant/cours/${ID}/memoire`, { waitUntil: 'domcontentloaded' });
+await page.goto(`${BASE}/enseignant/cours/${ID}/memoire`, { waitUntil: 'domcontentloaded' });
 await settle();
 await page.screenshot({ path: `${out}/02-memo.png`, fullPage: true });
 const memo = await text();
@@ -105,7 +113,7 @@ for (const w of ['الحصّة في صفحة', 'تذكرة الخروج'])
 if (/undefined|NaN|\$\\|\\frac/.test(memo)) bad.push('the memo page shows raw text (undefined, NaN or LaTeX)');
 
 // the lesson moment of the hour: the mission station, then the world on that mission
-await page.goto(`http://localhost:5173/enseignant/hissa/${ID}?moment=lesson`, { waitUntil: 'domcontentloaded' });
+await page.goto(`${BASE}/enseignant/hissa/${ID}?moment=lesson`, { waitUntil: 'domcontentloaded' });
 await settle();
 await page.screenshot({ path: `${out}/03-hour.png` });
 if (!(await page.locator('[data-cs-mission]').count())) {
@@ -137,6 +145,43 @@ await page
   .catch(() => bad.push('leaving the mission did not come back to the station'));
 await page.screenshot({ path: `${out}/06-back-on-station.png` });
 if (!(await page.locator('[data-cs-mission-open]').count())) bad.push('the station is gone after the mission');
+
+// every mission station of the hour, in order: each opens ITS mission (the card of the mission it names) and comes back
+const seen = [];
+for (let k = 0; k < 12; k += 1) {
+  const station = await page.getAttribute('[data-cs-mission]', 'data-cs-mission').catch(() => null);
+  if (station && !seen.includes(station)) {
+    seen.push(station);
+    if (seen.length > 1) {
+      await page.click('[data-cs-mission-open]');
+      await page
+        .waitForSelector('[data-gameworld="mission-isle"] [data-ms-card]', { timeout: 90000 })
+        .catch(() => bad.push(`station ${station}: the world did not open on its mission`));
+      await page.waitForTimeout(1200);
+      await page.screenshot({ path: `${out}/07-station-${seen.length}-${station}.png` });
+      const title = await page
+        .locator('[data-ms-card]')
+        .innerText()
+        .catch(() => '');
+      console.log(
+        `station ${seen.length} « ${station} » | the mission's card: ${title.replace(/\s+/g, ' ').slice(0, 60)}`,
+      );
+      await page.click('[data-ms-close]');
+      await page
+        .waitForFunction(() => !document.querySelector('[data-gameworld="mission-isle"]'), null, { timeout: 15000 })
+        .catch(() => bad.push(`station ${station}: leaving the mission did not come back`));
+    }
+  }
+  const next = page.locator('[data-cs-lesson-next="next"]');
+  if (!(await next.count())) break;
+  await next.click();
+  await page.waitForTimeout(700);
+}
+console.log('mission stations:', seen.join(' · '));
+// the stations of a lesson with players are its missions, in order, each once (its `board/script.js`, design §6)
+const want = lessonArg ? (PLAYERS[ID]?.map((x) => x.id) ?? null) : null;
+if (want && JSON.stringify(seen) !== JSON.stringify(want))
+  bad.push(`stations ${seen.join(',')} — ${want.join(',')} expected`);
 
 console.log('page errors:', errors.length, errors);
 console.log(bad.length ? `DEFECTS: ${bad.join(' | ')}` : 'NO DEFECT');

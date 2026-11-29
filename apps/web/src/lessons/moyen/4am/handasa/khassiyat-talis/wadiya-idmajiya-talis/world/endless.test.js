@@ -34,12 +34,14 @@ function valueOf(r) {
     const [a, b, c] = nums(t);
     return over(times(a, c), b);
   }
-  if (t.includes('+ x}')) {
-    const [a, , p, q] = nums(t);
+  // the unknown piece: a × q ÷ p − a
+  if (/\} - \d+$/.test(t)) {
+    const [a, q, p] = nums(t);
     return minus(over(times(a, q), p), a);
   }
-  if (t.includes('{x}')) {
-    const [a, , p, c] = nums(t);
+  // the side from its pieces: a × c ÷ (a + p)
+  if (/\{\d+(?:\{,\}\d+)? \+ \d+(?:\{,\}\d+)?\}$/.test(t)) {
+    const [a, c, , p] = nums(t);
     return over(times(a, c), plus(a, p));
   }
   const [a, b, c] = nums(t);
@@ -86,6 +88,18 @@ describe('« سباق الأطوال » — the endless game of unit 9', () => {
       const r = endless.round(8, seeded(s));
       r.options.forEach((o) => expect(read(o.t).n > 0n, r.tex).toBe(true));
     }
+  });
+  it('the sign is ONE bare calculation: no letter, no equation to solve (owner, 2026-11-27)', () => {
+    for (let level = 1; level <= LEVELS.length; level += 1)
+      for (let s = 1; s <= 60; s += 1) {
+        const r = endless.round(level, seeded(s * 31 + level));
+        // the formula as drawn: its commands (\\dfrac, \\times, \\sqrt, \\square) are not letters on screen
+        expect(r.tex.replace(/\\[a-z]+/g, ''), r.tex).not.toMatch(/[A-Za-z]/);
+        expect(r.ask, r.tex).not.toMatch(/[A-Za-z]/);
+        // at most one « = » and only before the box of an equal fraction: nothing to solve for
+        if (!r.tex.includes('\\square')) expect(r.tex, r.tex).not.toContain('=');
+        r.why.filter(Boolean).forEach((y) => expect(y, r.tex).not.toMatch(/[A-Za-z]/));
+      }
   });
   it('past the last level the game keeps serving the last one', () => {
     expect(endless.round(99, seeded(5)).options).toHaveLength(3);

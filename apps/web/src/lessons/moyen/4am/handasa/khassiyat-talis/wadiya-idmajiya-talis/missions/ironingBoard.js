@@ -304,7 +304,7 @@ export const IRONING_BOARD = {
       stage: 6,
       title: 'ورقة زميلك',
       ask: 'ورقة زميل: اقرأها كلّها، ثمّ اضغط على السطر الذي فيه الخطأ.',
-      figure: () => board({ level: M4.copy.IJ, found: FOUND }),
+      figure: () => board({ level: M4.copy.IJ, found: FOUND, bare: true }),
       lines: [
         { id: 'c1', tex: `OI^2 = ${tex(M4.OD)}^2 + ${tex(M4.ID)}^2` },
         {
@@ -365,10 +365,11 @@ export const IRONING_BOARD = {
         return {
           ok: true,
           figure,
+          // three lines: as one, « ورقتي » cut it at both ends
           lines: [
-            {
-              tex: `${tex(M4.OB2)} \\times ${tex(M4.OD)} = ${tex(M4.p1)} \\ne ${tex(M4.p2)} = ${tex(M4.OC2)} \\times ${tex(M4.OA)}`,
-            },
+            { tex: `${tex(M4.OB2)} \\times ${tex(M4.OD)} = ${tex(M4.p1)}` },
+            { tex: `${tex(M4.OC2)} \\times ${tex(M4.OA)} = ${tex(M4.p2)}` },
+            { tex: `${tex(M4.p1)} \\ne ${tex(M4.p2)}` },
             { text: '(د): اللوح لا يبقى أفقيًّا.' },
           ],
         };

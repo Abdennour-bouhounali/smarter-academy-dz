@@ -34,7 +34,7 @@
  * A mission left half-way is KEPT: `world.keep(snapshot)` at each step forward, `resume` given back next time.
  * Each right answer is celebrated, the end of the mission more; what must be tapped carries « اضغط هنا ».
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, Clock, Coins, PenLine, Play, Star, Trophy, X } from 'lucide-react';
 import { M } from '../kit/parts';
 import Ink from './Ink';
@@ -101,8 +101,22 @@ function Paper({ sit, mode, data, goals, next, late, onMark, onGoal }) {
   );
 }
 
-/** « ورقتي »: the typed twin of his sheet. The section he is working on is open; the others fold to their title. */
+/**
+ * « ورقتي »: the typed twin of his sheet. The section he is working on is open; the others fold to their title. A solution
+ * longer than the sheet shows its LAST lines (measured: `skip` grows while the sheet overflows); the lines before stay one
+ * tap away (« الأسطر السابقة ») — reduced, never deleted, never cut by the sheet's edge (mission 4's 22 lines ran 150 px
+ * under the window, 2026-11-29).
+ */
 function Copy({ sit, data, goals, plan, lines, open, onOpen }) {
+  const book = useRef(null);
+  const [skip, setSkip] = useState(0);
+  const [early, setEarly] = useState(false);
+  useLayoutEffect(() => {
+    const el = book.current;
+    if (!el || open !== 'work' || early) return;
+    if (el.scrollHeight > el.clientHeight + 1 && skip < lines.length - 1) setSkip((k) => k + 1);
+  });
+  const shown = early ? lines.slice(0, skip) : lines.slice(skip);
   const head = (id, title, n) => (
     <h4>
       <button
@@ -118,7 +132,7 @@ function Copy({ sit, data, goals, plan, lines, open, onOpen }) {
     </h4>
   );
   return (
-    <aside className="ms-book" data-ms-book={lines.length}>
+    <aside className="ms-book" data-ms-book={lines.length} ref={book}>
       <h3>
         <PenLine size={18} aria-hidden="true" /> ورقتي
       </h3>
@@ -152,9 +166,19 @@ function Copy({ sit, data, goals, plan, lines, open, onOpen }) {
         </ul>
       )}
       {head('work', 'الحلّ', lines.length)}
+      {open === 'work' && skip > 0 && (
+        <button
+          type="button"
+          className="ms-fold"
+          data-ms-earlier={early ? 'open' : skip}
+          onClick={() => setEarly((e) => !e)}
+        >
+          {early ? 'الأسطر الأخيرة ↓' : `الأسطر السابقة (${skip}) ↑`}
+        </button>
+      )}
       {open === 'work' && (
         <ol>
-          {lines.map((l) => (
+          {shown.map((l) => (
             <li key={l.id} className={`is-${l.tone ?? 'key'}`} data-ms-line={l.id} dir={l.tex ? 'ltr' : 'rtl'}>
               {l.tex ? <M>{l.tex}</M> : <Tx s={l.text} />}
             </li>

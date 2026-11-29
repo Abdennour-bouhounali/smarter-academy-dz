@@ -84,13 +84,22 @@
 }
 .di-root .mi-card .mi-card__need {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 0.45rem;
+  column-gap: 0.9rem;
   padding: 0.15rem 0.9rem;
-  border-radius: 999px;
+  border-radius: 1rem;
   background: rgba(255, 244, 214, 0.96);
   color: #3b2a06;
   font-weight: 800;
+}
+/* its two parts never break inside (« ورقة · / قلم » and « 20 / دقيقة » in five narrow cards): they wrap whole */
+.mi-card__need > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
 }
 .mi-card__new {
   color: rgb(var(--w-gold-ink));
@@ -311,6 +320,10 @@
   font-size: 1.2rem;
   pointer-events: auto;
   white-space: nowrap; /* one line: a second one would push the order over the far gates */
+  /* LIGHT (owner, 2026-11-28): the kit's night glass had stayed under the darkened ink — dark words on navy */
+  background: rgb(var(--w-paper, 255 255 255) / 0.94);
+  color: rgb(var(--w-ink, 43 33 24));
+  box-shadow: 0 6px 18px rgb(var(--w-ink, 43 33 24) / 0.18);
 }
 .mi-run .di-dash__say small {
   font-size: 1.125rem;
@@ -318,6 +331,13 @@
 }
 .mi-run .di-dash__say strong {
   font-size: 2.1rem;
+}
+/* a sign that holds a formula (a fraction stands two lines tall): its call « مرّ من الباب الصحيح » stands BESIDE the order,
+   not above it — above it, the sign reached down onto the far gates' numbers (unit 9's « سباق الأطوال », 2026-11-29) */
+.mi-run .di-dash__say[data-mi-run-ask]:has(.katex) {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.9rem;
 }
 .di-root .mi-run .di-dash__say.mi-why strong {
   max-width: 44rem;
@@ -349,12 +369,14 @@
   font-weight: 900;
   line-height: 1.2;
   white-space: nowrap;
+  /* a dark number on a LIGHT halo (owner, 2026-11-28: no night look): the navy outline of the night version had stayed
+     around the darkened ink, a black blot on the sand */
   text-shadow:
-    0 0 6px rgba(8, 20, 48, 0.95),
-    2px 2px 0 rgba(8, 20, 48, 0.9),
-    -2px -2px 0 rgba(8, 20, 48, 0.9),
-    2px -2px 0 rgba(8, 20, 48, 0.9),
-    -2px 2px 0 rgba(8, 20, 48, 0.9);
+    0 0 6px rgba(255, 255, 255, 0.95),
+    2px 2px 0 rgba(255, 255, 255, 0.9),
+    -2px -2px 0 rgba(255, 255, 255, 0.9),
+    2px -2px 0 rgba(255, 255, 255, 0.9),
+    -2px 2px 0 rgba(255, 255, 255, 0.9);
   will-change: transform;
 }
 .mi-gate.is-right {

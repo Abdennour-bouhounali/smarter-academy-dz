@@ -218,7 +218,7 @@ export const CANAL_PIPE = {
       stage: 7,
       title: 'ورقة زميلك',
       ask: 'زميلك أجاب عن (ب). اقرأ ورقته، ثمّ اضغط على السطر الذي فيه الخطأ.',
-      figure: () => canal({ width: M2.SK, found: FOUND }),
+      figure: () => canal({ width: M2.SK, found: FOUND, bare: true }),
       lines: [
         { id: 'c1', tex: '\\dfrac{SH}{SK} = \\dfrac{EF}{MN}', holds: 'الحساب صحيح.' },
         { id: 'c2', tex: `SK = ${tex(M2.SK)}`, holds: 'الحساب صحيح.' },
@@ -250,7 +250,11 @@ export const CANAL_PIPE = {
           return {
             ok: true,
             figure: canal({ found: { ...FOUND, HK: hk } }),
-            line: { tex: `HK = SK - SH = ${tex(M2.SK)} - ${tex(M2.SH)} = ${tex(M2.HK)}\\ \\mathrm{m}` },
+            // two lines: on one, « ورقتي » cut it after « 4,8 = »
+            lines: [
+              { tex: 'HK = SK - SH' },
+              { tex: `HK = ${tex(M2.SK)} - ${tex(M2.SH)} = ${tex(M2.HK)}\\ \\mathrm{m}` },
+            ],
           };
         const short = !hk || compare(hk, M2.HK) < 0;
         return {

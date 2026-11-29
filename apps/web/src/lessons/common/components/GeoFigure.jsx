@@ -30,7 +30,9 @@ export default function GeoFigure(fig) {
   // des <span> blocs au lieu de <figure>/<figcaption>, que le HTML refuse dans un <p>.
   const Fig = inline ? 'span' : 'figure';
   const Cap = inline ? 'span' : 'figcaption';
-  const L = layoutGeoFigure(fig);
+  // `size` (optional): the drawing's largest side in user units, the letters keeping theirs — a figure laid out for a
+  // small box (the missions' figure panel) keeps its labels readable instead of shrinking them with the drawing.
+  const L = layoutGeoFigure(fig, fig.size ? { size: fig.size } : undefined);
   const hidden = new Set(fig.hidden ?? []);
   const textProps = { direction: 'ltr', unicodeBidi: 'isolate' };
 

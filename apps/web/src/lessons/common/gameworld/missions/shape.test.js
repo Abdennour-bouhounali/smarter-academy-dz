@@ -5,7 +5,9 @@ import {
   decimal,
   figureList,
   finaleLine,
+  fitFigure,
   geoSpec,
+  PANEL,
   playScene,
   shapeBoxes,
   shapeFull,
@@ -120,5 +122,31 @@ describe('the world acts only when there is a scene (gate note 12)', () => {
     const world = { run: vi.fn(() => Promise.resolve('built')) };
     expect(await playScene(world, { scene: { ring: { d: 6 } }, sceneOpts: { cheer: true } })).toBe('built');
     expect(world.run).toHaveBeenCalledWith({ ring: { d: 6 } }, { cheer: true });
+  });
+});
+
+describe('the figure panel draws at one to one (2026-11-29: a portrait figure drew its letters at 9 px, then nothing)', () => {
+  // a tall figure: 26,5 m of minaret over 16,5 m of street
+  const tall = {
+    points: { K: [0, 0], S: [0, 26.5], W: [16.5, 0] },
+    segments: [
+      { from: 'K', to: 'S', label: '?' },
+      { from: 'K', to: 'W', label: '16,5 m' },
+    ],
+    ariaLabel: 'مئذنة',
+  };
+  it("a figure that fits at GeoFigure's own size keeps it", () => {
+    const f = fitFigure(tall, 2000, 2000);
+    expect(f.size).toBe(300);
+  });
+  it('a figure too tall for its room is laid out smaller, inside the room: its viewBox is the size it is drawn at', () => {
+    for (const h of [PANEL.min, 212, PANEL.h]) {
+      const f = fitFigure(tall, PANEL.w, h);
+      expect(f.size).toBeLessThan(300);
+      expect(f.h).toBeLessThanOrEqual(h + 0.5);
+      expect(f.w).toBeLessThanOrEqual(PANEL.w + 0.5);
+      // the largest that fits: one unit more does not
+      expect(fitFigure(tall, PANEL.w, f.h - 2).size).toBeLessThan(f.size);
+    }
   });
 });

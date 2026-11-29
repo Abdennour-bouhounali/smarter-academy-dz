@@ -87,7 +87,11 @@ describe('« طاولة الكيّ » (mission 4), as data', () => {
     expect(play(IB, 'ratios', { a: 5, b: 7, c: 5, d: 7 }, 'par').ok).toBe(true);
     expect(right('OIstep').lines[0].tex).toBe('OI^2 = 70^2 - 42^2 = 3136');
     expect(right('OJstep').lines[1].tex).toBe('IJ = 56 + 40 = 96\\ \\mathrm{cm}');
-    expect(right('products').lines[0].tex).toBe('52 \\times 70 = 3640 \\ne 3400 = 68 \\times 50');
+    expect(
+      right('products')
+        .lines.slice(0, 3)
+        .map((l) => l.tex),
+    ).toEqual(['52 \\times 70 = 3640', '68 \\times 50 = 3400', '3640 \\ne 3400']);
   });
   it('every distractor gets its fact; the world draws the board he computed, and tilts it after (د)', () => {
     for (const [id, v, choice, said] of WRONG) {

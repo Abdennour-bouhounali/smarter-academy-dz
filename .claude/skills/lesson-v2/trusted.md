@@ -92,3 +92,16 @@ Walked: story 1100 ok, hub 251, trainer 930, board 230, launch PASSED, sitting 2
 | Its mirror and log lines (`constructParts.jsx`) | ratio case on [CD] = 39 (marks 6/7, opening 3) landscape under attack; 📏 heads « a = 7 ، b = 6 ، c = √41 » | the lesson's `forges.test.js` |
 | The forge frame with long tiles and chips (THIS lesson's override, not the kit's PROVEN_LIMITS) | tiles ≤ 70 on two lines, chips ≤ 75 on two lines, a last step of 5 lines written one at a time | `inshaat-talis/world/limits.test.js` |
 | The plateau's mission card with two choice lines and a verdict figure across the card (`np-card__fig--wide`) | six lines, choices « جهتين / جهة واحدة », points up to W beyond C | the lesson's `limits.test.js` |
+
+## Added by `wadiya-idmajiya-talis` (2026-11-29 — the integration lesson of « خاصية طالس »; passed at 1366×768, uncommitted)
+
+Walked (`docs/reports/gates/UNIT9_L4_WALKS.md`): four missions (straight and `VIA_HOME`), the home with mission 5 answered,
+the endless game, the board (four stations), the lesson's address and teacher page, the sitting (50 sheets, 1993 ok).
+
+| Screen | Proven for | Data test |
+|---|---|---|
+| The missions' figure panel laid out for its room, one to one (`missions/parts.jsx › FigurePanel`, `shape.js › fitFigure`) | portrait 26,5 m minaret with an inset, landscape canal, a cone section, an ironing board; rooms 150–300 high | `missions/shape.test.js`; the lesson's `figures.test.js` |
+| Figure choices (`Choice`, 180 × 120) | three letterless drawings | — |
+| « ورقتي » with its earlier lines folded | 22 lines (mission 4) | — |
+| The home of five cards on the Nile; mission 5 answered and handed in from the island | the bank's level-5 sheets | — |
+| « سباق الأطوال » (levels 1–2 walked; 3–8 by unit test) | fractions on the sign in one row; decimals on the gates | `world/endless.test.js` |

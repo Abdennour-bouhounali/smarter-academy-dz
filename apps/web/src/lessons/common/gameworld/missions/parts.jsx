@@ -3,12 +3,12 @@
  * mathematics, a line of boxes with its fractions, the figure panel, a choice, and the « on your sheet » gate (plan §9:
  * the paper first).
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, PenLine } from 'lucide-react';
 import GeoFigure from '../../components/GeoFigure';
 import MathText from '../../components/MathText';
 import { M } from '../kit/parts';
-import { figureList, geoSpec, typed } from './shape';
+import { PANEL, figureList, fitFigure, geoSpec, typed } from './shape';
 
 /**
  * A sentence of a mission: drawn through MathText when it holds `$…$` (B10), else exactly as it always was — the
@@ -61,29 +61,60 @@ export function ShapeLine({ shape, rtl = false, box }) {
   );
 }
 
+/** A drawing laid out for its box and drawn at one to one (its letters at their own size: `shape.js › fitFigure`). */
+function Fitted({ spec, w, h }) {
+  const fit = fitFigure(geoSpec(spec), w, h);
+  return (
+    <div className="ms-figure__fit" style={{ width: fit.w, height: fit.h }}>
+      <GeoFigure {...geoSpec(spec)} size={fit.size} maxWidth={fit.w} />
+    </div>
+  );
+}
+
 /**
- * THE FIGURE PANEL (B3): what the world draws of the situation and of what he typed, at the top of the middle column —
- * at most 360 × 240, the first thing to shrink (never under 180 px high). A list draws its first spec as the drawing and
- * the others as insets beside it. `schematic` prints « الشكل تخطيطيّ ». Light, in the world's palette.
+ * THE FIGURE PANEL (B3): the drawing takes the room the step below leaves at the top of the middle column (measured:
+ * `.ms-figure-room` grows into it), laid out for that room at one to one — the letters keep their size, the drawing gives
+ * room (a portrait figure squeezed into 240 px drew its letters at 9 px; before 2026-11-29 it drew nothing at all).
+ * A list draws its first spec as the drawing and the others as insets beside it. `schematic` prints « الشكل تخطيطيّ ».
  */
 export function FigurePanel({ figure, from, built }) {
+  const room = useRef(null);
+  const [box, setBox] = useState(null);
+  useLayoutEffect(() => {
+    const el = room.current;
+    if (!el) return undefined;
+    const measure = () =>
+      setBox((b) =>
+        b && b.w === el.clientWidth && b.h === el.clientHeight ? b : { w: el.clientWidth, h: el.clientHeight },
+      );
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const [main, ...insets] = figureList(figure);
   if (!main) return null;
+  // the panel's own padding and border (mission.css › .ms-figure) stay outside the drawing
+  const w = Math.min(PANEL.w, (box?.w ?? PANEL.w) - 20);
+  const h = Math.max(PANEL.min, Math.min(PANEL.h, (box?.h ?? PANEL.h) - 12));
   return (
-    <div className="ms-figure" data-ms-figure={main.id ?? from} data-ms-built={built}>
-      <div className="ms-figure__draw">
-        <GeoFigure {...geoSpec(main)} maxWidth={360} />
-        {insets.map((f, k) => (
-          <div key={k} className="ms-figure__inset" data-ms-inset={k}>
-            <GeoFigure {...geoSpec(f)} maxWidth={140} />
-          </div>
-        ))}
+    <div className="ms-figure-room" ref={room}>
+      <div className="ms-figure" data-ms-figure={main.id ?? from} data-ms-built={built}>
+        <div className="ms-figure__draw">
+          <Fitted spec={main} w={w - insets.length * (PANEL.inset + 8)} h={h} />
+          {insets.map((f, k) => (
+            <div key={k} className="ms-figure__inset" data-ms-inset={k}>
+              <Fitted spec={f} w={PANEL.inset} h={h} />
+            </div>
+          ))}
+        </div>
+        {main.schematic && (
+          <p className="ms-figure__note" data-ms-schematic>
+            الشكل تخطيطيّ
+          </p>
+        )}
       </div>
-      {main.schematic && (
-        <p className="ms-figure__note" data-ms-schematic>
-          الشكل تخطيطيّ
-        </p>
-      )}
     </div>
   );
 }

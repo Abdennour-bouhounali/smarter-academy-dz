@@ -6,6 +6,7 @@
  * (as it always did); a decimal box as the canonical exact string `write(read(typed))` (« 2,50 » → '2,5').
  * The figure a mission draws is a GeoFigure spec, or a list of them (the first is the drawing, the others its insets).
  */
+import { layoutGeoFigure } from '../../components/geoFigure';
 import { tryRead, write } from '../kit/exact';
 import { boxesOf } from '../kit/authoring/forgeBlocks';
 
@@ -56,6 +57,35 @@ export const finaleLine = (sit) =>
 
 /** The specs of a figure: none, one, or a drawing and its insets. */
 export const figureList = (fig) => (fig == null ? [] : Array.isArray(fig) ? fig.filter(Boolean) : [fig]);
+
+/**
+ * THE FIGURE PANEL's drawing, in CSS px: at most 540 × 300, never under 150 high (`parts.jsx › FigurePanel` gives it the
+ * room the step below leaves in the middle column). A figure is drawn at ONE TO ONE — its viewBox in px — so its letters
+ * (14, 13, 12 units) are 14, 13, 12 px on screen whatever the room; `inset`: the width of a drawing's inset.
+ */
+export const PANEL = { w: 540, h: 300, min: 150, inset: 128 };
+
+/**
+ * The layout size (GeoFigure's `size`, the drawing's largest side) at which `spec` fits a box of w × h at one to one, and
+ * the viewBox it then has: the largest of 300 (GeoFigure's own) or less. A portrait figure squeezed into 240 px by its
+ * viewBox drew its letters at 9 px; laid out smaller, its letters keep their size and the drawing gives room.
+ */
+export function fitFigure(spec, w, h) {
+  const box = (size) => {
+    const L = layoutGeoFigure(spec, { size });
+    return { size, w: L.viewBox[2], h: L.viewBox[3] };
+  };
+  const fits = (b) => b.w <= w + 0.5 && b.h <= h + 0.5;
+  const full = box(300);
+  if (fits(full)) return full;
+  let [lo, hi] = [20, 300];
+  for (let k = 0; k < 18; k += 1) {
+    const mid = (lo + hi) / 2;
+    if (fits(box(mid))) lo = mid;
+    else hi = mid;
+  }
+  return box(Math.floor(lo));
+}
 
 /** A spec as GeoFigure reads it: the runner's own keys (`schematic`, `id`) taken off. */
 export function geoSpec(spec) {

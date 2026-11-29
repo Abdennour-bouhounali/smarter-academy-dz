@@ -71,7 +71,10 @@ describe('« أنبوب فوق القناة » (mission 2), as data', () => {
   it('the chain holds: banks, 6/(6 + x), 32,4 + 5,4x = 75,6, x = 8, SM = 14, HK = 6,4, 9 m and 3 pieces', () => {
     for (const id of Object.keys(RIGHT)) expect(right(id).ok, id).toBe(true);
     expect(right('distribute').line.tex).toBe('32{,}4 + 5{,}4\\,x = 75{,}6');
-    expect(right('width').line.tex).toBe('HK = SK - SH = 11{,}2 - 4{,}8 = 6{,}4\\ \\mathrm{m}');
+    expect(right('width').lines.map((l) => l.tex)).toEqual([
+      'HK = SK - SH',
+      'HK = 11{,}2 - 4{,}8 = 6{,}4\\ \\mathrm{m}',
+    ]);
     expect(right('buy').lines.map((l) => l.tex)).toEqual(['8 + 0{,}5 + 0{,}5 = 9\\ \\mathrm{m}', '9 \\div 4 = 2{,}25']);
     // the right x lays the pipe exactly to the tank's opening M
     const p = right('solve').figure.points;

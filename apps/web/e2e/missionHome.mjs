@@ -11,6 +11,8 @@
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { GL_ARGS } from './lib/gpu.mjs';
+
+const BASE = process.env.E2E_BASE || 'http://localhost:5173';
 import { PLAYERS } from './lib/missions/index.mjs';
 
 if (PLAYERS[process.argv[2]]) {
@@ -65,7 +67,7 @@ const shot = async (name, scope = '.mi-home, .mi-panel') => {
 };
 const home = () => p.waitForSelector('[data-mi-home]', { timeout: 20000 });
 
-await p.goto('http://localhost:5173/__qa/missions');
+await p.goto(`${BASE}/__qa/missions`);
 await home();
 await p.waitForTimeout(1200);
 await shot('home');

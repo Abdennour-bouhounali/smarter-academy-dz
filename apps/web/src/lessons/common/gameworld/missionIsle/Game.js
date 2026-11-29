@@ -407,16 +407,24 @@ export class MissionIsleGame extends WorldRuntime {
     const w = this.canvas.clientWidth;
     const hgt = this.canvas.clientHeight;
     const v = this.tmpG ?? (this.tmpG = new THREE.Vector3());
+    if (!r) {
+      this.gateEls.forEach((el) => el && (el.style.visibility = 'hidden'));
+      return;
+    }
+    const at = this.gateEls.map((el, lane) => {
+      v.set(RUN.x + Math.max(r.x, 0.5), RUN.y + 4.3, laneZ(lane)).project(this.camera);
+      return [(v.x * 0.5 + 0.5) * w, (-v.y * 0.5 + 0.5) * hgt];
+    });
+    // far away the three lanes are narrow: the numbers shrink until a gap stays between them (« 32 14 7 » read « 3214 »
+    // at 1366×768, unit 9) — never under the 18 px floor of a 48 px number
+    const far = Math.max(0, Math.min(1, r.x / RUN.gap));
+    const room = Math.min(Math.abs(at[1][0] - at[0][0]), Math.abs(at[2][0] - at[1][0]));
+    const widest = Math.max(1, ...this.gateEls.map((el) => el?.offsetWidth ?? 0));
+    const scale = Math.max(0.375, Math.min(1.25 - 0.6 * far, (0.8 * room) / widest));
     this.gateEls.forEach((el, lane) => {
       if (!el) return;
-      if (!r) {
-        el.style.visibility = 'hidden';
-        return;
-      }
-      v.set(RUN.x + Math.max(r.x, 0.5), RUN.y + 4.3, laneZ(lane)).project(this.camera);
-      const far = Math.max(0, Math.min(1, r.x / RUN.gap));
       el.style.visibility = 'visible';
-      el.style.transform = `translate(${(v.x * 0.5 + 0.5) * w}px, ${(-v.y * 0.5 + 0.5) * hgt}px) translate(-50%, -50%) scale(${1.25 - 0.6 * far})`;
+      el.style.transform = `translate(${at[lane][0]}px, ${at[lane][1]}px) translate(-50%, -50%) scale(${scale})`;
     });
   }
   stepWorld(dt, ph) {

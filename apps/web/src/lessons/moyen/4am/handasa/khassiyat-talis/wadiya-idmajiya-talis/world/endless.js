@@ -1,6 +1,6 @@
 /**
  * « سباق الأطوال » — THE ENDLESS GAME of unit 9, reached from the home of « أدمج تعلّماتي » (design §5): the robot runs,
- * the sign asks ONE BARE CALCULATION, three gates come — he steers left or right to the right one (the world's game,
+ * the sign asks ONE BARE CALCULATION (no letter: « x » left the sign on 2026-11-29), three gates come — he steers left or right to the right one (the world's game,
  * `gameworld/missionIsle`). Bare calculations only (owner, 2026-11-27: no figure, no letter to read), taken from the
  * missions' own computations with NEW numbers: an equal fraction, a fourth proportional with a decimal, a side from its
  * pieces, the equation of a piece, Pythagoras, the two volumes. CONTENT ONLY, pure. A game — never evidence.
@@ -142,7 +142,8 @@ const side = (rand) => {
   const [a, p, c] = pick(rand, POOLS.side).map(read);
   const whole = plus(a, p);
   const good = over(times(a, c), whole);
-  return round(rand, 'قيمة x', `\\dfrac{${w(a)}}{${w(a)} + ${w(p)}} = \\dfrac{x}{${w(c)}}`, good, [
+  // the side from its pieces, as ONE bare calculation (owner: no letter on the sign) — a × c ÷ (a + p)
+  return round(rand, 'حاصل الحساب', `\\dfrac{${w(a)} \\times ${w(c)}}{${w(a)} + ${w(p)}}`, good, [
     {
       v: over(times(a, c), p),
       why: `${ltr(`${w(a)} + ${w(p)} = ${w(whole)}`)}: المقام الضلع كلّه، و ${ltr(`${w(a)} × ${w(c)} ÷ ${w(whole)} = ${w(good)}`)}.`,
@@ -153,19 +154,16 @@ const side = (rand) => {
     },
   ]);
 };
+// the unknown piece, as ONE bare calculation: the whole side a × q ÷ p, less the piece a
 const piece = (rand) => {
   const [a, p, q] = pick(rand, POOLS.piece).map(read);
-  const whole = over(times(a, q), p);
+  const aq = times(a, q);
+  const whole = over(aq, p);
   const good = minus(whole, a);
-  return round(rand, 'قيمة x', `\\dfrac{${w(a)}}{${w(a)} + x} = \\dfrac{${w(p)}}{${w(q)}}`, good, [
-    {
-      v: whole,
-      why: `${ltr(`${w(a)} + x = ${w(whole)}`)}: الضلع كلّه، و ${ltr(`x = ${w(whole)} − ${w(a)} = ${w(good)}`)}.`,
-    },
-    {
-      v: minus(q, p),
-      why: `${ltr(`${w(p)} × (${w(a)} + x) = ${w(a)} × ${w(q)}`)}، إذن ${ltr(`x = ${w(good)}`)}.`,
-    },
+  const line = `${ltr(`${w(a)} × ${w(q)} = ${w(aq)}`)} و ${ltr(`${w(aq)} ÷ ${w(p)} = ${w(whole)}`)} و ${ltr(`${w(whole)} − ${w(a)} = ${w(good)}`)}`;
+  return round(rand, 'حاصل الحساب', `\\dfrac{${w(a)} \\times ${w(q)}}{${w(p)}} - ${w(a)}`, good, [
+    { v: whole, why: `${line}: بقي الطرح.` },
+    { v: minus(q, p), why: `${line}: القسمة قبل الطرح.` },
   ]);
 };
 const pythagoras = (rand) => {

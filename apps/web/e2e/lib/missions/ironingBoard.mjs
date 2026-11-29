@@ -18,12 +18,12 @@ export const IRONING_BOARD = {
     await goalStep();
     await halfWay('toolA');
     // (ا): Pythagoras gives a length, not a parallel
-    await work('toolA', {}, { choice: 'pyth', wrong: true });
+    await work('toolA', {}, { choice: 'pyth', wrong: true, name: 'toolA-pyth' });
     await work('toolA', {}, { choice: 'converse' });
     await work('ratios', ratios, { choice: 'cant', wrong: true });
     await work('ratios', ratios, { choice: 'par' });
     // (ب): the converse again, when the parallel is already proved
-    await work('toolB', {}, { choice: 'converse', wrong: true });
+    await work('toolB', {}, { choice: 'converse', wrong: true, name: 'toolB-converse' });
     await work('toolB', {}, { choice: 'k' });
     // CD taken as ID: the world draws the board he typed
     await work('lengths', { cd: M4.wrong.half, ab: M4.AB }, { wrong: true, builds: true, name: 'lengths-half' });

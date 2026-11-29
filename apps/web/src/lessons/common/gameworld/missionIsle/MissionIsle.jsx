@@ -331,11 +331,13 @@ function Home({ s, game }) {
             <h2>{c.title}</h2>
             <p>{c.sub}</p>
             <p className="mi-card__need">
-              <PenLine size={20} aria-hidden="true" /> ورقة · قلم
+              <span>
+                <PenLine size={20} aria-hidden="true" /> ورقة · قلم
+              </span>
               {c.minutes && (
-                <>
+                <span>
                   <Clock size={20} aria-hidden="true" /> {c.minutes} دقيقة
-                </>
+                </span>
               )}
             </p>
             {c.done ? (

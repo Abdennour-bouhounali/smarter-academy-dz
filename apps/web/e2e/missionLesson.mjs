@@ -1,22 +1,37 @@
 /**
- * The REAL address of a unit's last lesson (dev server on :5173): `node e2e/missionLesson.mjs <out>`.
- * A student opens « أدمج تعلّماتي » of 4AM unit 1: the page is its island (world « mission-isle ») with its three
- * missions, and an address of its old module pages brings him to the same home — never an old page, never a 404.
+ * The REAL address of a unit's last lesson (dev server on :5173, or E2E_BASE):
+ *   `node e2e/missionLesson.mjs <out>` — unit 1's « أدمج تعلّماتي » (`wadiya-idmajiya-aadad`), as before;
+ *   `node e2e/missionLesson.mjs <lesson> <out>` — another integration lesson (`wadiya-idmajiya-talis`).
+ * A student opens the lesson: the page is its island (world « mission-isle ») with its mission cards, and an address of
+ * its old module pages brings him to the same home — never an old page, never a 404. Then the teacher's page.
  */
 import { createWalk, lessonUrl } from './lib/walk.mjs';
+import { entryOf } from './lib/missions/data.mjs';
 
-const ID = 'wadiya-idmajiya-aadad';
-const url = lessonUrl('ansab_al_aadad_wal_hisab', ID);
-const walk = createWalk('mission-lesson', { pilot: true, fontFloor: false });
+const lessonArg = /^[a-z][a-z0-9-]*$/.test(process.argv[2] ?? '') ? process.argv[2] : null;
+const ID = lessonArg ?? 'wadiya-idmajiya-aadad';
+// lib/walk.mjs reads its screenshot folder from argv[2]
+if (lessonArg) process.argv.splice(2, 1);
+const ENTRY = entryOf(ID);
+// what each lesson's home shows, and two addresses of its deleted module pages (its config's slugs)
+const LESSON = {
+  'wadiya-idmajiya-aadad': { cards: 3, old: ['wadiya-1', 'ahill'] },
+  'wadiya-idmajiya-talis': { cards: 5, old: ['wadiya-1', 'itqan'] },
+}[ID];
+const url = lessonUrl(ENTRY.chapter, ID, ENTRY.grade);
+const walk = createWalk(lessonArg ? `mission-lesson-${ID}` : 'mission-lesson', { pilot: true, fontFloor: false });
 const bad = [];
 for (const [name, address] of [
   ['lesson-address', url],
-  ['old-module-address', `${url}/wadiya-1`],
-  ['old-test-address', `${url}/ahill`],
+  ['old-module-address', `${url}/${LESSON.old[0]}`],
+  ['old-test-address', `${url}/${LESSON.old[1]}`],
 ]) {
   const { page, ctx } = await walk.student({ uid: 9301, lessonId: ID, url: address });
   // an old module address redirects to the lesson's HOME (query dropped); the island is one step further
-  if (name !== 'lesson-address') await page.click('[data-lesson-home-enter]').catch(() => bad.push(`${name}: the redirect does not land on the lesson home`));
+  if (name !== 'lesson-address')
+    await page
+      .click('[data-lesson-home-enter]')
+      .catch(() => bad.push(`${name}: the redirect does not land on the lesson home`));
   await page
     .waitForSelector('[data-gameworld="mission-isle"] [data-mi-home]', { timeout: 60000 })
     .catch(() => bad.push(`${name}: the island's home is not on screen`));
@@ -27,7 +42,7 @@ for (const [name, address] of [
   console.log(
     `${name} | mission cards ${cards} | old page on screen ${old} | address ${new URL(page.url()).pathname.split('/').pop()}`,
   );
-  if (cards !== 3) bad.push(`${name}: ${cards} mission cards`);
+  if (cards !== LESSON.cards) bad.push(`${name}: ${cards} mission cards, ${LESSON.cards} expected`);
   await ctx.close();
 }
 // THE TEACHER'S PAGE of the lesson: his card, and nothing of the deleted version (no module list, no old situation)

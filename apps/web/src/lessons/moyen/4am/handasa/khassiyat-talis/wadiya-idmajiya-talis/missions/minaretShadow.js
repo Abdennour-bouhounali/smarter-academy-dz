@@ -98,7 +98,7 @@ export const MINARET_SHADOW = {
           return {
             ok: false,
             figure: minaret({ rays: ['five'] }),
-            fact: 'عند الساعة الخامسة تأتي الأشعّة بميل آخر: شعاعها من $S$ لا يمرّ بـ $E$.',
+            fact: 'في الخامسة تميل الأشعّة ميلًا آخر: شعاع $S$ لا يمرّ بالنقطة $E$.',
           };
         if (choice === 'any')
           return { ok: false, figure: minaret({ rays: ['ten', 'five'] }), fact: 'الظلّ يتغيّر مع الساعة.' };

@@ -311,9 +311,11 @@ comma, 7 characters; `check` receives the exact string `write(read(typed))`, « 
 over a real bar (each term a box or a printed LaTeX string; boxes found by `forgeBlocks › boxesOf`) — `missions/shape.js`;
 THE FIGURE PANEL `parts.jsx › FigurePanel` (`sit.figure`, `step.figure` drawn when a step opens — a `review` step's once
 its fault is found —, the `figure` a `check` or a `try` returns, drawn whatever he typed; a list = a drawing and its
-insets; `schematic` prints « الشكل تخطيطيّ »; at most 360 × 240 at the top of the middle column, shrinking first, never
-under 180 px; kept in the half-way save; `data-ms-figure`, `data-ms-built`); choices `{ id, text?, tex?, figure? }` (a
-drawing in a 180 × 120 light panel); every sentence holding `$…$` drawn by MathText (`parts.jsx › Tx` — a string without
+insets; `schematic` prints « الشكل تخطيطيّ »; at the top of the middle column in the room the step leaves (≤ 540 × 300,
+≥ 150 high), the drawing LAID OUT for that room and drawn at one to one — `shape.js › fitFigure`, GeoFigure's optional
+`size` — so its letters keep 12–14 px; kept in the half-way save; `data-ms-figure`, `data-ms-built`); choices
+`{ id, text?, tex?, figure? }` (a drawing scaled whole into a 180 × 120 light panel); « ورقتي » longer than its sheet
+shows its last lines, the earlier ones one tap away (`data-ms-earlier`); every sentence holding `$…$` drawn by MathText (`parts.jsx › Tx` — a string without
 `$` is untouched); `bem: false` gives the finale « حللتَ وضعية إدماجية: {session} ». The world is called only for a
 `scene` (`shape.js › playScene`); `scene: { kind: 'figure' }` builds no crate and no plot. `lesson.backdrop: 'nile'`: no
 depot is built (every use is `this.depot?.`), a static Nile from `nilePyramids/scenery.js`'s exports (ground and river,

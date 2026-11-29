@@ -775,7 +775,7 @@
   padding: 0 0.6rem;
   border-radius: 999px;
   background: #dc2626;
-  color: rgb(var(--w-ink));
+  color: #fff;
   font-size: 1.125rem;
   font-weight: 800;
   line-height: 1.7;
@@ -802,6 +802,11 @@
   [data-ms-test]::after {
     animation: none;
   }
+}
+/* several short questions one under the other (unit 9): ONE sign, on the first still to tap — each sign stood on the
+   line above it, covered the question before and caught its click */
+.ms-paper .ms-num.is-goal.ms-target ~ .ms-num.is-goal.ms-target::after {
+  content: none;
 }
 /* on a question (a long phrase) the sign is pinned to its corner: it never adds a line to the exam text */
 .ms-paper .ms-num.is-goal.ms-target {
@@ -926,22 +931,26 @@
   --w-cyan-ink: 36 99 156;
   --w-gold: 242 179 61;
   --w-gold-ink: 146 90 0;
-  /* the figure panel's height: at most 240 px (the design's 360 × 240), never under 180 px */
-  --ms-figure-max: 15rem;
-  --ms-figure-min: 11.25rem;
 }
-/* THE FIGURE PANEL: at the top of the middle column, the first thing to shrink when the step below needs room */
+/*
+ * THE FIGURE PANEL: at the top of the middle column, in the room the step below leaves (`.ms-figure-room`, measured by
+ * `parts.jsx › FigurePanel`); its drawing is laid out for that room and drawn at ONE TO ONE (`shape.js › PANEL`,
+ * `fitFigure`): never squeezed — a smaller room lays the figure out smaller, its letters keep their 12–14 px.
+ */
+.ms-figure-room {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
 .ms-figure {
-  flex: 0 1 var(--ms-figure-max);
-  min-height: var(--ms-figure-min);
-  max-height: var(--ms-figure-max);
-  align-self: center;
+  flex: 0 0 auto;
   max-width: 100%;
-  margin-bottom: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0.3rem 0.6rem;
+  padding: 0.25rem 0.5rem;
   border-radius: 0.9rem;
   border: 1px solid rgb(var(--w-ink) / 0.14);
   background: rgb(var(--w-paper));
@@ -950,25 +959,17 @@
 }
 .ms-figure__draw {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: center;
   gap: 0.5rem;
-  flex: 1 1 auto;
-  min-height: 0;
 }
-.ms-figure__draw > figure,
-.ms-figure__inset > figure {
-  height: 100%;
-  width: auto;
+.ms-figure__fit {
+  display: block;
+}
+.ms-figure__fit > * {
   margin: 0;
 }
-.ms-figure__draw svg {
-  height: 100%;
-  width: auto;
-  max-width: 100%;
-}
 .ms-figure__inset {
-  height: 55%;
   padding-inline-start: 0.4rem;
   border-inline-start: 1px dashed rgb(var(--w-ink) / 0.25);
 }
@@ -1010,11 +1011,14 @@
   width: 11.25rem;
   height: 7.5rem;
 }
-.ms-choice-fig > span,
-.ms-choice-fig svg {
-  width: 100%;
-  height: 100%;
+/* a choice's drawing has no letter (engine notes §4): it is scaled whole into its panel — sized here, or it drew past the
+   panel and the row cut it (2026-11-29) */
+.ms-root .ms-choice-fig > span {
   margin: 0;
+}
+.ms-root .ms-choice-fig svg {
+  width: 10.75rem;
+  height: 7rem;
 }
 
 /*

@@ -13,6 +13,8 @@ import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { GL_ARGS } from './lib/gpu.mjs';
 
+const BASE = process.env.E2E_BASE || 'http://localhost:5173';
+
 // unit 1's « أدمج تعلّماتي » is walked by THIS file (its two missions on the QA pages); any other lesson by its player
 const UNIT_1 = 'wadiya-idmajiya-aadad';
 const lessonArg = /^[a-z][a-z0-9-]*$/.test(process.argv[2] ?? '') ? process.argv[2] : null;
@@ -99,7 +101,7 @@ const win = async (label, want = 1) => {
 // VIA_HOME=1: the mission is opened from the lesson's home (`/__qa/missions`), and must come back to it marked as done
 const viaHome = process.env.VIA_HOME === '1';
 const cardId = which === '1' ? 'bem-2022-lots' : 'bem-2020-trees';
-await p.goto(viaHome ? 'http://localhost:5173/__qa/missions' : `http://localhost:5173/__qa/mission-${which}`);
+await p.goto(viaHome ? `${BASE}/__qa/missions` : `${BASE}/__qa/mission-${which}`);
 if (viaHome) {
   await p.waitForSelector(`[data-mi-open="${cardId}"]`, { timeout: 60000 });
   await p.click(`[data-mi-open="${cardId}"]`);
