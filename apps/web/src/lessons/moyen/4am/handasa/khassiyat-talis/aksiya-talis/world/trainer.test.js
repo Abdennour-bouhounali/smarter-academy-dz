@@ -152,10 +152,17 @@ describe('the names of a figure stand clear of its lengths (the trainer walk, 20
       expect(validateGeoFigure(spec)).toEqual([]);
       // a whole length that holds the other stake carries its NAME (gate B: « 56 » beside [WJ] read WJ = 56)
       const n = NAMES[0];
-      const vc = spec.segments.find((g) => g.from === n.V && g.to === n.C);
       const num = (x) => Number(read(x).n) / Number(read(x).d);
-      if (vc?.label && vc.label !== '?' && num(f.c) > num(f.a) && num(f.a) > 0)
-        expect(vc.label.startsWith(`${n.V}${n.C} = `), vc.label).toBe(true);
+      for (const [big, small, P] of [
+        ['c', 'a', n.C],
+        ['a', 'c', n.A],
+        ['d', 'b', n.D],
+        ['b', 'd', n.B],
+      ]) {
+        const s = spec.segments.find((g) => g.from === n.V && g.to === P);
+        if (s?.label && s.label !== '?' && num(f[big]) > num(f[small]) && num(f[small]) > 0)
+          expect(s.label.startsWith(`${n.V}${P} = `), s.label).toBe(true);
+      }
       const { names, lengths, L } = boxes(spec);
       for (const n of names) {
         for (const b of [...lengths, ...names.filter((m) => m !== n)])

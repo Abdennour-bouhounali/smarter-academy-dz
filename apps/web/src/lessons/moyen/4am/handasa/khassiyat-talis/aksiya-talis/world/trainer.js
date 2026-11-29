@@ -92,28 +92,32 @@ export function stakeFigure(f, names, { show = ['VA', 'VB', 'VC', 'VD'], ask = [
     // [CD] runs (the trainer walk, 2026-11-29: « 12 » under [UW], « 20 » on [WU]). GeoFigure's `labelSide` 1 is the
     // right of the segment's direction (y up): the right when the other stake is on the left.
     const awayFrom = (p, q) => (!q || p[0] * q[1] - p[1] * q[0] > 0 ? 1 : -1);
-    // a WHOLE length [VC] that holds the other stake A (C beyond A on the same ray) is written with its NAME, one label
-    // further out: at its middle « 56 » stood beside [WJ], a part (gate B of lesson 2, 2026-11-29: he read WJ = 56)
-    const holds = (big, small) => num(big) > 0 && num(small) > 0 && num(big) > num(small);
-    const whole = (key, p, q, part) =>
-      holds(f[key === 'VC' ? 'c' : 'd'], f[part]) && (show.includes(key) || ask.includes(key))
+    // a WHOLE length that holds the other stake of its ray (C beyond A, or A beyond C — the two on one side of V) is
+    // written with its NAME, one label further out: at its middle « 56 » stood beside [WJ], a part (gate B of lesson 2,
+    // 2026-11-29: he read WJ = 56)
+    const outer = { VA: 'c', VC: 'a', VB: 'd', VD: 'b' };
+    const own = { VA: 'a', VC: 'c', VB: 'b', VD: 'd' };
+    const whole = (key, p, q) => {
+      const [x, y] = [num(f[own[key]]), num(f[outer[key]])];
+      return x > 0 && y > 0 && x > y && (show.includes(key) || ask.includes(key))
         ? { label: `${p}${q} = ${ask.includes(key) ? '?' : write(len[key])}`, labelGap: 17 }
         : {};
+    };
     const segments = [
-      seg('VA', names.V, names.A, { tone: 'indigo', labelSide: -1 }),
+      seg('VA', names.V, names.A, { tone: 'indigo', labelSide: -1, ...whole('VA', names.V, names.A) }),
       seg('VC', names.V, names.C, {
         tone: 'indigo',
         labelSide: awayFrom(P[names.C], P[names.D]),
-        ...whole('VC', names.V, names.C, 'a'),
+        ...whole('VC', names.V, names.C),
       }),
-      seg('VB', names.V, names.B, { tone: 'indigo', labelSide: -1 }),
+      seg('VB', names.V, names.B, { tone: 'indigo', labelSide: -1, ...whole('VB', names.V, names.B) }),
       ...(hide.includes('D')
         ? []
         : [
             seg('VD', names.V, names.D, {
               tone: 'indigo',
               labelSide: awayFrom(P[names.D], P[names.C]),
-              ...whole('VD', names.V, names.D, 'b'),
+              ...whole('VD', names.V, names.D),
             }),
           ]),
       { from: names.A, to: names.B, tone: 'rose', bold: true },
