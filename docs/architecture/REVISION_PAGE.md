@@ -77,8 +77,16 @@ presentations behind one switch — « شاشة بشاشة » (one fixed screen 
 and the browser cuts it into screens, the next one to the left, so nothing scrolls and no block is split by hand; a formula
 too wide for its column is set smaller, never under two thirds; the robot's bar says « الخطوة n من 7، الشاشة i من k » with
 « السابق / التالي ») and « صفحة واحدة » (the seven steps on one page that scrolls, each with its « أنهيت هذه الخطوة »). The
-switch keeps the reader's place; `?mode=page|ecrans` opens one directly. The three choices stay in the browser (`vb-theme`,
-`vb-mode`, `vb-sound`); the ticked steps are the same key as the plain sheet (`revisionSteps.js`). The French end-of-unit
+switch keeps the reader's place; `?mode=page|ecrans` opens one directly. The three choices stay in the browser
+(`sa:revision:theme`, `vb-mode`, `vb-sound`); the ticked steps are the same key as the plain sheet (`revisionSteps.js`).
+**The look is LIGHT by default (2026-11-29, defect D80; the owner refused every night-blue screen in a lesson)**: the
+platform's light game palette `--w-*` (`GAME_WORLD.md` « The palette », the lesson lab's set), the brand blue for the
+shapes (the path, the step numbers, the robot), given in `revisionArcade.css` on `.vb[data-revision-arcade][data-theme='light']`;
+the dark look stays the reader's choice, under its own key (the frame's `vb-theme` was written « dark » by every earlier
+visit, so it is not read). **It stands in the window at 1366×768**: one column no wider than the window
+(`grid-template-columns: minmax(0, 1fr)` on the root), and the head of the top bar is ONE block — the lesson's name over
+the step's title — that wraps rather than pushes the bar's buttons out (before: the name was a pill beside the title and
+the row ran 185–282 px past the window's left edge, a cut fourth tile and « التالي » key with it). The French end-of-unit
 lesson « Vers le brevet », built on the same frame, is NOT ported (it needs its own content per unit).
 
 **The plain sheet below stays the TEACHER's page and what PRINTS**: on the student's page it is kept in the page, hidden on

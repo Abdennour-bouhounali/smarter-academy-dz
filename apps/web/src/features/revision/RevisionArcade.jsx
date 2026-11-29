@@ -18,7 +18,7 @@ import { useArcadePrefs, useScrollParts } from '../versLeBrevet/prefs';
 import { ArcadeShell } from '../versLeBrevet/Shell';
 import RevisionBlock from './RevisionBlock';
 import RevisionQuiz from './RevisionQuiz';
-import { readSteps, writeSteps } from './revisionSteps';
+import { readSteps, readTheme, writeSteps, writeTheme } from './revisionSteps';
 import './revisionArcade.css';
 
 const L = {
@@ -166,8 +166,27 @@ function PageMode({ data, lessonId, start, onWhere, done, mark, play, jumpRef })
   );
 }
 
+/**
+ * The head of the top bar: the lesson's name over the step's title, in ONE block that may wrap — beside each other,
+ * with the bar's buttons, they ran past the window's left edge at 1366 (defects D80).
+ */
+function Head({ lesson, children }) {
+  return (
+    <span className="rva-head">
+      <span className="rva-head__lesson">{lesson}</span>
+      <span className="rva-head__step">{children}</span>
+    </span>
+  );
+}
+
 export default function RevisionArcade({ lessonId, data }) {
-  const prefs = useArcadePrefs();
+  const frame = useArcadePrefs();
+  const [theme, pickTheme] = useState(readTheme);
+  const setTheme = (next) => {
+    pickTheme(next);
+    writeTheme(next);
+  };
+  const prefs = { ...frame, theme, setTheme };
   const { mode, setMode, play } = prefs;
   const steps = data.steps;
   const lesson = getLessonById(lessonId);
@@ -238,8 +257,11 @@ export default function RevisionArcade({ lessonId, data }) {
       segs={steps.map((s, i) => (i === now && !(page && where === 'top') ? 'on' : done.includes(s.id) ? 'done' : ''))}
       segNames={steps.map((s) => s.short)}
       onSeg={goStep}
-      title={page && where === 'top' ? L.revision : <MathText>{steps[now].title}</MathText>}
-      pill={<MathLabel>{lesson?.title ?? lessonId}</MathLabel>}
+      title={
+        <Head lesson={<MathLabel>{lesson?.title ?? lessonId}</MathLabel>}>
+          {page && where === 'top' ? L.revision : <MathText>{steps[now].title}</MathText>}
+        </Head>
+      }
       onMode={present}
       actions={
         <button type="button" className="vb-pill" onClick={() => window.print()} data-revision-print>
