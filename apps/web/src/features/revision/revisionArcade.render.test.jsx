@@ -54,6 +54,33 @@ describe('« صفحة المراجعة » in the 2D game look', () => {
     expect(html).toContain('data-revision-quiz');
   });
 
+  it('opens LIGHT unless the reader chose the dark look (no night-blue screen by default)', () => {
+    expect(draw()).toContain('data-theme="light"');
+    const kept = {};
+    globalThis.localStorage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => (kept[k] = v) };
+    try {
+      kept['vb-theme'] = 'dark'; // the frame's old key, written « dark » by every visit before: not a choice
+      expect(draw()).toContain('data-theme="light"');
+      kept['sa:revision:theme'] = 'dark';
+      expect(draw()).toContain('data-theme="dark"');
+    } finally {
+      delete globalThis.localStorage;
+    }
+    const css = src('./revisionArcade.css');
+    expect(css).toMatch(
+      /\.vb\[data-revision-arcade\]\[data-theme='light'\] \{[^}]*--bg: linear-gradient\(170deg, #f8fbfe/,
+    );
+  });
+
+  it('stands in the window: one column no wider than it, the head may wrap (D80)', () => {
+    const css = src('./revisionArcade.css');
+    expect(css).toMatch(/\.vb\[data-revision-arcade\] \{\s*grid-template-columns: minmax\(0, 1fr\);/);
+    expect(css).toMatch(/\.vb\[data-revision-arcade\] \.vb-hud__title \{[^}]*white-space: normal;/);
+    // the lesson's name is in the head, not a pill of its own beside the title
+    expect(draw()).not.toContain('vb-pill--name');
+    expect(draw()).toContain('rva-head__lesson');
+  });
+
   it('the student sees the game look with the plain sheet kept for the paper; the teacher sees the plain sheet', () => {
     const page = src('./RevisionPage.jsx');
     expect(page).toMatch(/<RevisionArcade key=\{lessonId\} lessonId=\{lessonId\} data=\{data\} \/>\s*\{sheet\}/);

@@ -2,24 +2,26 @@
  * THE MODE `divide` of the experiment `construct` (UNIT9_L3 design § 3.2, key 🪢) — PURE. A segment [AB] and ONE ray
  * from A, given (above B; a round that keeps an earlier one turns it below). He lays steps on the ray with a compass
  * whose opening is a whole number of knots (2 … 9, changed between steps if he wants: at most 9 marks), joins ONE mark
- * to B with the rope, then lays the set-square on one of two lines — the joining line, or (AB) — and the world draws
- * its line through every OTHER mark. BEFORE those lines are let down onto (AB) he says where the first one lands; then
- * the world writes what it measured: the points on (AB), the parts, whether they are equal, a point beyond B.
+ * to B with the rope, then lays the EDGE of the set-square on one of two lines — the joining line (P_jB), or (AB) —
+ * and the world slides it along a ruler laid on the ray, drawing along that same edge a line through every OTHER mark:
+ * the edge on (P_jB) gives lines parallel to (P_jB); the edge on (AB) gives lines parallel to (AB), which never cut it
+ * (one rule for both: the world draws along the edge he laid, gate B1 of 2026-11-29). BEFORE those lines are let down
+ * he says where the first one lands (or that it never cuts [AB]); then the world writes what it measured: the points on
+ * (AB), the parts, whether they are equal, a point beyond B, lines that never cut.
  *
  *   round = { id?, seg: { A, B, len }, n, ray?: 'up' | 'down', opening?, mirror?, knots?: [lo, hi],
  *             keep?: <the id of an earlier round>,      the world keeps its join and set-square; he picks ONE other
  *                                                       opening and the world lays the n steps of it (C3)
  *             given?: { steps, join, square } }         the apprentice's sand: he only predicts
  *
- * The ray leaves A in the 3-4-5 direction: cos = 4/5, so a line square to (AB) from a mark k steps away along the ray
- * lands at 4/5 of that distance — never exactly on a knot of a 47 segment. Every number is exact (`kit/exact.js`).
+ * The ray leaves A in the 3-4-5 direction (cos = 4/5). Every number is exact (`kit/exact.js`).
  */
 import { read, write, times, over, minus, compare } from '../kit/exact';
 
 const OPENING_MIN = 2;
 const OPENING_MAX = 9;
 const MARKS_MAX = 9;
-/** the cosine of the ray's angle with (AB) — the 3-4-5 rope */
+/** the cosine of the ray's angle with (AB) — the 3-4-5 rope (for drawing the ray) */
 export const COS = '4/5';
 export const SIN = '3/5';
 
@@ -34,8 +36,9 @@ export const marksOf = (steps) => steps.reduce((acc, o) => [...acc, (acc.at(-1) 
 
 /**
  * What the world measures of a fan. `meets[k-1]` is where the line through mark k meets line (AB) (the joined mark's
- * line is the rope itself: it meets at B); `inside` the points strictly between A and B, in order; `parts` the pieces
- * of [AB] they cut; `beyond` the marks whose line lands past B.
+ * line is the rope itself: it meets at B) — `x: null` when that line runs along (AB) and never meets it; `inside` the
+ * points strictly between A and B, in order; `parts` the pieces of [AB] they cut; `beyond` the marks whose line lands
+ * past B; `apart` the marks whose line never cuts (AB) (the edge on (AB)). A fan with a line apart is never « equal ».
  */
 export function divideMeasure(len, steps, join, square) {
   const L = read(len);
@@ -44,18 +47,21 @@ export function divideMeasure(len, steps, join, square) {
   const meets = s.map((sk, i) => {
     const k = i + 1;
     if (k === join) return { k, x: write(L) };
-    const x = square === 'join' ? over(times(L, sk), sj) : times(sk, COS);
-    return { k, x: write(x) };
+    // the edge on (AB): the line through the mark runs along (AB) — it never meets it
+    if (square !== 'join') return { k, x: null };
+    return { k, x: write(over(times(L, sk), sj)) };
   });
-  const inside = meets
+  const met = meets.filter((m) => m.x != null);
+  const inside = met
     .filter((m) => compare(m.x, '0') > 0 && compare(m.x, L) < 0)
     .map((m) => m.x)
     .sort((a, b) => compare(a, b));
   const cuts = ['0', ...inside, write(L)];
   const parts = cuts.slice(1).map((x, i) => write(minus(x, cuts[i])));
-  const beyond = meets.filter((m) => compare(m.x, L) > 0).map((m) => m.k);
-  const equal = parts.every((p) => compare(p, parts[0]) === 0);
-  return { marks: s, meets, inside, parts, count: parts.length, equal, beyond };
+  const beyond = met.filter((m) => compare(m.x, L) > 0).map((m) => m.k);
+  const apart = meets.filter((m) => m.x == null).map((m) => m.k);
+  const equal = apart.length === 0 && parts.every((p) => compare(p, parts[0]) === 0);
+  return { marks: s, meets, inside, parts, count: parts.length, equal, beyond, apart };
 }
 
 /** The two knots of [AB] around the right share (47 / 7 ≈ 6,7 → 6 and 7), ticked on the sand for the prediction. */
@@ -69,11 +75,13 @@ export function knotsOf(round) {
 export function choicesOf(round) {
   if (round.given) return ['yes', 'no'];
   if (round.keep != null) return ['stay', 'move'];
-  return ['before', 'between', 'after'];
+  return ['before', 'between', 'after', 'never'];
 }
 
-/** Where M1 falls against the two knots: before the first, from one to the other (closed), after the second. */
+/** Where M1 falls against the two knots: before the first, from one to the other (closed), after the second — or
+ *  nowhere (`never`: the line through P1 runs along (AB)). */
 function placeOf(round, x) {
+  if (x == null) return 'never';
   const [lo, hi] = knotsOf(round);
   if (compare(x, lo) < 0) return 'before';
   if (compare(x, hi) > 0) return 'after';

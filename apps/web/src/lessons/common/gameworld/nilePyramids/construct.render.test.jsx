@@ -400,3 +400,213 @@ describe('the player and the mirror', () => {
     expect(ids.size).toBe(rows.length);
   });
 });
+
+// ─────────────────────── the gate of 2026-11-29 (UNIT9_L3_GATE_B): the tools seen, the words that tell ───────────────────────
+
+/** ⚖️ R1 built right: 5 marks up from A, 4 down from B, « صِل », « between » — the round may close. */
+const RATIO_R1_RIGHT = [
+  ...Array(4).fill({ type: 'count', d: 1, line: 'A' }),
+  ...Array(3).fill({ type: 'count', d: 1, line: 'B' }),
+  { type: 'side', side: 'down', line: 'B' },
+  { type: 'join' },
+  { type: 'predict', v: 'in' },
+  { type: 'next' },
+];
+const viewWith = (spec, s, preview) =>
+  renderToString(<ConstructView spec={spec} state={s} act={act} preview={preview} />);
+const toSquare = (k = 7) => run(DIVIDE_SPEC, [...lay(3, Array(k).fill(5)), { type: 'toJoin' }, { type: 'join', k }]);
+
+describe('🪢 the set-square is an act on its EDGE, previewed, then slid along a ruler (gate B1)', () => {
+  it('the choices are the two lines by the round’s letters; the question names the edge', () => {
+    const html = view(DIVIDE_SPEC, toSquare());
+    expect(plain(html)).toContain('ضع حافّة الكوس على:');
+    expect(html).toMatch(/data-iq-square="join"[^>]*>[^]*?P[^]*?B/);
+    // the round's own names: on [CD] the line is (AB)'s counterpart, never a hard-coded « AB »
+    const spec = { ...DIVIDE_SPEC, rounds: [{ id: 'X', seg: { A: 'G', B: 'H', len: '51' }, n: 6 }] };
+    const s = run(spec, [...lay(3, Array(6).fill(5)), { type: 'toJoin' }, { type: 'join', k: 6 }]);
+    const g = view(spec, s);
+    expect(g).toContain('data-iq-square="base"');
+    expect(plain(g)).toMatch(/G\s*H/);
+    expect(plain(g)).not.toMatch(/الكوس على \(/);
+  });
+
+  it('hovering or focusing a choice lays the set-square there on the sand (a preview), on a ruler', () => {
+    const s = toSquare();
+    expect(view(DIVIDE_SPEC, s)).not.toContain('data-cx-preview');
+    for (const on of ['join', 'base']) {
+      const html = viewWith(DIVIDE_SPEC, s, on);
+      expect(html).toContain(`data-cx-preview="${on}"`);
+      expect(html).toContain(`data-cx-edge-on="${on}"`);
+      expect(html).toContain('data-cx-tool="ruler"');
+      expect(html).not.toContain('data-cx-line='); // nothing drawn before he picks
+    }
+  });
+
+  it('once picked, every line is there to be drawn along the edge, one by one; (AB) gives lines that never cut it', () => {
+    let s = run(DIVIDE_SPEC, [{ type: 'square', on: 'join' }], toSquare());
+    let html = view(DIVIDE_SPEC, s);
+    expect(html).toContain('data-cx-edge-on="join"');
+    expect(html).toContain('data-cx-slide="0"'); // before mounting: the slide has not started
+    expect((html.match(/np-cx__drawn is-waiting/g) ?? []).length).toBe(6);
+    for (const v of ['before', 'between', 'after', 'never']) expect(html).toContain(`data-iq-predict="${v}"`);
+    s = run(DIVIDE_SPEC, [{ type: 'square', on: 'base' }], toSquare());
+    html = view(DIVIDE_SPEC, s);
+    expect(html).toContain('data-cx-edge-on="base"');
+    s = run(DIVIDE_SPEC, [{ type: 'predict', v: 'never' }], s);
+    html = view(DIVIDE_SPEC, s);
+    checkScreen(html, DIVIDE_SPEC, s);
+    expect(html).toContain('data-iq-fact="hit"');
+    expect(html).toContain('data-iq-apart="6"');
+    expect(html).not.toContain('is-waiting'); // the world has answered: every line drawn
+    expect(plain(html)).toContain('لا تقطع');
+    expect(html).not.toContain('data-cx-meet');
+    expect(html).not.toContain('data-cx-knot'); // the knots leave once the parts are written (gate N5)
+  });
+});
+
+describe('the rounds where he only predicts: the lead says what is built (gate N1)', () => {
+  it('🪢 R2 and R3, ⚖️ R2, 📏 R2', () => {
+    const r2 = run(
+      DIVIDE_SPEC,
+      [{ type: 'square', on: 'join' }, { type: 'predict', v: 'between' }, { type: 'next' }],
+      toSquare(),
+    );
+    expect(view(DIVIDE_SPEC, r2)).not.toContain('اعقد خطوات');
+    const r3 = run(
+      DIVIDE_SPEC,
+      [{ type: 'open', d: -1 }, { type: 'step' }, { type: 'predict', v: 'stay' }, { type: 'next' }],
+      r2,
+    );
+    const h3 = plain(view(DIVIDE_SPEC, r3));
+    expect(h3).toContain('هذا بناء المتدرّب');
+    expect(h3.match(/هل قطعه/g)).toHaveLength(1); // said once, in the lead
+    const g = run(RATIO_SPEC, [{ type: 'plant' }, { type: 'next' }, ...RATIO_R1_RIGHT]);
+    expect(g.i).toBe(2);
+    expect(plain(view(RATIO_SPEC, g))).not.toContain('اختر عددها');
+    const f = run(FOURTH_SPEC, [
+      { type: 'draw' },
+      { type: 'next' },
+      { type: 'joinTo', to: 'C' },
+      { type: 'predict', v: 'shorter' },
+      { type: 'pass' },
+      { type: 'read', seg: 'OF' },
+      { type: 'next' },
+    ]);
+    expect(plain(view(FOURTH_SPEC, f))).not.toContain('صِل نقطتين');
+  });
+});
+
+describe('📏 the record card on every stage, and the ropes named on the sand (gate B2)', () => {
+  it('a, b, c and x are defined before « أيّ قطعة هي x؟ »', () => {
+    const stages = [
+      [{ type: 'draw' }, { type: 'next' }],
+      [{ type: 'joinTo', to: 'C' }],
+      [{ type: 'predict', v: 'shorter' }],
+      [{ type: 'pass' }],
+      [{ type: 'read', seg: 'OF' }],
+    ];
+    let s = initConstruct(FOURTH_SPEC);
+    for (const step of stages) {
+      s = run(FOURTH_SPEC, step, s);
+      const html = view(FOURTH_SPEC, s);
+      checkScreen(html, FOURTH_SPEC, s);
+      expect(html).toContain('data-iq-record-card');
+      expect(plain(html)).toContain('المطلوب');
+      for (const [n, v] of [
+        ['a', '15'],
+        ['b', '13'],
+        ['c', '12'],
+      ])
+        expect(html).toMatch(new RegExp(`data-cx-rope-name="${n}"[^]*?${n} = [^]*?${v}`));
+    }
+    // the hypotenuse round: c is h until the compass takes it, then its root on the sand reads « c = √41 »
+    expect(view(FOURTH_SPEC, s)).toContain('data-cx-slid');
+  });
+  it('R0’s dial says « العقدة », not « المخطّط » (gate N15)', () => {
+    const html = view(FOURTH_SPEC, initConstruct(FOURTH_SPEC));
+    expect(html).toMatch(/data-iq-guess="13"[^>]*><small[^>]*>العقدة</);
+  });
+});
+
+describe('⚖️ the marks counted on the sand, the apprentice’s two openings, a second stone (gates N2, N24)', () => {
+  it('each run writes its count at its end; the apprentice’s « 5 × 2 » and « 4 × 3 »', () => {
+    const s = run(RATIO_SPEC, [
+      { type: 'plant' },
+      { type: 'next' },
+      { type: 'count', d: 1, line: 'A' },
+      { type: 'join' },
+    ]);
+    const html = view(RATIO_SPEC, s);
+    expect(html).toContain('data-cx-run="F:2"');
+    expect(html).toContain('data-cx-run="E:1"');
+    const g = run(RATIO_SPEC, [{ type: 'plant' }, { type: 'next' }, ...RATIO_R1_RIGHT]);
+    expect(g.i).toBe(2);
+    const gh = view(RATIO_SPEC, g);
+    expect(gh).toContain('data-cx-run="F:5x2"');
+    expect(gh).toContain('data-cx-run="E:4x3"');
+    expect(plain(gh)).toContain('5 × 2');
+    // rings that never touch: each radius under half of the shortest step (2 knots)
+    const radii = [...gh.matchAll(/r="([\d.]+)" class="np-cx__ring"/g)].map((x) => Number(x[1]));
+    expect(radii.length).toBe(9);
+    for (const r of radii) expect(r).toBeLessThan(7);
+  });
+  it('after the first stone: « التالي » and « جرّب عقدة أخرى »; after the second, « التالي » alone', () => {
+    let s = run(RATIO_SPEC, [{ type: 'plant' }]);
+    let html = view(RATIO_SPEC, s);
+    expect(html).toContain('data-iq-next');
+    expect(html).toContain('data-iq-retry');
+    s = run(RATIO_SPEC, [{ type: 'retry' }, { type: 'knot', d: 1 }, { type: 'plant' }], s);
+    html = view(RATIO_SPEC, s);
+    expect(html).toContain('data-iq-next');
+    expect(html).not.toContain('data-iq-retry');
+  });
+  it('the stone writes its knot once (« 25 » was twice, gate N15)', () => {
+    const s = run(RATIO_SPEC, [
+      { type: 'knot', d: 1 },
+      { type: 'knot', d: 1 },
+    ]);
+    const svg = svgOf(view(RATIO_SPEC, s));
+    expect(svg.match(/>25</g)).toHaveLength(1);
+  });
+});
+
+describe('the mirror and the log (gates N3, N14, N16)', () => {
+  it('a case asked, not answered, draws no point on (AB); x is the world’s gold, never red', () => {
+    const r = run(
+      DIVIDE_SPEC,
+      [
+        { type: 'square', on: 'join' },
+        { type: 'predict', v: 'between' },
+      ],
+      toSquare(),
+    ).row;
+    const asked = renderToString(<ConstructMirror c={{ kind: 'construct', ...r }} stage="ask" />);
+    expect(asked).not.toMatch(/>M<|M₁/);
+    const f = run(FOURTH_SPEC, [
+      { type: 'draw' },
+      { type: 'next' },
+      { type: 'joinTo', to: 'C' },
+      { type: 'predict', v: 'shorter' },
+      { type: 'pass' },
+      { type: 'read', seg: 'OF' },
+    ]).row;
+    const m = renderToString(<ConstructMirror c={{ kind: 'construct', ...f }} stage="done" />);
+    // the right angle at O keeps GeoFigure's mark; the length x is amber (the world's gold), never the rose of an error
+    expect(m).toMatch(/stroke="#d97706"/);
+    expect(m).not.toMatch(/fill="#e11d48"[^>]*>10,4</);
+  });
+  it('a line of evidence carries the act that tells it apart', () => {
+    const f = run(FOURTH_SPEC, [
+      { type: 'draw' },
+      { type: 'next' },
+      { type: 'joinTo', to: 'C' },
+      { type: 'predict', v: 'shorter' },
+      { type: 'pass' },
+      { type: 'read', seg: 'OF' },
+    ]).row;
+    const line = renderToString(
+      <ConstructLine c={{ kind: 'construct', ...f, head: '$a$', act: '$x = OF$', tag: 'ok' }} />,
+    );
+    expect(line).toContain('np-line__act');
+  });
+});

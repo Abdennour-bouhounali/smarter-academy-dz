@@ -794,7 +794,8 @@ export class WorldRuntime {
     const base = this.canvas.getBoundingClientRect();
     const half = el.offsetWidth / 2;
     for (const box of el.ownerDocument.querySelectorAll(
-      '[data-di-instruction], [data-di-clear], .di-purse, .di-sign, .di-eq, .di-verdict',
+      // …nor the card « من المرسى السابق » and a world's register (gate B of unit 9: « E » hid the card's title)
+      '[data-di-instruction], [data-di-clear], [data-di-recall], .np-register, .di-purse, .di-sign, .di-eq, .di-verdict',
     )) {
       const r = box.getBoundingClientRect();
       if (!r.width) continue;

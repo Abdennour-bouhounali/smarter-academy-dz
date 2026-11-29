@@ -127,7 +127,7 @@ export default function GeoFigure(fig) {
           const s = asSegment(s0);
           const a = L.P[s.from]; const b = L.P[s.to];
           const c = STROKE[s.tone ?? 'slate'];
-          const lab = s.label != null ? L.segmentLabel(s.from, s.to, s.labelSide, s.label) : null;
+          const lab = s.label != null ? L.segmentLabel(s.from, s.to, s.labelSide, s.label, s.labelGap) : null;
           return (
             <g key={`sg${i}`}>
               <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={c} strokeWidth={s.bold ? 2.6 : 1.8} strokeDasharray={s.dashed ? '5 4' : undefined} />

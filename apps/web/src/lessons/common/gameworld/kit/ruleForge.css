@@ -788,6 +788,7 @@
   max-width: 100%;
 }
 .rf-usecol {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -806,8 +807,30 @@
   gap: 0.35rem 1.6rem;
   justify-items: center;
 }
-.rf-uselines[data-rf-lines='4']:not([data-rf-column]) {
-  grid-template-columns: 1fr 1fr;
+/* EVERY LINE OF A PROOF ON ONE ROW, the lines one under the other in reading order (gate B of unit 9, 2026-11-29: four
+   lines in two columns read in no order, « إذن (EF) ∥ (GH) لأنّ » stood on five rows). A line's printed words never
+   wrap (`white-space: nowrap`); only a choice of long options may lay its buttons on two rows, inside its own place */
+.rf-root .rf-uselines:not([data-rf-lines='1']) {
+  justify-items: start;
+}
+.rf-root .rf-uselines .rf-use > b {
+  flex: none;
+  white-space: nowrap;
+}
+.rf-root .rf-uselines .rf-use > .rf-use__choice {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.rf-root .rf-uselines .rf-use > .rf-use__choice .kit-choice {
+  justify-content: flex-start;
+}
+/* a choice inside the line (« إذن (MN) [يوازي | لا يوازي] (BC) ») keeps its options on one row; only the line's LAST
+   choice (the reasons) may lay them on two */
+.rf-root .rf-uselines .rf-use > .rf-use__choice:not(:last-child) {
+  flex-shrink: 0;
+}
+.rf-root .rf-uselines .rf-use > .rf-use__choice:not(:last-child) .kit-choice {
+  flex-wrap: nowrap;
 }
 /* lines read from top to bottom (`column`, e.g. the pyramids' mission card): one column, its lines a little closer */
 .rf-uselines[data-rf-column] {
@@ -1430,4 +1453,15 @@
 }
 .rf-root .katex [style*='#c4b5fd'] {
   color: rgb(var(--w-violet-ink)) !important;
+}
+
+/* how many older lines of the log left its column (RuleForge.jsx › rf-log__more) */
+.rf-log h3 .rf-log__more {
+  margin-inline-start: 0.5rem;
+  padding: 0 0.45rem;
+  border-radius: 0.6rem;
+  background: var(--rf-accent-tint);
+  color: var(--rf-accent);
+  font-size: max(var(--di-min-font, 12px), 0.9rem);
+  font-weight: 800;
 }

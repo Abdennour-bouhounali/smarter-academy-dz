@@ -56,20 +56,22 @@ const fracAfter = (text, num, den) => {
 
 // ───────────────────────── the world's law, re-computed (design §3.1) ─────────────────────────
 
-/** A fan on [AB]: the line through each mark meets (AB) at L·s_k/s_join (parallels) or s_k·4/5 (perpendiculars). */
+/**
+ * A fan on [AB]: the world draws along the set-square's EDGE (gate B1, 2026-11-29) — the edge on (P_jB): the line
+ * through each mark meets (AB) at L·s_k/s_join; the edge on (AB): it runs along (AB) and meets it nowhere (null).
+ */
 function fan(len, steps, join, square) {
   const L = q(len);
   const marks = steps.reduce((acc, o) => [...acc, add(acc.at(-1) ?? '0', String(o))], []);
-  const meets = marks.map((s, i) =>
-    i + 1 === join ? L : square === 'join' ? div(mul(L, s), marks[join - 1]) : mul(s, '4/5'),
-  );
-  const inside = meets.filter((x) => cmp(x, '0') > 0 && cmp(x, L) < 0).sort(cmp);
+  const meets = marks.map((s, i) => (i + 1 === join ? L : square === 'join' ? div(mul(L, s), marks[join - 1]) : null));
+  const met = meets.filter((x) => x != null);
+  const inside = met.filter((x) => cmp(x, '0') > 0 && cmp(x, L) < 0).sort(cmp);
   const cuts = [q('0'), ...inside, L];
   const parts = cuts.slice(1).map((x, i) => sub(x, cuts[i]));
   return {
     count: parts.length,
-    equal: parts.every((p) => eq(p, parts[0])),
-    beyond: meets.some((x) => cmp(x, L) > 0),
+    equal: met.length === meets.length && parts.every((p) => eq(p, parts[0])),
+    beyond: met.some((x) => cmp(x, L) > 0),
   };
 }
 /** Two parallels through A and B, marks of one unit (below is minus): (EF) meets (AB) at L·a′/(a′ − b′). */

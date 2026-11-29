@@ -355,7 +355,8 @@ const forge1 = {
       return [
         line(
           [
-            `النقط ${L(n.A)} ، ${L(n.V)} ، ${L(n.C)} في استقامية، والنقط ${L(n.B)} ، ${L(n.V)} ، ${L(n.D)} في استقامية،`,
+            // ONE row of the proof (gate B): the two alignments in one clause, then the order he picks
+            `النقط ${L(n.A)} ، ${L(n.V)} ، ${L(n.C)} و ${L(n.B)} ، ${L(n.V)} ، ${L(n.D)} في استقامية،`,
             choiceBox('order', 'الترتيب', [
               { id: 'same', text: 'بالترتيب نفسه' },
               { id: 'not', text: 'ليست بالترتيب نفسه' },

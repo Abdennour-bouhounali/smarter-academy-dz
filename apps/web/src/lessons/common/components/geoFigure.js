@@ -145,7 +145,9 @@ export function layoutGeoFigure(fig, { size = 300, pad = 34 } = {}) {
   // Étiquettes de longueur : au milieu, décalées du côté opposé au centre de gravité. Le décalage tient compte de la
   // TAILLE du texte (2026-10-08) : centré à 13 px d'un segment vertical, « 3,06 m » (≈ 40 px de large) retombait à
   // moitié sur le trait. On écarte le CENTRE du texte de sa demi-largeur (ou demi-hauteur) projetée sur la normale.
-  const segmentLabel = (from, to2, side, text = '') => {
+  // `gap` (`segment.labelGap`, px): the label stands that much FURTHER from its line — a whole side written outside the
+  // labels of its pieces, clear of every line (unit 9 gate B, 2026-11-29)
+  const segmentLabel = (from, to2, side, text = '', gap = 0) => {
     const a = P[from]; const b = P[to2];
     const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     let nrm = unit([-(b[1] - a[1]), b[0] - a[0]]);
@@ -153,7 +155,7 @@ export function layoutGeoFigure(fig, { size = 300, pad = 34 } = {}) {
     const halfW = (String(text).length * 7.4) / 2; // police 13, chiffres et lettres latines ≈ 0,57 em
     const halfH = 7;
     // Jamais moins que l'ancien 13 px : les étiquettes courtes (« x », « 3 ») ne bougent pas.
-    const off = Math.max(13, 7 + Math.abs(nrm[0]) * halfW + Math.abs(nrm[1]) * halfH);
+    const off = Math.max(13, 7 + Math.abs(nrm[0]) * halfW + Math.abs(nrm[1]) * halfH) + (Number(gap) || 0);
     // (x, y) = centre du texte ; +4,5 : la ligne de base sous le centre (text-anchor="middle").
     return [m[0] + nrm[0] * off, m[1] + nrm[1] * off + 4.5];
   };
@@ -201,7 +203,7 @@ export function layoutGeoFigure(fig, { size = 300, pad = 34 } = {}) {
   for (const s0 of fig.segments ?? []) {
     const sg = asSegment(s0);
     if (sg.label == null || !P[sg.from] || !P[sg.to]) continue;
-    const [lx, ly] = segmentLabel(sg.from, sg.to, sg.labelSide, sg.label);
+    const [lx, ly] = segmentLabel(sg.from, sg.to, sg.labelSide, sg.label, sg.labelGap);
     const halfW = (String(sg.label).length * 7.4) / 2;
     vx0 = Math.min(vx0, lx - halfW - 4); vx1 = Math.max(vx1, lx + halfW + 4);
     vy0 = Math.min(vy0, ly - 4.5 - 9); vy1 = Math.max(vy1, ly - 4.5 + 9);

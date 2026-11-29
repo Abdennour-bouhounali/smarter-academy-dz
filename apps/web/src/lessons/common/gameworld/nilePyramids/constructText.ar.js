@@ -30,12 +30,18 @@ export const CONSTRUCT_TEXT = {
   divide: {
     lead: (A, B) => `على نصف مستقيم من $${A}$ اعقد خطوات بالمدوّر، ثمّ صِل علامة بالنقطة $${B}$، وضع الكوس.`,
     steps: 'السهمان ← → يغيّران فتحة المدوّر، والمسافة تعقد خطوة واحدة.',
+    /** the round that keeps his first construction: what is already built (gate N1) */
+    keepLead: (A) => `الوصل والكوس كما في بنائك الأوّل، على نصف المستقيم الآخر من $${A}$.`,
     join: (B) => `اختر علامة وصِلها بالنقطة $${B}$.`,
-    square: 'ضع الكوس على أحد المستقيمين: يرسم البنّاؤون به من العلامات الأخرى.',
+    /** an act on the set-square's EDGE (the owner's question, gate B1): the choices are the two lines, by their letters */
+    square: 'ضع حافّة الكوس على:',
+    /** under the choices: what the world does with the edge, the same for both */
+    slide: 'يمرّره البنّاؤون على مسطرة ممدودة على نصف المستقيم، ويرسمون بحافّته مستقيمًا من كلّ علامة أخرى.',
     // one sentence that never leaves « [AB]؟ » alone on a line (the owner's screen, 2026-11-29)
     predict: (A, B) => `أين يقطع المستقيمُ المارّ بـ $P_1$ القطعةَ $[${A}${B}]$؟`,
     reopen: (n) => `اختر فتحة أخرى للمدوّر: يعقد البنّاؤون بها الخطوات ${the(n)} على نصف المستقيم الآخر.`,
-    predictMove: (A, B) => `بفتحة أخرى ونصف مستقيم آخر: هل تتحرّك النقاط على $[${A}${B}]$؟`,
+    // the lead already says « another opening, the other half-line »: the question alone, on one line (D81)
+    predictMove: (A, B) => `بهذه الفتحة: هل تتحرّك النقاط على $[${A}${B}]$؟`,
     predictGiven: (n) => `هذا بناء المتدرّب. هل قطعه ${the(n)} متساوية؟`,
     refuseOpening: 'هذه فتحتك في البناء الأوّل: خذ فتحة أخرى.',
     opening: 'فتحة المدوّر',
@@ -47,6 +53,7 @@ export const CONSTRUCT_TEXT = {
       after: (hi) => `بعد العقدة ${hi}`,
       stay: 'تبقى في أماكنها',
       move: 'تتحرّك',
+      never: 'لا يقطعها',
       yes: 'نعم',
       no: 'لا',
     },
@@ -54,8 +61,8 @@ export const CONSTRUCT_TEXT = {
       step: 'اعقد بالمدوّر',
       undo: 'تراجع',
       join: 'صِل',
-      onJoin: (j, B) => `الكوس على $(P_{${j}}${B})$`,
-      onBase: (A, B) => `الكوس على $(${A}${B})$`,
+      onJoin: (j, B) => `$(P_{${j}}${B})$`,
+      onBase: (A, B) => `$(${A}${B})$`,
     },
   },
   ratio: {
@@ -73,6 +80,8 @@ export const CONSTRUCT_TEXT = {
     line: (P) => `الموازي من $${P}$`,
     count: (n) => counted(n, ['علامة واحدة', 'علامتان', 'علامات', 'علامة']),
     knot: 'العقدة',
+    /** the apprentice's run of marks: « 5 × 2 » (marks × opening), written at its end on the sand */
+    run: (count, unit) => `${count} × ${unit}`,
     choice: {
       in: (A, B) => `بين $${A}$ و $${B}$`,
       beyondB: (B) => `بعد $${B}$`,
@@ -95,10 +104,16 @@ export const CONSTRUCT_TEXT = {
   },
   fourth: {
     lead: 'على المخطّط: الحبلان $a$ و $b$ على $[Ox)$ والحبل $c$ على $[Oy)$. صِل نقطتين، ومرّر الكوس، ثمّ اختر $x$.',
+    /** the record card, on every stage of a round (gate B2): what x is, and the three ropes */
+    record: 'المطلوب: $x$ حيث $\\dfrac{a}{b} = \\dfrac{c}{x}$',
+    ropes: (a, b, c) => `$a = ${a}$ ، $b = ${b}$ ، $c = ${c}$`,
+    /** the dial of round 0: the plan's other side stops at a knot */
+    dial: 'العقدة',
     join: 'صِل $E$ بإحدى نقطتي $[Ox)$.',
-    predict: 'قبل الكوس: هل يكون $OF$ أطول من $OE$ أم أقصر منه؟',
+    // short enough to end on its « ؟ » in the column (D81)
+    predict: 'قبل الكوس: هل يكون $OF$ أطول من $OE$ أم أقصر؟',
     given: (J) => `هذا بناء المتدرّب: وصل $E$ بـ $${J}$.`,
-    pass: 'الكوس على المستقيم الموصول: مرّره على المسطرة حتّى النقطة الأخرى.',
+    pass: (J) => `حافّة الكوس على $(E${J})$ والمسطرة على $[Ox)$: مرّره حتّى النقطة الأخرى.`,
     read: 'أيّ قطعة هي $x$؟ اضغط عليها.',
     guess: (g) => `ضلع الحديقة $${g[0]}$ صار $${g[2]}$ على المخطّط. ارسم ضلعها الآخر $${g[1]}$ بالحبل: عند أيّ عقدة؟`,
     hyp: 'ارسم الزاوية القائمة بالكوس، والضلعين بالحبل، ثمّ خذ الوتر $h$ بالمدوّر.',
@@ -138,6 +153,8 @@ export const CONSTRUCT_TEXT = {
     shape: 'المخطّط بشكل الحديقة',
     noShape: 'ليس بشكل الحديقة',
     between: (m) => `الحبل بين العقدتين $${m}$ و $${m + 1}$`,
+    /** the fan whose edge lay on (AB): its lines run along it */
+    apart: (A, B) => `المستقيمات من العلامات الأخرى لا تقطع $[${A}${B}]$`,
     hit: 'كما قلتَ.',
     miss: 'توقّعك لم يصب هذه المرّة.',
     /** the record's construction, built by the mirror after the third miss (a fact built in front of him) */
@@ -145,6 +162,8 @@ export const CONSTRUCT_TEXT = {
     next: 'التالي',
     again: 'ابدأ من جديد',
     mirrorGo: 'ابنِ بناء السجلّ',
+    /** a second try at a guess (gate N24) */
+    retry: 'جرّب عقدة أخرى',
   },
   /** what a screen reader hears of the sand (plain text: no `$`) */
   sheet: {

@@ -15,7 +15,9 @@ import {
   initConstruct,
   constructReducer,
   constructResult,
+  canRetry,
 } from '../../../../../../common/gameworld/nilePyramids/construct';
+import { leadOf } from '../../../../../../common/gameworld/nilePyramids/InquiryConstruct';
 import { knotBelow } from '../../../../../../common/gameworld/nilePyramids/constructFourth';
 import { DIVIDE_INQUIRY, FOURTH_INQUIRY, RATIO_INQUIRY } from './inquiries';
 import { FORGES } from './forges';
@@ -46,7 +48,10 @@ function sentencesOf(spec) {
     walk(T.divide.choice, [6, 7]);
     walk(without(T.fact, ['parts', 'between']), [A, B]);
     out.push(T.fact.parts(r.n ?? 7, A, B), T.fact.between(6));
-    walk(without(T.fourth, ['guess', 'differ', 'same', 'knot']), [A, B]);
+    walk(without(T.fourth, ['guess', 'differ', 'same', 'knot', 'ropes', 'pass']), [A, B]);
+    if (r.ropes) {
+      out.push(T.fourth.ropes(r.ropes.a, r.ropes.b, r.ropes.c ?? 'h'), T.fourth.pass('C'), T.fourth.pass('D'));
+    }
     walk(without(T.ratio, [...OF_RECORD, 'count', 'far']), [A, B]);
     out.push(T.ratio.count(5), T.ratio.far(A, B, `بعد $${B}$`, '230'));
     if (r.p != null) for (const k of OF_RECORD) out.push(T.ratio[k]({ name: r.name, A, B, p: r.p, q: r.q }));
@@ -131,12 +136,13 @@ describe('the rounds are math.js’s numbers, in the design’s order (v3, as bu
 });
 
 describe('🪢 `divide` answers with the design’s facts', () => {
-  it('R1: the set-square on (AB), opening 5 → 4 … 24 then 23; P6 joined → six of 47/6 and a point at 329/6; then right', () => {
-    let s = play(DIVIDE_INQUIRY, fanTry(5, 7, 7, 'base', 'before'));
-    // the points 4, 8 … 24 (0,8 × 5k), then the last piece 47 − 24 = 23
-    expect(s.row.parts).toEqual([...Array(6).fill('4'), '23']);
-    expect(s.row.inside).toEqual(NUMBERS.taqsim.R1.square);
-    expect(s.row).toMatchObject({ truth: 'before', right: true, held: false });
+  it('R1: the edge on (AB), opening 5 → lines along (AB), none cuts it; P6 joined → six of 47/6 and a point at 329/6; then right', () => {
+    let s = play(DIVIDE_INQUIRY, fanTry(5, 7, 7, 'base', 'never'));
+    // the edge of the set-square on (AB): the world draws along it — six lines that never meet [AB] (gate B1)
+    expect(s.row.parts).toEqual([GIVENS.field.AB]);
+    expect(s.row.inside).toEqual([]);
+    expect(s.row.apart).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(s.row).toMatchObject({ truth: 'never', right: true, held: false, equal: false });
     s = play(DIVIDE_INQUIRY, [again, ...fanTry(5, 7, 6, 'join', 'after')], s);
     expect(s.row.meets.map((m) => m.x)).toEqual(NUMBERS.taqsim.R1.p6);
     expect(s.row.meets.at(-1).x).toBe('329/6');
@@ -264,6 +270,44 @@ describe('📏 `fourth` answers with the design’s facts', () => {
       ['R3', 'C', 'OF', true],
       ['R4', 'C', 'OF', true],
     ]);
+  });
+});
+
+describe('a round where he only predicts says what is already built — never the order of the whole construction (gate N1)', () => {
+  const T = CONSTRUCT_TEXT;
+  const leadAt = (spec, i) => leadOf(spec, { i }, T);
+  it.each([
+    ['🪢 R2 (keeps R1)', DIVIDE_INQUIRY, 1, T.divide.keepLead('A')],
+    ['🪢 R3 (the apprentice)', DIVIDE_INQUIRY, 2, T.divide.predictGiven(4)],
+    ['⚖️ R2 (the apprentice)', RATIO_INQUIRY, 2, T.ratio.given('A', 'B')],
+    ['📏 R2 (the apprentice)', FOURTH_INQUIRY, 2, T.fourth.given('D')],
+  ])('%s', (_, spec, i, want) => {
+    expect(leadAt(spec, i)).toBe(want);
+    expect(leadAt(spec, i)).not.toMatch(/اعقد|اختر عددها|صِل نقطتين/);
+  });
+  it('his own rounds keep the lead of the construction', () => {
+    expect(leadAt(DIVIDE_INQUIRY, 0)).toBe(T.divide.lead('A', 'B'));
+    expect(leadAt(RATIO_INQUIRY, 1)).toBe(T.ratio.lead('A', 'B'));
+    expect(leadAt(FOURTH_INQUIRY, 1)).toBe(T.fourth.lead);
+  });
+});
+
+describe('the stone of ⚖️ R0 may be planted twice: he sees both sides of the record (gate N24)', () => {
+  it('knot 25 (nearer A), then « عقدة أخرى » from there to 26 (nearer B); a third is not offered', () => {
+    const from = initConstruct(RATIO_INQUIRY).knot;
+    let s = play(RATIO_INQUIRY, [...Array(25 - from).fill({ type: 'knot', d: 1 }), { type: 'plant' }]);
+    expect(s.row).toMatchObject({ knot: 25, near: 'A' });
+    expect(canRetry(RATIO_INQUIRY, s)).toBe(true);
+    s = play(RATIO_INQUIRY, [{ type: 'retry' }], s);
+    expect(s).toMatchObject({ stage: 'guess', knot: 25 });
+    s = play(RATIO_INQUIRY, [{ type: 'knot', d: 1 }, { type: 'plant' }], s);
+    expect(s.row).toMatchObject({ knot: 26, near: 'B' });
+    expect(canRetry(RATIO_INQUIRY, s)).toBe(false);
+    expect(play(RATIO_INQUIRY, [{ type: 'retry' }], s)).toBe(s);
+    s = play(RATIO_INQUIRY, [next], s);
+    expect(s.i).toBe(1);
+    // the two stones are the need, not constructions: no line of evidence
+    expect(s.rows.filter((r) => r.guess)).toHaveLength(2);
   });
 });
 

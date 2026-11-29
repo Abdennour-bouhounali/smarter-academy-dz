@@ -102,10 +102,12 @@ function turned(P, deg) {
 }
 
 const lab = (x) => (x == null ? '?' : write(x));
+/** How much further than a piece's length a WHOLE side's « AB = 54 » stands from its line (px of the figure). */
+const WHOLE_GAP = 17;
 
 /**
  * The GeoFigure spec of a figure. `show`: which lengths are written ('all' | a list of keys of `len` — on a nested
- * figure a whole side VB or VC in the list is written « AB = 54 » on the inner side of its line; on a butterfly a length
+ * figure a whole side VB or VC in the list is written « AB = 54 » OUTSIDE its line, beyond its pieces' lengths; on a butterfly a length
  * ACROSS the vertex, VMB or VNC, is written « AE = 31,5 » the same way, along its line through the vertex);
  * `ask`: segments written « ? » (an unknown); `parallel`: draw the chevrons of (MN) ∥ (BC) (when the case says so);
  * `small`: a thumbnail (no length written); `turn`: the figure turned by that many degrees (a triangle « on its side »).
@@ -123,7 +125,7 @@ export function figureSpec(fig, { show = 'all', ask = [], parallel = null, small
   const arrows = parallel ?? fig.parallel ?? chainSafe(fig);
   const butterfly = fig.kind === 'butterfly';
   // a WHOLE side given in a list (📐's « VB », « VC ») on a nested figure — or a length ACROSS the vertex (« VMB »,
-  // « VNC ») on a butterfly — is no segment of its own: it is written on the inner side of its line, named
+  // « VNC ») on a butterfly — is no segment of its own: it is written outside its line, beyond its pieces, named
   // (« AB = 54 »), under the pieces' segments — never with `show: 'all'`
   const whole = (a, b, k, side) =>
     show !== 'all' && wants(k)
@@ -132,7 +134,10 @@ export function figureSpec(fig, { show = 'all', ask = [], parallel = null, small
             from: a,
             to: b,
             label: ask.includes(k) ? `${a}${b} = ?` : `${a}${b} = ${lab(fig.len[k])}`,
-            labelSide: side,
+            // OUTSIDE the triangle, one label further than its pieces' lengths: on the inner side the parallel crossed
+            // it (« AB = 41 » struck by (MN), unit 9 gate B, 2026-11-29)
+            labelSide: -side,
+            labelGap: WHOLE_GAP,
           },
         ]
       : [];
@@ -180,7 +185,8 @@ const chainSafe = (fig) => {
  * Without `c.turn` it is drawn as it is when it fits, else turned (by 15°) to lie lowest.
  * → { spec, width, height, turn, fits }, or null for a case with no figure (no `names` and `len`).
  */
-const LAST_STEP_FIGURE = { label: 12, room: { width: 380, height: 250 } };
+// its smallest label 14 px (gate B of unit 9, 2026-11-29: 12 px read as « about 11 » on the sheet)
+const LAST_STEP_FIGURE = { label: 14, room: { width: 440, height: 300 } };
 const drawnAt = (c, turn) => {
   const spec = figureSpec(c, { show: c.show ?? 'all', ask: c.ask ?? [], parallel: c.parallel ?? null, turn });
   const [, , vw, vh] = layoutGeoFigure(spec).viewBox;
@@ -206,13 +212,13 @@ export function lastStepFigure(c) {
  * lowest, drawn at the width its smallest label needs to stay 12 px (`kit/sheetFigure.js › k`; at most MIRROR.widest,
  * which a figure lying flat leaves room for). → { turn, width } (width null: the mirror's own).
  */
-const MIRROR = { width: 300, widest: 360, ratio: 1.05 };
+const MIRROR = { width: 300, widest: 360, ratio: 1.05, label: 12 };
 export function mirrorFigure(c) {
   if (!c?.names || !c?.len) return { turn: 0, width: null };
   const at = (turn) => {
     const spec = figureSpec(c, { show: c.show ?? 'all', parallel: c.parallel ?? null, turn });
     const [, , vw, vh] = layoutGeoFigure(spec).viewBox;
-    const width = Math.max(MIRROR.width, Math.ceil(sheetFigure(spec).k * LAST_STEP_FIGURE.label));
+    const width = Math.max(MIRROR.width, Math.ceil(sheetFigure(spec).k * MIRROR.label));
     return { turn, width, ratio: vh / vw, height: (width * vh) / vw };
   };
   const flat = at(0);

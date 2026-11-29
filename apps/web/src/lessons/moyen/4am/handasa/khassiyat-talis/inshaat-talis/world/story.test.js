@@ -23,7 +23,7 @@ import { boxesOf } from '../../../../../../common/gameworld/kit/authoring/forgeB
 import { figureQuality, validateGeoFigure } from '../../../../../../common/components/geoFigure';
 import { GROUND_AREAS } from '../../../../../../common/gameworld/nilePyramids/logic';
 import { groundFit } from '../../../../../../common/gameworld/nilePyramids/test/groundFit';
-import { SAY, STONES, STORY, missionVerdict } from './story';
+import { SAY, STONES, STORY, missionReads, missionVerdict } from './story';
 import { TABLETS } from './tablets';
 import { KEYS } from './journey';
 import { LEGS } from './run';
@@ -212,13 +212,17 @@ describe('the final mission « الحقل الجديد » needs the lesson (desi
     const labels = (fig) => fig.segments.filter((s) => s.label != null).map((s) => `${s.from}${s.to}:${s.label}`);
     const right = missionVerdict(RIGHT_MISSION);
     expect(validateGeoFigure(right)).toEqual([]);
-    expect(labels(right)).toEqual(expect.arrayContaining(['AT:21', 'CT:6', 'AU:63', 'CU:36']));
-    expect(labels(missionVerdict({ ...RIGHT_MISSION, sp: '2', sq: '7' }))).toEqual(
-      expect.arrayContaining(['AT:6', 'CT:21']),
-    );
+    // what the rope reads on (AC) is written under the figure, one sentence a point (gate B: four lengths piled at C)
+    const reads = (v) => missionReads(v).join(' ');
+    expect(reads(RIGHT_MISSION)).toContain('$AT = 21$ ، $TC = 6$');
+    expect(reads(RIGHT_MISSION)).toContain('$AU = 63$ ، $UC = 36$');
+    expect(missionReads(RIGHT_MISSION)).toHaveLength(2);
+    expect(reads({ ...RIGHT_MISSION, sp: '2', sq: '7' })).toContain('$AT = 6$ ، $TC = 21$');
     // the gate's case 5/8: its own ratio, read on (AC) — 27 × 5/13, never 21
-    const g = labels(missionVerdict({ ...RIGHT_MISSION, sp: '5', sq: '8' }));
-    expect(g).toEqual(expect.arrayContaining(['AT:135/13', 'CT:216/13']));
+    expect(reads({ ...RIGHT_MISSION, sp: '5', sq: '8' })).toMatch(/AT = .*135.*13.*TC = .*216.*13/);
+    // no length is written on (AC) any more, and the marks' ends carry no name
+    expect(labels(right).filter((l) => /^[AC][TU]:/.test(l))).toEqual([]);
+    expect(right.hidden).toEqual(['E', 'F', 'G', 'H']);
     // the same side for S: its channel meets (AC) outside [AC]
     const out = missionVerdict({ ...RIGHT_MISSION, ss: 'same' });
     expect(out.points.T[0]).toBeGreaterThan(27);

@@ -210,6 +210,8 @@ async function plantRounds(ctx, spec) {
           (await page.getAttribute(SK, 'data-iq-side')) === side,
           `${tag}: the side he chose (${side}) stays lit`,
         );
+        // the prediction asked once the side is chosen (gate B of lesson 2: never seen)
+        await shot(ctx, `${ctx.name}-${i + 1}-predict`);
       } else {
         await until(page, (s) => s.stage === 'predict', null, `${tag}: the prediction`);
         side = await page.getAttribute(SK, 'data-iq-side');
