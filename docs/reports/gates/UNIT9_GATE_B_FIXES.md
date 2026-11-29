@@ -44,6 +44,30 @@ L2: 4 (« سجّلته في » + the panel's own title), 6 (R4 keeps OD₁ besid
 - A BROKEN attack in lesson 2 cannot be shot: every false rule of its two forges is refuted on his own lines first (the gate's own reading of the tiles), so the mirror never attacks a false rule there.
 - Lesson 1's buoys still say « الجداءان متساويان / مختلفان » (`talis-hisab-atwal/world/run.js`): not named by the gate; for the owner.
 
+## Walks (1366×768, one at a time, server :5196 of this worktree)
+
+```
+walk lesson-aksiya-talis-story    @ 1366x768: 1009 ok, 0 FAIL, 73 s
+walk lesson-aksiya-talis-hub      @ 1366x768:  226 ok, 0 FAIL, 30 s
+walk lesson-aksiya-talis-trainer  @ 1366x768:  609 ok, 0 FAIL, 57 s   (after the last trainer fix)
+walk lesson-aksiya-talis-board    @ 1366x768:  197 ok, 0 FAIL, 14 s
+     aksiya-talis launch                       181 ok, 0 FAIL, PASSED
+walk lesson-aksiya-talis-sitting  @ 1366x768: 2290 ok, 2 FAIL, 198 s  (the two known: bank sheet l3-009 — the owner decides)
+walk lesson-inshaat-talis-story   @ 1366x768: 1306 ok, 0 FAIL, 130 s  (after the recall card fix)
+walk lesson-inshaat-talis-hub     @ 1366x768:  250 ok, 0 FAIL, 32 s
+walk lesson-inshaat-talis-trainer @ 1366x768:  930 ok, 0 FAIL, 88 s
+walk lesson-inshaat-talis-board   @ 1366x768:  230 ok, 0 FAIL, 16 s
+     inshaat-talis launch                      181 ok, 0 FAIL, PASSED
+walk lesson-inshaat-talis-sitting @ 1366x768: 2142 ok, 0 FAIL, 176 s
+walk lesson-talis-hisab-atwal-story @ 1366x768: 1487 ok, 0 FAIL, 112 s
+walk lesson-bahth-pgcd-story      @ 1366x768: 1062 ok, 0 FAIL, 130 s
+walk lesson-bahth-pgcd-hub        @ 1366x768:  267 ok, 0 FAIL, 40 s
+```
+
+The lesson-2 story, board, launch, hub, and lessons 1 / bahth ran BEFORE the last two trainer commits (they touch only
+`aksiya-talis/world/trainer.js`, walked again after). Unit tests: `npx vitest run src/lessons src/features/revision` —
+986 files, 15 451 tests passed.
+
 ## Still weak
 
 - The verdict card of lesson 3 is fitted down: its two read lines stand near 16 px.
