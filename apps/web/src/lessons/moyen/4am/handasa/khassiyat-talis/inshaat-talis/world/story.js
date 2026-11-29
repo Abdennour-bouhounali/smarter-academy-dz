@@ -162,9 +162,11 @@ const triesOf = (game, step) => (game.log ?? []).filter((l) => l.step === step &
 function recall(game, id) {
   const out = [];
   if (id === 'river') {
+    // short lines (gate B, N12: six lines under the title; a card is four at most)
+    const WHERE = { under: 'تنتهي قبل', on: 'تنتهي عند', over: 'تتجاوز' };
     for (const t of triesOf(game, 'lot').slice(-2))
-      if (TEXT.fact.lot[t.fact]) out.push(`قطعتك $${t.knot}$ م: ${TEXT.fact.lot[t.fact]}`);
-    out.push(`حدّ الحقل $AB = ${F.AB}$ م: سبع قطع متساوية، ولا حجر منها على عقدة.`);
+      if (WHERE[t.fact]) out.push(`قطعتك $${t.knot}$ م: ${WHERE[t.fact]} $B$.`);
+    out.push(`$AB = ${F.AB}$ م: سبع قطع متساوية، لا حجر على عقدة.`);
   }
   if (id === 'plateau') {
     out.push(`ضفّة النهر $AB = ${RV.AB}$ م.`);
