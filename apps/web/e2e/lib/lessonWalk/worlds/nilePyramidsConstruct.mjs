@@ -161,6 +161,9 @@ async function buildFan(ctx, label, { n, opening, join, square, undo = false, sp
   await click(page, `[data-iq-mark="${join}"]`);
   await until(page, (s) => s.stage === 'square', null, `${label}: the set-square`);
   // the choice names the line its EDGE goes on; focusing it lays the set-square there on the sand before he picks
+  // (the pointer leaves the mark it clicked first: a choice drawn under a resting pointer is « pointed at »)
+  await page.mouse.move(4, 760);
+  await page.waitForTimeout(80);
   w.check(
     (await page.locator(`${CX} [data-cx-preview]`).count()) === 0,
     `${label}: no set-square on the sand before a choice is pointed at`,
