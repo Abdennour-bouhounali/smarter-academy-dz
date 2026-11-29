@@ -1,15 +1,19 @@
 /**
  * THE LIMITS of lesson `inshaat-talis` against what the walks proved (`describeLimits`, kit/authoring/test/suites.js ›
- * PROVEN_LIMITS — none raised: no walk of this lesson has run yet): its tablets, every instruction its grounds show, its
- * map and hub; the felucca's prompt on its one line (below). Its three forges are checked here once `forges.js` exists
- * (the forges' agent adds `FORGES` and `KEYS` to the call). Known BEYOND the proven limits, for the walk (design N7,
- * §10.3): the mission card's six lines in two columns (PROVEN useLines is 4).
+ * PROVEN_LIMITS): its three forges, its tablets, every instruction its grounds show, its map and hub; the felucca's
+ * prompt on its one line (below). Three limits are this lesson's, PROVED ON SCREEN by its story walk at 1366×768
+ * (2026-11-29, docs/reports/gates/UNIT9_L3_WALKS.md; not raised blind): a tile up to 70 characters (two lines in its
+ * column, `13-forge1-tiles`, `35-forge2-tiles`), a chip up to 75 (two lines in the frame, `37-forge2-refuted`), a last
+ * step of FIVE lines (written one at a time, `18-forge1-use-wrong`, `40-…`, `60-forge3-use-wrong`). The mission card's six
+ * lines are its own test below.
  */
 import { describe, expect, it } from 'vitest';
 import { describeLimits } from '../../../../../../common/gameworld/kit/authoring/test/suites.js';
 import { rng } from '../../../../../../common/gameworld/kit/random';
 import { WORLD_TEXT } from '../../../../../../common/gameworld/nilePyramids/strings';
 import { TABLETS } from './tablets';
+import { FORGES } from './forges';
+import { KEYS } from './journey';
 import { KNOWLEDGE } from './knowledge';
 import { PRACTICE_MAP } from './practice';
 import { STORY } from './story';
@@ -22,8 +26,9 @@ const OBJECTIVES = [
 ];
 
 describeLimits({
-  forges: {},
-  keys: [],
+  forges: FORGES,
+  keys: KEYS,
+  limits: { tile: 70, chip: 75, useLines: 5 },
   tablets: TABLETS,
   objectives: OBJECTIVES,
   knowledge: KNOWLEDGE,

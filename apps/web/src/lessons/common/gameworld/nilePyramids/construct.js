@@ -107,7 +107,10 @@ const SUB = '₀₁₂₃₄₅₆₇₈₉';
 /** P₁, M₂ — a subscript a figure can print as a name. */
 const sub = (letter, k) => `${letter}${String(k).replace(/\d/g, (d) => SUB[d])}`;
 const plainNumber = (t) => (/[/√]/.test(t) ? undefined : t);
-const RAY_V = [3 / 5, 4 / 5];
+// the parallels of a `ratio` case lean 37° (4-3-5): the mirror's figure stays landscape, beside the attack's question
+// and its answer (at 53° it stood 420 px tall and pushed the forge off the window — the walk, 2026-11-29). Where
+// (EF) meets (AB) does not depend on the direction of the parallels.
+const RAY_V = [4 / 5, 3 / 5];
 
 /**
  * The FIGURE of a case (a row of the experiment, `{ kind: 'construct', mode, … }`): a spec for the shared

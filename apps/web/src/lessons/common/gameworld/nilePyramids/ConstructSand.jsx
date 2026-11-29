@@ -51,7 +51,15 @@ function SvgNum({ x, y, v, className = 'np-cx__num', size = NUM }) {
   if (decimal || q.d === 1n) {
     const plain = decimal ? write(q).replace('-', '−') : top;
     return (
-      <text x={f1(x)} y={f1(y + size * 0.35)} textAnchor="middle" className={className} fontSize={size} data-cx-num={v}>
+      <text
+        x={f1(x)}
+        y={f1(y + size * 0.35)}
+        textAnchor="middle"
+        direction="ltr"
+        className={className}
+        fontSize={size}
+        data-cx-num={v}
+      >
         {plain}
       </text>
     );
@@ -59,7 +67,7 @@ function SvgNum({ x, y, v, className = 'np-cx__num', size = NUM }) {
   const w = Math.max(String(top).length, String(q.d).length) * size * 0.62 + 4;
   return (
     <g className={className} data-cx-num={v} data-frac>
-      <text x={f1(x)} y={f1(y - 3)} textAnchor="middle" fontSize={size}>
+      <text x={f1(x)} y={f1(y - 3)} textAnchor="middle" direction="ltr" fontSize={size}>
         {top}
       </text>
       <line x1={f1(x - w / 2)} x2={f1(x + w / 2)} y1={f1(y + 1)} y2={f1(y + 1)} className="np-cx__bar" />
@@ -225,9 +233,13 @@ export function DivideSand({ round, s, kept = null, onMark = null }) {
           return (
             <g key={t} className="np-cx__knot" data-cx-knot={t}>
               <line x1={f1(p[0])} x2={f1(p[0])} y1={f1(p[1] - 7)} y2={f1(p[1] + 7)} />
-              <text x={f1(p[0])} y={f1(p[1] + below * 26 + 5)} textAnchor="middle" fontSize={NUM}>
-                {t}
-              </text>
+              {/* once the world writes the parts under (AB), the knots keep their ticks and give their place to the
+                  parts' lengths (the two labels collided, the walk 2026-11-29) */}
+              {s.stage !== 'shown' && (
+                <text x={f1(p[0])} y={f1(p[1] + below * 26 + 5)} textAnchor="middle" fontSize={NUM}>
+                  {t}
+                </text>
+              )}
             </g>
           );
         })}
@@ -270,8 +282,8 @@ export function DivideSand({ round, s, kept = null, onMark = null }) {
         <SetSquare
           p={s.square === 'join' ? P[s.join - 1] : a}
           q={b}
-          side={sign}
-          at={s.square === 'join' ? 0.55 : 0.12}
+          side={s.square === 'join' ? sign : -sign}
+          at={s.square === 'join' ? 0.55 : 0.72}
         />
       )}
       {/* the compass: its two legs over the next step, the opening written at its hinge */}
@@ -743,10 +755,11 @@ function GardenSand({ round, s, id }) {
       <SvgNum x={(G[0][0] + G[1][0]) / 2} y={G[0][1] + 22} v={String(g.garden[0])} />
       <SvgNum x={G[1][0] + 22} y={(G[1][1] + G[2][1]) / 2} v={String(g.garden[1])} />
       <SvgNum x={(P[0][0] + P[1][0]) / 2} y={P[0][1] + 22} v={String(g.plan)} />
+      {/* the knot written INSIDE the plan: beside it, « العقدة 10 » left the sand (the walk, 2026-11-29) */}
       <text
-        x={f1(P[1][0] + 12)}
+        x={f1((P[0][0] + P[1][0]) / 2)}
         y={f1((P[1][1] + P[2][1]) / 2 + 5)}
-        textAnchor="end"
+        textAnchor="middle"
         className="np-cx__word is-knot"
         direction="rtl"
         fontSize={NUM}

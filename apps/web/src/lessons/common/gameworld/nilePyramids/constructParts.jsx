@@ -12,6 +12,7 @@ import MathText from '../../components/MathText';
 import { lenTex } from './surd';
 import { texNum } from './inquiryParts';
 import { constructFigure } from './construct';
+import { sheetFigure } from '../kit/sheetFigure';
 import { CONSTRUCT_TEXT } from './constructText';
 
 const N = (v) => lenTex(String(v));
@@ -28,8 +29,10 @@ function caseFacts(c, T = CONSTRUCT_TEXT) {
     const nm = c.name;
     if (c.guess) return [`$${frac(`${nm}${A}`, `${nm}${B}`)} = ${frac(c.MA, c.MB)}$`, T.ratio.record({ ...c, A, B })];
     if (c.ratio == null) return [T.fact.where.parallel(A, B)];
+    // the world's ratio, the record's, the verdict: one line each (one line held both and read backwards)
     return [
-      `$${frac(`${nm}${A}`, `${nm}${B}`)} = ${texNum(c.ratio)}$ · ${T.ratio.record({ ...c, A, B })}`,
+      `$${frac(`${nm}${A}`, `${nm}${B}`)} = ${texNum(c.ratio)}$`,
+      T.ratio.record({ ...c, A, B }),
       c.held ? T.fact.record : T.fact.off,
     ];
   }
@@ -54,6 +57,10 @@ export const constructCaseId = (c) =>
 
 export function ConstructMirror({ c, stage, tight = false }) {
   const done = stage === 'done';
+  const fig = constructFigure(c);
+  // the figure is never narrower than its 12 px label floor (forge.css › --np-fig-k): a landscape `ratio` case read
+  // its lengths at 11,4 px in the mirror's 19,5rem (the walk, 2026-11-29)
+  const k = sheetFigure(fig)?.k ?? 0;
   return (
     <div
       className={`np-mirror np-cxm ${tight ? 'is-tight' : ''}`}
@@ -61,8 +68,8 @@ export function ConstructMirror({ c, stage, tight = false }) {
       data-rf-case={constructCaseId(c)}
       data-rf-kind={done ? (c.held ? 'held' : 'off') : undefined}
     >
-      <div className="np-mirror__fig">
-        <GeoFigure {...constructFigure(c)} maxWidth={tight ? '100%' : 320} />
+      <div className="np-mirror__fig" style={{ '--np-fig-k': k }}>
+        <GeoFigure {...fig} maxWidth={tight ? '100%' : 320} />
       </div>
       {done && (
         <div className="np-cxm__facts" data-rf-construct={c.mode}>

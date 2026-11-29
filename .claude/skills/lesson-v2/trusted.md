@@ -80,3 +80,15 @@ sitting 2101 — all 0 FAIL. The commit is the one that carries this section.
 | The forge of « الأهرامات » (`nilePyramids/forgeParts.jsx`): the mirror (its figure floored, under attack too), the gauge, the evidence's thumbnails (shape only) | four keys; lengths up to two digits | the lesson's `world/forges.test.js` |
 | The mission and the box cards (`NilePyramids.jsx › StoryCard`) with a figure floored at 12 px | the plateau's mission (eight labels) and box | the lesson's `world/story.test.js` |
 | The instrument « الحبل والمثلّث » (`lessonlab/tools/RopeTriangle.jsx`): its card's column floored for the figure's labels, the figure in its own inks | ropes 30 and 5 (the flattest the walk set) | `lessonlab/*.test.jsx` |
+
+## Added by `inshaat-talis` (2026-11-29 — lesson 3 of « الأهرامات »; passed at 1366×768, uncommitted)
+
+Walked: story 1100 ok, hub 251, trainer 930, board 230, launch PASSED, sitting 2171 — all 0 FAIL
+(`docs/reports/gates/UNIT9_L3_WALKS.md`).
+
+| Screen | Proven for | Data test |
+|---|---|---|
+| The experiment `construct` (`nilePyramids/InquiryConstruct.jsx`, `ConstructSand.jsx`), modes `divide`, `ratio`, `fourth` | fans of up to 7 steps on [AB] = 47; records 5/4, 9/5, 9/2, 2/9 on [AB] = 46; plans 15/13/12, 7/6/√41; the guess rounds | `nilePyramids/construct.test.js`, `construct.render.test.jsx` |
+| Its mirror and log lines (`constructParts.jsx`) | ratio case on [CD] = 39 (marks 6/7, opening 3) landscape under attack; 📏 heads « a = 7 ، b = 6 ، c = √41 » | the lesson's `forges.test.js` |
+| The forge frame with long tiles and chips (THIS lesson's override, not the kit's PROVEN_LIMITS) | tiles ≤ 70 on two lines, chips ≤ 75 on two lines, a last step of 5 lines written one at a time | `inshaat-talis/world/limits.test.js` |
+| The plateau's mission card with two choice lines and a verdict figure across the card (`np-card__fig--wide`) | six lines, choices « جهتين / جهة واحدة », points up to W beyond C | the lesson's `limits.test.js` |

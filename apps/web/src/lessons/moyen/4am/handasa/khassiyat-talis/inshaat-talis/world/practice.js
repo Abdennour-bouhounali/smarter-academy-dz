@@ -109,7 +109,8 @@ export const PRACTICE_MAP = {
   positions: {
     root: [50, 9],
     [K1]: [76, 32],
-    [K2]: [24, 52],
+    // left and higher: the label « رمال الهضبة » of the edge to 📏 sat on its two-line name (the hub walk, 2026-11-29)
+    [K2]: [21, 47],
     [K3]: [74, 72],
     [SUMMARY]: [30, 85],
   },

@@ -22,7 +22,7 @@
 import { useEffect, useReducer } from 'react';
 import MathText from '../../components/MathText';
 import { approx, read } from '../kit/exact';
-import { lenTex } from './surd';
+import { lenOver, lenTex } from './surd';
 import { initConstruct, constructReducer, constructResult, canNext, MISSES_MAX } from './construct';
 import { choicesOf as divideChoices, knotsOf } from './constructDivide';
 import { choicesOf as ratioChoices } from './constructRatio';
@@ -71,7 +71,7 @@ function Strip({ spec, s, T }) {
     <ol className="np-cx__strip" data-iq-strip={list.join(',')}>
       {list.map((k, j) => (
         <li key={k} className={j < at ? 'is-done' : j === at ? 'is-on' : ''}>
-          {T.stages[k]}
+          {(spec.mode === 'fourth' && T.stages[`fourth_${k}`]) || T.stages[k]}
         </li>
       ))}
     </ol>
@@ -409,25 +409,40 @@ function RatioColumn({ spec, s, T, act }) {
       ? T.fact.where.parallel(A, B)
       : `$${nm}$ ${row.meet === 'in' ? T.fact.where.in(A, B) : row.meet === 'beyondB' ? T.fact.where.beyondB(B) : T.fact.where.beforeA(A)}`;
   const sideWrong = row.meet !== 'parallel' && (row.meet === 'in') !== (r.where === 'in');
-  const off = row.held ? T.fact.record : sideWrong ? (r.where === 'in' ? R.offIn(rec) : R.offOut(rec)) : T.fact.off;
+  // the verdict says the record's own ratio beside the world's (the record card stays above the facts)
+  const off = row.held
+    ? T.fact.record
+    : sideWrong
+      ? r.where === 'in'
+        ? R.offIn(rec)
+        : R.offOut(rec)
+      : R.offRatio(rec);
   const far = row.x != null && (approx(row.x) > 2.5 * approx(r.seg.len) || approx(row.x) < -1.5 * approx(r.seg.len));
   return (
-    <Facts
-      row={row}
-      hooks={{ 'data-iq-meet': row.meet, 'data-iq-ratio': row.ratio ?? '', 'data-iq-record': row.held ? 'yes' : 'no' }}
-      lines={[
-        hitLine(row, T),
-        {
-          text: far
-            ? R.far(A, B, row.meet === 'beyondB' ? T.fact.where.beyondB(B) : T.fact.where.beforeA(A), N(row.MA))
-            : where,
-        },
-        row.x != null && {
-          text: `$${nm}${A} = ${N(row.MA)} \\quad ${nm}${B} = ${N(row.MB)} \\quad ${frac(`${nm}${A}`, `${nm}${B}`)} = ${texNum(row.ratio)}$`,
-        },
-        { text: `${off} $\\left(${frac(r.p, r.q)}\\right)$`, tone: row.held ? 'is-ok' : 'is-off' },
-      ]}
-    />
+    <>
+      {card}
+      <Facts
+        row={row}
+        hooks={{
+          'data-iq-meet': row.meet,
+          'data-iq-ratio': row.ratio ?? '',
+          'data-iq-record': row.held ? 'yes' : 'no',
+        }}
+        lines={[
+          hitLine(row, T),
+          {
+            text: far
+              ? R.far(A, B, row.meet === 'beyondB' ? T.fact.where.beyondB(B) : T.fact.where.beforeA(A), N(row.MA))
+              : where,
+          },
+          // three formulas, never one: a formula never breaks across two lines (the walk, 2026-11-29)
+          row.x != null && {
+            text: `$${nm}${A} = ${N(row.MA)}$ ، $${nm}${B} = ${N(row.MB)}$ ، $${frac(`${nm}${A}`, `${nm}${B}`)} = ${texNum(row.ratio)}$`,
+          },
+          { text: off, tone: row.held ? 'is-ok' : 'is-off' },
+        ]}
+      />
+    </>
   );
 }
 
@@ -561,7 +576,8 @@ function FourthColumn({ spec, s, T, act }) {
         row.mirror ? hitLine(row, T) : saidOf(row.truth === 'longer', row.predicted),
         { text: `$x = ${row.read} = ${N(row.x)}$${between ? ` — ${between}` : ''}` },
         {
-          text: `$${frac('a', 'b')} = ${frac(N(row.a), N(row.b))} \\qquad ${frac('c', 'x')} = ${frac(N(row.c), N(row.x))}$`,
+          // two formulas, never one broken across two lines; c / x as ONE number, never a fraction of a fraction
+          text: `$${frac('a', 'b')} = ${frac(N(row.a), N(row.b))}$ ، $${frac('c', 'x')} = ${lenTex(lenOver(row.c, row.x))}$`,
         },
         { text: row.held ? T.fact.shape : T.fact.noShape, tone: row.held ? 'is-ok' : 'is-off' },
       ]}

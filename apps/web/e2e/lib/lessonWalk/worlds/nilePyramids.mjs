@@ -631,7 +631,13 @@ export async function npStoryWalk(L, D, opts) {
           expect(tied, `${tag}: released on ${target ?? 'the last built course'}, the rope ties`);
           await ff(0.4);
           const reg = await register();
-          if (st.seg && reg[st.id] != null && typeof target === 'number')
+          // a rope stretched to a point no knot reaches (`between`) writes the two knots, « 27 < BC < 28 »
+          if (st.seg && reg[st.id] != null && typeof target === 'number' && st.ground?.between)
+            check(
+              String(reg[st.id]).replace(/\s/g, '') === `${target}<${st.seg}<${target + 1}`,
+              `${tag}: the register writes ${target} < ${st.seg} < ${target + 1} (« ${reg[st.id]} »)`,
+            );
+          else if (st.seg && reg[st.id] != null && typeof target === 'number')
             check(
               q(reg[st.id]).n === BigInt(target),
               `${tag}: the register writes ${st.seg} = ${target} (« ${reg[st.id]} »)`,

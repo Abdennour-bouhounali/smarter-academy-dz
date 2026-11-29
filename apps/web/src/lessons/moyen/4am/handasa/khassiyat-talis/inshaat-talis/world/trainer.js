@@ -104,7 +104,9 @@ function fanFigure(f, k) {
   // [AB] stands upright and the ray leaves A to the right (3-4-5 direction): a figure higher than wide fits beside its
   // question at the 12 px floor (`kit/trainerFigure.js › fits`)
   const points = { A: [0, 0], B: [0, H] };
-  const segments = [{ from: 'A', to: 'B', label: f.L }];
+  // [AB] carries no length: the question writes it, and at the middle of [AB] its label sat on M_k when k / n = 1/2
+  // (« 84 » under « M3 », the trainer walk 2026-11-29)
+  const segments = [{ from: 'A', to: 'B' }];
   const hidden = [];
   const step = 8 / f.n;
   for (let i = 1; i <= f.n; i += 1) {

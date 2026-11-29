@@ -1371,7 +1371,9 @@ export class NilePyramidsGame extends WorldRuntime {
       const seg = step.seg ?? (step.plants ? `${step.from}${step.plants}` : null);
       if (step.between) {
         if (v != null && seg)
-          rows.push({ id: step.id, tex: `${v.between} < ${seg} < ${v.between + 1}`, kind: 'measured', by: T.reads });
+          // the two knots as an inequality, no unit after it and no « الحبل يقرأ » (it wrapped the row into four
+          // pieces with « م » in the middle — the walk, 2026-11-29); the world's card says « between the knots »
+          rows.push({ id: step.id, tex: `${v.between} < ${seg} < ${v.between + 1}`, kind: 'measured', noUnit: true });
       } else if (step.target != null) {
         if (v != null && seg) rows.push({ id: step.id, tex: `${seg} = ${texExact(v)}`, kind: 'measured' });
       } else {

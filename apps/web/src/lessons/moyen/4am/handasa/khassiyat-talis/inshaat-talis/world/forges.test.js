@@ -682,7 +682,7 @@ describe('ends on a case the mirror does not build — the rule decides, typed i
     expect(fb({ pn: '4', pd: '7' })).toBe('partRoot');
     expect(F.use.check(USE3, { ...v, pn: '24', pd: '14' })).toBe('ok');
     // gate C9: the hypotenuse is h, never e — the card holds the point E
-    expect(F.text.tryKey(USE3)).toMatch(/سمّه \$h\$/);
+    expect(F.text.tryKey(USE3)).toMatch(/\$h\$ وتر مثلّث قائم/);
     expect(F.text.use.hcSquare).toContain('261 = 9 × 29');
   });
 });

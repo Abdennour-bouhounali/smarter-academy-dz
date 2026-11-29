@@ -293,3 +293,7 @@
 .di-root .np-card__fig--true {
   border: 2px solid #1d4ed8;
 }
+.di-root .np-card__fig--wide {
+  flex: 1 1 auto;
+  min-width: calc(var(--di-min-font, 12px) * var(--np-fig-k, 0) + 0.8rem);
+}

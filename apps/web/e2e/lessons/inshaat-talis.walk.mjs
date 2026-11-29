@@ -18,7 +18,7 @@
 // Hooks written for THIS lesson and not yet in the library (README « Adding to the library »): the board's five
 // length stations (`steps['board:…']` — the library's figure station reads its cards as whole numbers, this board's
 // are decimals and a root), to move into lib/lessonWalk/board.mjs once they pass.
-// WRITTEN 2026-11-29, NOT RUN. Run, ONE part at a time, dev server on :5173:
+// WRITTEN 2026-11-29, walked the same day (docs/reports/gates/UNIT9_L3_WALKS.md). Run, ONE part at a time:
 //   E2E_SIZE=1366x768 node apps/web/e2e/lesson.mjs inshaat-talis story /tmp/l3   (then hub, trainer, board, launch;
 //   sitting alone, once)
 import { cmp, eq, mul, q, sub, write } from '../lib/lessonWalk/worlds/exact.mjs';
@@ -466,18 +466,32 @@ export default {
   run: buoy,
   // the board's five length stations (hooks, to move into lib/lessonWalk/board.mjs: see the header)
   steps: Object.fromEntries(Object.keys(BOARD).map((id) => [`board:${id}`, askLength(id)])),
+  // every Thalès lesson's bag holds TWO tools (the learning net's core `3am.m2.r03` and the support `3am.m1.r08`):
+  // lesson 2's walk found it on 2026-11-29 (UNIT9_L2_WALKS.md, defect 11) — the same pair here
   launch: {
-    scenario: 'one',
-    tool: {
-      item: '3am.m2.r03',
-      name: 'النسب في المثلث',
-      year: 'من السنة الثالثة متوسط',
-      home: 'تناسبية الأطوال في المثلث',
-      // a 3AM lesson not built on the platform: the result card says « الدرس قريبًا »
-      homeSoon: true,
-      memo: 4,
-      second: 'write',
-      firstOk: (x) => x.calc?.op === 'fourth' && x.calc.b <= 8 && Number.isInteger((x.calc.b * x.calc.c) / x.calc.a),
-    },
+    scenario: 'pair',
+    tools: [
+      {
+        item: '3am.m2.r03',
+        name: 'النسب في المثلث',
+        year: 'من السنة الثالثة متوسط',
+        home: 'تناسبية الأطوال في المثلث',
+        // a 3AM lesson not built on the platform: the result card says « الدرس قريبًا »
+        homeSoon: true,
+        memo: 4,
+        second: 'write',
+        firstOk: (x) => x.calc?.op === 'fourth' && x.calc.b <= 8 && Number.isInteger((x.calc.b * x.calc.c) / x.calc.a),
+      },
+      {
+        item: '3am.m1.r08',
+        name: 'كسران متساويان',
+        year: 'من السنة الثالثة متوسط',
+        home: 'العمليات على الأعداد الناطقة',
+        memo: 3,
+        // the level-1 « equal » form is a SORT of three equalities
+        second: 'sort',
+        firstOk: () => true,
+      },
+    ],
   },
 };

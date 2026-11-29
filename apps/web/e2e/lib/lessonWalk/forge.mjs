@@ -245,7 +245,11 @@ export async function playForge(ctx, key) {
     const k = own && Object.keys(own.dataset).find((x) => /UseFigure$/.test(x));
     return { said: k ? own.dataset[k] : null, svg: Boolean(slot.querySelector('svg')) };
   });
-  if (figure)
+  // the kit lays the slot whenever the world HAS a `UseFigure`; a world that draws nothing for this forge's case (the
+  // pyramids' `construct` keys, 2026-11-29) leaves it empty: there is no figure to measure, and the walk says so
+  if (figure && !figure.svg && figure.said == null)
+    console.log(`NOTE  ${name}: no figure beside the last step (the world draws none for this case)`);
+  else if (figure)
     check(
       figure.svg && (figure.said == null || figure.said === 'fits'),
       `${name}: the last step's figure is drawn and fits its room, its labels at 12 px or more (${figure.said ?? 'drawn'})`,

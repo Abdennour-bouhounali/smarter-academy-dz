@@ -336,20 +336,22 @@ export const LESSON_KNOWLEDGE = {
  * lesson 1's grid: columns at 17 / 50 / 83, rows 17 apart, so that every link label (at the middle of its link) stays
  * 8.5 % from the rows above and below.
  */
+// rows 9 / 26 / 43 / 60 / 77 / 94 (17 apart: a link label 8,5 from each row): the first card's name wraps on two lines under its kind (three in all), and at 5 %
+// its top was cut by the map's edge (the trainer walk, 2026-11-29)
 const POSITIONS = {
-  taqsim: [50, 5],
-  tabrir: [17, 22],
-  fatha: [50, 22],
-  alamat: [83, 22],
-  muwaziyan: [50, 40],
-  jihatan: [17, 57],
-  'juz-kull': [50, 57],
-  'maqluba-nisba': [83, 57],
-  fithaghuris: [17, 74],
-  rabi: [50, 74],
-  'ghayr-natiq': [17, 91],
-  khulasa: [50, 91],
-  maqluba: [83, 91],
+  taqsim: [50, 9],
+  tabrir: [17, 26],
+  fatha: [50, 26],
+  alamat: [83, 26],
+  muwaziyan: [50, 43],
+  jihatan: [17, 60],
+  'juz-kull': [50, 60],
+  'maqluba-nisba': [83, 60],
+  fithaghuris: [17, 77],
+  rabi: [50, 77],
+  'ghayr-natiq': [17, 94],
+  khulasa: [50, 94],
+  maqluba: [83, 94],
 };
 
 export const KNOWLEDGE = { graph: KNOWLEDGE_GRAPH, modules: LESSON_KNOWLEDGE.modules, positions: POSITIONS };

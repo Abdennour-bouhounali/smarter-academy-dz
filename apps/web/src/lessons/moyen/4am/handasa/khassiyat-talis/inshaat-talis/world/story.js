@@ -30,6 +30,7 @@ import {
   equal,
   fracValue,
   lenTex,
+  ltr,
   over,
   plus,
   ratioPoint,
@@ -165,14 +166,17 @@ function recall(game, id) {
 
 // ───────────────────────────── the final mission « الحقل الجديد » (design §5) ─────────────────────────────
 
+// short options: the line of a record point (two boxes and this choice) stays ONE row of the card — with « جهتين
+// مختلفتين / الجهة نفسها » its words wrapped into columns of two words (the walk, 2026-11-29)
 const SIDES = [
-  { id: 'opposite', text: 'جهتين مختلفتين' },
-  { id: 'same', text: 'الجهة نفسها' },
+  { id: 'opposite', text: 'جهتين' },
+  { id: 'same', text: 'جهة واحدة' },
 ];
+// a choice's option is PLAIN text (kit/ChoiceToken.jsx): the letters are LTR runs, never « $C$ » (the walk, 2026-11-29)
 const PLACES = [
-  { id: 'afterC', text: 'بعد $C$' },
-  { id: 'beforeB', text: 'قبل $B$' },
-  { id: 'between', text: 'بين $B$ و $C$' },
+  { id: 'afterC', text: `بعد ${ltr('C')}` },
+  { id: 'beforeB', text: `قبل ${ltr('B')}` },
+  { id: 'between', text: `بين ${ltr('B')} و ${ltr('C')}` },
 ];
 /** BS = (7/3)√85: its coefficient, from its exact value. */
 const [BS_N, BS_D] = ((k) => (k.includes('/') ? k.split('/') : [k, '1']))(MN.BS.split('√')[0]);
@@ -278,11 +282,11 @@ const MISSION = {
     line(['BC² = AB² + AC² =', slot('bc2', 'BC²', 4)]),
     line(
       [
-        'لتعيين S دون قياس:',
+        'S دون قياس:',
         slot('sp', 'من B', 1),
-        'علامات على الموازي من B و',
+        'علامات من B و',
         slot('sq', 'من C', 1),
-        'على الموازي من C، في',
+        'من C، في',
         choiceBox('ss', 'الجهتان', SIDES),
       ],
       'rtl',
@@ -291,7 +295,7 @@ const MISSION = {
     line(['BS =', fractionBox('bn', 'bd', { w: 2 }), '√85']),
     line(
       [
-        'لتعيين W:',
+        'W:',
         slot('wp', 'من B', 1),
         'علامات من B و',
         slot('wq', 'من C', 1),

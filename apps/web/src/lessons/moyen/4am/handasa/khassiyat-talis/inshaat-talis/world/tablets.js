@@ -2,7 +2,8 @@
  * THE TABLETS of lesson `inshaat-talis` — where each rule gets its NAME, after the student forged it (`forges.js`; the
  * screen `kit/Tablet.jsx`: `lines` through MathText, `math` as formulas, `notes` as plain text). Only here do the names
  * appear first: « متقايسة » (🪢), « جهتان مختلفتان », « الجهة نفسها », « الحدّ الأصغر » (⚖️), b × c / a (📏). Design
- * §4.1–§4.3, every line under 150 characters (N18); a tablet is at most two lines and two formulas (four lines in all —
+ * §4.1–§4.3, every line under 150 characters (N18) — ⚖️ and 📏 shortened 2026-11-29: on the board's naming card they
+ * overflowed the card (the board walk), and ⚖️'s fractions in its lines are text-size; a tablet is at most two lines and two formulas (four lines in all —
  * defects.md B17: ⚖️'s note « هي فراشة الدرس الأوّل » closes its first line). Every number is computed from `math.js`
  * and checked in story.test.js.
  */
@@ -32,8 +33,8 @@ export const TABLETS = {
     icon: '⚖️',
     title: 'نقطة تقسم قطعة بنسبة معلومة',
     lines: [
-      'لـ $\\dfrac{MA}{MB} = \\dfrac{p}{q}$ بفتحة واحدة $p$ علامة على موازٍ من $A$ و $q$ على موازٍ من $B$، نصل آخرهما: فراشة الدرس الأوّل أو وضعيته المتداخلة.',
-      'جهتان مختلفتان تعطيان $M$ بين $A$ و $B$: $\\dfrac{AM}{AB} = \\dfrac{p}{p+q}$؛ والجهة نفسها تعطيها خارج $[AB]$، من جهة الحدّ الأصغر.',
+      'لـ $\\tfrac{MA}{MB} = \\tfrac{p}{q}$: بفتحة واحدة، $p$ علامة على موازٍ من $A$ و $q$ على موازٍ من $B$؛ نصل آخر علامتين.',
+      'جهتان مختلفتان: $M$ بين $A$ و $B$، $\\tfrac{AM}{AB} = \\tfrac{p}{p+q}$. الجهة نفسها: $M$ خارج $[AB]$، من جهة الحدّ الأصغر.',
     ],
     math: [
       `\\dfrac{MA}{MB} = ${fr(RV.M.p, RV.M.q)} \\Rightarrow \\dfrac{AM}{AB} = ${tex(toWhole(RV.M))}`,
@@ -45,8 +46,8 @@ export const TABLETS = {
     icon: '📏',
     title: 'إنشاء قطعة طولها معلوم',
     lines: [
-      'لـ $\\dfrac{a}{b} = \\dfrac{c}{x}$: $OC = a$ و $OD = b$ على $[Ox)$، و $OE = c$ على $[Oy)$؛ الموازي لـ $(CE)$ من $D$ يعيّن $F$ و $x = OF = \\dfrac{b \\times c}{a}$.',
-      `طول لا تعطيه عقدة، كـ $${lenTex(TN.R4.c)}$، يُرسم وترًا لمثلّث قائم ضلعاه $${T.R4.legs[0]}$ و $${T.R4.legs[1]}$، ثمّ يُبنى منه أو يُقسَم.`,
+      'على $[Ox)$ $OC = a$ و $OD = b$، وعلى $[Oy)$ $OE = c$: الموازي لـ $(CE)$ من $D$ يعيّن $F$، و $x = OF = \\dfrac{b \\times c}{a}$.',
+      `طول لا تعطيه عقدة ($${lenTex(TN.R4.c)}$) يُرسم وترًا لمثلّث قائم ضلعاه $${T.R4.legs[0]}$ و $${T.R4.legs[1]}$.`,
     ],
     math: [`${fr(T.R1.a, T.R1.b)} = ${fr(T.R1.c, 'x')} \\Rightarrow x = ${tex(TN.R1.x)}`, `OF = ${lenTex(TN.R4.x)}`],
     notes: [],

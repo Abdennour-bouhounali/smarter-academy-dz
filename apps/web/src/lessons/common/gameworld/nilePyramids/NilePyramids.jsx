@@ -373,7 +373,13 @@ export function StoryCard({ kind, game }) {
         <p className="di-card__eyebrow">{m.title}</p>
         <div className="np-card__cols">
           {verdict ? (
-            <div className="np-card__fig np-card__fig--true" data-np-verdict={verdict.ok ? 'ok' : 'miss'}>
+            // HIS construction true to scale takes the card's whole width (the lead gives it its place: his lines stay
+            // under it): beside the lead, a figure reaching far past C drew its letters at 8,5 px (the walk, 2026-11-29)
+            <div
+              className="np-card__fig np-card__fig--true np-card__fig--wide"
+              style={{ '--np-fig-k': sheetFigure(verdict.figure)?.k ?? 0 }}
+              data-np-verdict={verdict.ok ? 'ok' : 'miss'}
+            >
               <GeoFigure {...verdict.figure} caption={C.trueScale} maxWidth="100%" />
             </div>
           ) : (
@@ -384,7 +390,7 @@ export function StoryCard({ kind, game }) {
               </div>
             )
           )}
-          <div className="np-card__text">
+          <div className="np-card__text" hidden={Boolean(verdict)}>
             {(m.lead ?? []).map((l) => (
               <p key={l} className="np-card__lead">
                 <MathText>{l}</MathText>

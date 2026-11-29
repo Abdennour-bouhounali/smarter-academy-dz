@@ -37,7 +37,7 @@ function sentencesOf(spec) {
   const T = CONSTRUCT_TEXT;
   const without = (o, keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
   /** the sentences of the ratio that read a record (its letters and its two terms) */
-  const OF_RECORD = ['guess', 'record', 'recordIn', 'recordOut', 'offOut', 'offIn'];
+  const OF_RECORD = ['guess', 'record', 'recordIn', 'recordOut', 'offOut', 'offIn', 'offRatio'];
   for (const r of spec.rounds) {
     const A = r.seg?.A ?? 'A';
     const B = r.seg?.B ?? 'B';

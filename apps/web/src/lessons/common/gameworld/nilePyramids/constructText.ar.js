@@ -20,6 +20,8 @@ export const CONSTRUCT_TEXT = {
     reopen: 'الفتحة',
     marks: 'العلامات',
     guess: 'الحجر',
+    /** the guess of `fourth` is a side drawn to a knot, not a stone */
+    fourth_guess: 'العقدة',
     hyp: 'الوتر',
     parallel: 'الكوس',
     read: 'القراءة',
@@ -86,6 +88,8 @@ export const CONSTRUCT_TEXT = {
     /** a point beyond the frame: an edge arrow and its distance */
     far: (A, B, side, d) => `$(EF)$ يقطع $(${A}${B})$ ${side} على بعد $${d}$ من $${A}$.`,
     offOut: (r) => `ليس مكان السجلّ: السجلّ يضع $${r.name}$ خارج $[${r.A}${r.B}]$.`,
+    offRatio: (r) =>
+      `ليس مكان السجلّ: في السجلّ $\\dfrac{${r.name}${r.A}}{${r.name}${r.B}} = \\dfrac{${r.p}}{${r.q}}$.`,
     offIn: (r) => `ليس مكان السجلّ: السجلّ يضع $${r.name}$ بين $${r.A}$ و $${r.B}$.`,
   },
   fourth: {

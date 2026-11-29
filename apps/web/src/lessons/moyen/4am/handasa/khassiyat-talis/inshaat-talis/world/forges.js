@@ -113,12 +113,12 @@ const allSame = (xs) => xs.every((x) => x === xs[0]);
 const STEP_TILES = [
   {
     id: 'a1',
-    label: `على نصف مستقيم مساعد ${L('n')} خطوات متساوية، بأيّ فتحة`,
+    label: `${L('n')} خطوات متساوية على نصف مستقيم، بأيّ فتحة`,
     test: (c) => c.steps.length === c.n && allSame(c.steps),
   },
   {
     id: 'a2',
-    label: `${L('n')} خطوات فتحتها طول قطعة واحدة من ${L('[AB]')}`,
+    label: `${L('n')} خطوات فتحتها طول قطعة من ${L('[AB]')}`,
     test: (c) => c.steps.length === c.n && c.steps.every((s) => equal(String(s), over(c.seg.len, String(c.n)))),
   },
   { id: 'a3', label: `${L('n − 1')} خطوة متساوية`, test: (c) => c.steps.length === c.n - 1 && allSame(c.steps) },
@@ -127,19 +127,19 @@ const STEP_TILES = [
 const LINE_TILES = [
   {
     id: 'b1',
-    label: `نصل العلامة الأخيرة بـ ${L('B')}، ومن العلامات الأخرى موازيات لهذا المستقيم`,
+    label: `نصل آخر علامة بـ ${L('B')}، ونرسم من غيرها موازيات له`,
     test: (c) => c.join === c.steps.length && c.square === 'join',
   },
   {
     id: 'b2',
-    label: `نصل العلامة الأخيرة بـ ${L('B')}، ومن العلامات الأخرى مستقيمات عمودية على ${L('(AB)')}`,
+    label: `نصل آخر علامة بـ ${L('B')}، ونرسم من غيرها عموديات على ${L('(AB)')}`,
     test: (c) => c.join === c.steps.length && c.square === 'base',
   },
   // every mark joined to B: no construction of the experiment is that — the rule never sees its parts equal
   { id: 'b3', label: `نصل كلّ علامة بـ ${L('B')}`, test: () => false },
   {
     id: 'b4',
-    label: `نصل العلامة قبل الأخيرة بـ ${L('B')}، والموازيات له`,
+    label: `نصل العلامة قبل الأخيرة بـ ${L('B')}، ونرسم موازيات له`,
     test: (c) => c.join === c.steps.length - 1 && c.square === 'join',
   },
 ];
@@ -260,9 +260,9 @@ const USE1_TEXT = (() => {
 const forge1 = {
   key: K1,
   ...J1,
-  chip: (s, o) => (s.id === 'steps' ? `مع ${o.label}` : o.label),
+  chip: (s, o) => (s.id === 'steps' ? `بعد أن نعقد ${o.label}` : o.label),
   ruleText: (rule) =>
-    `تنقسم ${L('[AB]')} إلى ${L('n')} قطع متساوية عندما ${J1.tile.lines[rule.lines].label}، مع ${J1.tile.steps[rule.steps].label}.`,
+    `تنقسم ${L('[AB]')} إلى ${L('n')} قطع متساوية عندما ${J1.tile.lines[rule.lines].label}، بعد أن نعقد ${J1.tile.steps[rule.steps].label}.`,
   explain(rule, c) {
     const st = J1.tile.steps[rule.steps];
     const ln = J1.tile.lines[rule.lines];
@@ -352,7 +352,7 @@ const sameUnit = (c) => c.a.unit === c.b.unit;
 const MARK_TILES = [
   {
     id: 'c1',
-    label: `${L('p')} علامة من ${L('A')} و ${L('q')} علامة من ${L('B')}، بالفتحة نفسها`,
+    label: `${L('p')} من ${L('A')} و ${L('q')} من ${L('B')}، بفتحة واحدة`,
     test: (c) => c.a.count === c.p && c.b.count === c.q && sameUnit(c),
   },
   {
@@ -374,12 +374,12 @@ const MARK_TILES = [
 const SIDE_TILES = [
   {
     id: 's1',
-    label: `في جهتين مختلفتين لنقطة بين ${L('A')} و ${L('B')}، وفي الجهة نفسها لنقطة خارج ${L('[AB]')}`,
+    label: `في جهتين مختلفتين لنقطة داخل ${L('[AB]')}، وفي الجهة نفسها لنقطة خارجها`,
     test: (c) => opposite(c) === (c.where === 'in'),
   },
   {
     id: 's2',
-    label: `في الجهة نفسها لنقطة بين ${L('A')} و ${L('B')}، وفي جهتين مختلفتين لنقطة خارج ${L('[AB]')}`,
+    label: `في الجهة نفسها لنقطة داخل ${L('[AB]')}، وفي جهتين مختلفتين لنقطة خارجها`,
     test: (c) => opposite(c) === (c.where === 'out'),
   },
   { id: 's3', label: 'في جهتين مختلفتين دائمًا', test: (c) => opposite(c) },
@@ -407,11 +407,19 @@ function whereWords(c) {
 const marksWords = (x, P) =>
   `${counted(x.count, MARKS_N)} من $${P}$ ${x.side === 'up' ? 'فوق' : 'تحت'} بفتحة $${x.unit}$`;
 /** The record of a case (MathText): « $\dfrac{MA}{MB} = \dfrac{5}{4}$ و $M$ بين $A$ و $B$ ». */
-function recordWords(c) {
+function recordWords(c, small = false) {
   const { A, B } = c.seg;
   const nm = c.name;
+  const f = small ? (a, b) => `\\tfrac{${a}}{${b}}` : frac;
   const place = c.where === 'in' ? `بين $${A}$ و $${B}$` : `خارج $[${A}${B}]$`;
-  return `$${frac(`${nm}${A}`, `${nm}${B}`)} = ${frac(c.p, c.q)}$ و $${nm}$ ${place}`;
+  return `$${f(`${nm}${A}`, `${nm}${B}`)} = ${f(c.p, c.q)}$ و $${nm}$ ${place}`;
+}
+/** The marks of both parallels in one phrase (MathText): « 6 علامات من $C$ فوق و 7 من $D$ تحت، بفتحة $3$ ». */
+function marksPair(c) {
+  const { A, B } = c.seg;
+  const side = (x) => (x.side === 'up' ? 'فوق' : 'تحت');
+  if (c.a.unit !== c.b.unit) return `${marksWords(c.a, A)}، و ${marksWords(c.b, B)}`;
+  return `${counted(c.a.count, MARKS_N)} من $${A}$ ${side(c.a)} و ${c.b.count} من $${B}$ ${side(c.b)}، بفتحة $${c.a.unit}$`;
 }
 const ratioTag = (c) =>
   c.ratio == null ? 'لا يقطع' : `$\\tfrac{${c.name}${c.seg.A}}{${c.name}${c.seg.B}} = ${tfrac(c.ratio)}$`;
@@ -509,7 +517,7 @@ const forge2 = {
   ...J2,
   chip: (s, o) => (s.id === 'marks' ? `و ${o.label}` : `العلامات ${o.label}`),
   ruleText: (rule) =>
-    `لنقطة ${L('M')} من ${L('(AB)')} حيث ${L('MA/MB = p/q')}: العلامات ${J2.tile.sides[rule.sides].label}، و ${J2.tile.marks[rule.marks].label}.`,
+    `لنقطة ${L('M')} من ${L('(AB)')} حيث ${L('MA/MB = p/q')}: العلامات ${J2.tile.sides[rule.sides].label} و ${J2.tile.marks[rule.marks].label}.`,
   explain(rule, c) {
     const sd = J2.tile.sides[rule.sides];
     const mk = J2.tile.marks[rule.marks];
@@ -602,8 +610,7 @@ const forge2 = {
       `قاعدتك تقول: ${recWord(m.says)} — لكنّ المستقيم الذي يصل آخر علامتين ${
         m.ratio == null ? `يوازي ${L(`(${m.seg.A}${m.seg.B})`)}` : `وضع ${L(m.name)} ${whereWords(m)}`
       }، ${m.held ? 'على مكان السجلّ' : 'في غير مكان السجلّ'}.`,
-    attack: (c) =>
-      `المرآة تبني لـ ${recordWords(c)}: ${marksWords(c.a, c.seg.A)}، و ${marksWords(c.b, c.seg.B)}. هل حجرها على مكان السجلّ؟ ماذا تقول قاعدتك؟`,
+    attack: (c) => `السجلّ: ${recordWords(c, true)}. المرآة تعقد ${marksPair(c)}. هل حجرها على مكان السجلّ؟`,
     survived: SURVIVED,
     broken: (yes) =>
       `قاعدتك انكسرت هنا: قالت « ${recWord(yes)} »، والحجر ${yes ? 'في غير مكان السجلّ' : 'على مكان السجلّ'}.`,
@@ -652,7 +659,8 @@ export function fourthCase(row) {
   const c = { ...row, kind: 'construct', of: K3 };
   return {
     ...c,
-    head: c.world === 'given' ? 'بناء المتدرّب' : `$a = ${c.a}$ · $b = ${c.b}$ · $c = ${lenTex(c.c)}$`,
+    // three formulas glued to their commas by no-break spaces: a line never starts with « · » (the walk, 2026-11-29)
+    head: c.world === 'given' ? 'بناء المتدرّب' : `$a = ${c.a}$\u00a0، $b = ${c.b}$\u00a0، $c = ${lenTex(c.c)}$`,
     tag: c.held ? 'بشكل الحديقة' : 'ليس بشكلها',
   };
 }
@@ -726,7 +734,7 @@ const forge3 = {
   ...J3,
   chip: (s, o) => (s.id === 'join' ? `نصل ${L('E')} بـ ${o.label}` : `${L('x')} = ${o.label}`),
   ruleText: (rule) =>
-    `على ${L('[Ox)')} ${L('OC = a')} و ${L('OD = b')}، وعلى ${L('[Oy)')} ${L('OE = c')}: نصل ${L('E')} بـ ${L(rule.join)}، والموازي يمرّ بالأخرى، و ${L('x')} هو ${L(rule.read)}.`,
+    `نصل ${L('E')} بـ ${L(rule.join)}، والموازي يمرّ بالأخرى، و ${L('x')} هو ${L(rule.read)} — حيث ${L('OC = a')} و ${L('OD = b')} و ${L('OE = c')}.`,
   explain(rule, c) {
     const his = fourthMeasure(ropesOf(c), rule.join)[rule.read];
     const mine = J3.says(rule, c);
@@ -759,7 +767,7 @@ const forge3 = {
               ],
               { dir: 'ltr' },
             ),
-            '، والموازي من الأخرى',
+            'ونرسم الموازي من النقطة الأخرى',
           ],
           'rtl',
         ),
@@ -807,7 +815,7 @@ const forge3 = {
     wordsHint: 'مثال: نصل E بـ…',
     experiment: 'انظر جيّدًا: مخطّطان تبنيهما المرآة بالحبال نفسها. أيّهما بشكل الحديقة؟',
     tryKey: (c) =>
-      `$a = ${c.a}$ و $b = ${c.b}$ و $c = ${c.c}$: ابنِ $x$ حيث $${frac('a', 'b')} = ${frac('c', 'x')}$. ثمّ وتر مثلّث قائم ضلعاه $${c.legs[0]}$ و $${c.legs[1]}$، سمّه $h$، وطولًا هو $${frac(...c.k.split('/'))}h$.`,
+      `$a = ${c.a}$ و $b = ${c.b}$ و $c = ${c.c}$: ابنِ $x$ حيث $${frac('a', 'b')} = ${frac('c', 'x')}$. ثمّ $h$ وتر مثلّث قائم ضلعاه $${c.legs[0]}$ و $${c.legs[1]}$: ابنِ $${frac(...c.k.split('/'))}h$.`,
     use: USE3_TEXT,
     useOk: 'طولان لا تعطيهما عقدة، بنيتَهما: مفتاحك يعمل!',
   },
