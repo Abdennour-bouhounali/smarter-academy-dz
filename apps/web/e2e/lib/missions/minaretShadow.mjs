@@ -9,6 +9,7 @@
 // then on « إلى الورقة », never again — not after a resume; on the paper alone it fades after his first answer), step 3
 // opened read-only while « KL » is half-typed (the value and its focus kept), and L shown from the legend « النقاط ».
 import { typed } from './play.mjs';
+import { noClash, orbitRound } from './clash.mjs';
 
 const state = (p) => p.evaluate(() => window.__set.state());
 const markOf = (read) => Math.round(Number(String(read).replace(',', '.')) * 10);
@@ -170,11 +171,13 @@ export const MINARET_SHADOW = {
       await p.waitForTimeout(1700);
       await orbit(560, 330);
       await shot('orbit-beside-paper');
+      await orbitRound(p, check, shot, 'labels-beside-paper', [560, 330]);
       await p.click('[data-ms-orbit-reset]');
       await p.click('[data-ms-to-scene]');
       await p.waitForSelector('[data-ms-scene="on"]', { timeout: 15000 });
       await p.waitForTimeout(900);
       await shot('world-open');
+      await noClash(p, check, 'the yard opened');
       await p.click('[data-ms-scene-paper-open]');
       await shot('world-statement');
       await p.click('[data-ms-scene-paper-open]');
@@ -248,6 +251,8 @@ export const MINARET_SHADOW = {
       const focused = await p.evaluate(() => document.activeElement?.getAttribute('data-ms-in'));
       check(focused === 'kl', `the answer box lost the focus while the view turned (« ${focused} »)`);
       await shot('orbit-while-typing');
+      await noClash(p, check, 'the view turned while typing');
+      await orbitRound(p, check, shot, 'labels-answer-open', [600, 400]);
       await p.mouse.move(640, 380);
       await p.mouse.wheel(0, -400);
       await p.waitForTimeout(700);

@@ -16,6 +16,7 @@ import { Depot } from '../divisorIsles/Depot';
 import { glow, makeHoverboard } from '../engine/builders';
 import { makeGround, makePalm, makePhysicalSky, makeStepPyramid, RIVER_W } from '../nilePyramids/scenery';
 import { SETS } from './sets';
+import { LabelDeclutter } from './labelDeclutter';
 
 const SKY = [0x3a8dff, 0xcfeeff, 0xfff6e6, 2.6, 1.0, 0];
 const MISSION_PAN = new THREE.Vector3(0, 2.4, 3.2); // the notebook and the paper stand on the two sides
@@ -199,6 +200,7 @@ export class MissionIsleGame extends WorldRuntime {
   }
   dispose() {
     document.removeEventListener('visibilitychange', this.onHidden);
+    this.declutter?.dispose();
     this.nile?.env?.dispose();
     this.nile?.pmrem?.dispose();
     super.dispose();
@@ -716,6 +718,7 @@ Object.assign(MissionIsleGame.prototype, {
   },
   closeSet() {
     if (!this.sceneSet) return;
+    this.declutter?.clear();
     this.sceneSet.dispose();
     this.sceneSet = null;
     this.colliders = [];
@@ -752,5 +755,135 @@ Object.assign(MissionIsleGame.prototype, {
   /** A letter of the statement tapped in the legend « النقاط »: its place pulses in the yard and comes into sight. */
   sceneSpot(id) {
     return this.sceneSet?.spotPoint?.(id) ?? false;
+  },
+
+  // ── THE SET ON SCREEN, every frame: its labels placed apart, its close-up (design UNIT9_L4 « As built — the polish ») ──
+  /** Before the frame: the set's labels never on each other, on Zero, on a person or on the answer box. */
+  beforeDraw() {
+    const s = this.sceneSet;
+    if (!s?.sceneLabels) return;
+    this.declutter ??= new LabelDeclutter(this);
+    // the kit's « E » bubble is a page box over the scene too
+    if (this.promptEl && !this.promptEl.dataset.sceneAvoid) this.promptEl.dataset.sceneAvoid = 'prompt';
+    let spec = s.inset?.() ?? null;
+    // a close-up of a point out of the picture says nothing: only while M is in sight
+    if (spec) {
+      const v = (this.tmpI ??= new THREE.Vector3()).copy(spec.at).project(this.camera);
+      if (v.z >= 1 || Math.abs(v.x) > 0.92 || Math.abs(v.y) > 0.92) spec = null;
+    }
+    this.insetNow = spec ? { spec, rect: this.insetRect(spec) } : null;
+    this.declutter.inset = this.insetNow ? this.insetNow.rect.box : null;
+    this.declutter.update(s);
+  },
+  /** After the frame: the close-up drawn in its corner (the same 3D, a narrower lens), the leader lines and its frame. */
+  afterDraw() {
+    if (!this.sceneSet?.sceneLabels || !this.declutter) return;
+    const at = this.insetNow;
+    if (at) this.renderInset(at);
+    this.declutter.draw(at ? (ctx) => this.drawInsetFrame(ctx, at) : null);
+  },
+  /** Where the close-up stands on the screen: beside the paper in the scene's middle, or at the right while he walks. */
+  insetRect(spec) {
+    const w = this.canvas.clientWidth;
+    const h = this.canvas.clientHeight;
+    const iw = 230;
+    const ih = 170;
+    const paper = this.state.phase !== 'play';
+    const x = paper ? Math.round(w * 0.225) : w - iw - 22;
+    const y = paper ? Math.round(h * 0.52) - ih : 222;
+    const cap = 58; // the caption under the picture
+    return { x, y, w: iw, h: ih, cap, box: { x0: x - 6, y0: y - 6, x1: x + iw + 6, y1: y + ih + cap + 6 }, spec };
+  },
+  renderInset({ spec, rect }) {
+    const r = this.renderer;
+    const H = this.canvas.clientHeight;
+    const cam = (this.insetCam ??= new THREE.PerspectiveCamera(8, 1, 0.002, 40));
+    cam.fov = spec.fov;
+    cam.aspect = rect.w / rect.h;
+    cam.updateProjectionMatrix();
+    cam.position.copy(spec.from);
+    cam.lookAt(spec.at);
+    cam.updateMatrixWorld();
+    // THE CLOSE-UP SHOWS THE SOLIDS ONLY, on a plain ground: every other thing of the world is hidden for this one draw
+    // (the stall, Sara, Zero, the sky: behind M they only blur it), the lights kept; no label (a label keeps its size in
+    // pixels: it would cover it); its own marks only there
+    const keep = spec.keep;
+    const off = [];
+    const hideAll = (parent, path) => {
+      for (const c of parent.children) {
+        if (c.isLight || !c.visible) continue;
+        if (path.includes(c)) {
+          if (c !== keep) hideAll(c, path);
+          continue;
+        }
+        c.visible = false;
+        off.push(c);
+      }
+    };
+    const path = [];
+    for (let a = keep; a; a = a.parent) path.push(a);
+    hideAll(this.scene, path);
+    for (const o of spec.hide ?? []) if (o.visible) (o.visible = false), off.push(o);
+    for (const e of this.sceneSet.sceneLabels()) if (e.sprite.visible) (e.sprite.visible = false), off.push(e.sprite);
+    for (const o of spec.only ?? []) o.visible = true;
+    const bg = this.scene.background;
+    this.scene.background = this.insetBg ??= new THREE.Color(0x9fb1c4);
+    const auto = r.shadowMap.autoUpdate;
+    r.shadowMap.autoUpdate = false;
+    r.setScissorTest(true);
+    r.setScissor(rect.x, H - rect.y - rect.h, rect.w, rect.h);
+    r.setViewport(rect.x, H - rect.y - rect.h, rect.w, rect.h);
+    r.render(this.scene, cam);
+    r.setScissorTest(false);
+    r.setViewport(0, 0, this.canvas.clientWidth, H);
+    r.shadowMap.autoUpdate = auto;
+    this.scene.background = bg;
+    for (const o of spec.only ?? []) o.visible = false;
+    for (const o of off) o.visible = true;
+  },
+  /** The close-up's frame, its caption (what is there, its TRUE size) and a line to the point it magnifies. */
+  drawInsetFrame(x, { spec, rect }) {
+    const v = (this.tmpI ??= new THREE.Vector3()).copy(spec.at).project(this.camera);
+    const W = this.canvas.clientWidth;
+    const H = this.canvas.clientHeight;
+    const px = (v.x * 0.5 + 0.5) * W;
+    const py = (-v.y * 0.5 + 0.5) * H;
+    const { x: rx, y: ry, w, h, cap } = rect;
+    if (v.z < 1) {
+      const ex = Math.max(rx, Math.min(px, rx + w));
+      const ey = Math.max(ry, Math.min(py, ry + h));
+      x.strokeStyle = 'rgba(255,255,255,0.95)';
+      x.lineWidth = 5;
+      x.beginPath();
+      x.moveTo(px, py);
+      x.lineTo(ex, ey);
+      x.stroke();
+      x.strokeStyle = '#b45309';
+      x.lineWidth = 2;
+      x.stroke();
+      x.beginPath();
+      x.arc(px, py, 9, 0, Math.PI * 2);
+      x.stroke();
+    }
+    x.strokeStyle = '#b45309';
+    x.lineWidth = 4;
+    x.beginPath();
+    x.roundRect(rx - 2, ry - 2, w + 4, h + 4, 10);
+    x.stroke();
+    x.fillStyle = 'rgba(255,250,236,0.97)';
+    x.beginPath();
+    x.roundRect(rx - 2, ry + h + 4, w + 4, cap, 10);
+    x.fill();
+    x.lineWidth = 2;
+    x.stroke();
+    x.fillStyle = '#1c2437';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.direction = 'rtl';
+    x.font = '700 18px "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif';
+    x.fillText(spec.word, rx + w / 2, ry + h + 4 + cap * 0.3);
+    x.direction = 'ltr';
+    x.font = '700 20px "Segoe UI", Tahoma, sans-serif';
+    x.fillText(spec.value, rx + w / 2, ry + h + 4 + cap * 0.72);
   },
 });

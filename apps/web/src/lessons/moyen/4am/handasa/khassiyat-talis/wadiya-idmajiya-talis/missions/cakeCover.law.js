@@ -12,7 +12,7 @@
  * the origin, the same axes. Every length that decides is EXACT (`numbers.js › M2S`); floats only draw.
  */
 import { ltr } from '../../../../../../common/gameworld/missions/words';
-import { M2S, approx, compare, over, read, times, write } from './numbers';
+import { M2S, approx, compare, minus, over, read, times, write } from './numbers';
 
 const f = (x) => approx(x);
 /** The statement's numbers, for drawing (cm). */
@@ -21,7 +21,7 @@ export const SIZE = Object.freeze({ SO: f(M2S.H), OA: f(M2S.R), D: f(M2S.D), r: 
 /**
  * The stall, in metres (gate 6, note 6): a counter 90 cm high and 1,6 m long, the cover on its tray in the middle (its
  * apex at 1,28 m from the floor), the mould at its right, the glass on its stand at its left; Sara behind it (1,45 m),
- * her board behind her; Zero in front (scaled to 1,2 m by the set).
+ * her board behind her; Zero in front (scaled to 0,95 m by the set).
  */
 export const STALL = Object.freeze({
   counter: { x0: -0.8, x1: 0.8, z0: -0.3, z1: 0.3, h: 0.9 },
@@ -34,7 +34,7 @@ export const STALL = Object.freeze({
   ruler: { x: -23 }, // cm: the axis's ruler stands beside the cover, its foot on the tray (« 38 cm » on it)
   floor: { x0: -2.4, x1: 2.4, z0: -1.6, z1: 2.6 },
   walk: { x0: -1.8, x1: 1.8, z0: -0.25, z1: 2.2 },
-  zero: 0.56, // Zero's scale here: 1,2 m tall, his head at the cover's middle
+  zero: 0.44, // Zero's scale here: 0,95 m tall, his head at the counter's top — the helper, never the subject
 });
 /** The mould's rim in the solids' frame (cm): the mould stands on the counter, 1,5 cm under the tray's top. */
 export const MOULD_TOP = STALL.mould.h - STALL.tray.t * 100;
@@ -56,6 +56,24 @@ export const LAYERS = Object.freeze({ max: 12, cm: 1 });
 export const layersFit = (n) => (n <= 0 ? 'empty' : fit(n));
 /** The ring where a cake taller than h meets the cover — the cylinder's wall (r = 15) on the cone: y = h (9,5), drawn. */
 export const crackAt = () => ({ y: SIZE.h, r: SIZE.r });
+/**
+ * THE TOP EDGE UNDER THE MAGNIFIER (the polish: « 0,26 cm » is the truth of 9 layers, too small to see at the stall's
+ * scale): for a cake of radius 15 whose top is at `h` cm (a count of layers, or his h), the HORIZONTAL room between its top
+ * edge (M) and the cover at that height — exact, R(H − h)/H − r — and what the close-up writes under its picture:
+ * `{ fit, room (cm, a float to draw), word, value }`. A gap: « فراغ أفقيّ » and its size; the touch: « تلامس », 0 cm; a
+ * pierce: « الحافّة خارج الغطاء » and by how much.
+ */
+export function edgeRoom(h) {
+  const t = read(String(h));
+  const room = minus(over(times(M2S.R, minus(M2S.H, t)), M2S.H), M2S.r);
+  const k = fit(String(h));
+  const size = Math.abs(approx(room));
+  const exact = Math.abs(size * 100 - Math.round(size * 100)) < 1e-9;
+  const value = `${exact ? '' : '≈ '}${size.toFixed(2).replace('.', ',')} cm`;
+  if (k === 'touch') return { fit: k, room: 0, word: 'تلامس الحافّة العليا الغطاء', value: '0 cm' };
+  if (k === 'pierce') return { fit: k, room: approx(room), word: 'الحافّة العليا خارج الغطاء بـ', value };
+  return { fit: k, room: approx(room), word: 'فراغ أفقيّ بين الحافّة والغطاء', value };
+}
 /** « n طبقات » — the count on Sara's board, the one number the world adds (gate 6, note 5). */
 export function layersWord(n) {
   if (n === 0) return 'لا طبقة';

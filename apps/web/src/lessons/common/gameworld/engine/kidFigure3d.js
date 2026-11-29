@@ -6,7 +6,7 @@
  * (`primitives/kidFigure.js`: SKINS, HAIRS, OUTFITS, SCARVES — read, never redrawn by hand). No face detail beyond two
  * eyes. 1,45 m tall by default (a girl of 4AM); the crown is at `height`, the soles on y = 0.
  *
- * `makeKid({ girl, height, skin, scarf, outfit, hair })` → { group, hand, height, pose(name), update(dt, { speed }) }:
+ * `makeKid({ girl, height, skin, scarf, outfit, hair })` → { group, hand, height, pose(name), turn(yaw, dt), update(dt, { speed }) }:
  *   hand    an Object3D in her right hand: a thing she holds is added to it (it then follows every pose)
  *   pose    'stand' | 'hold' (the right arm out, holding a thing upright at arm's length) | 'point' | 'nod'
  * It names no lesson and no world; a world adds her name label (its own label maker).
@@ -25,6 +25,8 @@ const KID = Object.freeze({
   headR: 0.078,
   armL: 0.36,
   wide: 0.135, // half the shoulders
+  waist: 0.5, // the tunic's sash
+  flap: 0.6, // the bottom of the scarf's back
 });
 
 export function makeKid({
@@ -56,16 +58,40 @@ export function makeKid({
     shoe.position.set(s * 0.055, (KID.sole * H) / 2, 0.02);
   }
   if (girl) {
-    // the long tunic, from the shoulders to the ankles: a tapered cylinder, wider at the hem
-    const tunH = (KID.shoulder - KID.sole) * H;
-    const tunic = add(
-      new THREE.Mesh(new THREE.CylinderGeometry(KID.wide * H * 0.78, KID.wide * H * 1.28, tunH, 9), mat(O.top)),
+    // the long tunic, from the shoulders to the ankles, in two pieces so that she reads as a girl and not as a cone from
+    // any side (gate UNIT9_L4, « a purple head on a teal cone from behind »): a bodice to the waist, a skirt that widens to
+    // the hem, a sash at the waist; rounded shoulders under the scarf
+    const waist = KID.waist * H;
+    const bodH = KID.shoulder * H - waist;
+    const bodice = add(
+      new THREE.Mesh(new THREE.CylinderGeometry(KID.wide * H * 0.86, KID.wide * H * 0.8, bodH, 12), mat(O.top)),
     );
-    tunic.position.y = KID.sole * H + tunH / 2;
+    bodice.scale.z = 0.78;
+    bodice.position.y = waist + bodH / 2;
+    const skirtH = waist - KID.sole * H;
+    const skirt = add(
+      new THREE.Mesh(new THREE.CylinderGeometry(KID.wide * H * 0.82, KID.wide * H * 1.22, skirtH, 14), mat(O.top)),
+    );
+    skirt.scale.z = 0.86;
+    skirt.position.y = KID.sole * H + skirtH / 2;
+    const sash = add(
+      new THREE.Mesh(
+        new THREE.CylinderGeometry(KID.wide * H * 0.84, KID.wide * H * 0.84, 0.035 * H, 12),
+        mat(O.topDark),
+      ),
+    );
+    sash.scale.z = 0.82;
+    sash.position.y = waist;
     const hem = add(
-      new THREE.Mesh(new THREE.CylinderGeometry(KID.wide * H * 1.3, KID.wide * H * 1.3, 0.025, 9), mat(O.topDark)),
+      new THREE.Mesh(new THREE.CylinderGeometry(KID.wide * H * 1.24, KID.wide * H * 1.24, 0.025, 14), mat(O.topDark)),
     );
+    hem.scale.z = 0.88;
     hem.position.y = KID.sole * H + 0.02;
+    for (const s of [-1, 1]) {
+      const sh = add(new THREE.Mesh(new THREE.SphereGeometry(KID.wide * H * 0.36, 10, 8), mat(O.top)));
+      sh.scale.set(1.1, 0.7, 0.95);
+      sh.position.set(s * KID.wide * H * 0.86, KID.shoulder * H - 0.025 * H, 0);
+    }
   } else {
     // trousers and a hoodie
     for (const s of [-1, 1]) {
@@ -122,6 +148,54 @@ export function makeKid({
     const drape = add(new THREE.Mesh(new THREE.ConeGeometry(KID.wide * H * 1.12, drapeH, 12, 1, true), capM));
     drape.material.side = THREE.DoubleSide;
     drape.position.y = (KID.shoulder - 0.05) * H + drapeH / 2;
+    // ITS BACK (read from behind): the scarf falls over the shoulders' back to the middle of the back, a rounded flap
+    // with a darker fold down its middle and a darker edge — never a bare cone
+    const flapTop = (KID.shoulder - 0.02) * H;
+    const flapBot = KID.flap * H;
+    const flapM = mat(SC.main);
+    flapM.side = THREE.DoubleSide;
+    const flap = add(
+      new THREE.Mesh(
+        new THREE.CylinderGeometry(
+          KID.wide * H * 0.98,
+          KID.wide * H * 0.9,
+          flapTop - flapBot,
+          12,
+          1,
+          true,
+          Math.PI - 0.95,
+          1.9,
+        ),
+        flapM,
+      ),
+    );
+    flap.scale.z = 0.9;
+    flap.position.y = (flapTop + flapBot) / 2;
+    const darkM = mat(SC.dark);
+    const edge = add(
+      new THREE.Mesh(
+        new THREE.CylinderGeometry(
+          KID.wide * H * 0.92,
+          KID.wide * H * 0.92,
+          0.02 * H,
+          12,
+          1,
+          true,
+          Math.PI - 0.95,
+          1.9,
+        ),
+        darkM,
+      ),
+    );
+    edge.material.side = THREE.DoubleSide;
+    edge.scale.z = 0.9;
+    edge.position.y = flapBot + 0.01 * H;
+    const fold = add(new THREE.Mesh(new THREE.BoxGeometry(0.018 * H, flapTop - flapBot + 0.06 * H, 0.012), darkM));
+    fold.position.set(0, (flapTop + flapBot) / 2 + 0.03 * H, -KID.wide * H * 0.9 * 0.9 - 0.006);
+    // the scarf's knot at the nape, darker (the back of the head reads as a scarf, not as a ball)
+    const knot = add(new THREE.Mesh(new THREE.SphereGeometry(r * 0.32, 8, 6), darkM), head);
+    knot.scale.set(1.2, 0.8, 0.8);
+    knot.position.set(0, -r * 0.55, -r * 1.02);
     const pin = new THREE.Mesh(
       new THREE.SphereGeometry(0.012, 6, 4),
       new THREE.MeshStandardMaterial({ color: 0xffffff }),
@@ -155,6 +229,11 @@ export function makeKid({
     head,
     pose(name) {
       if (POSES[name]) pose = name;
+    },
+    /** Turns her a little towards `yaw` (radians about y) each frame — never a snap. */
+    turn(yaw, dt) {
+      const d = Math.atan2(Math.sin(yaw - group.rotation.y), Math.cos(yaw - group.rotation.y));
+      group.rotation.y += d * (1 - Math.exp(-4 * dt));
     },
     update(dt, { speed = 0 } = {}) {
       t += dt;

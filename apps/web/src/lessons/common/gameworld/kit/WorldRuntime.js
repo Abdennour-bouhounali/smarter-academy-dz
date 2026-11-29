@@ -27,6 +27,8 @@
  *                          ← → TURN him (one press = `step` degrees) and ↑ ↓ walk along his facing (`kit/steer.js`)
  *                          (`kit/steer.js`; default false — « قصر الساحات » keeps the world's clock)
  *   stepWorld(dt, phase)   its animations of each step
+ *   beforeDraw(), afterDraw()   once a frame, the camera placed: just before the scene is drawn (labels placed on the
+ *                          screen) and just after (a second view in a corner, a 2D layer) — default nothing
  *   robotPose(phase)       { lift, speed, sad }: how the robot holds itself now
  *   heading()              the angle the camera should look along — it reads `this.facing` (1 forward, -1 when the
  *                          student has turned ROUND with « back »: the camera then looks back along the road)
@@ -178,6 +180,8 @@ export class WorldRuntime {
     this.view = angle;
   }
   stepWorld() {}
+  beforeDraw() {}
+  afterDraw() {}
   robotPose() {
     return { lift: 0, speed: null, sad: false };
   }
@@ -691,7 +695,9 @@ export class WorldRuntime {
     const dt = Math.min(0.05, raw);
     this.adaptQuality(raw);
     this.step(dt);
+    this.beforeDraw();
     this.renderer.render(this.scene, this.camera);
+    this.afterDraw();
     this.placePrompt();
     this.dodgeHero();
   }

@@ -373,6 +373,17 @@ lit rings, tie marks, the tape and its reading, the level string, the table, the
 quaternion). **Shared helpers moved to the kit the same day:** `kit/slide.js` (the slide with a `step` in metres a mark,
 `ROPE`, `knotRate`) and `kit/sun.js` (`shadowLength`, `shadowTip`, `sunVector`); `nilePyramids/gestures.js` and
 `logic.js` RE-EXPORT them (lessons 1–3 unchanged: their tests ran before and after the move).
+**The scene on screen, every frame (the polish, 2026-11-29):** a set names its labels with a priority (`sceneLabels()` →
+`[{ sprite, prio, own?, through? }]`) and its people (`people()` → `[{ id, obj, box }]`); `missionIsle/labelDeclutter.js`
+(driven by `Game.js › beforeDraw`, the layout pure in `labelLayout.js`) keeps every shown label off another, off Zero, off
+a person (but her own name) and off any page box marked `data-scene-avoid` (the answer box, the instruction, the paper,
+the HUD, the « E » bubble), by moving its sprite's `center` to the nearest free place with a leader line on a 2D layer, or
+fading it when nothing is free; a label behind a mesh the set marks `userData.solid` fades to 0,6 (`through`: a dimension
+on an axis inside a solid never fades). A set may also give `inset()` → `{ at, from, fov, word, value, keep, hide, only }`:
+`Game.js › renderInset` draws a close-up of the SAME 3D by a second camera in a scissored corner (only `keep`'s subtree
+shown, on a plain ground; `only`: marks drawn there alone), its frame, a line to the point and its caption (the true size)
+on the 2D layer — the cake's top edge at M (`cakeCover.law.js › edgeRoom`). The walks read `window.__set.boxes()`,
+`clashes()` (empty at five orbit angles, `e2e/lib/missions/clash.mjs`) and `inset()`.
 
 ## 2ter-3. A third world: « قصر الساحات » (`gameworld/rootCourts/`, 2026-11-21 — BEING BUILT, not validated)
 
@@ -2462,6 +2473,7 @@ new world implements them and nothing else of the runtime:
 | `onStart()` | the story begins or resumes |
 | `stepPhase(phase, dt)`, `lanesLive(phase)`, `stepWorld(dt, phase)`, `robotPose(phase)` | a phase of its own (a run on a rail), its animations, how the robot holds itself |
 | `heading()`, `cameraShot(phase)`, `followsHero(phase)`, `fov()`, `skyTarget()` | the camera when it does not follow the robot, and the sky |
+| `beforeDraw()`, `afterDraw()` | once a frame, the camera placed: just before the scene is drawn (screen-space work: a set's labels placed apart) and just after (a second view in a corner, a 2D layer) — default nothing |
 | `busy()`, `pausesWorld(page)` | may the hub open now; does this full-screen page hide the world |
 
 The runtime gives a world: `this.scene`, `this.hero`, `this.robot`, `this.input`, `this.audio`, `this.particles`,

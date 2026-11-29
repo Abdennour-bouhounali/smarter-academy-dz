@@ -378,6 +378,14 @@ const devHandles = {
     points: () => window.__world?.sceneSet?.points().map((p) => ({ id: p.id, stand: p.stand })) ?? [],
     /** The texts of the statement's labels standing in the yard (the statement's numbers, « ؟ »). */
     labels: () => window.__world?.sceneSet?.labels() ?? [],
+    /** The scene's labels as laid out on the screen now, and what still lies where it must not (none). */
+    boxes: () => window.__world?.declutter?.boxes ?? [],
+    clashes: () => window.__world?.declutter?.clashes() ?? [],
+    /** The close-up the set shows now (`sets/cake.js › inset`): what it writes, or null. */
+    inset: () => {
+      const s = window.__world?.insetNow?.spec;
+      return s ? { word: s.word, value: s.value } : null;
+    },
     place: (id, face) => {
       const g = window.__world;
       const st = g?.sceneSet;
