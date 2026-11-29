@@ -319,6 +319,8 @@ export async function playForge(ctx, key) {
     (await fillUse(vals)) === 'ok',
     `${name}: the last step computed here is accepted (${JSON.stringify(vals).slice(0, 120)})`,
   );
+  // the right last step, every line written, before the tablet comes (gate B of unit 9: never seen)
+  await w.shot(page, `${name}-use-right`, ctx.OUT);
   await page.waitForSelector('[data-di-my-rule]');
 
   // ── the tablet: its name, only now ──
