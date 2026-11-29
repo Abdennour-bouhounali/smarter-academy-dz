@@ -7,16 +7,19 @@ describe('« أدمج تعلّماتي » unit 9 — the content of its island',
     expect(lesson.keys).toEqual([]);
     expect(lesson.missions.map((m) => m.id)).toEqual(['minaret-shadow', 'canal-pipe', 'cake-cover', 'ironing-board']);
     expect(lesson.missions.map((m) => m.title)).toEqual(['المهمّة 1', 'المهمّة 2', 'المهمّة 3', 'المهمّة 4']);
-    expect(lesson.missions.map((m) => m.minutes)).toEqual([20, 25, 25, 30]);
-    // none is a BEM session: the finale says « حللتَ وضعية إدماجية: … » (delta B7); all are played on the figure panel
-    expect(lesson.missions.every((m) => m.bem === false && m.scene.kind === 'figure')).toBe(true);
+    expect(lesson.missions.map((m) => m.minutes)).toEqual([30, 25, 25, 30]);
+    // none is a BEM session: the finale says « حللتَ وضعية إدماجية: … » (delta B7); mission 1 is BUILT on the isle's set
+    // « minaret » (design v5.1/v6, the prototype), missions 2–4 are still played on the figure panel until the owner's word
+    expect(lesson.missions.every((m) => m.bem === false)).toBe(true);
+    expect(lesson.missions[0].set.id).toBe('minaret');
+    expect(lesson.missions.slice(1).every((m) => m.scene.kind === 'figure')).toBe(true);
     expect(lesson.bank).toMatchObject({ id: 'bank-sheet', level: 5, title: 'المهمّة 5' });
     expect(new Set([...lesson.missions.map((m) => m.id), lesson.bank.id]).size).toBe(5);
     expect(lesson.backdrop).toBe('nile');
   });
   it('every mission is whole: a figure, its steps staged in order, its model and its marker', () => {
     for (const m of lesson.missions) {
-      expect(m.figure, m.id).toBeTruthy();
+      expect(m.figure || m.set, m.id).toBeTruthy();
       const stages = m.steps.map((s) => s.stage);
       expect(stages, m.id).toEqual([...stages].sort((a, b) => a - b));
       expect(new Set(m.steps.map((s) => s.id)).size, m.id).toBe(m.steps.length);

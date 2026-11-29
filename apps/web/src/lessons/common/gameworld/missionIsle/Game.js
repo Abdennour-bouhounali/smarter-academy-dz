@@ -15,6 +15,7 @@ import { WorldRuntime } from '../kit/WorldRuntime';
 import { Depot } from '../divisorIsles/Depot';
 import { glow, makeHoverboard } from '../engine/builders';
 import { makeGround, makePalm, makePhysicalSky, makeStepPyramid, RIVER_W } from '../nilePyramids/scenery';
+import { SETS } from './sets';
 
 const SKY = [0x3a8dff, 0xcfeeff, 0xfff6e6, 2.6, 1.0, 0];
 const MISSION_PAN = new THREE.Vector3(0, 2.4, 3.2); // the notebook and the paper stand on the two sides
@@ -31,6 +32,11 @@ const speedOf = (level, score) => Math.min(17, 10.5 + 0.7 * (level - 1) + 0.05 *
 const NILE_AT = { x: CENTRE.x, z: CENTRE.z - 30 };
 const NILE_SKY = [0xa9c4dd, 0xe6cfa2, 0xfff0d6, 4.4, 0.35, 0]; // the values of `nilePyramids/Game.js › SKY`
 const NILE_SUN = new THREE.Vector3(0.5, 0.62, 0.6).normalize();
+// A BUILT MISSION'S SET (`sets.js`) stands on the near bank, K (its origin) a little left of the isle's centre so that
+// the yard, the street and the wall face the camera, the Nile behind them
+const SET_AT = new THREE.Vector3(CENTRE.x - 8, 0, CENTRE.z - 4);
+// in a set Zero walks as in « الأهرامات »: ← → turn him by 5° a press, ↑ ↓ walk along his facing (`kit/steer.js`)
+const SET_TURN = Object.freeze({ step: 5, rate: 90, delay: 0.3 });
 
 export class MissionIsleGame extends WorldRuntime {
   initWorld(sv) {
@@ -46,6 +52,7 @@ export class MissionIsleGame extends WorldRuntime {
       islandName: this.lesson.text.island,
       run: null,
       partial: this.partial,
+      sceneSet: null,
     };
   }
   worldSave() {
@@ -429,6 +436,7 @@ export class MissionIsleGame extends WorldRuntime {
   }
   stepWorld(dt, ph) {
     if (ph === 'run') this.stepRun(dt);
+    this.sceneSet?.step(dt, ph);
     if (this.nile) this.stepNile();
   }
   /** The Nile's sky stays round the camera; its light (the environment of the sky) is made once, at the first frame. */
@@ -441,6 +449,10 @@ export class MissionIsleGame extends WorldRuntime {
       this.scene.environment = n.env.texture;
       this.scene.environmentIntensity = 0.2;
     }
+    // the sky's sun is the set's sun when a set stands (it sweeps with the mosque's clock)
+    if (this.sceneSet) n.sky.setSun(this.sceneSet.sunVec());
+    else if (n.setSun) n.sky.setSun(NILE_SUN);
+    n.setSun = Boolean(this.sceneSet);
     n.sky.sky.position.copy(this.camera.position);
   }
   /** The left and right keys steer the robot while he runs. */
@@ -462,20 +474,44 @@ export class MissionIsleGame extends WorldRuntime {
     return this.lesson.backdrop === 'nile' ? NILE_SKY : SKY;
   }
   sunDir() {
+    if (this.sceneSet) return this.sceneSet.sunVec();
     return this.lesson.backdrop === 'nile' ? NILE_SUN : super.sunDir();
+  }
+  /** Around a set, the sun's shadow map covers the whole yard (what carries mathematics is drawn, never this map). */
+  shadowBox() {
+    if (!this.sceneSet) return super.shadowBox();
+    return (this.setBox ??= { half: 46, near: 1, far: 260, distance: 120, at: { x: SET_AT.x, z: SET_AT.z } });
   }
   /** Over the Nile the far bank and its pyramids stay in sight (the isle's default fog hides all beyond 300 m). */
   fogRange() {
     return this.lesson.backdrop === 'nile' ? [600, 5000] : super.fogRange();
   }
-  heading() {
-    return 1.9;
+  followsHero(ph) {
+    return Boolean(this.sceneSet) && ph === 'play';
   }
-  followsHero() {
-    return false;
+  // ── walking in a set (design UNIT9_L4 §2.3): the hands of « الأهرامات » ──
+  freeLook() {
+    return Boolean(this.sceneSet);
+  }
+  turnKeys() {
+    return this.sceneSet ? SET_TURN : null;
+  }
+  /** While he holds the tape, the string or the ghost, ← → are its marks: he does not walk. */
+  steers() {
+    return !this.sceneSet?.hold;
+  }
+  walkable(x, z) {
+    return this.sceneSet ? this.sceneSet.walkable(x, z) : true;
+  }
+  updateHero(dt) {
+    if (this.sceneSet?.hold) this.input.take('jump');
+    super.updateHero(dt);
   }
   fov() {
     return this.state.phase === 'run' ? 60 : 55;
+  }
+  heading() {
+    return this.sceneSet ? (this.view ?? 1.9) : 1.9;
   }
   restore() {
     this.hero.yaw = 1.9;
@@ -507,6 +543,7 @@ export class MissionIsleGame extends WorldRuntime {
         k: 8,
       };
     }
+    if (this.sceneSet) return this.sceneSet.camera(ph);
     const pan = this.state.mission ? MISSION_PAN : new THREE.Vector3(0, 3.4, 4.6);
     return { pos: this.spot.camPos.clone().add(pan), look: this.spot.camLook.clone().add(pan), k: 2.4 };
   }
@@ -571,6 +608,8 @@ export class MissionIsleGame extends WorldRuntime {
   startMission(sit) {
     this.audio.unlock();
     this.audio.startMusic();
+    this.closeSet?.();
+    if (sit.set && SETS[sit.set.id]) this.openSet(sit);
     this.depot?.clearSim();
     if (sit.scene?.kind === 'ring') this.depot?.setPlot(sit.scene);
     else if (sit.scene?.kind === 'figure') this.depot?.clearPlot();
@@ -584,6 +623,8 @@ export class MissionIsleGame extends WorldRuntime {
   }
   async missionRun(spec, opts = {}) {
     const sit = this.state.mission;
+    // a BUILT mission: what his answer builds is the set's (his light and its ray, the gallery, the classmate's light)
+    if (this.sceneSet && sit && spec) return this.sceneSet.run(spec);
     // a mission of figures (B5), or no depot to act in: the world does nothing (the runner calls it only for a scene)
     if (!sit || !spec || sit.scene?.kind === 'figure' || !this.depot) return null;
     if (spec.ring) return this.depot.runRing(spec.ring);
@@ -663,9 +704,56 @@ export class MissionIsleGame extends WorldRuntime {
     this.save();
   }
   leaveMission() {
+    this.closeSet?.();
     this.depot?.clearSim();
     this.depot?.clearPlot();
     this.set({ mission: null, phase: 'home' });
     this.lesson.board?.onLeave?.();
   }
 }
+
+// ───────────────────────────── a BUILT mission's set (`sets.js`) ─────────────────────────────
+Object.assign(MissionIsleGame.prototype, {
+  /** Builds the mission's set on the near bank; Zero stands in it (he walks only while the scene is open). */
+  openSet(sit) {
+    const Set_ = SETS[sit.set.id];
+    this.sceneSet = new Set_(this, sit.set, SET_AT.clone());
+    this.colliders = this.sceneSet.colliders.map((c) => ({ x: SET_AT.x + c.x, z: SET_AT.z + c.z, r: c.r }));
+    this.hero.pos.set(SET_AT.x + 7, 0, SET_AT.z + 8);
+  },
+  closeSet() {
+    if (!this.sceneSet) return;
+    this.sceneSet.dispose();
+    this.sceneSet = null;
+    this.colliders = [];
+    this.view = null;
+    this.hero.pos.copy(this.spot.robotSpot);
+    this.hero.yaw = 1.9;
+    this.set({ sceneSet: null });
+  },
+  /**
+   * The runner opens or closes the scene: open, Zero walks in the yard (phase 'play': the kit's « E » prompt and keys);
+   * closed, the paper is on screen (phase 'mission'). `act`: which act is live; `ready`: the table lights.
+   */
+  sceneMode({ scene, act = null, ready = false }) {
+    const s = this.sceneSet;
+    if (!s) return;
+    this.input.clear();
+    s.setMode({ scene, act, ready });
+    if (scene && this.state.phase !== 'play') this.set({ phase: 'play' });
+    if (!scene && this.state.phase === 'play') this.set({ phase: 'mission', prompt: null });
+  },
+  sceneRestore(snap) {
+    this.sceneSet?.restore(snap);
+  },
+  scenePutDown() {
+    this.sceneSet?.putDown();
+  },
+  sceneRays() {
+    this.sceneSet?.toggleRays();
+  },
+  /** « المشهد من البداية »: the mouse's orbit gives the camera back to the mission's own shot. */
+  sceneViewReset() {
+    this.sceneSet?.resetView();
+  },
+});

@@ -371,13 +371,41 @@ function Home({ s, game }) {
   );
 }
 
+/**
+ * For the walks (`window.__set`, in development only): READ the set's state and the lit points, and PLACE Zero at a lit
+ * point facing a direction (as if he had walked there and turned) — never an answer, never a measure.
+ */
+const devHandles = {
+  __set: {
+    state: () => window.__world?.state.sceneSet ?? null,
+    points: () => window.__world?.sceneSet?.points().map((p) => ({ id: p.id, stand: p.stand })) ?? [],
+    /** The texts of the statement's labels standing in the yard (the statement's numbers, « ؟ »). */
+    labels: () => window.__world?.sceneSet?.labels() ?? [],
+    place: (id, face) => {
+      const g = window.__world;
+      const st = g?.sceneSet;
+      const p = st?.points().find((x) => x.id === id);
+      if (!p) return false;
+      g.hero.pos.set(st.O.x + p.stand.x, 0, st.O.z + p.stand.z);
+      g.hero.vel.set(0, 0, 0);
+      const a = Math.atan2(face?.x ?? 0, face?.z ?? 1);
+      g.view = a;
+      g.hero.yaw = a;
+      g.keyTurn = { view: a, way: 0, held: 0 };
+      st.establish = 0;
+      return true;
+    },
+  },
+};
+
 const WORLD = {
   id: 'mission-isle',
+  devHandles,
   Game: MissionIsleGame,
   playing: () => false,
   busy: (s) => Boolean(s.mission || s.run),
   quiet: () => true,
-  paperOn: (s) => Boolean(s.mission),
+  paperOn: (s) => Boolean(s.mission) && s.phase !== 'play',
   Over: ({ s, game }) => {
     if (s.mission) {
       return (
@@ -390,7 +418,14 @@ const WORLD = {
             cheer: (big) => game.missionCheer(big),
             done: (result) => game.missionDone(result),
             keep: (snapshot) => game.missionKeep(snapshot),
+            // a BUILT mission's set (`sets.js`): the scene opened or closed, the save given back, « اترك », the rays
+            scene: (opts) => game.sceneMode(opts),
+            restoreSet: (snap) => game.sceneRestore(snap),
+            putDown: () => game.scenePutDown(),
+            rays: () => game.sceneRays(),
+            viewReset: () => game.sceneViewReset(),
           }}
+          set={s.sceneSet}
           resume={s.partial[s.mission.id] ?? null}
           onClose={() => game.leaveMission()}
         />

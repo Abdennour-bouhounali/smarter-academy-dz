@@ -328,6 +328,33 @@ the unit's ENDLESS GAME — lesson 1's gate run design for design (rail of light
 screen), with no end and faster — the phase is `run`; the lesson gives
 the rounds (an order, three options, one right, a fact per wrong option), the world runs them and keeps the best score.
 
+**A BUILT mission (2026-11-29, the owner's rules: « every exercise of « أدمج تعلّماتي » is BUILT »; « the student sees the
+exercise exactly like the exam, with all the numbers, and support that with the world »; « the world never blocks the
+student … he could absolutely not use the world »; « at any moment … turn around the world … just with the mouse ».
+PROTOTYPE: unit 9's mission 1 only — design `UNIT9_L4_WADIYA_IDMAJIYA_TALIS_DESIGN.md` §3.1 v6–v7, as built
+`docs/reports/gates/UNIT9_L4_PROTOTYPE.md`).** A mission whose data say `set: { id, law }` gets a 3D SET on the near bank
+(`missionIsle/sets.js › SETS`, one class per set — `sets/minaret.js`), built by `Game.openSet` when it opens, disposed when
+it closes. The set names no lesson: it DRAWS what the mission's LAW decides (a pure module of the lesson's folder:
+positions, the sun at each hour, every shadow as exact polygons, the lit points and the lines a tape can take, the marks,
+the refusals, the statement's labels, where his built answer lands). **Two independent things side by side**: the PAPER
+is the exam (the runner's steps, in order, never waiting for the world), and the WORLD is a free sandbox of the same
+situation — the live scene in the middle of the screen, turned with the MOUSE at any moment (drag, wheel; the pointer
+never takes the answer box's focus; « المشهد من البداية »; a hint the first time — `SceneHud.jsx › OrbitHint`), opened
+whole with « إلى الساحة » (`world.scene({ scene: true, act: 'free' })`: phase `play`, Zero walks with the pyramids' keys,
+the kit's « E » prompt) and left with « إلى الورقة » or E at the table. The statement's numbers and letters are sprites on
+their things, drawn over everything. A check's `scene` is SHOWN by the set (`set.run`, not awaited: the paper is never
+held); the verdict is the check's. The runner keeps `skip(ctx)` and a check's `back: stepId`; `needs` and the `scene` step
+of the first build were removed by the owner's rule. The scene's HUD is LIGHT (`.ms-root--light`). Hooks:
+`data-ms-scene`, `data-ms-tape`, `data-ms-tape-read`, `data-ms-hour`, `data-ms-ghost`, `data-ms-string`, `data-ms-ray`,
+`data-ms-orbit`, `data-ms-orbit-hint`, `data-ms-to-scene`, `data-ms-to-paper`; `window.__set` (dev: read the state and the
+labels, PLACE Zero at a lit point facing a way — never an answer). The half-way save keeps `snapshot.set` (the hour, the
+string, the ghost) and `world.restoreSet` rebuilds the yard. People of a statement are the 3D child
+`engine/kidFigure3d.js` (KidFigure's palette). Shared parts: `missionIsle/setParts.js` (drawn shadows on a wall or a roof,
+lit rings, tie marks, the tape and its reading, the level string, the table, the clock, a plaque, a bar oriented by a
+quaternion). **Shared helpers moved to the kit the same day:** `kit/slide.js` (the slide with a `step` in metres a mark,
+`ROPE`, `knotRate`) and `kit/sun.js` (`shadowLength`, `shadowTip`, `sunVector`); `nilePyramids/gestures.js` and
+`logic.js` RE-EXPORT them (lessons 1–3 unchanged: their tests ran before and after the move).
+
 ## 2ter-3. A third world: « قصر الساحات » (`gameworld/rootCourts/`, 2026-11-21 — BEING BUILT, not validated)
 
 The world of 4AM unit 2 « الحساب على الجذور » (design, council and plan: `docs/reports/ROOTS_WORLD_PLAN.md`). It extends
@@ -661,7 +688,8 @@ one experiment (or a case in the forge's mirror) alone in the forge's experiment
   when the story resumes (`Game.onStart`).
 - **The summit's record** (2026-11-24): the register of stage 4 gives `BC = 99` and `MN = 2,75` (the platform left at
   the top) — the stone-cutter's k is computed from them; before, no screen gave the 2,75.
-- **ONE gesture, ONE order.** Every measure is `gestures.js › slide` (E at a stake, ← → move the knot: a tap is a knot,
+- **ONE gesture, ONE order.** Every measure is `gestures.js › slide` (since 2026-11-29 it lives in `kit/slide.js`,
+  re-exported here; the sun's law in `kit/sun.js`, re-exported by `logic.js`) (E at a stake, ← → move the knot: a tap is a knot,
   held it goes faster; the rope ties when he lets go on the stake's knot; E or the HUD button puts it down). Every
   computed thing is `orders.js › order(kind, typed, truth)` → one of three FACTS, never « wrong », never a size in the
   world: `canal` (as · longer · shorter), `course` / `mark` (fits · gap · overhang), `ferry` (ties · short · slack),

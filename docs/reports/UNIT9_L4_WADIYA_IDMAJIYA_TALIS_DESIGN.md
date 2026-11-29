@@ -1,4 +1,8 @@
-# 4AM unit 9, lesson 4 — `wadiya-idmajiya-talis` « أدمج تعلّماتي » — DESIGN v5 (2026-11-29)
+# 4AM unit 9, lesson 4 — `wadiya-idmajiya-talis` « أدمج تعلّماتي » — DESIGN v5.1 (2026-11-29)
+
+**v5.1**: gate A's fourth reading (`docs/reports/gates/UNIT9_L4_GATE_A_4.md`) gave mission 1 a « go » with ten conditions; they
+are folded in on the page where each sits (§2.3, §2.4, §3.1, §4, §5.0, the Build plan) and listed in « Gate A, fourth reading,
+answered » at the end. The shaft is now **24,2 m** (its shadow's band on the wall **2,2 m**); mission 1 allows **30 minutes**.
 
 ## v5 — gate A's third reading, and what changed
 
@@ -196,7 +200,10 @@ draped cone —, a long tunic to the ankles — a tapered cylinder —, sleeves 
 trousers; the colours are `KidFigure`'s palette (read from its constants, never redrawn by hand); 1,45 m tall (a girl of 4AM);
 poses: stand, hold a thing upright at arm's length, point, nod; a name label above (the kit's `makeLabel`). No face detail
 beyond two eyes (as the robot). **Cost: ≈ 170 lines + 40 of test** (its parts and heights), owned by the main session (3D);
-`CLAUDE.md`'s « never draw a person locally » holds: every lesson takes the person from this one module. Cast: mission 1
+`CLAUDE.md`'s « never draw a person locally » holds: every lesson takes the person from this one module. **Proposed sentence
+for `CLAUDE.md`** (gate 4, condition 8; the main session applies it, with the lesson guide §6, in the same commit as the module):
+« **People are ONE shared character** — in 2D `primitives/KidFigure.jsx`, in 3D its counterpart `gameworld/engine/kidFigure3d.js`
+(the same cast, the same palette): boys in a hoodie, girls ALWAYS in Islamic dress. Never draw a person locally, in 2D or 3D. » Cast: mission 1
 Amina (girl); mission 2 the farmer's SON (a boy — `KidFigure`'s cast is children; the farmer himself is named in the paper and
 « away at the market », or the owner names an adult figure: open question 3); mission 3 the baker's DAUGHTER (girl) at the
 counter; mission 4 Rim (girl). **Who holds what** is written per mission (§3).
@@ -221,7 +228,41 @@ step; no right option recognisable by its form; `bem: false`.
 - **A step that waits for an act** has the kind `act` (§5); the « World » column of v3 (a figure drawn from what he typed)
   becomes the SET: what he types is built in 3D, as in the model.
 
-### 3.1 Mission 1 — « ظلّ المئذنة » (P1, P3) — 25 minutes — REWRITTEN in v5
+### 3.1 Mission 1 — « ظلّ المئذنة » (P1, P3) — 30 minutes — REWRITTEN in v5, conditions of v5.1
+
+> **v6 — the OWNER'S CORRECTION (2026-11-29, after seeing the half-built mission; binding, it overrides this section where
+> they differ):** « the student sees the exercise exactly like the exam, with all the numbers, and support that with the
+> world of the exercise » — and « so numbers he is seeing in the exercise will appear also in the world ». Hence:
+> (1) **the paper is the WHOLE statement**, every number written (the base's side 3 m, the stick 1,6 m, its shadows 1,2 m
+> at 10:00 and 2 m at 17:00, face → wall 16,5 m, E at 2,5 m on the wall, 116 steps of 0,2 m), underlined into « المعطيات »
+> by the runner's `data` step, readable at any moment in the scene (« التمرين »); (2) **the world shows the SAME numbers**
+> on the things they measure, in the paper's notation (« 1,6 m » by the stick, « 1,2 m » / « 2 m » along its shadow at
+> each hour, « 3 m » at the base, « 16,5 m » along the street on a dimension line, « 2,5 m » by the wall's dimension line at
+> 10:00, « 0,2 m » at the stair, « 116 درجة » over the plaque, the hour on the clock), and « ؟ » on the minaret until his
+> height is BUILT — then his number stands there; (3) **the free measuring step « قس ما تحتاجه » is REMOVED** with all it
+> carried (the « missing THING » sends, `ready` on measures, the hour skipped when one shadow was measured): step 3 is now
+> the scene of the statement — call Amina to the sun (her stick and its shadow appear with their lengths), turn the
+> mosque's clock and watch every shadow move, back to 10:00 — and her table opens. The tape stays as a way to CHECK a
+> given number (« الشريط يقرأ 1,6 m: كما في نصّ التمرين »), never to get one. Everything else of this section stands: Zero
+> walks, Amina holds her stick, the hour chosen at the table (17:00 turns the clock), KW accepted unjudged, the string and
+> the ghost slid onto E, KL/LE/the equality, his height built and its ray judged on E, the gallery, the classmate.
+>
+> **v7 — two more remarks of the owner the same day (binding; they replace « the path » below wherever it makes a step of
+> an act):** (1) « the student at any moment must be able to turn around the world of the exercise to see the numbers, the
+> letters like K, W… specially when the input of the answer appears … just with the mouse » — an ORBIT view with the
+> mouse at any moment (drag to turn, wheel to come closer; « المشهد من البداية » gives the mission's shot back; a hint the
+> first time), the live scene in the middle of the screen beside the paper, the answer box keeping the focus; the letters
+> K, S, W, E (and L once the string is tied) and the statement's numbers are sprites drawn over everything, readable from
+> every side. (2) « the world never blocks the student or guides him with questions; it is just the world where the
+> student practises whatever he wants related to the exercise … the student could absolutely not use the world and pass
+> all the questions and enter his answers » — so the mission is **two independent things side by side**: the EXAM (the
+> whole statement, then data · goal · the hour · KW · KL, LE · the equality · KS · the gallery · the classmate · the
+> answer, on paper, in order, never waiting for the world) and the WORLD, a free sandbox of the same situation (open it
+> with « إلى الساحة », leave with « إلى الورقة »): Amina already holds her stick at its spot, Zero walks, the clock turns
+> the sun between 10:00 and 17:00, the tape checks a length, the stick's triangle is slid along the street or the level
+> string. No act is required, asked, counted or ordered; there is no `scene` step and no `ready`. What his answers build
+> (the hour he picked, his height with its ray, the gallery, the classmate's light) the world SHOWS beside the paper,
+> without holding it; the verdict is the paper's check (the law computes where his ray lands).
 
 **The paper** (`paper`, the story and the questions; no number the scene gives): « في يوم مشمس من شهر جوان، أرادت أمينة
 تقدير ارتفاع مئذنة مسجد الحيّ، وهي شاقولية، تنتهي بقمّة مدبّبة $S$ فوق مركز قاعدتها $K$ مباشرة. معها عصاها وشريط قياس،
@@ -231,13 +272,13 @@ step; no right option recognisable by its form; `bem: false`.
 
 | Part | Shape (metres) | Why it is true |
 |---|---|---|
-| the shaft | a square tower, side **3**, from the ground to **24**; the muezzin's balcony is an open gallery INSIDE its top (floor 23,2), not an overhang | at the face that looks at the wall (1,5 m from the axis) the sun's 10:00 ray through S is at 26,5 − 1,5 × 4/3 = 24,5 > 24: the shaft stays under it |
-| the spire | a cone of base radius 1 from 24 to the POINT S at **26,5** | its side drops 2,5 m a metre, faster than the ray's 4/3: it stays under the ray |
+| the shaft | a square tower, side **3**, from the ground to **24,2**; the muezzin's gallery (floor 23,2) is behind a SOLID parapet up to 24,2 — its arches are recessed niches, not openings: for the shadow the shaft is solid (gate 4, condition 8) | at the face that looks at the wall (1,5 m from the axis) the sun's 10:00 ray through S is at 26,5 − 1,5 × 4/3 = 24,5 > 24,2: the shaft stays under it |
+| the spire | a cone of base radius 1 from 24,2 to the POINT S at **26,5** | its side drops 2,3 m a metre, faster than the ray's 4/3: it stays under the ray |
 | K | the centre of the base, inside the tower — marked on the plan at the door, not reachable | lesson 1's half base: the shadow he sees starts at the face, 1,5 m from K |
 | the street and the wall | the face → the wall's foot W: **16,5**; KW = 16,5 + 1,5 = **18**; the wall 4 m high, square to the street | — |
-| the shadow at 10:00 | the shaft's shadow crosses the street and climbs the wall to **2** (24 − 16,5 × 4/3); the spire's shadow rises above it to a POINT at **E, 2,5** (26,5 − 18 × 4/3) — the highest shadow point on the wall is E; the law (P1) computes the outline from the whole silhouette and its test asserts it | the shadow drawn is the shadow of the shape drawn |
+| the shadow at 10:00 | the shaft's shadow crosses the street and climbs the wall as a band 3 m wide up to **2,2** (24,2 − 16,5 × 4/3); the spire's shadow rises above it as a spike 0,3 m tall to a POINT at **E, 2,5** (26,5 − 18 × 4/3) — the highest shadow point on the wall is E; the law (P1) computes the outline from the whole silhouette and its test asserts it; at 10:00 the wall offers two tops (the band's 2,2 and E), and ONLY a tape tied at E writes `wallShadow@10` (a tape tied at the band's top is written as « حدّ الظلّ العريض على الجدار » under its own id) | the shadow drawn is the shadow of the shape drawn |
 | the shadow at 17:00 | to the east, 33,125 m long, across the houses' ROOFS | not measurable — intended (gate 3, note 6): the hour remains a real choice between HIS two stick shadows |
-| the stick's spot | a lit spot in the yard, outside the minaret's and the houses' shadows at both hours (asserted by the law — note 8) | — |
+| the stick's spot | a lit spot in the yard, outside the minaret's and the houses' shadows at both hours, AND outside the 5 m shadow the 4 m school wall throws on the street at 17:00 (asserted by the law — gate 3 note 8, gate 4 condition 9); at 17:00 no mark E is offered on the wall | — |
 
 **The cast**:
 
@@ -268,10 +309,20 @@ stick while a tape is tied to it.
 | the stick's foot | up the stick (he faces it) · along its shadow (he faces the shadow) | the stick's top · the shadow's tip | 1,6 · 1,2 at 10:00, 2 at 17:00 |
 | a corner of the shaft's base | along the face | the next corner | 3 |
 | the middle of the face's foot | square to the wall, along the street | the wall's foot W | 16,5 |
-| the wall's foot W | up the wall | the shadow's top E (lit while it is there) — or the shaft's shadow top at 2 | 2,5 (or 2) |
+| the wall's foot W | up the wall | the shadow's top E (lit at 10:00 only) — or the band's top at 2,2 | 2,5 (or 2,2) |
 | the first stair | up its rise | its edge | 0,2 |
 | the plaque | (E reads it) | — | 116 درجة |
-| any other lit point (the houses' wall, the table) | the line he faces | its end | written if tied — « قياس لا يلزمك؟ يُكتب كما هو » |
+| any other lit point (the houses' wall, a corner of the yard) | the line he faces | its end | written if tied, silently, like any other (gate 4, condition 2) |
+
+**The level string at 2,5 m, and L inside the tower** (gate 4, condition 6). Zero is 1,2 m tall: at W he takes the string and
+RISES on his hoverboard (the robot's board, `engine/builders.js › makeHoverboard`, as lesson 1's flight rises along an axis)
+up the wall — ↑ ↓ move him up and down the wall's line in steps of 0,1 m, and E ties the string's end where he stands: tied ON
+E only (the lit mark), anywhere else « الخيط يُربط عند العلامة المضيئة ». Then ← → slide him LEVEL toward the minaret, the string
+paying out behind him, its bubble level drawn centred, and E at the face ties it. **L is not on the face**: it is the point of
+the axis behind it at the string's level — shown as a ring seen THROUGH the face (the face turns translucent around it, a
+dashed ring and the letter « L », no height and no length written beside it); step 7 asks KL and LE. The ghost of the stick's
+triangle has ONE resting place on the string: its tip ON E (the target visible); its ray stays HIDDEN until the tip is on E,
+then it is drawn from E and reaches S.
 
 **Refused, with a fact**: up the minaret's face (« الشريط لا يصعد المئذنة: هذا ما تبحث عنه »); into the door toward K (« $K$
 داخل المئذنة: الشريط لا يدخل »); along the 17:00 shadow (« الظلّ على السطوح: لا يُقاس »); a tape put down before its mark
@@ -289,13 +340,13 @@ $3\,\mathrm{m}$ » · « من واجهة المئذنة إلى الجدار: $16
 |---|---|---|---|---|---|
 | 1 | read | (the runner's) « اقرأ التمرين كلّه أوّلًا » | reads the paper card in the scene | — | — |
 | 2 | goal | « ما المطلوب؟ اضغط على السؤال » | taps (ا), (ب) | — | — |
-| 3 | scene (free) | « قس ما تحتاجه لحساب ارتفاع المئذنة. الأشياء المضيئة يمكن قياسها. » | walks, calls Amina, measures what he decides; the clock is his | `ready`: `stick`, `stickShadow@10`, `side`, `faceWall`, `wallShadow@10` written | after 90 s of no tie the instruction adds « ابدأ بعصا أمينة » (the only nudge; it names no length) |
-| 4 | work + choices (table) | « أيّ ظلّ للعصا تستعمل مع ظلّ المئذنة؟ » (his measured stick shadows as options; if he measured only one, the other is « ظلّ العصا عند الساعة الخامسة — لم تقسه » and the clock is lit) | — | the 10:00 one | the 17:00 one → the paper folds, the clock turns to 17:00: the minaret's shadow leaves the wall for the roofs — « عند الساعة الخامسة لا يصل ظلّ المئذنة إلى الجدار: الظلّان ليسا من الساعة نفسها. » |
-| 5 | work (table) | « من $K$ إلى الجدار؟ » ✍️ « $KW$ بأطوالك » | `KW = [dec] + [dec] = [dec]` | 16,5 + 1,5 = 18 | 16,5 alone → « $K$ مركز القاعدة، لا واجهتها » · 16,5 + 3 → « من المركز إلى الواجهة نصف الضلع » |
-| 6 | scene | « اجعل مثلّث العصا ينتهي ظلّه حيث ينتهي ظلّ المئذنة. » | stretches the LEVEL STRING from E to the face (E at W, faces the minaret, ← → , E ties at the face): L appears on the axis behind it at 2,5; then takes the ghost of the stick's triangle (E at Amina's stick) and slides it ← → along the street or along the string | the ghost slid along the string until its shadow's tip is ON E: its ray meets S — the triangle SLE is drawn, (LE) ∥ (KW) marked, the rays parallel | slid along the street: its tip stops at W — « ظلّ العصا على الأرض، وظلّ المئذنة ينتهي على الجدار: ارفع المثلّث إلى مستوى $E$ » (the string lights) |
-| 7 | work (table) | « اكتب $KL$ و $LE$ » ✍️ « من الخيط الأفقي » | `KL = [dec]` · `LE = [dec]` | 2,5 · 18 | 16,5 for LE → « $L$ على محور المئذنة، وراء الواجهة » |
+| 3 | scene (free) | « قس ما تحتاجه لحساب ارتفاع المئذنة. الأشياء المضيئة يمكن قياسها. » | walks, calls Amina, measures what he decides; the clock is his | **`ready` is not a gate** (gate 4, condition 1): the table opens as soon as the stick and ONE of its shadows are tied; he may come back to the scene from any paper step | after 90 s of no tie the instruction adds « ابدأ بعصا أمينة ». **A paper step that lacks a measure names the missing THING, never its length, and sends him back** (the paper folds, the thing is lit): step 5 without `side` → « كم بين $K$ والواجهة؟ انظر إلى قاعدة المئذنة. » · without `faceWall` → « كم بين المئذنة والجدار؟ » · step 6 without `wallShadow@10` → « أين ينتهي ظلّ القمّة؟ » · step 10 without `stair` → « كم ارتفاع درجة واحدة؟ ». The test plays each missing measure |
+| 4 | work + choices (table) — **SKIPPED when he measured only one stick shadow** (gate 4, condition 5); the hour is then judged where it bites: the ratio's box at step 8 (« ظلّ $2\,\mathrm{m}$ من الساعة الخامسة ») and the classmate's copy | « أيّ ظلّ للعصا تستعمل مع ظلّ المئذنة؟ » (his two measured stick shadows) | — | the 10:00 one | the 17:00 one → the paper folds, the clock turns to 17:00: the minaret's shadow leaves the wall for the roofs — « عند الساعة الخامسة لا يصل ظلّ المئذنة إلى الجدار: الظلّان ليسا من الساعة نفسها. » |
+| 5 | work (table) — **his sum is accepted unjudged** (only the addition is checked) and carried to steps 7–9, where the RAY answers it (gate 4, condition 7) | « من $K$ إلى الجدار؟ » ✍️ « $KW$ بأطوالك » | `KW = [dec] + [dec] = [dec]` | 16,5 + 1,5 = 18 | a wrong ADDITION only → « اجمع من جديد ». KW = 16,5 or 19,5 is kept: step 9 builds it. After that verdict, the fact names the thing: 16,5 → « $K$ مركز القاعدة، لا واجهتها » · 19,5 → « الضلع كلّه من واجهة إلى واجهة » (gate 4, condition 3) |
+| 6 | scene | « اجعل مثلّث العصا ينتهي ظلّه حيث ينتهي ظلّ المئذنة. » | stretches the LEVEL STRING from E to the face (E at W, faces the minaret, ← → , E ties at the face): L appears on the axis behind it at 2,5; then takes the ghost of the stick's triangle (E at Amina's stick) and slides it ← → along the street or along the string | the ghost slid along the string until its shadow's tip is ON E: its ray meets S — the triangle SLE is drawn, (LE) ∥ (KW) marked, the rays parallel | slid along the street: its tip stops at W — « ظلّ العصا على الأرض، وظلّ المئذنة ينتهي على الجدار. » (nothing lights: gate 4, condition 3) |
+| 7 | work (table) | « اكتب $KL$ و $LE$ » ✍️ « من الخيط الأفقي » | `KL = [dec]` · `LE = [dec]` | 2,5 · his KW | KL ≠ 2,5 → « $KL$ ارتفاع الخيط » · LE ≠ his KW → « $LE$ يقابل $KW$ » (the right LE is HIS sum: the ray judges it at step 9) |
 | 8 | work (table) | « اكتب المساواة في المثلّثين، ثمّ احسب $LS$ » | `\dfrac{LS}{[dec]} = \dfrac{[dec]}{[dec]}` · `LS = [dec]` | 18 · 1,6 / 1,2 · 24 | v3's facts per box |
-| 9 | work → built | « ارتفاع المئذنة؟ » | `KS = [dec] + [dec] = [dec]`; the paper folds: a light rises inside the minaret to HIS height (lesson 1's flight, as a marker), the sun's 10:00 ray leaves it | 26,5: the ray lands ON E | 24 (KL forgotten) → the ray lands at the wall's foot · 24,5 (the half base forgotten at step 5) → 0,5 m up the wall, under E · 28,5 (the whole side) → 4,5 m, above E · 16 (ratio upside down) → on the street, 12 m from K · verdict hook `data-ms-ray="on-E|below|above|foot|street"` |
+| 9 | work → built | « ارتفاع المئذنة؟ » | `KS = [dec] + [dec] = [dec]`; the paper folds: a light rises inside the minaret to HIS height (lesson 1's flight, as a marker), the sun's 10:00 ray leaves it | 26,5: the ray lands ON E | 24 (KL forgotten) → the ray lands at the wall's foot · from his KW 16,5 (KS 24,5) → 0,5 m up the wall, under E — then step 5's fact · from his KW 19,5 (KS 28,5) → 4,5 m, over the 4 m wall — then step 5's fact · 16 (ratio upside down) → on the street, 12 m from K · verdict hook `data-ms-ray="on-E|below|above|over|foot|street"`; a wrong KS sends him back to the step that made it (5, 7 or 8) |
 | 10 | scene + work + choices | « هل نتيجتك ملائمة؟ قارن بالشرفة. » | measures a stair and reads the plaque if not yet; at the table `116 \times 0{,}2 = [dec]` then « ملائمة / غير ملائمة / لا يمكن الحكم »; the gallery lights at 23,2 under his light | 23,2 · « ملائمة » | v3's facts |
 | 11 | review (table) | « ورقة زميل: اقرأها كلّها، ثمّ اضغط على السطر الذي فيه الخطأ » — the copy used the 17:00 stick: ① `\dfrac{LS}{18} = \dfrac{1{,}6}{2}` ② `LS = 14{,}4` ③ `KS = 16{,}9\ \mathrm{m}`; the scene builds the classmate's light at 16,9, under the lit gallery | ① | v3's `holds` (③: « الجمع صحيح — لكنّ $16{,}9\,\mathrm{m}$ أخفض من الشرفة ») and `why` |
 | 12 | work | « حرّر جوابك » | the two sentences | 26,5 · 23,2 | — |
@@ -310,8 +361,8 @@ string, the ghost's place, the step; a resumed mission rebuilds the scene from t
 · `\dfrac{LS}{LE} = \dfrac{1{,}6}{1{,}2}` · LS = 24 · KS = 26,5 m · 23,2 < 26,5.
 
 **What the owner is judging in the prototype** (gate 3, note 7): the hands (Zero walking, the tape taken, slid and tied, the
-clock that moves the sun), whether MEASURING feels like solving (nothing tells him what to measure), Amina in the yard with
-her stick, the ghost triangle slid to E, and the built verdict (his light, his ray on E) — not the art, not missions 2–4.
+clock that moves the sun, the hoverboard up the wall), whether MEASURING feels like solving (nothing tells him what to
+measure), Amina in the yard with her stick — **the first 3D person of the platform, judged as such** (gate 4, condition 8) —, the ghost triangle slid to E, and the built verdict (his light, his ray on E) — not the art, not missions 2–4.
 
 Keys: 🔑, 📐 (the half base, as lesson 1), the configuration seen by the slide. P1, P3.
 
@@ -507,9 +558,10 @@ same groups, same checks. The tape's resolution (0,1 m; 1 cm) reads each exactly
 ```
 KW = 18   (face -> wall 16,5 + half side 1,5)
 ray through S at the wall: 2,5          (E)
-ray through S at the face (x = 1,5): 24,5   shaft top 24 -> shaft under the ray: True
-shadow of the face's top edge on the wall: 2
-spire slope 2,5 >= 4/3: True            balcony 23,2 < shaft top 24
+ray through S at the face (x = 1,5): 24,5   shaft top 24,2 -> shaft under the ray: True   (v5.1)
+shadow of the face's top edge on the wall: 2,2                                      (v5.1)
+spire slope 2,3 >= 4/3: True            balcony 23,2 < shaft top 24,2               (v5.1)
+the 4 m wall's shadow at 17:00: 5 m on the street (the stick's spot is clear of it)
 LS 24   KS 26,5
 half forgotten (16,5): LS 22, KS 24,5, his ray at the wall 0,5 (E is 2,5)
 whole side (19,5):     LS 26, KS 28,5, his ray at the wall 4,5
@@ -517,10 +569,10 @@ whole side (19,5):     LS 26, KS 28,5, his ray at the wall 4,5
 ```
 
 `node scripts/lesson-bank-numbers.mjs wadiya-idmajiya-talis --check 16.5,3,1.5,18,24,26.5,2.5,1.6,1.2,2,116,0.2,23.2
-22,24.5,19.5,28.5,4.5,0.5` → both groups **CLEAR**; lesson 1's groups (`l1check.py`): clear; lessons 2 and 3's designs
-(`sib.py`): only single digits beside 18, 22, 24 (small numbers, as everywhere). 24 is now the shaft's height (drawing, not a
-datum) and the error « KL forgotten »; 2 the shaft's shadow on the wall (drawing; a tape tied there reads 2 and is written as
-a measure he did not need).
+22,24.5,19.5,28.5,4.5,0.5` → both groups **CLEAR**; v5.1 re-run with 24,2 and 2,2 (`16.5,3,1.5,18,24.2,26.5,2.5,2.2,1.6,1.2,2,116,0.2,23.2,24`
+and `22,24.5,19.5,28.5,4.5,0.5,16.9,14.4`): **CLEAR**; lesson 1's groups (`l1check.py`): clear; lessons 2 and 3's designs
+(`sib.py`): only single digits beside 18, 22, 24 (small numbers, as everywhere). v5.1: 24 is now ONLY LS (and the error « KL forgotten »); 2,2 is the band's top on the wall — 2 stands once on screen (the
+17:00 stick shadow).
 
 ---
 
@@ -532,7 +584,7 @@ a measure he did not need).
 |---|---|---|---|---|
 | K1′ | the `scene` step (a free step that closes the paper and waits for his acts; `ready(data)`), the `act` step (one act, its result into ctx), the paper ↔ scene alternation (opens at a lit table via `world.table()`); `done(result)` writes data | 170 + 100 | `missions/MissionRunner.jsx`, `missions/SceneHud.jsx` (new: the instruction, the questions card, the folded « ورقتي » tab, the tape's reading and « اترك الشريط ») | opus |
 | K3′ | the set host WITH WALKING on the isle: in a set the hero walks (`followsHero`, `walkable` = the set's ground, `turnKeys()` as the pyramids world, `steers()` false while a tape is held), the lit points, E's dispatch (take · tie · call a person · read · table), the sets opened and disposed | 260 + 60 | `missionIsle/Game.js`, `missionIsle/sets.js` | main (3D) |
-| K4′ | **shared, moved — not copied**: the slide (`slide`, `slideStep`, `slideTap`, `tied`, `knotRate`, `knotsOf` with a STEP: whole knots by default, 0,1 m, 1 cm) to `kit/slide.js`; the sun (`shadowLength`, `shadowTip`, `sunVector`) to `kit/sun.js`; `nilePyramids/gestures.js` and `logic.js` RE-EXPORT them (no change for lesson 1); France's copy of the world takes the same move (`scripts/engine-patch.mjs`) | 110 + 90 | `kit/slide.js`, `kit/sun.js`, two re-export lines | opus |
+| K4′ | **shared, moved — not copied**: the slide (`slide`, `slideStep`, `slideTap`, `tied`, `knotRate` WITH its constants `ROPE` — moved, re-exported by `logic.js` —, `knotsOf` with a STEP: one knot by default, 0,1 m, 1 cm) to `kit/slide.js`; lessons 1–3's tests (`ground.test.js`, `orders.test.js`, `logic.test.js`, `gestures`' tests, lesson 1's story tests) run BEFORE and AFTER the move, unchanged (gate 4, condition 10); the sun (`shadowLength`, `shadowTip`, `sunVector`) to `kit/sun.js`; `nilePyramids/gestures.js` and `logic.js` RE-EXPORT them (no change for lesson 1); France's copy of the world takes the same move (`scripts/engine-patch.mjs`) | 110 + 90 | `kit/slide.js`, `kit/sun.js`, two re-export lines | opus |
 | K5′ | the set parts new to the kit: the shadow UP A WALL, the sun disc, the level string with its bubble, the lit table, the clock; IMPORTED from `nilePyramids/scenery.js` (read-only): `makeTape`, `makeStick`, `makeRay`, `makeGroundShadow`, `makeGhostStick`, `makeStake`, `makeLabel`, `makeRightAngle`; from `logic.js`: `labelScale`, `frameDistance`; from `topView.js`: `topFrame`, `declutter` | 150 | `missionIsle/setParts.js` | main (3D) |
 | H1 | the 3D people (§2.4) | 170 + 40 | `engine/kidFigure3d.js` | main (3D) |
 | S1′ | the minaret set: the yard, the shaft and spire, the door and plaque, the stair, the street, the wall, the houses, the two-hour sun with the clock, the exact shadows (ground, wall, the spike to E, the roofs), Amina and her stick, the tape lines, the level string, the ghost triangle's slide on two lines, his light and its ray, the classmate's light, the lit gallery | **650** | `missionIsle/sets/minaret.js` | main (3D) |
@@ -605,7 +657,7 @@ written without a tied tape, a missing fact, a success after a wrong value, a pa
 
 | Mission | Acts (a wrong act first) | Lines typed | Judgement |
 |---|---|---|---|
-| 1 (v5) | Zero walks to a lit spot, calls Amina (she holds her stick); tape up the stick let go at 1,5 (read, not written) then tied 1,6; along its shadow 1,2; the tape up the minaret (refused) and into the door (refused); a corner → corner 3; face → W 16,5; W → up the wall tied at the shaft's shadow top 2 (written: a measure he did not need) then at E 2,5; the clock to 17:00, the stick's shadow 2, back to 10:00; at the table: the 17:00 shadow chosen (fact, the clock turns) → 10:00; KW 16,5 (fact) → 18; the ghost slid along the street (stops at W, fact) → the level string from E, the ghost along it ON E | KL, LE 16,5 (fact) → 18; the ratio upside down (fact) → 24; KS 24,5 → his ray 0,5 m up the wall → 26,5 → ON E | a stair 0,2, the plaque, 23,2, « ملائمة »; the classmate ③ (holds) → ① |
+| 1 (v5) | Zero walks to a lit spot, calls Amina (she holds her stick); tape up the stick let go at 1,5 (read, not written) then tied 1,6; along its shadow 1,2; the tape up the minaret (refused) and into the door (refused); a corner → corner 3; face → W 16,5; W → up the wall tied at the band's top 2,2 (written silently) then at E 2,5; the clock to 17:00, the stick's shadow 2, back to 10:00; at the table without the side: « كم بين K والواجهة؟ » → back to the scene, the side 3; the 17:00 shadow chosen (fact, the clock turns) → 10:00; KW 16,5 (kept unjudged); the ghost slid along the street (stops at W, fact) → the level string from E, the ghost along it ON E | KL, LE 16,5 (fact) → 18; the ratio upside down (fact) → 24; KS 24,5 → his ray 0,5 m up the wall, step 5's fact → KW 18 → LE 18 → 24 → 26,5 → ON E | a stair 0,2, the plaque, 23,2, « ملائمة »; the classmate ③ (holds) → ① |
 | 2 | the plan; tape S→E 6, E→F 5,4; the tape over the water (refused) | plan; why; `6/x` → the pipe passes M; 32,4, 75,6; x 14 → pipe past M → 8 → reaches M; SM, 75,6 | set-square, S→H 4,8; the classmate ③; HK 6,4; 9; two pieces → short → three |
 | 3 | ruler 38; tape across the whole tray (fact) → centre → rim 20; mould 30; r 30 (fact) → 15; rings 9 (gap), 10 (pierces) → datum added; horizontal cut (fact) → axial | `h/SO` → bakes, pierces → `SI/SO`; h 28,5 → pierces → 9,5 → touches; V 8550 (fact) → 2137,5; 6715; 15200/3 | the classmate's jug overflows → ③ |
 | 4 | tape on the whole leg (fact) → 39, 65, 39, 65; leaflet 50; tool (ا) Pythagoras (fact) → converse | ratios → « يوازي » → opens level; CD, AB 30; « OJ » first (fact) → OI; plumb line, 25; OI 69,6 (fact) → 60; OJ 36, IJ 96 → the tape reads 96 | the classmate ①; the pin moved, 43, 61; « يبقى أفقيًّا » (fact) → the board tilts → « لا يبقى » |
@@ -677,11 +729,11 @@ card is removed (§1.4).
 | Wave | Agent | Owns (writes ONLY) | Needs | Checks |
 |---|---|---|---|---|
 | 1 | **K-engine** (opus) | `missions/MissionRunner.jsx`, NEW `missions/SceneHud.jsx`, `mission.css`, their render tests (K1′) | this page's contracts (§2.3, §3.1, §5.0) | its tests; the MODEL's `missions/*.test.js`, `world/index.test.js`; this lesson's three v3 missions' tests (they share the runner) |
-| 1 | **K-shared** (opus) | NEW `kit/slide.js`, `kit/sun.js` + tests; the re-export lines in `nilePyramids/gestures.js` and `nilePyramids/logic.js` (K4′) — coordinated with lessons 2 and 3's world agent (a one-line change each) | — | `nilePyramids/*.test.js` and lesson 1's tests unchanged-green; its own tests |
+| 1 (first) | **K-shared** (opus) | NEW `kit/slide.js` (with `ROPE`), `kit/sun.js` + tests; the re-export lines in `nilePyramids/gestures.js` and `nilePyramids/logic.js` (K4′) — coordinated with lessons 2 and 3's world agent; the French copy takes the same patch | — | FIRST, before any other change: `nilePyramids/*.test.js`, lesson 1's, 2's and 3's world tests run green, then the move, then the same tests green again; its own tests |
 | 1 | **Law-1** (opus) | NEW `<L>/missions/minaretShadow.law.js` + test (P1′) | `kit/sun.js` (wave-1 sibling: imports by the agreed names) | its tests; the bank script |
 | 1 | **3D-people** (main) | NEW `engine/kidFigure3d.js` + test (H1) | `KidFigure`'s palette | its test; one look |
 | 2 | **3D-host + set** (main) | `missionIsle/Game.js`, NEW `missionIsle/sets.js`, NEW `missionIsle/setParts.js`, NEW `missionIsle/sets/minaret.js` (K3′, K5′, S1′) | K-shared, Law-1, H1, K-engine's `world.act` / `world.table` contract | the model's tests; `/__qa/missions` looked at |
-| 2 | **Data-1** (opus) | `<L>/missions/minaretShadow.js` + test rewritten (D1); `<L>/world/index.js` (+ test): `sets: { 'minaret-shadow': 'minaret' }`, no bank card; `apps/web/scripts/lesson-v2-status.mjs` (M3 without a bank card) | Law-1, K-engine | its tests; the status line |
+| 2 | **Data-1** (opus) | `<L>/missions/minaretShadow.js` + test rewritten (D1: with the « missing THING » facts of step 3 and their test, the skipped step 4, step 5 unjudged, 30 minutes); `<L>/world/index.js` (+ test): `sets: { 'minaret-shadow': 'minaret' }`, no bank card; `apps/web/scripts/lesson-v2-status.mjs` (M3 without a bank card) | Law-1, K-engine | its tests; the status line |
 | 3 | **Walk-1** (opus, ALONE, frozen copy) | `e2e/lib/missions/minaretShadow.mjs`, `e2e/mission.mjs` (W1) | all merged | the MODEL's walks first (`mission.mjs wadiya-idmajiya-aadad 1`, `2`, `missionHome`, `missionBoard` — changed kit), then mission 1 at 1366×768 |
 | 4 | main | review (≈ ten screens: the yard at 10:00 and 17:00, Amina with her stick, a tape tied, the level string, the ghost on E, his ray on E and at the wall's foot, the classmate's light under the gallery, the paper opened at the table); fixes; repo checks one at a time | — | — |
 | — | **STOP: the owner plays mission 1** in the real lesson (`/courses/…/wadiya-idmajiya-talis`) | | | |
@@ -733,6 +785,22 @@ and it is re-audited when unit 1 is reworked. The unit-9 lesson is rebuilt on th
 **Open question 3 (new)**: the farmer of mission 2 is an adult; the shared cast (`KidFigure`) is children. *Recommendation: his
 son acts at the canal and the father is named in the paper; an adult figure is a separate decision for the whole platform.*
 
+## Gate A, fourth reading, answered (`UNIT9_L4_GATE_A_4.md`)
+
+| # | Condition | Where |
+|---|---|---|
+| 1 | the free step never leaves him stuck | `ready` is not a gate: the table opens after the stick and one shadow; a paper step lacking a measure names the THING and sends him back — §3.1 step 3 |
+| 2 | « قياس لا يلزمك؟ » | removed; a free measure is written silently — §3.1 « the hands » |
+| 3 | two facts that gave the answer | step 6: « ظلّ العصا على الأرض، وظلّ المئذنة ينتهي على الجدار. » only, nothing lights; step 5's fact for 19,5: « الضلع كلّه من واجهة إلى واجهة », given after the ray's verdict — §3.1 |
+| 4 | 2 twice on screen | the shaft at 24,2: the band tops at 2,2; recomputed, CLEAR — §3.1, §4 |
+| 5 | step 4 with one shadow | skipped; the hour judged at step 8's box and the classmate — §3.1 |
+| 6 | the string at 2,5 m; L inside | Zero rises on his hoverboard up the wall, ties at E, slides level, ties at the face; L a ring seen through the translucent face, no number; the ghost's ray hidden until its tip is on E — §3.1 |
+| 7 | 24,5 and 28,5 untypeable | step 5 accepts his sum; the ray answers (0,5 m up; over the wall), then the fact — §3.1 steps 5, 7, 9 |
+| 8 | the 3D person; the gallery | the sentence for `CLAUDE.md` proposed — §2.4; the gallery behind a solid parapet — §3.1 |
+| 9 | what the law also asserts | the stick's spot clear of the wall's 5 m shadow at 17:00; no E at 17:00; only E writes `wallShadow@10` — §3.1 |
+| 10 | the move to the kit | `ROPE` moves with `knotRate`; lessons 1–3's tests run before and after; the French patch — §5.0 K4′, Build plan wave 1 |
+| 11 | time | 30 minutes — §3.1 |
+
 ## History — gate A's two readings (v2, v3)
 
 The answers of v2 and v3 to `UNIT9_L4_GATE_A.md` (33 points) and `UNIT9_L4_GATE_A_2.md` (19 notes) stand for every step v4 keeps
@@ -749,3 +817,28 @@ A design page; nothing of v4 is built. When built: `GAME_WORLD.md` §2ter-2 (the
 the kit); `INTEGRATION_LESSON_PLAN.md` (the built rule applied: cast, hands, path); `LESSON_V2.md` (a synthesis lesson with no
 bank card; the status line's M3); the skill's `trusted.md` (the runner changed) and `defects.md` (« a told situation with a
 figure is not a mission » — the line the owner's rule now carries).
+
+## As built — the prototype of mission 1 (2026-11-29; not committed; detail `docs/reports/gates/UNIT9_L4_PROTOTYPE.md`)
+
+Built as §3.1 **with the owner's v6 and v7 corrections**: the whole statement on paper; the same numbers and letters in the
+world; the paper an exam that never waits for the world; the world a free sandbox beside it, turned with the mouse at any
+moment. Real lesson (`?world=1`, the isle's home → « المهمّة 1 »). Files: `kit/slide.js` and `kit/sun.js` (moved,
+re-exported by `nilePyramids/gestures.js` and `logic.js`); `engine/kidFigure3d.js` (Amina); `missionIsle/sets.js`,
+`missionIsle/setParts.js`, `missionIsle/sets/minaret.js` (the yard, its tools, the orbit) and the set host in
+`missionIsle/Game.js`; in the runner the opened world (« إلى الساحة » / « إلى الورقة »), `skip`, `back`, the non-blocking
+builds, the light skin, `missions/SceneHud.jsx` (with `OrbitHint`); `<L>/missions/minaretShadow.law.js` (the law, the
+statement's labels), `numbers.js › M1S`, `minaretShadow.js`. Steps: data · goal · the hour · KW · KL, LE · the equality · KS
+(built) · the gallery · the classmate · the answer.
+
+**What differs from the page, and why:**
+- **The bank card is KEPT** on the home (the brief kept the home and the three other missions as they are until the owner
+  has played mission 1); §1.4 / §6's removal waits for his word.
+- **The ghost** is taken at its own lit point beside Amina and laid at the face's foot (along the street) or, once the
+  string is tied, at the string's end (along the string).
+- **The 17:00 refusal** « الظلّ على السطوح » has its own lit point at the foot of the houses (17:00 only).
+- **The sun** is the physical sky's (it moves with the clock) and, on the HUD, a small arc with the hour (at 10:00 the sun
+  is 53° up, out of the lens); the rays are drawn on « الأشعّة »; while the clock turns the camera shows the yard from high.
+- **KL, LE**: since the ghost and the string are no longer steps, the paper defines L itself (« $L$ على $[KS]$ في مستوى
+  $E$، و $KLEW$ مستطيل ») and writes « (LE) ∥ (KW) » with KL and LE.
+- **Not built**: the top view « منظر من الأعلى »; the French copy of the move (`scripts/engine-patch.mjs`, another tree);
+  the board's memo still holds v3's numbers of mission 1 (24,5, not 26,5) — to correct with missions 2–4.

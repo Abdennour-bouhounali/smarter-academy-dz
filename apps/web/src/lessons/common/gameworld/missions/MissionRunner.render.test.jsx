@@ -114,3 +114,55 @@ describe('the model lesson’s missions are untouched', () => {
       expect(out).not.toContain('katex');
     });
 });
+
+// A BUILT mission's scene (unit 9, mission 1): the HUD reads the set's state — the hooks of the walks, the statement
+// readable at any moment, « اترك » while something is held, light (`.ms-root--light` around it in the runner)
+describe('the scene HUD of a built mission (SceneHud)', () => {
+  const set = {
+    on: true,
+    hour: 10,
+    sunT: 0,
+    amina: true,
+    data: [],
+    tape: { id: 'stick', read: '1,4' },
+    hold: 'tape',
+    fact: { text: 'الشريط يقرأ $1{,}6\\,\\mathrm{m}$: كما في نصّ التمرين.', tone: 'good', id: 3 },
+    ghost: null,
+    string: 'none',
+    table: 0,
+    rays: false,
+  };
+  it('shows the instruction, the hour, the tape’s reading, « اترك الشريط », the statement button and the world’s answer', async () => {
+    const { default: SceneHud } = await import('./SceneHud');
+    const out = html(
+      <SceneHud
+        set={set}
+        ask="نادِ أمينة إلى الشمس."
+        stage={3}
+        stages={12}
+        left={1700}
+        coins={20}
+        measured={[{ id: 'stick', text: 'العصا $1{,}6\\,\\mathrm{m}$' }]}
+        paper={[{ t: 'نصّ التمرين' }]}
+        session="ظلّ المئذنة"
+        onClose={() => {}}
+        onPutDown={() => {}}
+        onRays={() => {}}
+      />,
+    );
+    for (const hook of [
+      'data-ms-scene="on"',
+      'data-ms-hour="10"',
+      'data-ms-tape="stick"',
+      'data-ms-tape-read="1,4"',
+      'data-ms-put-down',
+      'data-ms-scene-paper-open="folded"',
+      'data-ms-datum="stick"',
+      'data-ms-world-fact',
+      'data-ms-ghost="none"',
+    ])
+      expect(out).toContain(hook);
+    expect(out).toContain('اترك الشريط');
+    expect(out).not.toContain('خطأ');
+  });
+});

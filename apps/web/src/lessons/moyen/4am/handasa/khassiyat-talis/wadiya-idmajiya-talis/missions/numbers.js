@@ -93,6 +93,56 @@ export const M1 = {
   slope17,
 };
 
+// ───────────── mission 1 BUILT (design v5.1 §3.1, §4 « v5 »): the scene's numbers — what the tape reads ─────────────
+// `M1` above is v3's paper (the board's memo and the figure still read it); the built mission reads `M1S` only.
+const s1 = {
+  stick: read('1,6'),
+  ten: read('1,2'),
+  five: read('2'),
+  side: read('3'),
+  face: read('16,5'),
+  shaft: read('24,2'),
+  top: read('26,5'),
+  wallH: read('4'),
+  stairs: read('116'),
+  riser: read('0,2'),
+};
+const half1 = over(s1.side, 2);
+const KW1 = plus(s1.face, half1);
+const t10 = over(s1.stick, s1.ten);
+const t17 = over(s1.stick, s1.five);
+const LS1 = times(KW1, t10);
+/** The height a ray of slope `t` through a point at `h`, `d` metres before the wall, reaches on the wall. */
+const onWall = (h, d, t = t10) => minus(h, times(d, t));
+
+export const M1S = {
+  ...s1,
+  half: half1,
+  KW: KW1,
+  slope10: t10,
+  slope17: t17,
+  /** E: the ray through S meets the wall here — the highest point of the shadow on the wall */
+  E: onWall(s1.top, KW1),
+  /** the shaft's top edge on the face → the top of the band of shadow on the wall */
+  band: onWall(s1.shaft, s1.face),
+  KL: onWall(s1.top, KW1),
+  LS: LS1,
+  KS: plus(onWall(s1.top, KW1), LS1),
+  balcony: times(s1.stairs, s1.riser),
+  wrong: {
+    /** K taken at the face: KW = 16,5 */
+    KWface: s1.face,
+    /** the whole side added: KW = 19,5 */
+    KWwhole: plus(s1.face, s1.side),
+    /** the 17:00 stick, the classmate's copy */
+    LS17: times(KW1, t17),
+    KS17: plus(onWall(s1.top, KW1), times(KW1, t17)),
+    /** the ratio upside down */
+    LSflip: over(times(KW1, s1.ten), s1.stick),
+    KSflip: plus(onWall(s1.top, KW1), over(times(KW1, s1.ten), s1.stick)),
+  },
+};
+
 // ───────────────────────────── mission 2 — « أنبوب فوق القناة » ─────────────────────────────
 const SE = read('6');
 const EF = read('5,4');

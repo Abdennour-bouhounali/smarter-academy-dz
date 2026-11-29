@@ -1,54 +1,79 @@
 /**
- * MISSION 1 of « أدمج تعلّماتي » (unit 9) — « ظلّ المئذنة » (design §3.1; P1, P3). DATA only, played by
- * `gameworld/missions/MissionRunner.jsx` on the figure panel (`scene: { kind: 'figure' }`). A height by shadows whose END
- * is not on the ground: the minaret's shadow runs 16,5 m along the street, then climbs 2,5 m up the school's wall. He
- * chooses the stick's reading of the same hour, the triangle above the shadow on the wall, writes the equality, adds the
- * wall, and judges his height against the muezzin's balcony. Every number comes from `numbers.js › M1`; the figure the
- * world builds from what he typed comes from `figures.js › minaret`.
+ * MISSION 1 of « أدمج تعلّماتي » (unit 9) — « ظلّ المئذنة », BUILT (design v5.1 §3.1; P1, P3; the owner's rule of
+ * 2026-11-29: « every exercise is BUILT »). DATA only, played by `gameworld/missions/MissionRunner.jsx` on the set
+ * « minaret » of the isle (`gameworld/missionIsle/sets/minaret.js`), which draws what the LAW decides
+ * (`./minaretShadow.law.js`: the yard, the sun at two hours, every shadow, the tape's lines and marks, his ray).
+ *
+ * TWO THINGS SIDE BY SIDE (owner, 2026-11-29): the EXERCISE — the whole statement and its questions, answered in order
+ * on the paper exactly as an exam sheet — and the WORLD of the same situation, a free sandbox (`set: { id: 'minaret' }`):
+ * he may turn around it with the mouse, open it (« إلى الساحة ») and walk, turn the mosque's clock, stretch the tape, slide
+ * the stick's triangle along the level string; it shows the statement's numbers and letters, « ؟ » on the minaret. No step
+ * waits for the world; a student who never touches it answers every question. What his answers BUILD (the hour he picked,
+ * his height and its 10:00 ray, the gallery, the classmate's light) the world shows, as a consequence he may look at; the
+ * verdict is the paper's check (the law computes where his ray lands). Every
+ * number comes from `numbers.js › M1S`.
  */
-import { minaret } from './figures';
-import { M1, is, plus, sameRatio, tex, valueOf } from './numbers';
+import * as LAW from './minaretShadow.law';
+import { M1S, is, plus, sameRatio, tex, times, valueOf, write } from './numbers';
 
 const m = (x) => `$${tex(x)}\\,\\mathrm{m}$`;
 const BOX = { dec: true, w: 4 };
-/** The figure with the summit at the height his numbers give, and its 10:00 ray (where it meets the wall or the street). */
-const built = (H) => (H && H.n > 0n ? minaret({ top: H, L: true, rays: ['ten'] }) : null);
+/** His KW, as he wrote it at step 5 (exact), or null. */
+const kwOf = (ctx) => valueOf(ctx.vals.kw?.kw);
+
+/** The fact of where his ray landed (the set's verdict, `law.rayVerdict`). */
+const RAY_SAY = {
+  street: 'شعاعك يصل إلى الشارع قبل الجدار.',
+  foot: 'شعاعك ينتهي عند قدم الجدار.',
+  below: 'شعاعك ينتهي على الجدار تحت $E$.',
+  above: 'شعاعك ينتهي على الجدار فوق $E$.',
+  over: 'شعاعك يمرّ فوق الجدار.',
+};
+/** After the ray, the thing his KW forgot (gate 4, condition 3: the fact never gives the second box). */
+const KW_SAY = {
+  face: '$K$ مركز القاعدة، لا واجهتها.',
+  whole: 'الضلع كلّه من واجهة إلى واجهة.',
+};
 
 export const MINARET_SHADOW = {
   id: 'minaret-shadow',
   title: 'المهمّة 1',
   session: 'ظلّ المئذنة',
   bem: false,
-  intro: 'وضعية إدماجية من الحيّ. حلّها كما في الامتحان: بورقة وقلم. الشكل يرسم ما تكتبه.',
-  minutes: 20,
-  scene: { kind: 'figure' },
-  figure: minaret(),
+  intro: 'وضعية إدماجية من الحيّ: التمرين كاملًا كما في الامتحان، وساحة المسجد أمامك بأعداده لتفهمه وتبني جوابك فيها.',
+  minutes: 30,
+  // the set of the isle, and the law it draws
+  set: { id: 'minaret', law: LAW },
 
+  // THE STATEMENT IS WHOLE, as an exam sheet gives it (owner, 2026-11-29: « the student sees the exercise exactly like
+  // the exam, with all the numbers, and support that with the world of the exercise »); the world shows the SAME numbers
+  // on the things they measure (`law.statementLabels`)
   paper: [
-    { t: 'في يوم مشمس من شهر جوان، أرادت أمينة تقدير ارتفاع مئذنة مسجد الحيّ $[KS]$، وهي ' },
+    { t: 'في يوم مشمس من شهر جوان، أرادت أمينة تقدير ارتفاع مئذنة مسجد الحيّ، وهي ' },
     { t: 'شاقولية', mark: 'vertical' },
-    { t: ': $K$ قدمها، والقمّة $S$ فوق $K$ مباشرة. غرست في ساحة ' },
-    { t: 'مستوية', mark: 'flat' },
+    { t: '، قاعدتها مربّع ضلعه ' },
+    { t: m(M1S.side), mark: 'side' },
+    { t: ' مركزه $K$، وتنتهي بقمّة مدبّبة $S$ فوق $K$ مباشرة.', br: true },
+    { t: 'غرست أمينة في الساحة ' },
+    { t: 'المستوية', mark: 'flat' },
     { t: ' عصا شاقولية طولها ' },
-    { t: m(M1.stick), mark: 'stick' },
-    { t: '، وقاست ظلّها مرّتين: ' },
-    { t: m(M1.ten), mark: 'ten' },
+    { t: m(M1S.stick), mark: 'stick' },
+    { t: '، فكان ظلّها ' },
+    { t: m(M1S.ten), mark: 'ten' },
     { t: ' عند الساعة العاشرة صباحًا، و ' },
-    { t: m(M1.five), mark: 'five' },
+    { t: m(M1S.five), mark: 'five' },
     { t: ' عند الساعة الخامسة مساءً.', br: true },
     { t: 'عند الساعة العاشرة', mark: 'hour' },
-    { t: '، يمتدّ ظلّ المئذنة على أرض الشارع المستوية ' },
-    { t: m(M1.ground), mark: 'ground' },
-    { t: ' من $K$ حتّى جدار المدرسة المقابل، ثمّ يصعد على الجدار ' },
-    { t: 'الشاقولي', mark: 'vertical' },
-    { t: ' إلى ارتفاع ' },
-    { t: m(M1.wall), mark: 'wall' },
+    { t: '، يعبر ظلّ المئذنة الشارع من واجهتها إلى جدار المدرسة المقابل، على مسافة ' },
+    { t: m(M1S.face), mark: 'face' },
+    { t: '، ثمّ يصعد على الجدار، وينتهي ظلّ القمّة $S$ في النقطة $E$ على ارتفاع ' },
+    { t: m(M1S.E), mark: 'wall' },
     { t: '.', br: true },
     { t: 'سلّم المئذنة ' },
-    { t: tex(M1.stairs), mark: 'steps' },
+    { t: tex(M1S.stairs), mark: 'stairs' },
     { t: ' درجة، ارتفاع كلّ درجة ' },
-    { t: m(M1.riser), mark: 'step' },
-    { t: '، ويصل إلى شرفة المؤذّن تحت القمّة.', br: true },
+    { t: m(M1S.riser), mark: 'riser' },
+    { t: '، ويصل إلى شرفة المؤذّن.', br: true },
     { t: '(ا) ' },
     { t: 'احسب ارتفاع المئذنة $KS$', goal: 'height' },
     { t: '.', br: true },
@@ -56,21 +81,19 @@ export const MINARET_SHADOW = {
     { t: 'هل نتيجتك ملائمة؟ علّل باستعمال سلّم المئذنة', goal: 'fit' },
     { t: '.' },
   ],
+  // one short line each: « المعطيات » holds eleven of them in its column (16,5rem) without leaving the screen
   data: [
-    { id: 'vertical', text: 'المئذنة والجدار شاقوليان', say: 'شرط بلا عدد: المئذنة والجدار عموديان على الأرض.' },
+    { id: 'vertical', text: 'شاقولية: المئذنة، العصا، الجدار', say: 'شرط بلا عدد: عمودية على الأرض.' },
+    { id: 'side', text: `ضلع القاعدة ${m(M1S.side)}`, say: `${m(M1S.side)}: ضلع القاعدة، مركزها $K$.` },
     { id: 'flat', text: 'الساحة والشارع مستويان', say: 'شرط بلا عدد: الأرض أفقية.' },
-    { id: 'stick', text: `طول العصا ${m(M1.stick)}`, say: `${m(M1.stick)}: طول العصا الشاقولية.` },
-    { id: 'ten', text: `ظلّ العصا ${m(M1.ten)} عند الساعة العاشرة`, say: `${m(M1.ten)}: ظلّ العصا صباحًا.` },
-    { id: 'five', text: `ظلّ العصا ${m(M1.five)} عند الساعة الخامسة`, say: `${m(M1.five)}: ظلّ العصا مساءً.` },
-    { id: 'hour', text: 'ظلّ المئذنة عند الساعة العاشرة', say: 'شرط: ساعة ظلّ المئذنة.' },
-    {
-      id: 'ground',
-      text: `ظلّ المئذنة على الأرض ${m(M1.ground)}`,
-      say: `${m(M1.ground)}: الظلّ على الشارع، من $K$ إلى الجدار.`,
-    },
-    { id: 'wall', text: `الظلّ على الجدار ${m(M1.wall)}`, say: `${m(M1.wall)}: ما صعده الظلّ على الجدار.` },
-    { id: 'steps', text: `السلّم ${tex(M1.stairs)} درجة`, say: `${tex(M1.stairs)}: عدد درجات السلّم.` },
-    { id: 'step', text: `ارتفاع الدرجة ${m(M1.riser)}`, say: `${m(M1.riser)}: ارتفاع درجة واحدة.` },
+    { id: 'stick', text: `العصا ${m(M1S.stick)}`, say: `${m(M1S.stick)}: طول العصا.` },
+    { id: 'ten', text: `ظلّها ${m(M1S.ten)} (العاشرة)`, say: `${m(M1S.ten)}: ظلّ العصا صباحًا.` },
+    { id: 'five', text: `ظلّها ${m(M1S.five)} (الخامسة)`, say: `${m(M1S.five)}: ظلّ العصا مساءً.` },
+    { id: 'hour', text: 'ظلّ المئذنة: العاشرة', say: 'شرط: ساعة ظلّ المئذنة.' },
+    { id: 'face', text: `الواجهة–الجدار ${m(M1S.face)}`, say: `${m(M1S.face)}: من الواجهة إلى الجدار.` },
+    { id: 'wall', text: `$E$ على الجدار ${m(M1S.E)}`, say: `${m(M1S.E)}: أين ينتهي ظلّ القمّة.` },
+    { id: 'stairs', text: `السلّم ${tex(M1S.stairs)} درجة`, say: `${tex(M1S.stairs)}: عدد درجات السلّم.` },
+    { id: 'riser', text: `الدرجة ${m(M1S.riser)}`, say: `${m(M1S.riser)}: ارتفاع درجة واحدة.` },
   ],
   goals: [
     { id: 'height', label: '(ا)', text: 'ارتفاع المئذنة $KS$' },
@@ -86,69 +109,52 @@ export const MINARET_SHADOW = {
       stage: 3,
       ask: 'أيّ ظلّ للعصا تستعمل مع ظلّ المئذنة؟',
       sheet: 'اكتب الظلّ الذي اخترته ولماذا.',
-      figure: () => minaret(),
       shape: [],
       choices: [
-        { id: 'five', text: `${m(M1.five)}: الظلّ الأطول يُقاس بدقّة أكبر` },
-        { id: 'ten', text: `${m(M1.ten)}: قيس في ساعة ظلّ المئذنة` },
-        { id: 'any', text: 'أيّهما: نسبة العصا إلى ظلّها لا تتغيّر' },
+        { id: 'ten', text: `${m(M1S.ten)}: ظلّ الساعة العاشرة` },
+        { id: 'five', text: `${m(M1S.five)}: ظلّ الساعة الخامسة` },
       ],
-      check: (v, ctx, choice) => {
-        if (choice === 'five')
-          return {
-            ok: false,
-            figure: minaret({ rays: ['five'] }),
-            fact: 'في الخامسة تميل الأشعّة ميلًا آخر: شعاع $S$ لا يمرّ بالنقطة $E$.',
-          };
-        if (choice === 'any')
-          return { ok: false, figure: minaret({ rays: ['ten', 'five'] }), fact: 'الظلّ يتغيّر مع الساعة.' };
-        return {
-          ok: true,
-          line: { text: 'أستعمل ظلّ العصا عند الساعة العاشرة: ساعة ظلّ المئذنة.' },
-          fact: 'الشعاعان من الساعة نفسها متوازيان.',
-        };
+      check: (v, ctx, choice) =>
+        choice === 'five'
+          ? {
+              ok: false,
+              scene: { hour: 17 },
+              fact: 'عند الساعة الخامسة لا يصل ظلّ المئذنة إلى الجدار: الظلّان ليسا من الساعة نفسها.',
+            }
+          : {
+              ok: true,
+              line: { text: 'أستعمل ظلّ العصا عند الساعة العاشرة: ساعة ظلّ المئذنة على الجدار.' },
+            },
+    },
+    {
+      kind: 'work',
+      id: 'kw',
+      stage: 4,
+      ask: 'كم من $K$ إلى الجدار؟',
+      sheet: 'اكتب $KW$ بأعداد التمرين.',
+      shape: [
+        { tex: 'KW =' },
+        { box: 'a', label: 'الحدّ الأوّل', ...BOX },
+        { tex: '+' },
+        { box: 'b', label: 'الحدّ الثاني', ...BOX },
+        { tex: '=' },
+        { box: 'kw', label: 'KW', ...BOX },
+        { tex: '\\mathrm{m}' },
+      ],
+      // HIS sum is accepted (only the addition is checked): the ray of step 9 answers it (gate 4, condition 7)
+      check: (v) => {
+        const a = valueOf(v.a);
+        const b = valueOf(v.b);
+        if (!a || !b || !is(v.kw, plus(a, b))) return { ok: false, fact: 'اجمع من جديد.' };
+        return { ok: true, line: { tex: `KW = ${tex(a)} + ${tex(b)} = ${tex(valueOf(v.kw))}\\ \\mathrm{m}` } };
       },
     },
     {
       kind: 'work',
-      id: 'triangle',
-      stage: 4,
-      ask: 'في أيّ مثلّث تحسب ارتفاع المئذنة؟',
-      sheet: 'ارسم على ورقتك المثلّث الذي تختاره.',
-      figure: () => minaret({ L: true }),
-      shape: [],
-      choices: [
-        { id: 'SKW', text: 'المثلّث $SKW$' },
-        { id: 'SLE', text: 'المثلّث $SLE$' },
-        { id: 'SKE', text: 'المثلّث $SKE$' },
-      ],
-      check: (v, ctx, choice) => {
-        if (choice === 'SKW')
-          return {
-            ok: false,
-            figure: minaret({ L: true, tint: 'SKW' }),
-            fact: 'في هذا المثلّث ينتهي الظلّ عند قدم الجدار، وظلّ المئذنة يصعد على الجدار.',
-          };
-        if (choice === 'SKE')
-          return {
-            ok: false,
-            figure: minaret({ L: true, tint: 'SKE' }),
-            fact: 'الضلع $[KE]$ مائل: ليس ظلًّا على أرض أفقية مثل ظلّ العصا.',
-          };
-        return {
-          ok: true,
-          figure: minaret({ L: true, tint: 'SLE', parallel: true }),
-          line: { tex: '(LE) \\parallel (KW)' },
-        };
-      },
-    },
-    {
-      kind: 'work',
-      id: 'rectangle',
-      stage: 4,
-      ask: 'ما طولا ضلعي المستطيل؟',
-      sheet: '$KLEW$ مستطيل: اكتب $KL$ و $LE$.',
-      figure: () => minaret({ L: true, tint: 'SLE', parallel: true }),
+      id: 'kl',
+      stage: 5,
+      ask: 'اكتب $KL$ و $LE$.',
+      sheet: '$L$ على $[KS]$ في مستوى $E$، و $KLEW$ مستطيل: اكتب $KL$ و $LE$.',
       shape: [
         { tex: 'KL =' },
         { box: 'kl', label: 'KL', ...BOX },
@@ -156,22 +162,26 @@ export const MINARET_SHADOW = {
         { box: 'le', label: 'LE', ...BOX },
         { tex: '\\mathrm{m}' },
       ],
-      check: (v) => {
-        if (!is(v.kl, M1.KL)) return { ok: false, fact: '$KL$ على المئذنة، مقابل ما صعده الظلّ على الجدار.' };
-        if (!is(v.le, M1.LE)) return { ok: false, fact: '$LE$ يقابل $[KW]$ في المستطيل.' };
+      check: (v, ctx) => {
+        if (!is(v.kl, M1S.E)) return { ok: false, fact: '$KL$ ارتفاع الخيط.' };
+        const kw = kwOf(ctx);
+        if (!kw || !is(v.le, kw)) return { ok: false, fact: '$LE$ يقابل $KW$.' };
         return {
           ok: true,
-          lines: [{ tex: `KL = ${tex(M1.KL)}\\ \\mathrm{m}` }, { tex: `LE = ${tex(M1.LE)}\\ \\mathrm{m}` }],
+          lines: [
+            { tex: '(LE) \\parallel (KW)' },
+            { tex: `KL = ${tex(M1S.E)}\\ \\mathrm{m}` },
+            { tex: `LE = ${tex(kw)}\\ \\mathrm{m}` },
+          ],
         };
       },
     },
     {
       kind: 'work',
-      id: 'equality',
+      id: 'ratio',
       stage: 5,
-      ask: 'ما طول $LS$؟',
+      ask: 'اكتب المساواة في المثلّثين، ثمّ احسب $LS$.',
       sheet: 'اكتب المساواة في المثلّثين، ثمّ احسب $LS$.',
-      figure: () => minaret({ L: true, tint: 'SLE', parallel: true }),
       shape: [
         { frac: { n: 'LS', d: { box: 'le', label: 'مقام النسبة الأولى', ...BOX } } },
         { tex: '=' },
@@ -185,27 +195,23 @@ export const MINARET_SHADOW = {
         { box: 'ls', label: 'LS', ...BOX },
         { tex: '\\mathrm{m}' },
       ],
-      check: (v) => {
-        const ls = valueOf(v.ls);
-        const figure = built(ls && plus(M1.wall, ls));
+      check: (v, ctx) => {
+        const kw = kwOf(ctx);
         const a = valueOf(v.a);
         const b = valueOf(v.b);
-        if (is(v.le, M1.wrong.slant))
-          return { ok: false, figure, fact: `$${tex(M1.wrong.slant)}$ ليس طولًا أفقيًّا: جزء منه على الجدار.` };
-        if (!is(v.le, M1.LE)) return { ok: false, figure, fact: 'الطول الأفقيّ تحت $[LS]$ في المثلّث $SLE$ هو $LE$.' };
-        if (a && b && b.n !== 0n && sameRatio(a, b, M1.ten, M1.stick))
-          return { ok: false, figure, fact: 'في المثلّثين، الارتفاع فوق الظلّ في الطرفين.' };
-        if (is(v.a, M1.stick) && is(v.b, M1.five))
-          return { ok: false, figure, fact: `ظلّ ${m(M1.five)} من الساعة الخامسة.` };
-        if (!(a && b && b.n !== 0n && sameRatio(a, b, M1.stick, M1.ten)))
-          return { ok: false, figure, fact: 'في الطرف الثاني مثلّث العصا عند الساعة العاشرة: الارتفاع فوق الظلّ.' };
-        if (!is(v.ls, M1.LS)) return { ok: false, figure, fact: 'راجع الجداء المتصالب على ورقتك.' };
+        if (!kw || !is(v.le, kw)) return { ok: false, fact: 'الطول الأفقيّ تحت $[LS]$ في المثلّث $SLE$ هو $LE$.' };
+        if (is(v.a, M1S.stick) && is(v.b, M1S.five))
+          return { ok: false, fact: `ظلّ ${m(M1S.five)} من الساعة الخامسة.` };
+        if (a && b && b.n !== 0n && sameRatio(a, b, M1S.ten, M1S.stick))
+          return { ok: false, fact: 'في المثلّثين، الارتفاع فوق الظلّ في الطرفين.' };
+        if (!(a && b && b.n !== 0n && sameRatio(a, b, M1S.stick, M1S.ten)))
+          return { ok: false, fact: 'في الطرف الثاني مثلّث العصا عند الساعة العاشرة: الارتفاع فوق الظلّ.' };
+        if (!is(v.ls, times(kw, M1S.slope10))) return { ok: false, fact: 'راجع الجداء المتصالب على ورقتك.' };
         return {
           ok: true,
-          figure,
           lines: [
-            { tex: `\\dfrac{LS}{${tex(M1.LE)}} = \\dfrac{${tex(M1.stick)}}{${tex(M1.ten)}}` },
-            { tex: `LS = ${tex(M1.LS)}\\ \\mathrm{m}` },
+            { tex: `\\dfrac{LS}{${tex(kw)}} = \\dfrac{${tex(a)}}{${tex(b)}}` },
+            { tex: `LS = ${tex(valueOf(v.ls))}\\ \\mathrm{m}` },
           ],
         };
       },
@@ -213,10 +219,10 @@ export const MINARET_SHADOW = {
     {
       kind: 'work',
       id: 'height',
-      stage: 5,
-      ask: 'ما ارتفاع المئذنة كلّها؟',
+      stage: 6,
+      ask: 'ارتفاع المئذنة؟ ابنِه: يصعد ضوء داخل المئذنة إلى ارتفاعك، ويخرج منه شعاع الساعة العاشرة.',
       sheet: '$KS = KL + LS$',
-      figure: () => minaret({ L: true, tint: 'SLE', parallel: true }),
+      world: 'ابنِ ارتفاعي',
       shape: [
         { tex: 'KS =' },
         { box: 'p', label: 'الحدّ الأوّل', ...BOX },
@@ -226,32 +232,37 @@ export const MINARET_SHADOW = {
         { box: 'ks', label: 'KS', ...BOX },
         { tex: '\\mathrm{m}' },
       ],
-      check: (v) => {
-        const figure = built(valueOf(v.ks));
-        if (is(v.ks, M1.wrong.KSnoWall))
-          return { ok: false, figure, fact: 'بهذا الارتفاع ينتهي الظلّ عند قدم الجدار، لا على ارتفاع منه.' };
-        const terms = [valueOf(v.p), valueOf(v.q)];
-        const both = (x, y) => is(v.p, x) && is(v.q, y);
-        if (!both(M1.KL, M1.LS) && !both(M1.LS, M1.KL))
-          return { ok: false, figure, fact: '$KL$ من المستطيل، و $LS$ من المساواة.' };
-        if (!terms.every(Boolean) || !is(v.ks, plus(terms[0], terms[1])))
-          return { ok: false, figure, fact: 'اجمع من جديد: $KL + LS$.' };
-        return {
-          ok: true,
-          figure: minaret({ known: true, L: true, rays: ['ten'] }),
-          line: { tex: `KS = ${tex(M1.KL)} + ${tex(M1.LS)} = ${tex(M1.KS)}\\ \\mathrm{m}` },
-        };
+      check: (v, ctx) => {
+        const p = valueOf(v.p);
+        const q = valueOf(v.q);
+        const ks = valueOf(v.ks);
+        if (!p || !q || !ks || !is(v.ks, plus(p, q))) return { ok: false, fact: 'اجمع من جديد: $KL + LS$.' };
+        const scene = { ray: write(ks) };
+        const v9 = LAW.rayVerdict(ks);
+        if (v9.on === 'on-E')
+          return {
+            ok: true,
+            scene,
+            fact: 'شعاعك ينتهي في $E$، حيث ينتهي ظلّ القمّة.',
+            line: { tex: `KS = ${tex(p)} + ${tex(q)} = ${tex(ks)}\\ \\mathrm{m}` },
+          };
+        const kw = kwOf(ctx);
+        const said = RAY_SAY[v9.on];
+        // the ray answered his KW of step 5: the fact names the thing, then back to the step that made it
+        if (kw && is(kw, M1S.wrong.KWface)) return { ok: false, scene, back: 'kw', fact: `${said} ${KW_SAY.face}` };
+        if (kw && is(kw, M1S.wrong.KWwhole)) return { ok: false, scene, back: 'kw', fact: `${said} ${KW_SAY.whole}` };
+        if (!is(v.p, M1S.E) && !is(v.q, M1S.E)) return { ok: false, scene, fact: `${said} أين $KL$؟` };
+        return { ok: false, scene, fact: `${said} $KL$ من الخيط، و $LS$ من المساواة.` };
       },
     },
     {
       kind: 'work',
       id: 'fit',
-      stage: 6,
-      ask: 'هل ارتفاعك ملائم؟',
-      sheet: 'احسب ارتفاع الشرفة، وقارنه بارتفاع المئذنة.',
-      figure: () => minaret({ known: true, L: true, rays: ['ten'] }),
+      stage: 7,
+      ask: 'هل نتيجتك ملائمة؟ قارن بالشرفة.',
+      sheet: 'احسب ارتفاع الشرفة من السلّم، وقارنه بارتفاع المئذنة.',
       shape: [
-        { tex: `${tex(M1.stairs)} \\times ${tex(M1.riser)} =` },
+        { tex: `${tex(M1S.stairs)} \\times ${tex(M1S.riser)} =` },
         { box: 'b', label: 'ارتفاع الشرفة', ...BOX },
         { tex: '\\mathrm{m}' },
       ],
@@ -261,45 +272,47 @@ export const MINARET_SHADOW = {
         { id: 'fit', text: 'ملائمة: المئذنة أعلى من الشرفة' },
       ],
       check: (v, ctx, choice) => {
-        if (!is(v.b, M1.balcony)) return { ok: false, fact: `فاصلة واحدة: $${tex(M1.riser)}$ عُشران.` };
-        if (choice === 'low') return { ok: false, fact: 'القمّة فوق الشرفة: قارن العددين.' };
+        if (!is(v.b, M1S.balcony)) return { ok: false, fact: `فاصلة واحدة: $${tex(M1S.riser)}$ عُشران.` };
+        if (choice === 'low')
+          return { ok: false, scene: { gallery: true }, fact: 'الشرفة تضيء تحت ضوئك: قارن العددين.' };
         if (choice === 'cant') return { ok: false, fact: 'السلّم يعطي ارتفاعًا تحت القمّة: قارن به.' };
-        return { ok: true, line: { tex: `${tex(M1.balcony)} < ${tex(M1.KS)}` } };
+        return {
+          ok: true,
+          scene: { gallery: true },
+          fact: 'الشرفة تضيء تحت ضوئك.',
+          line: { tex: `${tex(M1S.balcony)} < ${tex(M1S.KS)}` },
+        };
       },
     },
     {
       kind: 'review',
       id: 'copy',
-      stage: 7,
+      stage: 8,
       title: 'ورقة زميلك',
       ask: 'ورقة زميل: اقرأها كلّها، ثمّ اضغط على السطر الذي فيه الخطأ.',
-      figure: () => minaret({ rays: ['ten', 'five'] }),
+      scene: { classmate: write(M1S.wrong.KS17) },
       lines: [
-        {
-          id: 'c1',
-          tex: `\\dfrac{LS}{${tex(M1.LE)}} = \\dfrac{${tex(M1.stick)}}{${tex(M1.five)}}`,
-        },
-        { id: 'c2', tex: `LS = ${tex(M1.wrong.LS17)}`, holds: 'الحساب صحيح.' },
+        { id: 'c1', tex: `\\dfrac{LS}{${tex(M1S.KW)}} = \\dfrac{${tex(M1S.stick)}}{${tex(M1S.five)}}` },
+        { id: 'c2', tex: `LS = ${tex(M1S.wrong.LS17)}`, holds: 'الحساب صحيح.' },
         {
           id: 'c3',
-          tex: `KS = ${tex(M1.KL)} + ${tex(M1.wrong.LS17)} = ${tex(M1.wrong.KS17)}\\ \\mathrm{m}`,
-          holds: `الجمع صحيح — لكنّ ${m(M1.wrong.KS17)} أخفض من الشرفة: الخطأ قبله.`,
+          tex: `KS = ${tex(M1S.E)} + ${tex(M1S.wrong.LS17)} = ${tex(M1S.wrong.KS17)}\\ \\mathrm{m}`,
+          holds: `الجمع صحيح — لكنّ ${m(M1S.wrong.KS17)} أخفض من الشرفة: الخطأ قبله.`,
         },
       ],
       wrong: 'c1',
-      why: `ظلّ العصا ${m(M1.five)} من الساعة الخامسة، وظلّ المئذنة من العاشرة: الشعاعان ليسا متوازيين.`,
+      why: `ظلّ العصا ${m(M1S.five)} من الساعة الخامسة، وظلّ المئذنة على الجدار من العاشرة: ضوء زميلك تحت الشرفة.`,
       fix: 'اكتب على ورقة زميلك السطر الصحيح.',
       line: { text: 'ورقة زميلي: ظلّ العصا من الساعة الخامسة، وظلّ المئذنة من العاشرة.' },
     },
     {
       kind: 'work',
       id: 'answer',
-      stage: 8,
+      stage: 9,
       pay: 20,
       rtl: true,
       ask: 'حرّر جوابك: جملة لكلّ سؤال.',
       sheet: 'اكتب جملة جواب لكلّ سؤال، بعددها ووحدتها.',
-      figure: () => minaret({ known: true, L: true, rays: ['ten'] }),
       shape: [
         { t: 'ارتفاع المئذنة' },
         { box: 'ks', label: 'ارتفاع المئذنة', ...BOX },
@@ -310,32 +323,27 @@ export const MINARET_SHADOW = {
         { t: ': النتيجة ملائمة.' },
       ],
       check: (v) =>
-        is(v.ks, M1.KS) && is(v.b, M1.balcony)
-          ? {
-              ok: true,
-              line: { text: 'ارتفاع المئذنة أعلى من الشرفة: النتيجة ملائمة.' },
-            }
+        is(v.ks, M1S.KS) && is(v.b, M1S.balcony)
+          ? { ok: true, line: { text: 'ارتفاع المئذنة أعلى من الشرفة: النتيجة ملائمة.' } }
           : { ok: false, fact: 'أكمل بأعداد ورقتك.' },
     },
   ],
 
   model: [
+    { tex: `KW = ${tex(M1S.face)} + ${tex(M1S.half)} = ${tex(M1S.KW)}` },
+    { t: 'أنقل مثلّث العصا على الخيط الأفقي حتّى ينتهي ظلّها في $E$: الشعاعان من الساعة نفسها متوازيان.' },
+    { tex: `\\dfrac{LS}{LE} = \\dfrac{${tex(M1S.stick)}}{${tex(M1S.ten)}} \\qquad LS = ${tex(M1S.LS)}` },
+    { tex: `KS = ${tex(M1S.E)} + ${tex(M1S.LS)} = ${tex(M1S.KS)}\\ \\mathrm{m}` },
     {
-      t: 'أنقل مثلّث العصا حتّى ينتهي ظلّها في $E$: الشعاعان من الساعة نفسها متوازيان، والعصا المنقولة توازي $[KS]$.',
-    },
-    { t: '$KLEW$ مستطيل.' },
-    { tex: `\\dfrac{LS}{LE} = \\dfrac{${tex(M1.stick)}}{${tex(M1.ten)}} \\qquad LS = ${tex(M1.LS)}` },
-    { tex: `KS = ${tex(M1.KL)} + ${tex(M1.LS)} = ${tex(M1.KS)}\\ \\mathrm{m}` },
-    {
-      tex: `${tex(M1.stairs)} \\times ${tex(M1.riser)} = ${tex(M1.balcony)} \\qquad ${tex(M1.balcony)} < ${tex(M1.KS)}`,
+      tex: `${tex(M1S.stairs)} \\times ${tex(M1S.riser)} = ${tex(M1S.balcony)} \\qquad ${tex(M1S.balcony)} < ${tex(M1S.KS)}`,
     },
     { t: 'المئذنة أعلى من الشرفة: النتيجة ملائمة.' },
   ],
   marker: [
-    'كتبتُ لماذا أستعمل ظلّ الساعة العاشرة',
-    'رسمتُ المثلّث فوق ظلّ الجدار',
+    'سطّرتُ المعطيات ورأيتها في الساحة',
+    'أضفتُ نصف الضلع: $K$ مركز القاعدة',
     'كتبتُ المساواة قبل الحساب',
-    'جمعتُ ارتفاع الجدار',
+    'جمعتُ $KL$ و $LS$',
     'قارنتُ بالشرفة وكتبتُ جملة الملاءمة',
   ],
 };

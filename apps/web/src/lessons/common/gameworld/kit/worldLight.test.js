@@ -48,10 +48,11 @@ describe('the light of the runtime (K-f)', () => {
       for (const h of HOOKS)
         expect(Object.prototype.hasOwnProperty.call(Kind.prototype, h), `${Kind.name}.${h}`).toBe(false);
     // the mission isle has a backdrop a lesson may ask for (`backdrop: 'nile'`, 2026-11-29): it gives the sun and the fog
-    // for that backdrop only (its hooks fall back to the runtime's), and never the shadow box
+    // for that backdrop only (its hooks fall back to the runtime's); the shadow box only while a mission's SET stands
+    // (`missionIsle/sets.js`, 2026-11-29: the yard's map shadows; what carries mathematics is drawn)
     for (const h of HOOKS)
       expect(Object.prototype.hasOwnProperty.call(MissionIsleGame.prototype, h), `MissionIsleGame.${h}`).toBe(
-        h === 'sunDir' || h === 'fogRange',
+        h === 'sunDir' || h === 'fogRange' || h === 'shadowBox',
       );
   });
 

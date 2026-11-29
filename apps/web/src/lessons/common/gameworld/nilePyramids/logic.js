@@ -11,6 +11,7 @@
  */
 import { read, write, compare, times, over, minus, plus, fourth, tryRead, approx, magnitude } from '../kit/exact';
 import { lenRoot } from './surd';
+import { ROPE } from '../kit/slide';
 
 export { write, approx };
 
@@ -156,26 +157,8 @@ export function riverFigure(river) {
 
 // ───────────────────────────── stage 5: the shadows (drawn meshes, never the shadow map — B2, B5) ─────────────────────────────
 
-/** A shadow's length on flat ground: height / tan(elevation) — exact. */
-export const shadowLength = (height, tan) => write(over(height, tan));
-
-/**
- * The tip of the shadow of a vertical thing of `height` standing at `foot` (its horizontal point under the top), for a
- * sun of elevation `tan` and of AZIMUTH `azimuth` (radians; the horizontal direction TOWARDS the sun is
- * (sin azimuth, cos azimuth) in x, z). `length` is exact; `x`, `z` are for drawing.
- */
-export function shadowTip({ tan, azimuth, height, foot }) {
-  const length = shadowLength(height, tan);
-  const l = approx(length);
-  return { length, x: foot.x - Math.sin(azimuth) * l, z: foot.z - Math.cos(azimuth) * l };
-}
-
-/** The unit vector towards a sun of elevation `tan` and azimuth `azimuth` (for the runtime's `sunDir`). */
-export function sunVector(tan, azimuth) {
-  const t = approx(tan);
-  const k = 1 / Math.sqrt(1 + t * t);
-  return { x: Math.sin(azimuth) * k, y: t * k, z: Math.cos(azimuth) * k };
-}
+// the shadow's law moved to the kit (2026-11-29, design UNIT9_L4 §5.0 K4′): re-exported, unchanged
+export { shadowLength, shadowTip, sunVector } from '../kit/sun';
 
 // ───────────────────────────── THE ONE ORDER's three facts (§2.1) ─────────────────────────────
 
@@ -200,14 +183,8 @@ export const against = (typed, truth) => compare(typed, truth);
 
 // ───────────────────────────── the scale rule (§1.5, gate B6) ─────────────────────────────
 
-/** The rope: a tap is one knot; held, it waits `DELAY`, then rises from `MIN` to the stage's top speed in `RAMP` s. */
-export const ROPE = Object.freeze({ MIN: 3, MAX: 30, DELAY: 0.15, RAMP: 0.35, LIMIT: 8 });
-
-/** Knots a second after holding the key `held` seconds, on a stage whose top speed is `top`. */
-export function knotRate(held, top) {
-  if (held < ROPE.DELAY) return 0;
-  return ROPE.MIN + (top - ROPE.MIN) * Math.min(1, (held - ROPE.DELAY) / ROPE.RAMP);
-}
+// the rope's speed moved to the kit with the slide (2026-11-29, `kit/slide.js`): re-exported, unchanged
+export { ROPE, knotRate } from '../kit/slide';
 
 /** The slowest top speed (3 to 30 knots a second) that carries the stage's LONGEST rope in 8 s at most. */
 export function topRate(longest) {

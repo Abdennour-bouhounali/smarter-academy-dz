@@ -31,6 +31,14 @@
  *   he typed (`parts.jsx › FigurePanel`); choices `{ id, text?, tex?, figure? }`; every sentence holding `$…$` drawn by
  *   MathText (`parts.jsx › Tx`); `bem: false` for the finale's sentence. The world is called only for a `scene`
  *   (`shape.js › playScene`): a figure alone never reaches the 3D.
+ * A BUILT mission (`sit.set`, unit 9 — the owner's rules of 2026-11-29: « every exercise is BUILT », « the student sees
+ * the exercise exactly like the exam … and support that with the world », « the world never blocks the student or guides
+ * him … he could absolutely not use the world »): the PAPER is the exam (every step above, in order, never waiting for
+ * the world); the WORLD is a free sandbox of the same situation beside it — the live 3D scene in the middle of the screen,
+ * turned with the mouse at any moment (the set's orbit), opened whole with « إلى الساحة » (`world.scene({ scene: true,
+ * act: 'free' })`: Zero walks; back with « إلى الورقة » or E at Amina's table). A check's `scene` is SHOWN by the world
+ * without holding the paper (`world.run`, not awaited); the verdict is the check's. `skip(ctx)` passes a step over; a
+ * `check` may return `back: stepId` after its fact. The half-way save keeps the set's state (`world.restoreSet`).
  * A mission left half-way is KEPT: `world.keep(snapshot)` at each step forward, `resume` given back next time.
  * Each right answer is celebrated, the end of the mission more; what must be tapped carries « اضغط هنا ».
  */
@@ -40,6 +48,7 @@ import { M } from '../kit/parts';
 import Ink from './Ink';
 import { Box, Choice, Connect, FigurePanel, Sheet, ShapeLine, Tx } from './parts';
 import { finaleLine, playScene, shapeFull, shapeValues, whole } from './shape';
+import SceneHud, { OrbitHint } from './SceneHud';
 import './mission.css';
 
 const BRAVO = ['أحسنت!', 'ممتاز!', 'رائع!', 'صحيح!', 'هكذا!'];
@@ -107,7 +116,7 @@ function Paper({ sit, mode, data, goals, next, late, onMark, onGoal }) {
  * tap away (« الأسطر السابقة ») — reduced, never deleted, never cut by the sheet's edge (mission 4's 22 lines ran 150 px
  * under the window, 2026-11-29).
  */
-function Copy({ sit, data, goals, plan, lines, open, onOpen }) {
+function Copy({ sit, data, goals, plan, lines, open, onOpen, measured = [] }) {
   const book = useRef(null);
   const [skip, setSkip] = useState(0);
   const [early, setEarly] = useState(false);
@@ -136,9 +145,9 @@ function Copy({ sit, data, goals, plan, lines, open, onOpen }) {
       <h3>
         <PenLine size={18} aria-hidden="true" /> ورقتي
       </h3>
-      {head('data', 'المعطيات', data.length)}
+      {head('data', 'المعطيات', data.length + measured.length)}
       {open === 'data' && (
-        <ul data-ms-data={data.join(',')}>
+        <ul data-ms-data={[...data, ...measured.map((d) => d.id)].join(',')}>
           {sit.data
             .filter((d) => data.includes(d.id))
             .map((d) => (
@@ -146,6 +155,11 @@ function Copy({ sit, data, goals, plan, lines, open, onOpen }) {
                 <Tx s={d.text} />
               </li>
             ))}
+          {measured.map((d) => (
+            <li key={d.id} data-ms-datum={d.id}>
+              <Tx s={d.text} />
+            </li>
+          ))}
         </ul>
       )}
       {head('goal', 'المطلوب', goals.length + plan.length)}
@@ -189,7 +203,7 @@ function Copy({ sit, data, goals, plan, lines, open, onOpen }) {
   );
 }
 
-export default function MissionRunner({ situation: sit, world, onClose, resume = null }) {
+export default function MissionRunner({ situation: sit, world, onClose, resume = null, set = null }) {
   const steps = sit.steps;
   const STAGES = Math.max(...steps.map((s) => s.stage)) + 1; // the last one is the model copy
   const [phase, setPhase] = useState('card'); // 'card' | 'play' | 'model' | 'marker'
@@ -232,8 +246,23 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
   const step = phase === 'play' ? steps[i] : null;
   const late = sit.data.filter((d) => d.late).map((d) => d.id);
   const first = sit.data.filter((d) => !d.late);
-  const ctx = { vals, fails: fails[step?.id] ?? 0, data, plan };
+  // what HE measured in a built mission's set (the set's state): his lines of « المعطيات »
+  const measured = set?.data ?? [];
+  const ctx = {
+    vals,
+    fails: fails[step?.id] ?? 0,
+    data: [...data, ...measured.map((d) => d.id)],
+    plan,
+    measured: Object.fromEntries(measured.map((d) => [d.id, d.length])),
+    set,
+  };
   const playing = phase === 'play' && read;
+  // THE SCENE (a built mission): open on a `scene` step, or when a paper step sent him back to measure (`away`)
+  const [away, setAway] = useState(false);
+
+  const sceneOn = Boolean(sit.set) && playing && away;
+  const sceneAct = sceneOn ? 'free' : null;
+  const sceneReady = sceneOn;
   const shape = step?.kind === 'work' ? (val(step.shape, ctx) ?? []) : null;
   const full = shape ? shapeFull(shape, v) : false;
   /** A figure to draw (`undefined`: nothing changes, `null`: the panel is cleared); `made` = his answer built it. */
@@ -304,16 +333,58 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
       );
   }, [step]);
 
+  // the scene opens and closes with the step; the table lights when the scene's step is ready
+  useEffect(() => {
+    if (sit.set) world.scene?.({ scene: sceneOn, act: sceneAct, ready: sceneReady });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sceneOn, sceneAct, sceneReady]);
+  useEffect(() => () => sit.set && world.scene?.({ scene: false }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // E at Amina's table: the paper opens on the next step (a `scene` step), or again on the step he left (`away`)
+  const tables = useRef(set?.table ?? 0);
+  useEffect(() => {
+    const n = set?.table ?? 0;
+    if (n === tables.current) return;
+    tables.current = n;
+    if (!sceneOn || !sceneReady) return;
+    setAway(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [set?.table]);
   const stars = slips <= 2 ? 3 : slips <= 5 ? 2 : 1;
   // A MISSION LEFT HALF-WAY IS KEPT (his world save, private): at each step forward what his copy holds is handed to the
   // world; the card offers « أكمل من حيث توقّفت » next time. The clock goes on from where it was.
-  const snapshot = { i, data, goals, plan, vals, lines, written, coins, slips, left, found, owed, fig, built };
+  const setSnap = set
+    ? {
+        hour: set.hour ?? 10,
+        amina: set.amina,
+        data: set.data,
+        string: set.string === 'tied',
+        ghost: set.ghost === 'on-E' ? 'on-E' : null,
+        turns: set.turns ?? 0,
+      }
+    : null;
+  const snapshot = {
+    i,
+    data,
+    goals,
+    plan,
+    vals,
+    lines,
+    written,
+    coins,
+    slips,
+    left,
+    found,
+    owed,
+    fig,
+    built,
+    set: setSnap,
+  };
   const keep = useRef(snapshot);
   keep.current = snapshot;
   useEffect(() => {
     if (phase === 'play' && read && (i > 0 || data.length > 0)) world.keep?.(keep.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, read, i, data.length, goals.length, plan.length, lines.length]);
+  }, [phase, read, i, data.length, goals.length, plan.length, lines.length, measured.length, set?.string, set?.ghost]);
   const takeBack = () => {
     const s = resume;
     setI(Math.min(s.i ?? 0, steps.length - 1));
@@ -330,6 +401,7 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
     setOwed(s.owed ?? null);
     if (s.fig !== undefined) setFig(s.fig);
     setBuilt(s.built ?? 0);
+    if (s.set) world.restoreSet?.(s.set);
     setRead(true);
     setPhase('play');
   };
@@ -342,14 +414,17 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
     act();
     setV({});
     setPicked([]);
-    if (i + 1 >= steps.length) {
+    // a step that has nothing to ask now is passed over (`skip`: the hour, when he measured one stick shadow only)
+    let j = i + 1;
+    while (j < steps.length && steps[j].skip?.(ctx)) j += 1;
+    if (j >= steps.length) {
       setCoins((c) => c + pay);
       world.done?.({ stars, coins: coins + pay });
       setPhase('model');
       setFinale(true);
       world.cheer?.(true);
     } else {
-      setI(i + 1);
+      setI(j);
       bravo(pay);
     }
   };
@@ -391,7 +466,9 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
     if (id !== step.wrong) return slipped(step.id, line.holds);
     act();
     setFound(id);
-    if (step.scene) {
+    if (step.scene && sit.set)
+      playScene(world, step); // shown beside the paper, never holding it
+    else if (step.scene) {
       setBusy(true);
       await playScene(world, step);
       setBusy(false);
@@ -440,13 +517,30 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
     act();
     setFact(null);
     let made = null;
-    if (r.scene) {
+    if (r.scene && sit.set) {
+      // the world SHOWS what his answer builds, beside the paper; it never holds the paper (the verdict is this check's)
+      playScene(world, r);
+    } else if (r.scene) {
       setBusy(true);
       made = await playScene(world, r);
       setBusy(false);
     }
     draw(r.figure, step.id, r.figure !== undefined);
     const said = typeof r.fact === 'function' ? r.fact(made) : r.fact;
+    if (!r.ok && r.back) {
+      // his answer was built, and the world showed it does not fit: back to the step that made the slip
+      slipped(step.id, said);
+      const k = steps.findIndex((x) => x.id === r.back);
+      if (k >= 0 && k < i) {
+        const gone = new Set(steps.slice(k).map((x) => x.id));
+        setLines((ls) => ls.filter((l) => !gone.has(l.id) && !gone.has(l.id.replace(/-\d+$/, ''))));
+        setVals((vs) => Object.fromEntries(Object.entries(vs).filter(([id]) => !gone.has(id))));
+        setWritten((w) => Object.fromEntries(Object.entries(w).filter(([id]) => !gone.has(id))));
+        setV({});
+        setI(k);
+      }
+      return undefined;
+    }
     if (!r.ok) return slipped(step.id, said);
     setVals((s) => ({ ...s, [step.id]: values }));
     const fresh = r.lines ?? (r.line ? [r.line] : []);
@@ -527,15 +621,56 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
       </div>
     );
 
+  if (sceneOn)
+    return (
+      <div
+        className="ms-root ms-root--scene ms-root--light"
+        dir="rtl"
+        data-ms-step={stage}
+        data-ms-at={step?.id ?? phase}
+        data-ms-busy={busy}
+        data-ms-read={read}
+        data-ms-away={away ? 'yes' : 'no'}
+      >
+        <SceneHud
+          set={set}
+          ask="ساحة التمرين: الساعة والشريط ومثلّث العصا والخيط بين يديك."
+          onPaper={() => setAway(false)}
+          stage={stage}
+          stages={STAGES}
+          left={left}
+          coins={coins}
+          measured={[...sit.data.filter((d) => data.includes(d.id)), ...measured]}
+          paper={sit.paper}
+          session={sit.session}
+          onClose={onClose}
+          onPutDown={() => world.putDown?.()}
+          onRays={() => world.rays?.()}
+        />
+        <OrbitHint set={set} onReset={() => world.viewReset?.()} />
+        {win && !finale && (
+          <div key={win.id} className="ms-win" data-ms-win={win.pay} aria-live="polite">
+            <b>{win.word}</b>
+            <span dir="ltr">
+              +{win.pay}
+              <Coins size={26} aria-hidden="true" />
+            </span>
+          </div>
+        )}
+      </div>
+    );
+
   const long = sit.paper.reduce((s, x) => s + x.t.length, 0) > 420;
   return (
     <div
-      className={`ms-root ${long ? 'ms-root--long' : ''} ${idle ? 'is-idle' : ''} ${!read ? 'is-reading' : ''}`}
+      className={`ms-root ${long ? 'ms-root--long' : ''} ${idle ? 'is-idle' : ''} ${!read ? 'is-reading' : ''} ${sit.set ? 'ms-root--light ms-root--built' : ''} ${sit.set && busy ? 'is-watching' : ''}`}
       dir="rtl"
       data-ms-step={stage}
       data-ms-at={step?.id ?? phase}
       data-ms-busy={busy}
       data-ms-read={read}
+      data-ms-ray={set?.ray ?? 'none'}
+      data-ms-table={set ? 'open' : undefined}
     >
       <header className="ms-head">
         <b className="ms-count" data-ms-progress={`${stage}/${STAGES}`}>
@@ -562,6 +697,11 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
           <Coins size={20} aria-hidden="true" />
           {coins}
         </span>
+        {sit.set && playing && (
+          <button type="button" className="ms-tool" data-ms-to-scene disabled={busy} onClick={() => setAway(true)}>
+            إلى الساحة
+          </button>
+        )}
         <button type="button" className="ms-x" aria-label="خروج" data-ms-close onClick={onClose}>
           <X size={20} aria-hidden="true" />
         </button>
@@ -853,9 +993,19 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
             )}
           </div>
         </div>
-        <Copy sit={sit} data={data} goals={goals} plan={plan} lines={lines} open={open} onOpen={setOpen} />
+        <Copy
+          sit={sit}
+          data={data}
+          goals={goals}
+          plan={plan}
+          lines={lines}
+          open={open}
+          onOpen={setOpen}
+          measured={measured}
+        />
       </div>
 
+      {sit.set && step?.kind !== 'review' && <OrbitHint set={set} onReset={() => world.viewReset?.()} paper />}
       {win && !finale && (
         <div key={win.id} className="ms-win" data-ms-win={win.pay} aria-live="polite">
           <b>{win.word}</b>

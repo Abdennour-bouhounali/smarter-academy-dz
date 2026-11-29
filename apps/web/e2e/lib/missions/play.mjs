@@ -236,8 +236,20 @@ export async function walkMission({ lessonId, mission, out, uid = 9411, answers 
    * `wrong: true` — the answer is a mistake: a fact, no success, the step stays. `builds: true` — the figure panel must
    * draw what he typed (`data-ms-built` grows).
    */
-  const work = async (id, values = {}, { choice = null, wrong = false, builds = false, name = null } = {}) => {
+  /** A built mission folds the paper on the verdict of a build: « أعد الورقة » brings it back (as a student would). */
+  const paperBack = async () => {
+    if (await p.locator('[data-ms-paper-back]').count()) {
+      await p.click('[data-ms-paper-back]');
+      await p.waitForTimeout(350);
+    }
+  };
+  const work = async (
+    id,
+    values = {},
+    { choice = null, wrong = false, builds = false, name = null, back = null } = {},
+  ) => {
     await p.waitForSelector(`[data-ms-at="${id}"]`, { timeout: 20000 });
+    await paperBack();
     await written();
     const before = await built();
     const sent = [];
@@ -261,7 +273,12 @@ export async function walkMission({ lessonId, mission, out, uid = 9411, answers 
         `${id}: the figure panel shows « ${from} », not this step's figure (the step on screen: « ${now} »)`,
       );
     }
-    if (wrong) {
+    if (back) {
+      // a built answer that does not fit sends him back to the step that made the slip (`check › back`)
+      await factCheck(id, sent);
+      await win(`${id}-wrong`, false);
+      check((await at()) === back, `${id}: the mission did not go back to « ${back} » (it is at « ${await at()} »)`);
+    } else if (wrong) {
       await factCheck(id, sent);
       await win(`${id}-wrong`, false);
       check((await at()) === id, `${id}: a wrong answer moved the mission on`);
@@ -319,6 +336,7 @@ export async function walkMission({ lessonId, mission, out, uid = 9411, answers 
   /** A classmate's copy: `sound` suspected first (why it holds), then `faulty` (its fact; the figure when the step has one). */
   const review = async (sound, faulty, { builds = false } = {}) => {
     await p.waitForSelector('[data-ms-review="open"]', { timeout: 20000 });
+    await paperBack();
     await p.waitForTimeout(1700);
     await p.click(`[data-ms-suspect="${sound}"]`);
     await shot('copy-sound-line');
@@ -397,7 +415,23 @@ export async function walkMission({ lessonId, mission, out, uid = 9411, answers 
   };
 
   try {
-    await play({ p, N, shot, work, dataStep, goalStep, planStep, review, tries, written, halfWay, fail, idle });
+    await play({
+      p,
+      N,
+      shot,
+      work,
+      dataStep,
+      goalStep,
+      planStep,
+      review,
+      tries,
+      written,
+      halfWay,
+      fail,
+      idle,
+      check,
+      factCheck,
+    });
 
     await p.waitForSelector('[data-ms-finale]', { timeout: 30000 });
     await p.waitForTimeout(1300);

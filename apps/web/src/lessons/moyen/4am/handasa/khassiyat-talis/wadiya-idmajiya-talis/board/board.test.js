@@ -25,7 +25,7 @@ describe('« أدمج تعلّماتي » unit 9 — the lesson on the board', (
       expect(s.needs[0]).toContain('ورقة');
       expect(s.needs[2]).toBe(`${lesson.missions[i].minutes} دقيقة`);
     });
-    expect(lesson.missions.map((m) => m.minutes)).toEqual([20, 25, 25, 30]);
+    expect(lesson.missions.map((m) => m.minutes)).toEqual([30, 25, 25, 30]);
   });
 
   it('a cue is one short oral question: no Latin, no formula, 70 characters at most; no « DA », no « wrong »', () => {

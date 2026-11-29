@@ -1059,3 +1059,263 @@
   --w-ground: 251 245 228;
   --w-paper: 255 255 255;
 }
+
+/*
+ * A BUILT MISSION (`sit.set`, design UNIT9_L4 §2.3): LIGHT — the palette of a sheet (GAME_WORLD.md « The palette »: an INK
+ * is dark on a light ground, a SHAPE stays bright), never the night glass. `.ms-root--light` re-gives the tokens; the
+ * scene's HUD (`SceneHud.jsx`) keeps the middle of the screen free: the instruction at the top, the world's answer on the
+ * RIGHT edge, « ورقتي » folded on the left, the « E » prompt at the bottom centre (the kit's).
+ */
+.ms-root--light {
+  --w-ink: 30 36 52;
+  --w-soft: 92 104 128;
+  --w-cyan: 125 211 252;
+  --w-cyan-ink: 21 94 140;
+  --w-gold: 251 191 36;
+  --w-gold-ink: 133 77 14;
+  --w-green: 134 239 172;
+  --w-green-ink: 22 101 52;
+  --w-ground: 253 251 243;
+}
+.ms-root--light .ms-head,
+.ms-root--light .ms-fact {
+  box-shadow: 0 8px 22px rgba(30, 36, 52, 0.18);
+}
+.ms-root--light .ms-x {
+  color: rgb(var(--w-ink));
+}
+/* while what he typed is BUILT, the paper folds: the camera shows the minaret and the wall */
+.ms-root--built.is-watching .ms-paper,
+.ms-root--built.is-watching .ms-book,
+.ms-root--built.is-watching .ms-act {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.ms-root--built .ms-stage {
+  justify-content: flex-end;
+}
+.ms-root--scene {
+  display: block;
+  padding: 0;
+}
+.ms-scene {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: rgb(var(--w-ink));
+}
+.ms-scene > * {
+  pointer-events: auto;
+}
+.ms-scene__head {
+  position: absolute;
+  top: 4.1rem;
+  left: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.4rem;
+  border-radius: 999px;
+  background: rgb(var(--w-ground) / 0.94);
+  border: 1px solid rgb(var(--w-cyan-ink) / 0.3);
+  box-shadow: 0 6px 18px rgba(30, 36, 52, 0.2);
+}
+.ms-scene__ask {
+  position: absolute;
+  top: 4.1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(36rem, 44vw);
+  display: flex;
+  justify-content: center;
+}
+.ms-scene .di-instruction {
+  background: rgb(var(--w-ground) / 0.95);
+  border-color: rgb(var(--w-gold) / 0.9);
+  box-shadow: 0 8px 22px rgba(30, 36, 52, 0.22);
+  color: rgb(var(--w-ink));
+}
+.ms-scene .di-instruction .di-objective,
+.ms-scene .di-instruction__fold {
+  color: rgb(var(--w-ink));
+  font-size: 1.25rem;
+}
+.ms-scene .di-instruction .di-objective {
+  font-size: 1.3rem;
+  line-height: 1.6;
+  text-align: center;
+}
+.ms-scene__sun {
+  position: absolute;
+  top: 4.1rem;
+  right: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.3rem 0.8rem 0.4rem;
+  border-radius: 1rem;
+  background: rgb(var(--w-ground) / 0.94);
+  border: 1px solid rgb(var(--w-gold) / 0.7);
+  box-shadow: 0 6px 18px rgba(30, 36, 52, 0.2);
+}
+.ms-scene__sun b {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 1.2rem;
+  color: rgb(var(--w-gold-ink));
+}
+.ms-scene__book {
+  position: absolute;
+  left: 1rem;
+  bottom: 8.6rem;
+  width: min(23rem, 28vw);
+  border-radius: 0.8rem;
+  background: #fdfbf3;
+  color: #1c2437;
+  box-shadow: 0 10px 24px rgba(30, 36, 52, 0.25);
+}
+.ms-scene__tab {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 0.5rem 0.9rem;
+  border: 0;
+  border-radius: 0.8rem;
+  background: none;
+  color: #1e4fa8;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ms-scene__book ul {
+  margin: 0;
+  padding: 0 1.1rem 0.6rem 0.8rem;
+  list-style: none;
+  font-size: 1.125rem;
+  line-height: 1.75;
+}
+.ms-scene__book li.is-empty {
+  color: #5c6880;
+}
+.ms-scene__tools {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ms-scene__read {
+  position: absolute;
+  left: 0;
+  bottom: 3.6rem;
+  white-space: nowrap;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  background: #fff4d6;
+  color: #3b2a06;
+  font-size: 1.2rem;
+  font-weight: 800;
+  box-shadow: 0 6px 18px rgba(30, 36, 52, 0.2);
+}
+.ms-scene .ms-btn.is-on {
+  background: rgb(var(--w-gold));
+  color: #3b2a06;
+}
+.ms-scene__fact {
+  position: absolute;
+  right: 1rem;
+  bottom: 5.6rem;
+  width: min(22rem, 26vw);
+  margin: 0;
+  padding: 0.6rem 1rem;
+  border-radius: 0.9rem;
+  border: 2px solid rgb(var(--w-gold) / 0.9);
+  background: rgb(var(--w-ground) / 0.96);
+  color: rgb(var(--w-ink));
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.6;
+  box-shadow: 0 8px 22px rgba(30, 36, 52, 0.22);
+  animation: ms-scene-in 0.35s ease-out;
+}
+.ms-scene__fact.is-good {
+  border-color: rgb(var(--w-green-ink) / 0.8);
+}
+@keyframes ms-scene-in {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+.ms-scene__paper {
+  position: absolute;
+  top: 15.6rem;
+  right: 1rem;
+  width: min(34rem, 40vw);
+  overflow: hidden;
+  padding: 0.6rem 1rem 0.7rem;
+  border-radius: 0.6rem;
+  background: #fdfbf3;
+  color: #1c2437;
+  box-shadow: 0 10px 24px rgba(30, 36, 52, 0.25);
+}
+.ms-scene__paper h3 {
+  margin: 0 0 0.2rem;
+  font-size: 1.125rem;
+  text-align: center;
+  color: #1e4fa8;
+}
+.ms-scene__paper p {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+.ms-root .ms-paper-back {
+  position: absolute;
+  left: 50%;
+  bottom: 1.2rem;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+/* the verdict's fact stays on screen over the built scene */
+.ms-root--built.is-watching .ms-stage {
+  justify-content: flex-end;
+  padding-bottom: 4.5rem;
+}
+/* the view with the mouse: its first hint and its way back (SceneHud.jsx › OrbitHint) — never over what he types */
+.ms-orbit {
+  position: absolute;
+  left: 50%;
+  top: 15.4rem;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.5rem;
+  pointer-events: none;
+  z-index: 2;
+}
+/* over the paper: at the top of the live scene in the middle column (hidden while a classmate's card stands there) */
+.ms-orbit--paper {
+  top: 8.4rem;
+  left: calc(50% - 2.5rem);
+}
+.ms-orbit > * {
+  pointer-events: auto;
+}
+.ms-orbit__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.9rem;
+  border-radius: 999px;
+  background: rgb(var(--w-ground) / 0.94);
+  border: 1px solid rgb(var(--w-cyan-ink) / 0.35);
+  color: rgb(var(--w-ink));
+  font-size: 1.125rem;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(30, 36, 52, 0.18);
+}
