@@ -824,6 +824,14 @@
 .rf-root .rf-uselines .rf-use > .rf-use__choice .kit-choice {
   justify-content: flex-start;
 }
+/* a choice inside the line (« إذن (MN) [يوازي | لا يوازي] (BC) ») keeps its options on one row; only the line's LAST
+   choice (the reasons) may lay them on two */
+.rf-root .rf-uselines .rf-use > .rf-use__choice:not(:last-child) {
+  flex-shrink: 0;
+}
+.rf-root .rf-uselines .rf-use > .rf-use__choice:not(:last-child) .kit-choice {
+  flex-wrap: nowrap;
+}
 /* lines read from top to bottom (`column`, e.g. the pyramids' mission card): one column, its lines a little closer */
 .rf-uselines[data-rf-column] {
   row-gap: 0.15rem;
