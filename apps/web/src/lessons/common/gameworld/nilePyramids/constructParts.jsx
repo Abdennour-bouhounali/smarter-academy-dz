@@ -23,8 +23,6 @@ const frac = (a, b) => `\\dfrac{${a}}{${b}}`;
 function caseFacts(c, T = CONSTRUCT_TEXT) {
   if (c.mode === 'divide') {
     const { A, B } = c.seg;
-    // the edge on (AB): its lines never cut [AB]
-    if (c.apart?.length) return [T.fact.apart(A, B)];
     return [T.fact.parts(c.count, A, B), c.equal ? T.fact.equal : T.fact.unequal];
   }
   if (c.mode === 'ratio') {

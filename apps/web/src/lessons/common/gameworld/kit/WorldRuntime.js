@@ -49,6 +49,7 @@ import { GameInput } from '../engine/input';
 import { emptyExam } from './journey';
 import { LESSON_FLOWS } from './lessonFlows';
 import { steerAngle, turnStep } from './steer';
+import { clearOfBoxes } from './promptClear';
 
 const SPEED = 6.2;
 const JUMP = 7.4;
@@ -784,24 +785,31 @@ export class WorldRuntime {
     const hgt = this.canvas.clientHeight;
     // never cut by the window's edge: the bubble's own half-width, not a fixed margin (a far place's bubble is wide)
     const edge = Math.max(150, el.offsetWidth / 2 + 12);
-    const x = Math.max(edge, Math.min(w - edge, (v.x * 0.5 + 0.5) * w));
+    let x = Math.max(edge, Math.min(w - edge, (v.x * 0.5 + 0.5) * w));
     let y = Math.max(150, Math.min(hgt - 150, (-v.y * 0.5 + 0.5) * hgt));
     // the bubble never covers THE INSTRUCTION (it stays on screen, GAME_WORLD.md §2ter-1): when the thing to use stands
     // behind it — a tall instruction at 1024×768 — the bubble drops just under it
     // — and never what the world has just answered either: the purse, the sign of a bridge, the equation and its verdict
     // (2026-11-20: after a refusal, at the light platform, the bubble sat on « 85 = 3 × 28 + 1 »)
     // — a world marks anything else it shows in the middle `data-di-clear` (the rod in his hand, in « قصر الساحات »)
+    // — nor the card « من المرسى السابق » and a world's register (gate B of unit 9: « E » hid the card's title). When they
+    // compete for the same place the BUBBLE moves — under, beside or above the box, never onto another one
+    // (`promptClear.js`)
     const base = this.canvas.getBoundingClientRect();
-    const half = el.offsetWidth / 2;
+    const boxes = [];
     for (const box of el.ownerDocument.querySelectorAll(
-      // …nor the card « من المرسى السابق » and a world's register (gate B of unit 9: « E » hid the card's title)
       '[data-di-instruction], [data-di-clear], [data-di-recall], .np-register, .di-purse, .di-sign, .di-eq, .di-verdict',
     )) {
       const r = box.getBoundingClientRect();
       if (!r.width) continue;
-      const under = r.bottom - base.top + 8 + el.offsetHeight;
-      if (x + half > r.left - base.left && x - half < r.right - base.left && y < under) y = under;
+      boxes.push({
+        left: r.left - base.left,
+        right: r.right - base.left,
+        top: r.top - base.top,
+        bottom: r.bottom - base.top,
+      });
     }
+    ({ x, y } = clearOfBoxes({ x, y, w: el.offsetWidth, h: el.offsetHeight, boxes, width: w, height: hgt }));
     el.style.visibility = v.z < 1 || behind ? 'visible' : 'hidden';
     el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
   }

@@ -174,13 +174,6 @@ function divideFigure(c, open = false) {
     }
     const at = points[P];
     const Mk = sub('M', k);
-    if (x == null) {
-      // the edge on (AB): the line runs along (AB) from the mark, and never meets it
-      points[Mk] = [at[0] + L * (open ? 0.35 : 0.5), at[1]];
-      segments.push({ from: P, to: Mk, tone: 'emerald', dashed: true });
-      hidden.push(Mk);
-      return;
-    }
     const xv = approx(x);
     if (xv > 2.5 * L) return;
     // asked, not answered: the line stops at 80 % of its way to (AB), and its foot is not drawn

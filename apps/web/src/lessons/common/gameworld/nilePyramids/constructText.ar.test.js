@@ -60,7 +60,7 @@ function screens() {
     { type: 'step' },
     { type: 'toJoin' },
     { type: 'join', k: 2 },
-    { type: 'square', on: 'base' },
+    { type: 'square', on: 'perp' },
     { type: 'predict', v: 'before' },
     { type: 'again' },
     ...Array(7).fill({ type: 'step' }),

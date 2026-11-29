@@ -8,7 +8,7 @@
  *
  * Hooks: `data-iq="construct"`, `data-iq-mode`, `data-iq-stage`, `data-iq-round`, `data-iq-steps` (« 5,5,5 »);
  *   divide  `data-iq-opening`, `data-iq-open=<-1|1>`, `data-iq-step`, `data-iq-undo`, `data-iq-join` (to the marks),
- *           `data-iq-mark=<k>` (and `data-iq-mark-dot` on the sand), `data-iq-square=<join|base>`;
+ *           `data-iq-mark=<k>` (and `data-iq-mark-dot` on the sand), `data-iq-square=<join|perp>` (`data-iq-laid` on the one the sand shows laid);
  *   ratio   `data-iq-guess=<knot>`, `data-iq-knot=<-1|1>`, `data-iq-plant`, `data-iq-line=<A|B>` with
  *           `data-iq-marks=<count:side>`, `data-iq-marks-step=<A|B>:<-1|1>`, `data-iq-side=<A|B>:<up|down>`,
  *           `data-iq-join`;
@@ -24,7 +24,7 @@ import MathText from '../../components/MathText';
 import { approx, read } from '../kit/exact';
 import { lenOver, lenTex } from './surd';
 import { initConstruct, constructReducer, constructResult, canNext, canRetry, MISSES_MAX } from './construct';
-import { choicesOf as divideChoices, knotsOf } from './constructDivide';
+import { choicesOf as divideChoices, knotsOf, SQUARES } from './constructDivide';
 import { choicesOf as ratioChoices } from './constructRatio';
 import { choicesOf as fourthChoices, fourthMeasure, knotBelow, isWhole, ropeC } from './constructFourth';
 import { DivideSand, RatioSand, FourthSand } from './ConstructSand';
@@ -187,7 +187,7 @@ const hitLine = (row, T) =>
 
 // ─────────────────────────────────────────── divide ───────────────────────────────────────────
 
-function DivideColumn({ spec, s, T, act }) {
+function DivideColumn({ spec, s, T, act, laid }) {
   const r = spec.rounds[s.i];
   const { A, B } = r.seg;
   const D = T.divide;
@@ -197,7 +197,6 @@ function DivideColumn({ spec, s, T, act }) {
       before: D.choice.before(lo),
       between: D.choice.between(lo, hi),
       after: D.choice.after(hi),
-      never: D.choice.never,
       stay: D.choice.stay,
       move: D.choice.move,
       yes: D.choice.yes,
@@ -255,18 +254,17 @@ function DivideColumn({ spec, s, T, act }) {
     return (
       <>
         <Say>{D.square}</Say>
-        {/* the two lines by the round's own letters; hovering or focusing one lays the set-square there on the sand */}
+        {/* two ways to lay it, by the round's own letters; the sand shows the one hovered or focused laid there — and,
+            with no pointer on them, the last one looked at (the first at the start): never an empty sand (gate B 2) */}
         <div className="np-cx__choices np-cx__edges">
-          {[
-            ['join', D.btn.onJoin(s.join, B)],
-            ['base', D.btn.onBase(A, B)],
-          ].map(([on, text]) => (
+          {SQUARES.map((on) => [on, on === 'join' ? D.btn.onJoin(s.join, B) : D.btn.onPerp(A, B)]).map(([on, text]) => (
             <button
               key={on}
               type="button"
-              className="rf-btn np-cx__choice np-cx__edge-btn"
+              className={`rf-btn np-cx__choice np-cx__edge-btn ${laid === on ? 'is-laid' : ''}`}
               onClick={() => act.square(on)}
               data-iq-square={on}
+              data-iq-laid={laid === on ? '' : undefined}
               {...previewOf(act, on)}
             >
               <MathText>{text}</MathText>
@@ -288,7 +286,6 @@ function DivideColumn({ spec, s, T, act }) {
       </>
     );
   const row = s.row;
-  const apart = row.apart?.length > 0;
   return (
     <Facts
       row={row}
@@ -296,21 +293,16 @@ function DivideColumn({ spec, s, T, act }) {
         'data-iq-parts': row.parts.join(';'),
         'data-iq-equal': row.equal ? 'yes' : 'no',
         'data-iq-count': row.count,
-        'data-iq-apart': apart ? row.apart.length : undefined,
       }}
-      lines={
-        apart
-          ? [hitLine(row, T), { text: T.fact.apart(A, B), tone: 'is-off' }]
-          : [
-              hitLine(row, T),
-              { text: T.fact.parts(row.count, A, B) },
-              {
-                text: `${row.equal ? T.fact.equal : T.fact.unequal}${row.beyond.length ? ` ${T.fact.beyond(B)}` : ''}`,
-                tone: row.equal ? 'is-ok' : 'is-off',
-              },
-              row.stay != null && { text: row.stay ? T.fact.stay : T.fact.moved },
-            ]
-      }
+      lines={[
+        hitLine(row, T),
+        { text: T.fact.parts(row.count, A, B) },
+        {
+          text: `${row.equal ? T.fact.equal : T.fact.unequal}${row.beyond.length ? ` ${T.fact.beyond(B)}` : ''}`,
+          tone: row.equal ? 'is-ok' : 'is-off',
+        },
+        row.stay != null && { text: row.stay ? T.fact.stay : T.fact.moved },
+      ]}
     />
   );
 }
@@ -659,11 +651,13 @@ export function leadOf(spec, s, T) {
   return r.given ? T.fourth.given(r.given.join) : T.fourth.lead;
 }
 
-export function ConstructView({ spec, state: s, act, preview = null }) {
+export function ConstructView({ spec, state: s, act, preview = null, still = null }) {
   const T = constructText(spec);
   const r = spec.rounds[s.i];
   const Column = COLUMNS[spec.mode];
   const kept = spec.mode === 'divide' && r.keep != null ? s.kept[r.keep] : null;
+  // the set-square laid on the sand while he chooses: the hovered or focused choice, else the last one, else the first
+  const laid = spec.mode === 'divide' && s.stage === 'square' ? (preview ?? still ?? SQUARES[0]) : null;
   return (
     <section
       className={`np-iq np-cx np-cx--${spec.mode}`}
@@ -678,15 +672,13 @@ export function ConstructView({ spec, state: s, act, preview = null }) {
       </p>
       <div className="np-cx__row">
         <div className="np-cx__sand">
-          {spec.mode === 'divide' && (
-            <DivideSand round={r} s={s} kept={kept} onMark={act.join} preview={s.stage === 'square' ? preview : null} />
-          )}
+          {spec.mode === 'divide' && <DivideSand round={r} s={s} kept={kept} onMark={act.join} preview={laid} />}
           {spec.mode === 'ratio' && <RatioSand round={r} s={s} />}
           {spec.mode === 'fourth' && <FourthSand round={r} s={s} onRead={act.read} preview={preview} />}
         </div>
         <div className="np-cx__col">
           <Strip spec={spec} s={s} T={T} />
-          <Column spec={spec} s={s} T={T} act={act} />
+          <Column spec={spec} s={s} T={T} act={act} laid={laid} />
           {s.stage === 'shown' && <RoundEnd spec={spec} s={s} T={T} act={act} />}
         </div>
       </div>
@@ -707,8 +699,11 @@ export function Construct({ spec, play, onDone }) {
   const [state, dispatch] = useReducer((s, a) => constructReducer(spec, s, a), spec, initConstruct);
   // the tool shown where a hovered or focused choice would lay it (cleared with every stage)
   const [hover, setHover] = useState({ at: null, v: null });
+  // …and the last choice looked at, which stays laid when the pointer or the focus leaves (gate B 2: a still preview)
+  const [last, setLast] = useState({ at: null, v: null });
   const at = `${state.i}:${state.stage}`;
   const preview = hover.at === at ? hover.v : null;
+  const still = last.at === at ? last.v : null;
   expose({ kind: 'construct', ...state, preview });
   const send = (a, sound = 'pick') => {
     play(sound);
@@ -734,7 +729,10 @@ export function Construct({ spec, play, onDone }) {
     read: (seg) => send({ type: 'read', seg }),
     again: () => send({ type: 'again' }, 'ui'),
     retry: () => send({ type: 'retry' }, 'ui'),
-    preview: (v) => setHover({ at, v }),
+    preview: (v) => {
+      setHover({ at, v });
+      if (v != null) setLast({ at, v });
+    },
     next() {
       const after = constructReducer(spec, state, { type: 'next' });
       if (after.done) onDone(constructResult(after));
@@ -770,5 +768,5 @@ export function Construct({ spec, play, onDone }) {
   useEffect(() => {
     if (state.stage === 'shown' && state.row) play(state.row.held ? 'key' : 'fail');
   }, [state.stage, state.row]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <ConstructView spec={spec} state={state} act={act} preview={preview} />;
+  return <ConstructView spec={spec} state={state} act={act} preview={preview} still={still} />;
 }

@@ -194,15 +194,14 @@ function Ground({ id, children, label, mode }) {
 }
 
 /**
- * A set-square with its EDGE on a line: the right angle at `at` (a point of the line), the edge running along `u`
- * (a unit direction), the body on the side `n` (a unit normal). The edge on the line is drawn bold: it is the edge he
- * laid, the one the world draws along. `to` moves it (a CSS translation, so the slide is seen); `ghost` draws it as
- * a preview.
+ * A set-square: the right angle at `at`, the EDGE the world draws along running along `u` (a unit direction) for
+ * `size`, the other side of the right angle along `n` (a unit normal) for `leg` (`size × 0.55` by default). The edge is
+ * drawn bold. `to` moves it (a CSS translation, so the slide is seen); `ghost` draws it as a preview.
  */
-function SetSquare({ at, u, n, size = 88, to = null, ghost = false, hook = {} }) {
+function SetSquare({ at, u, n, size = 88, leg = size * 0.55, to = null, ghost = false, hook = {} }) {
   const o = at;
   const a = [o[0] + u[0] * size, o[1] + u[1] * size];
-  const b = [o[0] + n[0] * size * 0.55, o[1] + n[1] * size * 0.55];
+  const b = [o[0] + n[0] * leg, o[1] + n[1] * leg];
   const move = to ? { transform: `translate(${f1(to[0] - at[0])}px, ${f1(to[1] - at[1])}px)` } : undefined;
   return (
     <g className={`np-cx__square ${ghost ? 'is-ghost' : ''}`} data-cx-tool="square" style={move} {...hook}>
@@ -287,13 +286,20 @@ export function DivideSand({ round, s, kept = null, onMark = null, preview = nul
   const below = sign > 0 ? 1 : -1; // the side of (AB) away from the ray
   const id = `np-cx-d${round.id ?? ''}`;
 
-  // ── the set-square: its edge on (P_jB) or on (AB), slid along a ruler laid on the ray (gate B1) ──
+  // ── the set-square, slid along a ruler laid on the ray (gate B1; gate B 2: it always RESTS against that ruler) ──
+  //   join: its right angle at P_j, its edge on (P_jB), its other side along the ray (the ruler);
+  //   perp: its right angle on (AB), one side on (AB), the other — the edge it draws with — perpendicular to (AB), its
+  //         long side on the ruler (a 3-4-5 set-square, as the rope of the ray): laid from A, the triangle A F T.
   const edgeOn = lines ? s.square : preview && s.join != null ? preview : null;
   const shown = s.stage === 'shown';
-  const startAt = edgeOn === 'join' ? P[s.join - 1] : a;
-  const edgeU = edgeOn === 'join' ? unit([b[0] - startAt[0], b[1] - startAt[1]]) : [1, 0];
-  // its body away from A (for (AB): away from the ray), so the lines it draws stay in sight
-  const bodyN = edgeOn === 'join' ? sideOf(edgeU, startAt, a) : [0, -below];
+  const rayS = unit([F.at(u)[0] - a[0], F.at(u)[1] - a[1]]);
+  const PERP_T = 118; // px from A to the set-square's top corner along the ruler
+  const top0 = [a[0] + rayS[0] * PERP_T, a[1] + rayS[1] * PERP_T];
+  const foot0 = [top0[0], a[1]];
+  const startAt = edgeOn === 'join' ? P[s.join - 1] : foot0;
+  const edgeU = edgeOn === 'join' ? unit([b[0] - startAt[0], b[1] - startAt[1]]) : unit([0, top0[1] - foot0[1]]);
+  // join: its body away from A, so the lines it draws stay in sight; perp: its other side on (AB), toward A
+  const bodyN = edgeOn === 'join' ? sideOf(edgeU, startAt, a) : [-1, 0];
   // the order it passes the marks: from where it was laid, the nearest first
   const order = !edgeOn
     ? []
@@ -306,15 +312,28 @@ export function DivideSand({ round, s, kept = null, onMark = null, preview = nul
   const slideKey = `${round.id ?? ''}:${s.i}:${s.steps.join('.')}:${s.join}:${s.square}`;
   const passed = useSlide(slideKey, order.length, lines && s.stage === 'predict');
   const reached = shown ? order.length : lines ? passed : 0;
-  const where = reached > 0 ? P[order[reached - 1] - 1] : startAt;
+  const mark = reached > 0 ? P[order[reached - 1] - 1] : null;
+  // where its right angle stands: at the mark (join), or slid along the ruler until its edge passes through the mark
+  const where = !mark
+    ? startAt
+    : edgeOn === 'join'
+      ? mark
+      : [foot0[0] + mark[0] - top0[0], foot0[1] + mark[1] - top0[1]];
   const drawn = new Set(order.slice(0, reached));
   const rulerFrom = F.at([-3 * u[0], -3 * u[1]]);
   const rulerTo = F.at([(last + 3) * u[0], (last + 3) * u[1]]);
-  // the ruler under the ray, on the side away from the set-square's body
+  // the ruler under the ray, on the side away from the set-square's body (perp: the body lies between the ray and (AB))
+  const bodySide = edgeOn === 'join' ? bodyN : [0, below];
   const rulerSide = (() => {
     const r = unit([rulerTo[0] - rulerFrom[0], rulerTo[1] - rulerFrom[1]]);
-    return -r[0] * bodyN[1] + r[1] * bodyN[0] > 0 ? -1 : 1;
+    // perp: the ruler on the far side of the ray from (AB), its edge on the ray, the set-square's long side against it
+    if (edgeOn === 'perp') return -r[1] * bodySide[0] + r[0] * bodySide[1] > 0 ? -1 : 1;
+    return -r[0] * bodySide[1] + r[1] * bodySide[0] > 0 ? -1 : 1;
   })();
+  // does it rest against the ruler? perp: its long side IS on it; join: its other side within 15° of the ray (gate B 2)
+  const rests =
+    edgeOn === 'perp' ||
+    (edgeOn === 'join' && Math.abs(bodyN[0] * rayS[1] - bodyN[1] * rayS[0]) < Math.sin(Math.PI / 12));
 
   return (
     <Ground id={id} label={CONSTRUCT_TEXT.sheet.divide(A, B)} mode="divide">
@@ -383,15 +402,8 @@ export function DivideSand({ round, s, kept = null, onMark = null, preview = nul
         m.meets.map(({ k, x }) => {
           if (k === s.join) return null;
           const from = P[k - 1];
-          let end;
-          if (x == null) {
-            // along (AB): it never meets it — drawn to the sand's edge
-            const far = [W - 8, from[1]];
-            end = shown ? far : [from[0] + (far[0] - from[0]) * 0.8, from[1]];
-          } else {
-            const to = F.at([approx(x), 0]);
-            end = shown ? clipTo(from, to) : [from[0] + (to[0] - from[0]) * 0.8, from[1] + (to[1] - from[1]) * 0.8];
-          }
+          const to = F.at([approx(x), 0]);
+          const end = shown ? clipTo(from, to) : [from[0] + (to[0] - from[0]) * 0.8, from[1] + (to[1] - from[1]) * 0.8];
           return (
             <line
               key={k}
@@ -409,10 +421,12 @@ export function DivideSand({ round, s, kept = null, onMark = null, preview = nul
           at={startAt}
           u={edgeU}
           n={bodyN}
+          {...(edgeOn === 'perp' ? { size: Math.abs(top0[1] - foot0[1]), leg: foot0[0] - a[0] } : {})}
           to={where}
           ghost={!lines}
           hook={{
             'data-cx-edge-on': edgeOn,
+            'data-cx-rest': rests ? 'ruler' : 'across',
             'data-cx-preview': lines ? undefined : edgeOn,
             'data-cx-slide': lines ? reached : undefined,
             'data-cx-slid': lines && reached >= order.length ? '' : undefined,
@@ -490,8 +504,6 @@ function Compass({ from, u, r, side, opening }) {
 function DivideShown({ m, F, L, below }) {
   const cuts = [0, ...m.inside.map(approx), L];
   const groups = tickGroups(m.parts);
-  // the lines that ran along (AB) cut nothing: [AB] stays one piece, written as it is (no tick)
-  const apart = m.apart?.length > 0;
   return (
     <g data-cx-shown="divide">
       {m.parts.map((v, i) => {
@@ -501,23 +513,21 @@ function DivideShown({ m, F, L, below }) {
         const room = x1[0] - x0[0];
         return (
           <g key={i} data-cx-part={v}>
-            {!apart &&
-              Array.from({ length: groups[i] }, (_, t) => (
-                <line
-                  key={t}
-                  x1={f1(mx - (groups[i] - 1) * 3 + t * 6)}
-                  x2={f1(mx - (groups[i] - 1) * 3 + t * 6)}
-                  y1={f1(x0[1] - 7)}
-                  y2={f1(x0[1] + 7)}
-                  className="np-cx__tick"
-                />
-              ))}
+            {Array.from({ length: groups[i] }, (_, t) => (
+              <line
+                key={t}
+                x1={f1(mx - (groups[i] - 1) * 3 + t * 6)}
+                x2={f1(mx - (groups[i] - 1) * 3 + t * 6)}
+                y1={f1(x0[1] - 7)}
+                y2={f1(x0[1] + 7)}
+                className="np-cx__tick"
+              />
+            ))}
             {room >= 30 && <SvgNum x={mx} y={x0[1] + below * 30} v={v} />}
           </g>
         );
       })}
       {m.meets.map(({ k, x }) => {
-        if (x == null) return null;
         const xv = approx(x);
         const p = F.at([xv, 0]);
         if (!F.inside(p)) return <EdgeArrow key={k} at={[W - 22, p[1]]} dir={1} v={x} />;

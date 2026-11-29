@@ -20,7 +20,7 @@ import {
   storiesOf,
 } from '../../../../../../common/gameworld/kit/authoring/test/bank.js';
 import { boxesOf } from '../../../../../../common/gameworld/kit/authoring/forgeBlocks';
-import { figureQuality, validateGeoFigure } from '../../../../../../common/components/geoFigure';
+import { figureQuality, layoutGeoFigure, validateGeoFigure } from '../../../../../../common/components/geoFigure';
 import { GROUND_AREAS } from '../../../../../../common/gameworld/nilePyramids/logic';
 import { groundFit } from '../../../../../../common/gameworld/nilePyramids/test/groundFit';
 import { SAY, STONES, STORY, missionReads, missionVerdict } from './story';
@@ -247,6 +247,34 @@ describe('the final mission « الحقل الجديد » needs the lesson (desi
         figureQuality(missionVerdict(v)).filter((q) => q.startsWith('label')),
         JSON.stringify(v),
       ).toEqual([]);
+  });
+
+  it('« C » is never struck through: its name stands clear of every line, whatever he wrote (gate B 2, `80`)', () => {
+    const cards = [
+      RIGHT_MISSION,
+      // the walk's wrong answer of `80-plateau-mission-1-verdict.png`: S 2 and 7 on two sides, W 7 and 4 on one
+      { ...RIGHT_MISSION, sp: '2', sq: '7', ss: 'opposite', wp: '7', wq: '4', ws: 'same' },
+      { ...RIGHT_MISSION, sp: '2', sq: '7' },
+      { ...RIGHT_MISSION, ss: 'same' },
+      { ...RIGHT_MISSION, ws: 'opposite' },
+      { ...RIGHT_MISSION, wp: '2', wq: '7' },
+      { ...RIGHT_MISSION, sp: '5', sq: '8', ws: 'opposite' },
+      {},
+    ];
+    const toSeg = (p, [a, b]) => {
+      const d = [b[0] - a[0], b[1] - a[1]];
+      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2 || 1)));
+      return Math.hypot(p[0] - a[0] - t * d[0], p[1] - a[1] - t * d[1]);
+    };
+    for (const v of cards) {
+      const fig = missionVerdict(v);
+      const L = layoutGeoFigure(fig);
+      const strokes = [...fig.segments.map((s) => [L.P[s.from], L.P[s.to]]), ...fig.lines.map((l) => L.lineEnds(l))];
+      const [x, y] = L.pointLabels.C;
+      // the letter's centre at least 9 px from every line (a letter is about 12 px wide, 16 px tall)
+      const room = Math.min(...strokes.map((s) => toSeg([x, y - 5], s)));
+      expect(room, `${JSON.stringify(v)}: C at ${fig.labels.C}`).toBeGreaterThanOrEqual(9);
+    }
   });
 });
 

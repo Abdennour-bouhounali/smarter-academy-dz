@@ -13,7 +13,10 @@
  *   🪢 taqsim-qita   « تنقسم [AB] إلى n قطع متساوية عندما [المستقيمات] ، مع [الخطوات] » — 4 × 4 = 16 rules. His R1
  *                    (the right construction, his or the mirror's) refutes every rule with a2, a3, b2, b3 or b4; the
  *                    apprentice's sand (R3: 3, 3, 3, 4) refutes (a4, b1). Attacks: [EF] = 29 into 6 with the parallels
- *                    (« yes »), then with the set-square on (EF) (« no »).
+ *                    (« yes »), then with the perpendiculars to (EF) (« no »: 3,2 five times and 13). b2 — the
+ *                    perpendiculars, the marks « dropped » onto (AB) — is the mistake students make (gate B 2 of
+ *                    unit 9): the experiment builds it (the set-square's right angle on (AB): 4, 4, 4, 4, 4, 4, 23)
+ *                    and the mirror's second attack builds it again, so it is MET whichever way he went.
  *   ⚖️ nuqtat-nisba  « لنقطة M من (AB) حيث MA/MB = p/q، على موازيين يشملان A و B: [الجهتان] ، و [العلامات] » —
  *                    4 × 4 = 16 rules. R1 refutes c1-s2, c1-s4, c2-*, c4-*, c3-s2, c3-s4; R3 (the same side) c1-s3; the
  *                    apprentice's two openings (R2) c3-s1, c3-s3. « The side of the smaller term » is MET, not forged:
@@ -132,10 +135,10 @@ const LINE_TILES = [
   },
   {
     id: 'b2',
-    // the edge of the set-square on (AB): the world draws along it — parallels to (AB), the experiment's one rule of
-    // the edge (gate B1, 2026-11-29; they were « perpendiculars » while the set-square drew by its other leg)
-    label: `نصل آخر علامة بـ ${L('B')}، ونرسم من غيرها موازيات لـ ${L('(AB)')}`,
-    test: (c) => c.join === c.steps.length && c.square === 'base',
+    // the set-square's right angle on (AB): the perpendiculars through the marks — the real mistake (gate B 2 of unit
+    // 9, 2026-11-29; for one batch it had become « parallels to (AB) », which nobody believes)
+    label: `نصل آخر علامة بـ ${L('B')}، ونرسم من غيرها عموديات على ${L('(AB)')}`,
+    test: (c) => c.join === c.steps.length && c.square === 'perp',
   },
   // every mark joined to B: no construction of the experiment is that — the rule never sees its parts equal
   { id: 'b3', label: `نصل كلّ علامة بـ ${L('B')}`, test: () => false },
@@ -158,7 +161,6 @@ const J1 = judge({
 const eqWord = (yes) => (yes ? 'متساوية' : 'غير متساوية');
 /** What the world measured on a fan, in plain words: « 7 قطع متساوية », « 6 قطع متساوية ونقطة بعد B ». */
 function partsWords(c) {
-  if (c.apart?.length) return `مستقيمات لا تقطع ${L(`[${c.seg.A}${c.seg.B}]`)}`;
   const two = c.count === 2;
   const word = two ? (c.equal ? 'متساويتان' : 'غير متساويتين') : eqWord(c.equal);
   return `${counted(c.count, PARTS)} ${word}${c.beyond.length ? ` ونقطة بعد ${L(c.seg.B)}` : ''}`;
@@ -166,12 +168,13 @@ function partsWords(c) {
 /** The steps of a fan (MathText): « 7 خطوات فتحتها $5$ », « 4 خطوات غير متساوية ». */
 const stepsWords = (c) =>
   `${counted(c.steps.length, STEPS_N)} ${allSame(c.steps) ? `فتحتها $${c.steps[0]}$` : 'غير متساوية'}`;
+/** How the set-square was laid (MathText): its edge on (P_jB), or its right angle on (AB). */
+const squareWords = (c) =>
+  c.square === 'join'
+    ? `حافّة الكوس على $(P_{${c.join}}${c.seg.B})$`
+    : `زاوية الكوس القائمة على $(${c.seg.A}${c.seg.B})$`;
 /** The joined mark and the set-square (MathText). */
-const linesWords = (c) => {
-  const { A, B } = c.seg;
-  const on = c.square === 'join' ? `$(P_{${c.join}}${B})$` : `$(${A}${B})$`;
-  return `$P_{${c.join}}$ موصولة بـ $${B}$ وحافّة الكوس على ${on}`;
-};
+const linesWords = (c) => `$P_{${c.join}}$ موصولة بـ $${c.seg.B}$ و${squareWords(c)}`;
 const DIVIDE_HEAD = { given: 'رمل المتدرّب', keep: 'فتحة أخرى' };
 function divideHead(c) {
   if (c.world && DIVIDE_HEAD[c.world]) return DIVIDE_HEAD[c.world];
@@ -179,7 +182,6 @@ function divideHead(c) {
 }
 function divideTag(c) {
   if (c.held) return 'متساوية';
-  if (c.apart?.length) return `لا تقطع $[${c.seg.A}${c.seg.B}]$`;
   if (!c.equal) return 'غير متساوية';
   return c.beyond.length ? `نقطة بعد $${c.seg.B}$` : counted(c.count, PARTS);
 }
@@ -191,7 +193,8 @@ function divideTag(c) {
 export function divideCase(row) {
   const c = { ...row, kind: 'construct', of: K1 };
   c.held = row.count === row.n && row.equal && row.beyond.length === 0;
-  return { ...c, head: divideHead(c), tag: divideTag(c) };
+  // how the set-square lay: two cards of one segment are told apart by it (gate B 2, « حدّ الحقل » twice)
+  return { ...c, head: divideHead(c), act: squareWords(c), tag: divideTag(c) };
 }
 /** A fan the mirror builds: segment, n, the steps (whole knots), the joined mark, the set-square. */
 export const fan = (id, seg, n, steps, join, square) =>
@@ -213,10 +216,11 @@ const DV = GIVENS.divide;
 const EF = { A: 'E', B: 'F', len: DV.attack.L };
 const six = (o) => Array(DV.attack.n).fill(o);
 const OPENING = Number(DV.attack.opening);
-/** The right rule's attacks (design §4.1): [EF] = 29 into 6, opening 4 — the parallels, then the set-square on (EF). */
+/** The right rule's attacks (design §4.1): [EF] = 29 into 6, opening 4 — the parallels, then the perpendiculars to
+ *  (EF) (b2's construction, met here whatever he built in the experiment). */
 export const F1_HARD = [
   fan('EF', EF, DV.attack.n, six(OPENING), 6, 'join'),
-  fan('EF', EF, DV.attack.n, six(OPENING), 6, 'base'),
+  fan('EF', EF, DV.attack.n, six(OPENING), 6, 'perp'),
 ];
 /** The constructions the mirror may build on [EF] to break a false rule. */
 const F1_POOL = (() => {
@@ -224,12 +228,12 @@ const F1_POOL = (() => {
   for (const o of [3, 4, 5])
     for (const k of [DV.attack.n - 1, DV.attack.n, DV.attack.n + 1])
       for (const j of [k, k - 1])
-        for (const sq of ['join', 'base']) out.push(fan('EF', EF, DV.attack.n, Array(k).fill(o), j, sq));
+        for (const sq of ['join', 'perp']) out.push(fan('EF', EF, DV.attack.n, Array(k).fill(o), j, sq));
   out.push(fan('EF', EF, DV.attack.n, [...six(OPENING).slice(1), OPENING + 1], 6, 'join'));
   return out;
 })();
 const F1_NUDGES = [
-  [fan('N1', EF, 6, six(5), 6, 'join'), fan('N1', EF, 6, six(5), 6, 'base')],
+  [fan('N1', EF, 6, six(5), 6, 'join'), fan('N1', EF, 6, six(5), 6, 'perp')],
   [fan('N2', EF, 6, six(3), 6, 'join'), fan('N2', EF, 6, six(3), 5, 'join')],
   [fan('N3', EF, 6, six(5), 6, 'join'), fan('N3', EF, 6, [3, 3, 3, 3, 3, 4], 6, 'join')],
 ];

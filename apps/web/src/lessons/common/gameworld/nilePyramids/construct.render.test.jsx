@@ -79,7 +79,7 @@ describe('construct / divide on screen', () => {
     html = view(DIVIDE_SPEC, s);
     checkScreen(html, DIVIDE_SPEC, s);
     expect(html).toContain('data-iq-square="join"');
-    expect(html).toContain('data-iq-square="base"');
+    expect(html).toContain('data-iq-square="perp"');
     expect(html).toContain('data-cx-rope="7"');
     s = run(DIVIDE_SPEC, [{ type: 'square', on: 'join' }], s);
     html = view(DIVIDE_SPEC, s);
@@ -154,7 +154,7 @@ describe('construct / divide on screen', () => {
       ...lay(3, Array(9).fill(9)),
       { type: 'toJoin' },
       { type: 'join', k: 9 },
-      { type: 'square', on: 'base' },
+      { type: 'square', on: 'perp' },
       { type: 'predict', v: 'after' },
     ]);
     html = view(DIVIDE_SPEC, nine);
@@ -412,54 +412,67 @@ const RATIO_R1_RIGHT = [
   { type: 'predict', v: 'in' },
   { type: 'next' },
 ];
-const viewWith = (spec, s, preview) =>
-  renderToString(<ConstructView spec={spec} state={s} act={act} preview={preview} />);
+const viewWith = (spec, s, preview, still = null) =>
+  renderToString(<ConstructView spec={spec} state={s} act={act} preview={preview} still={still} />);
 const toSquare = (k = 7) => run(DIVIDE_SPEC, [...lay(3, Array(k).fill(5)), { type: 'toJoin' }, { type: 'join', k }]);
 
-describe('🪢 the set-square is an act on its EDGE, previewed, then slid along a ruler (gate B1)', () => {
-  it('the choices are the two lines by the round’s letters; the question names the edge', () => {
+describe('🪢 the set-square: its edge on (P_jB) or its right angle on (AB), previewed, then slid along a ruler (gate B 2)', () => {
+  it('the choices name how it is laid, by the round’s letters', () => {
     const html = view(DIVIDE_SPEC, toSquare());
-    expect(plain(html)).toContain('ضع حافّة الكوس على:');
-    expect(html).toMatch(/data-iq-square="join"[^>]*>[^]*?P[^]*?B/);
-    // the round's own names: on [CD] the line is (AB)'s counterpart, never a hard-coded « AB »
+    expect(plain(html)).toContain('ضع الكوس:');
+    expect(html).toMatch(/data-iq-square="join"[^>]*>[^]*?حافّة الكوس على[^]*?P[^]*?B/);
+    expect(html).toMatch(/data-iq-square="perp"[^>]*>[^]*?زاوية الكوس القائمة على/);
+    // the round's own names: on [GH] the line is (AB)'s counterpart, never a hard-coded « AB »
     const spec = { ...DIVIDE_SPEC, rounds: [{ id: 'X', seg: { A: 'G', B: 'H', len: '51' }, n: 6 }] };
     const s = run(spec, [...lay(3, Array(6).fill(5)), { type: 'toJoin' }, { type: 'join', k: 6 }]);
     const g = view(spec, s);
-    expect(g).toContain('data-iq-square="base"');
+    expect(g).toContain('data-iq-square="perp"');
     expect(plain(g)).toMatch(/G\s*H/);
-    expect(plain(g)).not.toMatch(/الكوس على \(/);
+    expect(plain(g)).not.toMatch(/A\s*B/);
   });
 
-  it('hovering or focusing a choice lays the set-square there on the sand (a preview), on a ruler', () => {
+  it('the sand is never empty at this step: the first choice laid with no pointer, the hovered one, the last one looked at', () => {
     const s = toSquare();
-    expect(view(DIVIDE_SPEC, s)).not.toContain('data-cx-preview');
-    for (const on of ['join', 'base']) {
-      const html = viewWith(DIVIDE_SPEC, s, on);
+    // no pointer, no focus: the first choice, marked on its button
+    let html = view(DIVIDE_SPEC, s);
+    expect(html).toContain('data-cx-preview="join"');
+    expect(html).toMatch(/data-iq-square="join"[^>]*data-iq-laid/);
+    // the pointer or the focus on a choice
+    for (const on of ['join', 'perp']) {
+      html = viewWith(DIVIDE_SPEC, s, on);
       expect(html).toContain(`data-cx-preview="${on}"`);
       expect(html).toContain(`data-cx-edge-on="${on}"`);
       expect(html).toContain('data-cx-tool="ruler"');
+      // it rests against the ruler, never across it
+      expect(html).toContain('data-cx-rest="ruler"');
       expect(html).not.toContain('data-cx-line='); // nothing drawn before he picks
     }
+    // the pointer gone: the last one looked at stays
+    html = viewWith(DIVIDE_SPEC, s, null, 'perp');
+    expect(html).toContain('data-cx-preview="perp"');
+    expect(html).toMatch(/data-iq-square="perp"[^>]*data-iq-laid/);
   });
 
-  it('once picked, every line is there to be drawn along the edge, one by one; (AB) gives lines that never cut it', () => {
+  it('once picked, every line is there to be drawn, one by one; the right angle on (AB) drops the perpendiculars', () => {
     let s = run(DIVIDE_SPEC, [{ type: 'square', on: 'join' }], toSquare());
     let html = view(DIVIDE_SPEC, s);
     expect(html).toContain('data-cx-edge-on="join"');
     expect(html).toContain('data-cx-slide="0"'); // before mounting: the slide has not started
     expect((html.match(/np-cx__drawn is-waiting/g) ?? []).length).toBe(6);
-    for (const v of ['before', 'between', 'after', 'never']) expect(html).toContain(`data-iq-predict="${v}"`);
-    s = run(DIVIDE_SPEC, [{ type: 'square', on: 'base' }], toSquare());
+    for (const v of ['before', 'between', 'after']) expect(html).toContain(`data-iq-predict="${v}"`);
+    expect(html).not.toContain('data-iq-predict="never"');
+    s = run(DIVIDE_SPEC, [{ type: 'square', on: 'perp' }], toSquare());
     html = view(DIVIDE_SPEC, s);
-    expect(html).toContain('data-cx-edge-on="base"');
-    s = run(DIVIDE_SPEC, [{ type: 'predict', v: 'never' }], s);
+    expect(html).toContain('data-cx-edge-on="perp"');
+    expect(html).toContain('data-cx-rest="ruler"');
+    s = run(DIVIDE_SPEC, [{ type: 'predict', v: 'before' }], s);
     html = view(DIVIDE_SPEC, s);
     checkScreen(html, DIVIDE_SPEC, s);
     expect(html).toContain('data-iq-fact="hit"');
-    expect(html).toContain('data-iq-apart="6"');
+    expect(html).toContain('data-iq-equal="no"');
+    expect(html).toContain('data-iq-parts="4;4;4;4;4;4;23"');
     expect(html).not.toContain('is-waiting'); // the world has answered: every line drawn
-    expect(plain(html)).toContain('لا تقطع');
-    expect(html).not.toContain('data-cx-meet');
+    expect(html).toContain('data-cx-meet="1"');
     expect(html).not.toContain('data-cx-knot'); // the knots leave once the parts are written (gate N5)
   });
 });
