@@ -448,6 +448,11 @@
   justify-content: center;
   text-align: center;
 }
+/* the choice whose set-square the sand shows laid (hovered, focused, or the last one looked at): the set-square's violet */
+.np-cx .np-cx__edge-btn.is-laid {
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.35);
+}
 @media (prefers-reduced-motion: reduce) {
   .np-cx .np-cx__square,
   .np-cx .np-cx__drawn {

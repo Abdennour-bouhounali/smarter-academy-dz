@@ -136,13 +136,12 @@ describe('the rounds are math.js’s numbers, in the design’s order (v3, as bu
 });
 
 describe('🪢 `divide` answers with the design’s facts', () => {
-  it('R1: the edge on (AB), opening 5 → lines along (AB), none cuts it; P6 joined → six of 47/6 and a point at 329/6; then right', () => {
-    let s = play(DIVIDE_INQUIRY, fanTry(5, 7, 7, 'base', 'never'));
-    // the edge of the set-square on (AB): the world draws along it — six lines that never meet [AB] (gate B1)
-    expect(s.row.parts).toEqual([GIVENS.field.AB]);
-    expect(s.row.inside).toEqual([]);
-    expect(s.row.apart).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(s.row).toMatchObject({ truth: 'never', right: true, held: false, equal: false });
+  it('R1: the right angle on (AB), opening 5 → 4, 4, 4, 4, 4, 4 and 23; P6 joined → six of 47/6 and a point at 329/6; then right', () => {
+    let s = play(DIVIDE_INQUIRY, fanTry(5, 7, 7, 'perp', 'before'));
+    // the set-square's right angle on (AB): the perpendiculars from the marks — a division that LOOKS regular (gate B 2)
+    expect(s.row.inside).toEqual(NUMBERS.taqsim.R1.square);
+    expect(s.row.parts).toEqual(['4', '4', '4', '4', '4', '4', '23']);
+    expect(s.row).toMatchObject({ truth: 'before', right: true, held: false, equal: false, count: 7 });
     s = play(DIVIDE_INQUIRY, [again, ...fanTry(5, 7, 6, 'join', 'after')], s);
     expect(s.row.meets.map((m) => m.x)).toEqual(NUMBERS.taqsim.R1.p6);
     expect(s.row.meets.at(-1).x).toBe('329/6');

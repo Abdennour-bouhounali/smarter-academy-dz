@@ -16,6 +16,8 @@
  *     rightAngles: [['B', 'H', 'A']],                    angles: [{ at: 'P', from: 'N', to: 'O', label: '40°' }],
  *     labels: { A: 'n' },  hidden: ['x'],  ariaLabel: 'مثلث ABC و (MN) يوازي (BC)'
  *   }
+ *   `labelGaps: { C: 6 }` (px): that point's name stands so much further from it than the 15 px of every name — a point
+ *   where many lines meet (unit 9 gate B 2, 2026-11-29; with `clearLabelDir`).
  *
  * Unités 11–12 « الأشعة » (2026-10-04) : `vectors: [{ from: 'A', to: 'B', label: 'u', tone: 'rose' }]` — une flèche
  * (pointe en `to`), son nom surmonté d'une petite flèche (le \vec du manuel) ; `grid: true` (ou `{ step: 0.5 }`) — le
@@ -32,7 +34,7 @@
  */
 export const GEO_FIGURE_KEYS = Object.freeze([
   'points', 'segments', 'lines', 'rays', 'polygons', 'rightAngles', 'angles', 'labels', 'hidden',
-  'ariaLabel', 'maxWidth', 'caption', 'vectors', 'grid', 'axes', 'arcs', 'circles', 'ellipses',
+  'ariaLabel', 'maxWidth', 'caption', 'vectors', 'grid', 'axes', 'arcs', 'circles', 'ellipses', 'labelGaps',
 ]);
 export const GEO_TONES = Object.freeze(['slate', 'indigo', 'rose', 'emerald', 'amber', 'sky', 'violet']);
 const DIRS = { n: [0, 1], s: [0, -1], e: [1, 0], w: [-1, 0], ne: [0.71, 0.71], nw: [-0.71, 0.71], se: [0.71, -0.71], sw: [-0.71, -0.71] };
@@ -139,7 +141,8 @@ export function layoutGeoFigure(fig, { size = 300, pad = 34 } = {}) {
     let dir;
     if (forced) dir = [DIRS[forced][0], -DIRS[forced][1]];
     else { const v = sub(P[n], [cx, cy]); dir = len(v) < 1e-6 ? [0, -1] : unit(v); }
-    return [n, [P[n][0] + dir[0] * 15, P[n][1] + dir[1] * 15 + 5]];
+    const r = 15 + (Number(fig.labelGaps?.[n]) || 0);
+    return [n, [P[n][0] + dir[0] * r, P[n][1] + dir[1] * r + 5]];
   }));
 
   // Étiquettes de longueur : au milieu, décalées du côté opposé au centre de gravité. Le décalage tient compte de la
@@ -210,6 +213,44 @@ export function layoutGeoFigure(fig, { size = 300, pad = 34 } = {}) {
   }
   const viewBox = [vx0, vy0, vx1 - vx0, vy1 - vy0];
   return { P, width, height, viewBox, scale: s, pointLabels, segmentLabel, lineEnds, rayEnd, center: [cx, cy], gridLines, axes };
+}
+
+/**
+ * The direction (`labels` key) where the name of point `name` stands clearest of every line drawn — its segments, its
+ * lines, its rays — and of the other names: of the eight, the one whose label box is farthest from them (ties: the
+ * first in `prefer`). For a figure built from what a student did, where no fixed direction is always free (unit 9 gate
+ * B 2, 2026-11-29: « C » struck through by the dashed (BC) and a line of marks on the verdict of a wrong answer).
+ */
+export function clearLabelDir(fig, name, prefer = ['se', 's', 'sw', 'e', 'ne', 'n', 'nw', 'w']) {
+  const strokes = [];
+  const helpers = new Set(fig.hidden ?? []);
+  const probe = (dir) => {
+    const L = layoutGeoFigure({ ...fig, labels: { ...(fig.labels ?? {}), [name]: dir } });
+    if (!strokes.length) {
+      for (const s0 of fig.segments ?? []) { const sg = asSegment(s0); strokes.push([L.P[sg.from], L.P[sg.to]]); }
+      for (const l of fig.lines ?? []) strokes.push(L.lineEnds(l));
+      for (const r of fig.rays ?? []) strokes.push([L.P[r.from], L.rayEnd(r)]);
+    }
+    // the label's box: a letter about 12 × 16 px, its baseline 5 px under its centre
+    const [x, y] = L.pointLabels[name];
+    const box = [x, y - 5];
+    const toSeg = ([a, b]) => {
+      const d = sub(b, a); const l2 = d[0] * d[0] + d[1] * d[1] || 1;
+      const t = Math.max(0, Math.min(1, ((box[0] - a[0]) * d[0] + (box[1] - a[1]) * d[1]) / l2));
+      return len(sub(box, [a[0] + t * d[0], a[1] + t * d[1]]));
+    };
+    const others = Object.keys(fig.points)
+      .filter((n) => n !== name && !helpers.has(n))
+      .map((n) => len(sub(box, [L.pointLabels[n][0], L.pointLabels[n][1] - 5])) - 8);
+    return Math.min(...strokes.map(toSeg), ...others);
+  };
+  let best = prefer[0];
+  let room = -Infinity;
+  for (const dir of prefer) {
+    const r = probe(dir);
+    if (r > room + 0.5) [best, room] = [dir, r];
+  }
+  return best;
 }
 
 /**

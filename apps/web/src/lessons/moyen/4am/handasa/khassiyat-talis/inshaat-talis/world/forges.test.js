@@ -107,7 +107,7 @@ const ROADS = {
   /** the walk's road (design §9): the misses first, then right */
   MISSED: {
     [K1]: play(DIVIDE_INQUIRY, [
-      ...fanTry(5, 7, 7, 'base', 'before'),
+      ...fanTry(5, 7, 7, 'perp', 'between'),
       again,
       ...fanTry(5, 8, 7, 'join', 'between'),
       again,
@@ -157,7 +157,7 @@ const ROADS = {
   /** three misses in the first round: the mirror builds the record's construction (🪞) */
   MIRROR: {
     [K1]: play(DIVIDE_INQUIRY, [
-      ...fanTry(5, 7, 7, 'base', 'before'),
+      ...fanTry(5, 7, 7, 'perp', 'between'),
       again,
       ...fanTry(5, 7, 6, 'join', 'after'),
       again,
@@ -216,7 +216,7 @@ function fansOf() {
   const out = [];
   const both = (id, seg, n, steps) => {
     for (let j = 1; j <= steps.length; j += 1)
-      for (const on of ['join', 'base']) out.push(fan(id, seg, n, steps, j, on));
+      for (const on of ['join', 'perp']) out.push(fan(id, seg, n, steps, j, on));
   };
   for (let k = 2; k <= 9; k += 1) for (let o = 2; o <= 9; o += 1) both('R1', AB47, 7, Array(k).fill(o));
   for (const k of [7, 8])
@@ -373,9 +373,10 @@ describe('the right rule meets the design’s two attacks — a « yes » and a 
   });
   it('the numbers of the attacks are the design’s', () => {
     expect(F1_HARD[0].parts).toEqual(Array(6).fill('29/6'));
-    // the edge on (AB): the lines from the other marks run beside [AB] and never cut it (gate B1, 2026-11-29)
-    expect(F1_HARD[1].parts).toEqual(['29']);
-    expect(F1_HARD[1].apart).toHaveLength(5);
+    // the perpendiculars to (EF) from the marks 4, 8 … 20: their feet at 4/5 of each — 3,2 five times, then 13
+    // (b2's construction, met in the mirror whatever he built — gate B 2 of unit 9, 2026-11-29)
+    expect(F1_HARD[1].parts).toEqual([...Array(5).fill('3,2'), '13']);
+    expect(F1_HARD[1]).toMatchObject({ equal: false, held: false, square: 'perp' });
     expect([F2_HARD[0].MA, F2_HARD[0].MB, F2_HARD[1].x]).toEqual(['18', '21', '195/14']);
     expect(NUMBERS.nisba.attack.L).toMatchObject({ MA: '48,75', MB: '87,75' });
     expect([F3_HARD[0].x, F3_HARD[1].x]).toEqual(['5,625', '140/13']);

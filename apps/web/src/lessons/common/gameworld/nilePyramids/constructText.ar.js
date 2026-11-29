@@ -33,9 +33,9 @@ export const CONSTRUCT_TEXT = {
     /** the round that keeps his first construction: what is already built (gate N1) */
     keepLead: (A) => `الوصل والكوس كما في بنائك الأوّل، على نصف المستقيم الآخر من $${A}$.`,
     join: (B) => `اختر علامة وصِلها بالنقطة $${B}$.`,
-    /** an act on the set-square's EDGE (the owner's question, gate B1): the choices are the two lines, by their letters */
-    square: 'ضع حافّة الكوس على:',
-    /** under the choices: what the world does with the edge, the same for both */
+    /** an act of the hand (the owner's question, gate B1): how the set-square is laid, two choices by the round's letters */
+    square: 'ضع الكوس:',
+    /** under the choices: what the world does with it, the same for both */
     slide: 'يمرّره البنّاؤون على مسطرة ممدودة على نصف المستقيم، ويرسمون بحافّته مستقيمًا من كلّ علامة أخرى.',
     // one sentence that never leaves « [AB]؟ » alone on a line (the owner's screen, 2026-11-29)
     predict: (A, B) => `أين يقطع المستقيمُ المارّ بـ $P_1$ القطعةَ $[${A}${B}]$؟`,
@@ -53,7 +53,6 @@ export const CONSTRUCT_TEXT = {
       after: (hi) => `بعد العقدة ${hi}`,
       stay: 'تبقى في أماكنها',
       move: 'تتحرّك',
-      never: 'لا يقطعها',
       yes: 'نعم',
       no: 'لا',
     },
@@ -61,8 +60,9 @@ export const CONSTRUCT_TEXT = {
       step: 'اعقد بالمدوّر',
       undo: 'تراجع',
       join: 'صِل',
-      onJoin: (j, B) => `$(P_{${j}}${B})$`,
-      onBase: (A, B) => `$(${A}${B})$`,
+      onJoin: (j, B) => `حافّة الكوس على $(P_{${j}}${B})$`,
+      /** the right angle on (AB): one side on (AB), the other draws (gate B of unit 9, second reading) */
+      onPerp: (A, B) => `زاوية الكوس القائمة على $(${A}${B})$`,
     },
   },
   ratio: {
@@ -153,8 +153,6 @@ export const CONSTRUCT_TEXT = {
     shape: 'المخطّط بشكل الحديقة',
     noShape: 'ليس بشكل الحديقة',
     between: (m) => `الحبل بين العقدتين $${m}$ و $${m + 1}$`,
-    /** the fan whose edge lay on (AB): its lines run along it */
-    apart: (A, B) => `المستقيمات من العلامات الأخرى لا تقطع $[${A}${B}]$`,
     hit: 'كما قلتَ.',
     miss: 'توقّعك لم يصب هذه المرّة.',
     /** the record's construction, built by the mirror after the third miss (a fact built in front of him) */

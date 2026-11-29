@@ -5,12 +5,13 @@
 // the apprentice's construction drawn on the sand — and from what the walk itself built; `window.__inquiry` is read for
 // the state of the controls only (the stage, the opening, the counts), never for a row's truth (defects.md C1).
 // The world's law, as the design states it (§3.1) and the walk re-computes it: a ray leaves A in the 3-4-5 direction;
-// the set-square's EDGE is laid on (P_jB) or on (AB) and the world draws ALONG it from every other mark — parallels to
-// (P_jB), or parallels to (AB) that never cut it (gate B1, 2026-11-29); two parallels through A and B carry marks of
+// the set-square is laid with its EDGE on (P_jB) — the world draws along it the parallels to (P_jB) — or with its RIGHT
+// ANGLE on (AB) — the perpendiculars to (AB) through the marks, which meet it at s·4/5 (gate B 2, 2026-11-29); in
+// both it rests against a ruler on the ray and slides along it; two parallels through A and B carry marks of
 // one opening; on [Ox) OC = a, OD = b, on [Oy) OE = c, the rays square.
 // Shots of the stages a gate must see (UNIT9_L3_GATE_B § D): 🪢 the join, the set-square's preview, the slide's end,
 // the reopen; ⚖️ the marks and the prediction, the second stone; 📏 the hypotenuse taken, the join, the pass, the read.
-// Each player ends before its last « التالي » (`playExperiment` clicks it). WRITTEN 2026-11-29, NOT RUN YET.
+// Each player ends before its last « التالي » (`playExperiment` clicks it).
 import { inquiryFits, tellsNothing, WRONG_WORD as WRONG } from '../checks.mjs';
 import { cmp, eq, mul, q, sub, write } from './exact.mjs';
 
@@ -101,25 +102,23 @@ export function fanOf(len, steps, join, square) {
   const L = q(len);
   const marks = steps.reduce((acc, o) => [...acc, add(acc.at(-1) ?? '0', String(o))], []);
   const sj = marks[join - 1];
-  // the edge on (AB): the line through a mark runs along (AB) — it meets it nowhere (null)
-  const meets = marks.map((s, i) => (i + 1 === join ? L : square === 'join' ? div(mul(L, s), sj) : null));
-  const met = meets.filter((x) => x != null);
-  const inside = met.filter((x) => cmp(x, '0') > 0 && cmp(x, L) < 0).sort(cmp);
+  // the right angle on (AB): the perpendicular through a mark meets (AB) at its foot, s·4/5 from A (the 3-4-5 ray)
+  const meets = marks.map((s, i) =>
+    i + 1 === join ? L : square === 'join' ? div(mul(L, s), sj) : mul(s, { n: 4n, d: 5n }),
+  );
+  const inside = meets.filter((x) => cmp(x, '0') > 0 && cmp(x, L) < 0).sort(cmp);
   const cuts = [q('0'), ...inside, L];
   const parts = cuts.slice(1).map((x, i) => sub(x, cuts[i]));
-  const apart = meets.length - met.length;
   return {
     meets,
     parts,
     count: parts.length,
-    equal: apart === 0 && parts.every((p) => eq(p, parts[0])),
-    beyond: met.filter((x) => cmp(x, L) > 0).length,
-    apart,
+    equal: parts.every((p) => eq(p, parts[0])),
+    beyond: meets.filter((x) => cmp(x, L) > 0).length,
   };
 }
 /** The prediction of R1: M1 before the knot below L / n, between the two knots (closed), or after. */
 function placeOf(len, n, x) {
-  if (x == null) return 'never';
   const lo = q(len).n / (q(len).d * BigInt(n));
   if (cmp(x, String(lo)) < 0) return 'before';
   if (cmp(x, String(lo + 1n)) > 0) return 'after';
@@ -133,8 +132,9 @@ async function setOpening(page, want, label) {
   }
   throw new Error(`construct: ${label} — the opening never reached ${want}`);
 }
-/** His own fan on the sand: n steps of `opening`, the mark `join` joined to B, the set-square's edge on `square`.
- *  `look`: shoot the join, the set-square's preview (a choice focused) and the slide's end. */
+/** His own fan on the sand: n steps of `opening`, the mark `join` joined to B, the set-square laid `square` (its
+ *  edge on (P_jB), or its right angle on (AB)). `look`: shoot the join, the set-square's previews (still, then each
+ *  choice focused) and the slide's end. */
 async function buildFan(ctx, label, { n, opening, join, square, undo = false, space = false, look = false }) {
   const { page, w } = ctx;
   await setOpening(page, opening, label);
@@ -160,23 +160,42 @@ async function buildFan(ctx, label, { n, opening, join, square, undo = false, sp
   if (look) await shot(ctx, `${ctx.name}-join`);
   await click(page, `[data-iq-mark="${join}"]`);
   await until(page, (s) => s.stage === 'square', null, `${label}: the set-square`);
-  // the choice names the line its EDGE goes on; focusing it lays the set-square there on the sand before he picks
-  // (the pointer leaves the mark it clicked first: a choice drawn under a resting pointer is « pointed at »)
+  // the choice names how the set-square is laid; the sand shows it laid BEFORE he picks: the first choice with no
+  // pointer at all (a still preview, gate B 2 of unit 9), the one focused or hovered, and the last one looked at when
+  // the focus leaves (the pointer leaves the mark it clicked first: a choice under a resting pointer is « pointed at »)
   await page.mouse.move(4, 760);
   await page.waitForTimeout(80);
+  const first = await page.getAttribute(`${CX} [data-iq-square]`, 'data-iq-square');
   w.check(
-    (await page.locator(`${CX} [data-cx-preview]`).count()) === 0,
-    `${label}: no set-square on the sand before a choice is pointed at`,
+    (await page.locator(`${CX} [data-cx-preview="${first}"]`).count()) === 1 &&
+      (await page.locator(`${CX} [data-iq-square="${first}"][data-iq-laid]`).count()) === 1,
+    `${label}: with no pointer and no focus the set-square already lies on the sand, as the first choice says (« ${first} »)`,
   );
-  for (const on of look ? ['base', 'join'] : [square]) {
+  if (look) await shot(ctx, `${ctx.name}-square-still`);
+  for (const on of look ? ['perp', 'join'] : [square]) {
     await page.focus(`${CX} [data-iq-square="${on}"]`);
     await page.waitForTimeout(80);
     w.check(
       (await page.locator(`${CX} [data-cx-preview="${on}"][data-cx-edge-on="${on}"]`).count()) === 1 &&
         (await page.locator(`${CX} [data-cx-tool="ruler"]`).count()) === 1,
-      `${label}: focusing « ${on} » lays the set-square's edge there, on a ruler (the preview)`,
+      `${label}: focusing « ${on} » lays the set-square there, against a ruler on the ray (the preview)`,
     );
+    // the set-square rests ON the ruler: one of its corners on the ray's line, its body on the other side from the
+    // ruler (gate B 2: for (AB) it lay ACROSS the ruler)
+    const rest = await page.evaluate((cx) => {
+      const sq = document.querySelector(`${cx} [data-cx-tool="square"]`);
+      return sq?.getAttribute('data-cx-rest') ?? null;
+    }, CX);
+    w.check(rest === 'ruler', `${label}: « ${on} »'s set-square rests against the ruler (« ${rest} »)`);
     if (look) await shot(ctx, `${ctx.name}-square-${on}`);
+  }
+  if (look) {
+    await page.evaluate(() => document.activeElement?.blur?.());
+    await page.waitForTimeout(80);
+    w.check(
+      (await page.locator(`${CX} [data-cx-preview="join"]`).count()) === 1,
+      `${label}: the focus gone, the last choice looked at stays laid (a still preview)`,
+    );
   }
   await click(page, `[data-iq-square="${square}"]`);
   await until(page, (s) => s.stage === 'predict', null, `${label}: the prediction`);
@@ -225,13 +244,13 @@ async function divideRounds(ctx, spec) {
       await factsAre(ctx, tag, { equal: now.equal ? 'yes' : 'no', count: now.count }, truth, truth);
       await fits(ctx, `${ctx.name}-keep`);
     } else {
-      // R1: first the set-square's edge on (AB) (lines along it, which never cut [AB]), then the right fan
-      const wrong = fanOf(len, Array(r.n).fill(opening), r.n, 'base');
-      await buildFan(ctx, `${tag}, the edge on (AB)`, {
+      // R1: first the set-square's right angle on (AB) (the perpendiculars: unequal parts), then the right fan
+      const wrong = fanOf(len, Array(r.n).fill(opening), r.n, 'perp');
+      await buildFan(ctx, `${tag}, the right angle on (AB)`, {
         n: r.n,
         opening,
         join: r.n,
-        square: 'base',
+        square: 'perp',
         undo: true,
         look: true,
       });
@@ -240,18 +259,18 @@ async function divideRounds(ctx, spec) {
       await click(page, `[data-iq-predict="${t1}"]`);
       await factsAre(
         ctx,
-        `${tag}, the edge on (AB)`,
+        `${tag}, the right angle on (AB)`,
         {
           parts: wrong.parts.map((p) => write(p)).join(';'),
           equal: wrong.equal ? 'yes' : 'no',
           count: wrong.count,
-          apart: wrong.apart,
         },
         t1,
         t1,
       );
       await shot(ctx, `${ctx.name}-unequal`);
-      await again(ctx, `${tag}, the edge on (AB)`);
+      w.check(!wrong.equal, `${tag}: the perpendiculars cut [AB] into unequal parts (computed here)`);
+      await again(ctx, `${tag}, the right angle on (AB)`);
       await until(page, (s) => s.stage === 'steps' && s.steps.length === 0, null, `${tag}: the sand again`);
       const right = fanOf(len, Array(r.n).fill(opening), r.n, 'join');
       await buildFan(ctx, `${tag}, the parallels`, { n: r.n, opening, join: r.n, square: 'join', space: true });

@@ -636,6 +636,10 @@ as `chase`).
 has not got yet (`map`, `know`, `progress`, `lab`, `launch`, `sitting`, `test`): `kit/Title.jsx` and `kit/End.jsx` do
 not show them (a door never opens on nothing) and the world's `openHub` ignores them; and `data-di-clear` — anything a
 world's HUD shows in the middle and marks so is never covered by the « E » bubble (`WorldRuntime › placePrompt`).
+Nor are the instruction, the recall card (`data-di-recall`), a world's register (`.np-register`) and what the world has
+just answered: when the bubble and one of them compete for a place, the BUBBLE moves — under, beside or above the box,
+to the nearest place that covers none of them and stays in the window (`kit/promptClear.js › clearOfBoxes`, unit 9
+gate B 2).
 `kit/Instruction.jsx › Recall` takes the world's own `title` (« من الساحة السابقة »).
 
 **Known, not done**: no unit test plays `Game.js` (the 3D mechanic is played by a browser only: the walk

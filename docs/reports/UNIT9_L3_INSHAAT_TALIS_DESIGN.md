@@ -246,7 +246,7 @@ moves it to the other side.
 |---|---|---|
 | `steps` | ← → set the opening (2 … 9, written « فتحة المدوّر 5 »); **Space / « اعقد بالمدوّر »** lays ONE step with the current opening; « تراجع » | knot rings $P_1, P_2, …$; the opening may change between steps |
 | `join` | click a mark | the rope from it to B |
-| `square` | « الكوس على $(P_jB)$ » or « الكوس على $(AB)$ » | the set-square is laid; **the world then draws its line through every other mark** and stops before cutting (AB) |
+| `square` | « الكوس على $(P_jB)$ » or « الكوس على $(AB)$ » — **as built (gate B 2, 2026-11-29)**: « ضع الكوس: » then « حافّة الكوس على $(P_jB)$ » / « زاوية الكوس القائمة على $(AB)$ » (`square: 'join' \| 'perp'`); the sand shows the set-square laid before he picks (the first choice with no pointer, the hovered or focused one, the last one looked at), always against a ruler on the ray; the right angle on (AB) is a 3-4-5 set-square, its long side on the ruler, its drawing side perpendicular to (AB). (« حافّة الكوس على (AB) », parallels to (AB), was a third act for one batch: it refuted itself and was removed.) | the set-square is laid; **the world then draws its line through every other mark** and stops before cutting (AB) |
 | `predict` | the choice below | — |
 | `shown` | — | the points on (AB) (gold), the parts written exactly, equal ticks, the count of parts |
 
@@ -358,7 +358,7 @@ The longest content is tested as data (`limits.test.js`):
 | `divide.lead` | « على نصف مستقيم من $A$ اعقد خطوات بالمدوّر، ثمّ صِل علامة بالنقطة $B$، وضع الكوس. » |
 | `divide.steps` | « السهمان ← → يغيّران فتحة المدوّر، والمسافة تعقد خطوة واحدة. » |
 | `divide.join` | « اختر علامة وصِلها بالنقطة $B$. » |
-| `divide.square` | « ضع الكوس على أحد المستقيمين: يرسم البنّاؤون به من العلامات الأخرى. » |
+| `divide.square` | « ضع الكوس على أحد المستقيمين: يرسم البنّاؤون به من العلامات الأخرى. » — as built (gate B 2): « ضع الكوس: », the buttons `btn.onJoin` « حافّة الكوس على $(P_jB)$ » and `btn.onPerp` « زاوية الكوس القائمة على $(AB)$ », the note `divide.slide` under them |
 | `divide.predict` | « أين يقع $M_1$ حيث يقطع المستقيمُ المارّ بـ $P_1$ القطعةَ $[AB]$؟ » |
 | `divide.reopen` | « اختر فتحة أخرى للمدوّر: يعقد البنّاؤون بها الخطوات السبع على نصف المستقيم الآخر. » |
 | `divide.predictMove` | « بفتحة أخرى ونصف مستقيم آخر: هل تتحرّك النقاط على $[AB]$؟ » |

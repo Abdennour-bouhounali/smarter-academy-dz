@@ -26,14 +26,14 @@ const sumsOf = (steps) => steps.reduce((acc, o) => [...acc, (acc.at(-1) ?? 0) + 
 
 /**
  * The fan built by hand: marks on the ray (4/5, ±3/5) from A, the rope from mark j to B, the set-square's lines —
- * drawn along the EDGE he laid: on (P_jB) they are parallel to (P_jB), on (AB) parallel to (AB) (gate B1).
+ * its edge on (P_jB): parallel to (P_jB); its right angle on (AB): perpendicular to (AB), direction (0, 1) (gate B 2).
  */
 function fanByHand(L, steps, join, square, sign = 1) {
   const s = sumsOf(steps);
   const P = s.map((d) => pt(times(d, '4/5'), times(sign * d, '3/5')));
   const B = pt(L, 0);
   const dir =
-    square === 'join' ? { x: minus(B.x, P[join - 1].x), y: minus(B.y, P[join - 1].y) } : { x: read(1), y: read(0) };
+    square === 'join' ? { x: minus(B.x, P[join - 1].x), y: minus(B.y, P[join - 1].y) } : { x: read(0), y: read(1) };
   return P.map((p, i) => (i + 1 === join ? write(L) : cutX(p, dir)));
 }
 /** The two parallels by hand: F on A's line, E on B's line, direction (3/5, 4/5); where (EF) cuts (AB). */
@@ -89,14 +89,12 @@ describe('construct / divide — the fan from one ray (key 🪢)', () => {
     expect(eq(s.row.meets[6].x, fanByHand(L, Array(7).fill(5), 6, 'join')[6])).toBe(true);
     expect(s.row.meets[6].x).toBe('329/6');
     expect(s.row).toMatchObject({ equal: true, held: false, truth: 'after' });
-    // the edge of the set-square on (AB), opening 5: the lines run along (AB) — none cuts [AB]
-    s = run(DIVIDE_SPEC, fan(Array(7).fill(5), 7, 'base', 'never'));
-    expect(fanByHand(L, Array(7).fill(5), 7, 'base').slice(0, 6)).toEqual(Array(6).fill(null));
-    expect(s.row.meets.slice(0, 6).map((m) => m.x)).toEqual(Array(6).fill(null));
-    expect(s.row.inside).toEqual([]);
-    expect(s.row.parts).toEqual(['47']);
-    expect(s.row.apart).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(s.row).toMatchObject({ count: 1, equal: false, held: false, truth: 'never', right: true, beyond: [] });
+    // the right angle of the set-square on (AB), opening 5: the perpendiculars — 4, 4, 4, 4, 4, 4 and 23 (gate B 2)
+    s = run(DIVIDE_SPEC, fan(Array(7).fill(5), 7, 'perp', 'before'));
+    expect(s.row.meets.map((m) => m.x)).toEqual(fanByHand(L, Array(7).fill(5), 7, 'perp'));
+    expect(s.row.inside).toEqual(['4', '8', '12', '16', '20', '24']);
+    expect(s.row.parts).toEqual(['4', '4', '4', '4', '4', '4', '23']);
+    expect(s.row).toMatchObject({ count: 7, equal: false, held: false, truth: 'before', right: true, beyond: [] });
     // six steps: six parts of 47/6
     s = run(DIVIDE_SPEC, fan(Array(6).fill(5), 6, 'join', 'after'));
     expect(s.row.parts.every((p) => eq(p, over(L, 6)))).toBe(true);
@@ -109,12 +107,14 @@ describe('construct / divide — the fan from one ray (key 🪢)', () => {
     expect(s.row).toMatchObject({ equal: false, held: false, truth: 'between' });
   });
 
-  it('the prediction about M1 is true of every construction: before, between, after the knots, or never', () => {
-    // the edge on (AB): whatever the opening, the line through P1 never cuts [AB]
+  it('the prediction about M1 is true of every construction: before, between or after the knots', () => {
+    // the right angle on (AB): M1 is the foot of P1, at 4/5 of the opening — before the knot 6 for every opening 2 … 7,
+    // between for 8 (6,4), after for 9 (7,2)
     for (let o = 2; o <= 9; o += 1) {
-      const s = run(DIVIDE_SPEC, fan(Array(7).fill(o), 7, 'base', 'never'));
-      expect(s.row.meets[0].x).toBe(null);
-      expect(s.row).toMatchObject({ truth: 'never', right: true });
+      const s = run(DIVIDE_SPEC, fan(Array(7).fill(o), 7, 'perp', 'before'));
+      const x = times(o, '4/5');
+      expect(eq(s.row.meets[0].x, x)).toBe(true);
+      expect(s.row.truth).toBe(compare(x, 6) < 0 ? 'before' : compare(x, 7) > 0 ? 'after' : 'between');
     }
     // the edge on (P_jB): M1 at 47 × s1 / sj — before the knot 6 when P1 is joined… after 7 when the steps grow
     for (const [steps, j] of [
@@ -137,18 +137,15 @@ describe('construct / divide — the fan from one ray (key 🪢)', () => {
     for (let o = 2; o <= 9; o += 1)
       for (let m = 2; m <= 9; m += 1)
         for (let j = 1; j <= m; j += 1)
-          for (const sq of ['join', 'base']) {
+          for (const sq of ['join', 'perp']) {
             const steps = Array(m).fill(o);
             const r = divideMeasure(L, steps, j, sq);
             const hand = fanByHand(L, steps, j, sq);
             expect(r.meets.map((x) => x.x)).toEqual(hand);
-            const inside = hand
-              .filter((x) => x != null && compare(x, 0) > 0 && compare(x, L) < 0)
-              .sort((a, b) => compare(a, b));
+            const inside = hand.filter((x) => compare(x, 0) > 0 && compare(x, L) < 0).sort((a, b) => compare(a, b));
             expect(r.inside).toEqual(inside);
-            // a line along (AB) never cuts it: the fan is never « equal »
-            expect(r.apart).toEqual(hand.map((x, i) => (x == null ? i + 1 : null)).filter((k) => k != null));
-            if (r.apart.length) expect(r.equal).toBe(false);
+            // the perpendiculars never cut [AB] into n equal parts that fill it: 47 is no multiple of 4/5 of an opening
+            if (sq === 'perp' && j === m) expect(r.equal && r.count === m).toBe(false);
             const total = r.parts.reduce((acc, p) => plus(acc, p), read(0));
             expect(eq(total, L)).toBe(true); // the parts fill [AB]
           }
@@ -180,7 +177,7 @@ describe('construct / divide — the fan from one ray (key 🪢)', () => {
     s = run(
       DIVIDE_SPEC,
       [
-        { type: 'square', on: 'base' },
+        { type: 'square', on: 'perp' },
         { type: 'predict', v: 'stay' },
       ],
       s,
@@ -189,7 +186,7 @@ describe('construct / divide — the fan from one ray (key 🪢)', () => {
   });
 
   it('a miss offers « ابدأ من جديد »; after the third the mirror builds the record in front of him, and the round may end', () => {
-    let s = run(DIVIDE_SPEC, fan(Array(7).fill(5), 7, 'base', 'before'));
+    let s = run(DIVIDE_SPEC, fan(Array(7).fill(5), 7, 'perp', 'before'));
     expect(canNext(DIVIDE_SPEC, s)).toBe(false);
     expect(constructReducer(DIVIDE_SPEC, s, { type: 'next' })).toBe(s);
     expect(s.misses).toBe(1);
@@ -591,7 +588,7 @@ describe('constructFigure — a case drawn by GeoFigure', () => {
   const cases = [
     ...rowsOf(DIVIDE_SPEC, fan(Array(7).fill(5), 6, 'join', 'after')),
     ...rowsOf(DIVIDE_SPEC, fan([2, 9, 9, 9, 9, 9, 9, 9, 9], 1, 'join', 'after')), // points far beyond the frame
-    ...rowsOf(DIVIDE_SPEC, fan(Array(7).fill(5), 7, 'base', 'never')),
+    ...rowsOf(DIVIDE_SPEC, fan(Array(7).fill(5), 7, 'perp', 'before')),
     ...rowsOf(RATIO_SPEC, [{ type: 'plant' }]),
     ...run(RATIO_SPEC, [...marks([5, 'up'], [4, 'up']), { type: 'predict', v: 'in' }], toRound(1)).rows,
     ...run(RATIO_SPEC, [...marks([5, 'up'], [5, 'up']), { type: 'predict', v: 'parallel' }], toRound(1)).rows,

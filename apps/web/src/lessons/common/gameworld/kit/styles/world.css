@@ -1538,7 +1538,9 @@
  *     French platform puts it on the left), never in the middle;
  *   - the « E » prompt is written at the BOTTOM CENTRE (`.di-act`), and steps aside when the robot stands there
  *     (`WorldRuntime.dodgeHero` sets `--dodge`, in physical pixels); over the thing to use only a small « E » key is left;
- *   - the robot's sentence rises above his head when he stands under it (`--lift`).
+ *   - the robot's sentence rises above his head when he stands under it (`--lift`);
+ *   - the small « E » over the thing never covers the instruction, the recall card, a register or what the world has
+ *     answered: when they compete for a place, the bubble moves (`WorldRuntime.placePrompt` › `promptClear.js`).
  * With a mouse and keys only: on a touch screen the bubble over the thing is what he taps, and the button stays at
  * the thumb.
  */

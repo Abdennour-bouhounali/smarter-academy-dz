@@ -17,6 +17,7 @@
  * exchanged marks (NISBA-MAQLUBA), 7/2 (JUZ-KULL), before B (JIHA), 33 (FITHAGHURIS-JAM), 7/9 for 7/3 (JADHR-MANSI).
  * Every number is `math.js`'s, computed from its GIVENS.
  */
+import { clearLabelDir } from '../../../../../../common/components/geoFigure';
 import { slot } from '../../../../../../common/gameworld/kit/forge';
 import {
   choiceBox,
@@ -281,19 +282,21 @@ function verdictOf(v) {
   build(builtOf(v.sp, v.sq, v.ss), ['F', 'E', 'S', 'T']);
   build(builtOf(v.wp, v.wq, v.ws), ['G', 'H', 'W', 'U']);
   if (!reads.some((r) => r.at != null)) segments.push({ from: 'A', to: 'C', label: MI.AC });
-  return {
-    figure: {
-      points: P,
-      segments,
-      lines: [{ through: ['B', 'C'], dashed: true }],
-      rightAngles: [['B', 'A', 'C']],
-      labels,
-      // the marks' ends carry no name: the verdict speaks of S, W and where their channels meet (AC), T and U
-      hidden: ['E', 'F', 'G', 'H'].filter((k) => P[k]),
-      ariaLabel: 'الحقل كما بنيتَه: الموازيان والعلامات والقناتان',
-    },
-    reads,
+  const figure = {
+    points: P,
+    segments,
+    lines: [{ through: ['B', 'C'], dashed: true }],
+    rightAngles: [['B', 'A', 'C']],
+    labels,
+    // the marks' ends carry no name: the verdict speaks of S, W and where their channels meet (AC), T and U
+    hidden: ['E', 'F', 'G', 'H'].filter((k) => P[k]),
+    ariaLabel: 'الحقل كما بنيتَه: الموازيان والعلامات والقناتان',
+    // C meets up to six lines, which turn with what he wrote: its name a little further out, where none of them passes
+    // (gate B 2: « C » struck through by the dashed (BC) and a line of marks on the verdict of a wrong answer)
+    labelGaps: { C: 7 },
   };
+  labels.C = clearLabelDir(figure, 'C');
+  return { figure, reads };
 }
 
 /** THE FINAL MISSION « الحقل الجديد » (design §5): six lines on the card at once, one « تحقّق ». */

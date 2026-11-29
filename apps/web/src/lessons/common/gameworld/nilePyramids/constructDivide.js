@@ -2,12 +2,15 @@
  * THE MODE `divide` of the experiment `construct` (UNIT9_L3 design § 3.2, key 🪢) — PURE. A segment [AB] and ONE ray
  * from A, given (above B; a round that keeps an earlier one turns it below). He lays steps on the ray with a compass
  * whose opening is a whole number of knots (2 … 9, changed between steps if he wants: at most 9 marks), joins ONE mark
- * to B with the rope, then lays the EDGE of the set-square on one of two lines — the joining line (P_jB), or (AB) —
- * and the world slides it along a ruler laid on the ray, drawing along that same edge a line through every OTHER mark:
- * the edge on (P_jB) gives lines parallel to (P_jB); the edge on (AB) gives lines parallel to (AB), which never cut it
- * (one rule for both: the world draws along the edge he laid, gate B1 of 2026-11-29). BEFORE those lines are let down
- * he says where the first one lands (or that it never cuts [AB]); then the world writes what it measured: the points on
- * (AB), the parts, whether they are equal, a point beyond B, lines that never cut.
+ * to B with the rope, then lays the set-square in one of two ways, and the world slides it along a ruler laid on the
+ * ray, drawing a line through every OTHER mark:
+ *   - `join`: its EDGE on the joining line (P_jB) — the lines are parallel to (P_jB);
+ *   - `perp`: its RIGHT ANGLE on (AB) (one side of the right angle on (AB), the other drawing) — the lines are the
+ *     perpendiculars to (AB) through the marks, the marks « dropped » onto it: the mistake students really make
+ *     (gate B of unit 9, second reading, 2026-11-29: 7 steps of 5 on [AB] = 47 give 4, 4, 4, 4, 4, 4 and 23).
+ * (The edge on (AB), parallels to (AB), was a third act until that reading: it never cut [AB], refuted itself before
+ * it was made, and no student holds it — removed.) BEFORE those lines are let down he says where the first one lands;
+ * then the world writes what it measured: the points on (AB), the parts, whether they are equal, a point beyond B.
  *
  *   round = { id?, seg: { A, B, len }, n, ray?: 'up' | 'down', opening?, mirror?, knots?: [lo, hi],
  *             keep?: <the id of an earlier round>,      the world keeps its join and set-square; he picks ONE other
@@ -21,6 +24,8 @@ import { read, write, times, over, minus, compare } from '../kit/exact';
 const OPENING_MIN = 2;
 const OPENING_MAX = 9;
 const MARKS_MAX = 9;
+/** The two ways to lay the set-square, in the order the buttons show them. */
+export const SQUARES = ['join', 'perp'];
 /** the cosine of the ray's angle with (AB) — the 3-4-5 rope (for drawing the ray) */
 export const COS = '4/5';
 export const SIN = '3/5';
@@ -36,9 +41,9 @@ export const marksOf = (steps) => steps.reduce((acc, o) => [...acc, (acc.at(-1) 
 
 /**
  * What the world measures of a fan. `meets[k-1]` is where the line through mark k meets line (AB) (the joined mark's
- * line is the rope itself: it meets at B) — `x: null` when that line runs along (AB) and never meets it; `inside` the
- * points strictly between A and B, in order; `parts` the pieces of [AB] they cut; `beyond` the marks whose line lands
- * past B; `apart` the marks whose line never cuts (AB) (the edge on (AB)). A fan with a line apart is never « equal ».
+ * line is the rope itself: it meets at B) — through the parallel to (P_jB) at L·s_k/s_j, through the perpendicular to
+ * (AB) at the foot s_k·cos; `inside` the points strictly between A and B, in order; `parts` the pieces of [AB] they cut;
+ * `beyond` the marks whose line lands past B.
  */
 export function divideMeasure(len, steps, join, square) {
   const L = read(len);
@@ -47,11 +52,11 @@ export function divideMeasure(len, steps, join, square) {
   const meets = s.map((sk, i) => {
     const k = i + 1;
     if (k === join) return { k, x: write(L) };
-    // the edge on (AB): the line through the mark runs along (AB) — it never meets it
-    if (square !== 'join') return { k, x: null };
+    // the right angle on (AB): the perpendicular through the mark meets (AB) at its foot
+    if (square === 'perp') return { k, x: write(times(String(sk), COS)) };
     return { k, x: write(over(times(L, sk), sj)) };
   });
-  const met = meets.filter((m) => m.x != null);
+  const met = meets;
   const inside = met
     .filter((m) => compare(m.x, '0') > 0 && compare(m.x, L) < 0)
     .map((m) => m.x)
@@ -59,9 +64,8 @@ export function divideMeasure(len, steps, join, square) {
   const cuts = ['0', ...inside, write(L)];
   const parts = cuts.slice(1).map((x, i) => write(minus(x, cuts[i])));
   const beyond = met.filter((m) => compare(m.x, L) > 0).map((m) => m.k);
-  const apart = meets.filter((m) => m.x == null).map((m) => m.k);
-  const equal = apart.length === 0 && parts.every((p) => compare(p, parts[0]) === 0);
-  return { marks: s, meets, inside, parts, count: parts.length, equal, beyond, apart };
+  const equal = parts.every((p) => compare(p, parts[0]) === 0);
+  return { marks: s, meets, inside, parts, count: parts.length, equal, beyond };
 }
 
 /** The two knots of [AB] around the right share (47 / 7 ≈ 6,7 → 6 and 7), ticked on the sand for the prediction. */
@@ -75,13 +79,11 @@ export function knotsOf(round) {
 export function choicesOf(round) {
   if (round.given) return ['yes', 'no'];
   if (round.keep != null) return ['stay', 'move'];
-  return ['before', 'between', 'after', 'never'];
+  return ['before', 'between', 'after'];
 }
 
-/** Where M1 falls against the two knots: before the first, from one to the other (closed), after the second — or
- *  nowhere (`never`: the line through P1 runs along (AB)). */
+/** Where M1 falls against the two knots: before the first, from one to the other (closed), after the second. */
 function placeOf(round, x) {
-  if (x == null) return 'never';
   const [lo, hi] = knotsOf(round);
   if (compare(x, lo) < 0) return 'before';
   if (compare(x, hi) > 0) return 'after';
@@ -180,9 +182,7 @@ export function divideReducer(spec, s, a) {
         ? { ...s, join: a.k, stage: 'square' }
         : s;
     case 'square':
-      return s.stage === 'square' && (a.on === 'join' || a.on === 'base')
-        ? { ...s, square: a.on, stage: 'predict' }
-        : s;
+      return s.stage === 'square' && SQUARES.includes(a.on) ? { ...s, square: a.on, stage: 'predict' } : s;
     case 'predict': {
       if (s.stage !== 'predict' || !choicesOf(r).includes(a.v)) return s;
       const row = rowOf(spec, s, a.v);

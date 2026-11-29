@@ -72,4 +72,38 @@ The lesson-2 story, board, launch, hub, and lessons 1 / bahth ran BEFORE the las
 
 - The verdict card of lesson 3 is fitted down: its two read lines stand near 16 px.
 - ⚖️'s ring labels (« 5 × 2 ») read about 13 px.
-- The edge on (AB) no longer stands for the « perpendicular » mistake: the tile b2 is now « موازيات لـ (AB) », a weaker distractor — the owner may want another.
+- ~~The edge on (AB) no longer stands for the « perpendicular » mistake~~ — fixed in the second batch below.
+
+## Second batch — the fixes `UNIT9_GATE_B_2.md` asked (2026-11-29)
+
+Worktree `.claude/worktrees/agent-abfec5b0ddf232e96`, branch `worktree-agent-abfec5b0ddf232e96`, from `b1756ef7`. Its own
+server on :5194 (the real config merged with `server.fs.strict: false`, `hmr: false`, `watch: null`; restarted after
+every edit). Screenshots: `/tmp/claude-1000/-home-abdennour-Projects-smarter-academy/8bec837f-11b4-4da7-8d9e-65101e29bd52/scratchpad/x7/`.
+
+| # | Fix | Files | Seen |
+|---|---|---|---|
+| L2-1 | The « E » bubble and a card: on a fresh server BOTH of the gate's screens were already clean (`l2-before/story/57`, `36`): the x6 pictures most likely came from a server holding old modules. The push itself was fragile (down only, one pass, no bound): it is now `clearOfBoxes` — when the bubble and the instruction, the recall card, a register or a verdict compete for a place, the bubble moves under, beside or above the box, to the nearest place covering none of them, inside the window | `kit/promptClear.js` (+ test), `kit/WorldRuntime.js › placePrompt`, `kit/styles/world.css` (comment), `GAME_WORLD.md` | `l2s/story/57-plateau-arrive.png` (under the card), `36-workshop-plantD2-1-on.png` (beside the register) |
+| L2-2 | « ≠ »: with KaTeX's fonts served, the tablet reads « 13 × 24 = 312 ≠ 304 = 16 × 19 ». The lesson was right; the x6 server was not serving the fonts | — | `l2-before/story/51-forge2-use-right.png` |
+| L3-3 | The set-square act is « ضع الكوس: » with TWO choices: « حافّة الكوس على $(P_7B)$ » (`join`) and « زاوية الكوس القائمة على $(AB)$ » (`perp`): the perpendiculars to (AB) through the marks, which meet it at s·4/5. R1 with 7 steps of 5 → 4, 4, 4, 4, 4, 4 and 23 (unequal). « حافّة الكوس على (AB) » was REMOVED: its lines never cut [AB], it refuted itself before it was made, and nobody holds it. Tile b2 is back to « نصل آخر علامة بـ B، ونرسم من غيرها عموديات على (AB) » (`square === 'perp'`); it is met in the experiment if he picks it, and ALWAYS by the mirror's second attack: [EF] = 29, six steps of 4, the perpendiculars → 3,2 five times and 13. The prediction loses « لا يقطعها » (every line now meets (AB)). Each case card carries its act (« حافّة الكوس على (P₇B) » / « زاوية الكوس القائمة على (AB) ») so two « حدّ الحقل » are told apart. `forges.test.js` (exactly one rule holds over every fan, both set-squares; every other refuted by a computed case) re-run and passing | `nilePyramids/constructDivide.js`, `ConstructSand.jsx`, `InquiryConstruct.jsx`, `construct.js`, `constructParts.jsx`, `constructText.ar.js`, `construct.css`; `inshaat-talis/world/forges.js`; tests `construct*.test.*`, `constructText.ar.test.js`, `forges.test.js`, `inquiries.test.js`; the walk `e2e/lib/lessonWalk/worlds/nilePyramidsConstruct.mjs` | `l3s/story/09-forge1-divide-square-perp.png`, `13-forge1-divide-unequal.png`, `19-forge1-tiles.png`, `23-forge1-attack.png` |
+| L3-3 bis | The preview without a hover: the step opens with the FIRST choice laid on the sand; hover or focus lays the other; when the pointer or the focus leaves, the last one looked at stays; the button whose set-square is shown is marked (violet ring, `data-iq-laid`) | `InquiryConstruct.jsx`, `construct.css` | `l3s/story/08-forge1-divide-square-still.png` |
+| L3-4 | The set-square rests against the ruler on the ray: for `perp` it is a 3-4-5 set-square, its long side on the ruler (the ruler on the far side of the ray from (AB)), its right angle on (AB) at the start, its drawing side perpendicular to (AB); it slides along the ruler until that side passes through each mark. `data-cx-rest="ruler"` is checked by the unit test and the walk | `ConstructSand.jsx` | `l3s/story/09-…-square-perp.png`, `10-…-square-join.png`, `11-…-slid.png` |
+| L3-5 | « C » of the verdict: placed by `geoFigure.js › clearLabelDir` (of the eight directions, the one farthest from every line and name) and 7 px further out (`labelGaps`, new GeoFigure key); `story.test.js` holds C's name ≥ 9 px from every line on eight cards, the gate's wrong answer included | `components/geoFigure.js`, `inshaat-talis/world/story.js`, `story.test.js` | `l3s/story/81-plateau-mission-1-verdict.png` (wrong), `83-plateau-mission-2-verdict.png` (right) |
+
+**Walks** (1366×768, one at a time, :5194):
+
+```
+walk lesson-inshaat-talis-story     @ 1366x768: 1324 ok, 0 FAIL, 140 s
+walk lesson-inshaat-talis-hub       @ 1366x768:  251 ok, 0 FAIL, 31 s
+walk lesson-inshaat-talis-trainer   @ 1366x768:  930 ok, 0 FAIL, 88 s
+walk lesson-aksiya-talis-story      @ 1366x768: 1008 ok, 0 FAIL, 73 s
+walk lesson-talis-hisab-atwal-story @ 1366x768: 1492 ok, 0 FAIL, 113 s
+```
+
+Unit tests: `npx vitest run` on the kit, `nilePyramids`, `components`, lessons 1–3 — 105 files, 1 254 tests passed.
+ESLint and Prettier clean on the files touched (`components/geoFigure.js` is outside the formatted areas and keeps its
+style). `check:unused` lists six entries, none from this batch (they were there at `b1756ef7`).
+
+**Not done / unsure**: the board, launch and sitting walks were not re-run (the batch does not touch them). After the
+slide the `perp` set-square's right angle leaves (AB) (it slides along the ruler, as asked); the drawn lines still reach
+(AB). The `join` set-square is unchanged: its other side lies within 15° of the ray for the lesson's constructions, but
+for a steep join (an opening of 9) it would lie across it — `data-cx-rest` then says `across`; no walk builds that.
