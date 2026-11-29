@@ -1,5 +1,10 @@
 # Unit 9 lesson 4 — the walks of `wadiya-idmajiya-talis` « أدمج تعلّماتي » (2026-11-29)
 
+> **The cut to two missions (owner, 2026-11-29)**: the canal (« أنبوب فوق القناة ») and the ironing board (« طاولة الكيّ »)
+> are DELETED with their walks (`lib/missions/canalPipe.mjs`, `ironingBoard.mjs`), and the bank's card (« mission 5 ») with
+> its walk in `lib/missions/home.mjs`. The rows below that name them are the history of the four-mission build; the walks
+> of the two built missions are at the end of this page (« The two built missions »).
+
 One agent, alone in the tree, dev server :5198, `E2E_BASE=http://localhost:5198 E2E_SIZE=1366x768`, one walk at a time.
 Screenshots: the session scratchpad `x4/` (the last full batch in `x4/final/`). Nothing committed.
 

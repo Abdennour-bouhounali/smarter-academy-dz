@@ -15,8 +15,8 @@ if (lessonArg) process.argv.splice(2, 1);
 const ENTRY = entryOf(ID);
 // what each lesson's home shows, and two addresses of its deleted module pages (its config's slugs)
 const LESSON = {
-  'wadiya-idmajiya-aadad': { cards: 3, old: ['wadiya-1', 'ahill'] },
-  'wadiya-idmajiya-talis': { cards: 5, old: ['wadiya-1', 'itqan'] },
+  'wadiya-idmajiya-aadad': { cards: 2, old: ['wadiya-1', 'ahill'] },
+  'wadiya-idmajiya-talis': { cards: 2, old: ['wadiya-1', 'itqan'] },
 }[ID];
 const url = lessonUrl(ENTRY.chapter, ID, ENTRY.grade);
 const walk = createWalk(lessonArg ? `mission-lesson-${ID}` : 'mission-lesson', { pilot: true, fontFloor: false });

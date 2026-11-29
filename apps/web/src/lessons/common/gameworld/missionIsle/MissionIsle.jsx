@@ -1,7 +1,7 @@
 /**
  * « جزيرة المهمّات » on screen — the world of a unit's last lesson (`Game.js`): its HOME over the island (the missions
  * of the lesson, the door of the exam sitting, the unit's recap), and the mission he opened (`missions/`).
- * Everything said here comes from the lesson (`lesson.text`, `lesson.missions`, `lesson.bank`, `lesson.recap`).
+ * Everything said here comes from the lesson (`lesson.text`, `lesson.missions`, `lesson.recap`).
  */
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -260,20 +260,17 @@ function Run({ s, game }) {
 /** The home of the lesson: its missions in order, the exam sitting, the recap. */
 function Home({ s, game }) {
   const lesson = useLesson();
-  const { missions, bank, text, sittings } = lesson;
+  const { missions, text, sittings } = lesson;
   const [panel, setPanel] = useState(null); // null | 'exam' | 'recap'
-  const bankDone = s.missions[bank.id];
-  const cards = [
-    ...missions.map((m) => ({
-      id: m.id,
-      title: m.title,
-      sub: m.session,
-      minutes: m.minutes,
-      done: s.missions[m.id],
-      open: () => game.startMission(m),
-    })),
-    { id: bank.id, title: bank.title, sub: bank.sub, minutes: null, done: bankDone, open: () => game.openBank() },
-  ];
+  // the lesson's missions, one card each (two per integration lesson, owner 2026-11-29); the bank is the exam door
+  const cards = missions.map((m) => ({
+    id: m.id,
+    title: m.title,
+    sub: m.session,
+    minutes: m.minutes,
+    done: s.missions[m.id],
+    open: () => game.startMission(m),
+  }));
   const next = cards.find((c) => !c.done)?.id ?? null;
   if (panel === 'recap') return <Recap lessons={lesson.recap} onClose={() => setPanel(null)} />;
   if (panel === 'exam')
@@ -315,7 +312,7 @@ function Home({ s, game }) {
         <h1>{text.title}</h1>
         <p>{text.subtitle}</p>
       </header>
-      {/* as many columns as cards: more than three (four missions and the bank's) take narrower ones (B6) */}
+      {/* as many columns as cards: more than three take narrower ones (B6) */}
       <div
         className={`mi-cards ${cards.length > 3 ? 'mi-cards--many' : ''}`}
         data-mi-cards={cards.length}
@@ -446,8 +443,8 @@ export default function MissionIsle({ lesson: content, board = null, ...props })
   const world = useMemo(
     () => ({
       ...WORLD,
-      stages: lesson.missions.length + 1,
-      maxStars: (lesson.missions.length + 1) * 3,
+      stages: lesson.missions.length,
+      maxStars: lesson.missions.length * 3,
       text: { title: lesson.text.title, subtitle: lesson.text.subtitle, turn: lesson.text.turn, end: {} },
     }),
     [lesson],

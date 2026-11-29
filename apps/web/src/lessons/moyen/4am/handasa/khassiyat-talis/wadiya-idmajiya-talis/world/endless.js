@@ -201,10 +201,10 @@ export const LEVELS = [
   { name: 'كسران متساويان', from: '1 متوسط', make: [equal] },
   { name: 'الرابع المتناسب', from: '3 متوسط', make: [fourth] },
   { name: 'الضلع من قطعتيه', from: 'الدرس 1', make: [side] },
-  { name: 'القطعة المجهولة', from: 'المهمّة 2', make: [piece] },
+  { name: 'القطعة المجهولة', from: '3 متوسط', make: [piece] },
   { name: 'خاصية فيثاغورس', from: '3 متوسط', make: [pythagoras] },
-  { name: 'حجم الأسطوانة', from: 'المهمّة 3', make: [cylinder] },
-  { name: 'حجم المخروط', from: 'المهمّة 3', make: [cone] },
+  { name: 'حجم الأسطوانة', from: 'المهمّة 2', make: [cylinder] },
+  { name: 'حجم المخروط', from: 'المهمّة 2', make: [cone] },
   { name: 'كلّ الحسابات، أسرع', from: 'الوحدة كلّها', make: [equal, fourth, side, piece, pythagoras, cylinder, cone] },
 ];
 

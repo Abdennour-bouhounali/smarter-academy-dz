@@ -1,10 +1,10 @@
 /**
  * أدمج تعلّماتي — الوحدة 1 (kind: synthesis), the LAST lesson of the unit.
  * A v2 lesson since 2026-11-20, and NOT a lesson of keys (docs/reports/INTEGRATION_LESSON_PLAN.md): the student plays it
- * on « جزيرة المهمّات » (`lesson.pack.js`, `world/`, `missions/`) — three missions on the BEM's integration situation
- * (BEM 2022, BEM 2020, a sheet of its bank in exam form), the unit's recap and its bank as training exams. Its module
+ * on « جزيرة المهمّات » (`lesson.pack.js`, `world/`, `missions/`) — two missions on the BEM's integration situation
+ * (BEM 2022, BEM 2020), the unit's recap and its bank as training exams. Its module
  * pages, its mission player and its knowledge map are deleted; `modules` stay as DATA (progress is stored by their
- * numbers: the world marks them all when the three missions are done, kit/storyEnd.js).
+ * numbers: the world marks them all when the two missions are done, kit/storyEnd.js).
  */
 export const LESSON_BASE_PATH = '/courses/moyen/4am/ansab_al_aadad_wal_hisab/wadiya-idmajiya-aadad';
 
@@ -63,7 +63,7 @@ export const LESSON_CONFIG = {
     { id: '00', number: 0, slug: 'astaidd', path: `${LESSON_BASE_PATH}/astaidd`,
       title: 'أستعدّ', desc: 'عشر عبارات: صحيح أم خاطئ؟ القواسم المشتركة، PGCD وخوارزمية إقليدس — من السهل إلى الأصعب.',
       stage: 'prerequisite_check', color: 'teal', style: 'diagnostic', estimatedMin: 6, difficulty: 1, actionText: 'أتحقّق من مكتسباتي' },
-    // DATA: the numbers progress is stored by. Every module is marked when the three missions are done.
+    // DATA: the numbers progress is stored by. Every module is marked when the two missions are done.
     { id: '01', number: 1, slug: 'wadiya-1', path: `${LESSON_BASE_PATH}/wadiya-1`,
       title: 'الوضعية التدريبية 1 — الكراريس والكتب', desc: '3090 كرّاسًا و 1854 كتابًا: أكبر عدد من التلاميذ، وماذا يأخذ كل تلميذ؟',
       stage: 'practice_lab', track: 'problem', teachesLearningPointIds: ['4am_wadiya-idmajiya-aadad_P1'],

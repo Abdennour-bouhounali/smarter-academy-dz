@@ -1,5 +1,5 @@
 /**
- * MISSION 3 of « أدمج تعلّماتي » (unit 9) — « الكعكة تحت الغطاء » (design §3.3; P2, P3). DATA only, played by
+ * MISSION 2 of « أدمج تعلّماتي » (unit 9) — « الكعكة تحت الغطاء » (design §3.3; P2, P3). DATA only, played by
  * `gameworld/missions/MissionRunner.jsx` on the figure panel. A cylinder inside a cone: the Thalès configuration hides
  * in the solid. He takes the radius from the mould's diameter, chooses the axial section among three drawings, TRIES
  * heights (the world puts the cake under the cover: a gap, or it pierces — the condition « the tallest cake touches »
@@ -27,7 +27,7 @@ const WORD = { gap: 'فراغ', pierce: 'تخترق', touch: 'تلمس' };
 
 export const CAKE_COVER = {
   id: 'cake-cover',
-  title: 'المهمّة 3',
+  title: 'المهمّة 2',
   session: 'الكعكة تحت الغطاء',
   bem: false,
   intro: 'مجسّمان، أحدهما داخل الآخر. ابحث عن المستوي الذي يُظهر وضعية طالس.',

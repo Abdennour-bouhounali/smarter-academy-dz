@@ -3,12 +3,12 @@ import { lesson } from './index';
 import { examLevelOpen, emptyExam } from '../../../../../../common/gameworld/kit/journey';
 
 describe('« أدمج تعلّماتي » unit 1 — the content of its island', () => {
-  it('has no key to forge, two depot missions in order and a bank mission', () => {
+  it('has no key to forge, two depot missions in order and no bank card (owner, 2026-11-29)', () => {
     expect(lesson.keys).toEqual([]);
     expect(lesson.missions.map((m) => m.id)).toEqual(['bem-2022-lots', 'bem-2020-trees']);
     expect(lesson.missions.every((m) => m.minutes > 0 && m.session.includes('شهادة التعليم المتوسط'))).toBe(true);
-    expect(lesson.bank).toMatchObject({ level: 5 });
-    expect(new Set([...lesson.missions.map((m) => m.id), lesson.bank.id]).size).toBe(3);
+    expect(lesson.bank).toBeUndefined();
+    expect(lesson.text.subtitle).toMatch(/مهمّتان/);
   });
   it('the exam space is open from the first minute, level by level', () => {
     expect(lesson.journey.examOpen([], {})).toBe(true);

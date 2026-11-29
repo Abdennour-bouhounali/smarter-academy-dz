@@ -3,18 +3,16 @@ import { lesson } from './index';
 import { examLevelOpen, emptyExam } from '../../../../../../common/gameworld/kit/journey';
 
 describe('« أدمج تعلّماتي » unit 9 — the content of its island', () => {
-  it('has no key to forge, four missions in order and a bank mission', () => {
+  it('has no key to forge, two missions in order and no bank card (owner, 2026-11-29: two missions)', () => {
     expect(lesson.keys).toEqual([]);
-    expect(lesson.missions.map((m) => m.id)).toEqual(['minaret-shadow', 'canal-pipe', 'cake-cover', 'ironing-board']);
-    expect(lesson.missions.map((m) => m.title)).toEqual(['المهمّة 1', 'المهمّة 2', 'المهمّة 3', 'المهمّة 4']);
-    expect(lesson.missions.map((m) => m.minutes)).toEqual([30, 25, 25, 30]);
-    // none is a BEM session: the finale says « حللتَ وضعية إدماجية: … » (delta B7); mission 1 is BUILT on the isle's set
-    // « minaret » (design v5.1/v6, the prototype), missions 2–4 are still played on the figure panel until the owner's word
+    expect(lesson.missions.map((m) => m.id)).toEqual(['minaret-shadow', 'cake-cover']);
+    expect(lesson.missions.map((m) => m.title)).toEqual(['المهمّة 1', 'المهمّة 2']);
+    expect(lesson.missions.map((m) => m.minutes)).toEqual([30, 25]);
+    // none is a BEM session: the finale says « حللتَ وضعية إدماجية: … » (delta B7)
     expect(lesson.missions.every((m) => m.bem === false)).toBe(true);
     expect(lesson.missions[0].set.id).toBe('minaret');
-    expect(lesson.missions.slice(1).every((m) => m.scene.kind === 'figure')).toBe(true);
-    expect(lesson.bank).toMatchObject({ id: 'bank-sheet', level: 5, title: 'المهمّة 5' });
-    expect(new Set([...lesson.missions.map((m) => m.id), lesson.bank.id]).size).toBe(5);
+    // « finished » is the two missions: no bank card any more (design v9, B12)
+    expect(lesson.bank).toBeUndefined();
     expect(lesson.backdrop).toBe('nile');
   });
   it('every mission is whole: a figure, its steps staged in order, its model and its marker', () => {
@@ -52,6 +50,6 @@ describe('« أدمج تعلّماتي » unit 9 — the content of its island',
     expect(lesson.recap.map((r) => r.id)).toEqual(['talis-hisab-atwal', 'aksiya-talis', 'inshaat-talis']);
     expect(lesson.evidence.payloadOf()).toBeNull();
     expect(lesson.evidence.verify()).toBe(false);
-    expect(lesson.text.subtitle).toMatch(/أربع وضعيات/);
+    expect(lesson.text.subtitle).toMatch(/وضعيتان/);
   });
 });

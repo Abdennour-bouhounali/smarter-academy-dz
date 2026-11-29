@@ -17,7 +17,7 @@ import { HAIRS, OUTFITS, SCARVES, SKINS } from '../../manipulations/primitives/k
 const mat = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, flatShading: true });
 
 /** The proportions, in parts of the height (tested: the crown on `height`, the soles on 0). */
-export const KID = Object.freeze({
+const KID = Object.freeze({
   sole: 0.05,
   shoulder: 0.79,
   neck: 0.82,

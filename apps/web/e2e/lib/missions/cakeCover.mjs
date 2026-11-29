@@ -1,10 +1,10 @@
-// Mission 3 of « أدمج تعلّماتي » (unit 9) — « الكعكة تحت الغطاء » (`missions/cakeCover.js`). Every value typed is the
+// Mission 2 of « أدمج تعلّماتي » (unit 9) — « الكعكة تحت الغطاء » (`missions/cakeCover.js`). Every value typed is the
 // lesson's own (`missions/numbers.js › M3`); which option is right and which mistake comes first is this walk's own
 // (design §7). The free tries put cakes under the cover: what the world says of each is computed HERE (the cover's
 // radius at the cake's top against the cake's radius), never read from the lesson.
 export const CAKE_COVER = {
   id: 'cake-cover',
-  n: 3,
+  n: 2,
   data: ({ M3 }) => [M3.H, M3.R, M3.D],
   answers: ({ M3 }) => [
     ['radius', [M3.r]],
