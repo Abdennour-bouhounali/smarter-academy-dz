@@ -43,6 +43,14 @@ class AdminBookCarrierController extends Controller
         return $this->act($request, $id, 'sent', fn (BookOrder $order) => $this->parcels->send($order, $data, $request->user()));
     }
 
+    /** Rattache un colis déjà créé sur le site du transporteur, par son numéro de suivi. */
+    public function link(Request $request, int $id)
+    {
+        $data = $request->validate(['tracking' => 'required|string|max:40']);
+
+        return $this->act($request, $id, 'linked', fn (BookOrder $order) => $this->parcels->link($order, $data['tracking'], $request->user()));
+    }
+
     public function ready(Request $request, int $id)
     {
         return $this->act($request, $id, 'ready', fn (BookOrder $order) => $this->parcels->markReady($order, $request->user()));

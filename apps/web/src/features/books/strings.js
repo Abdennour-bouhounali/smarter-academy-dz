@@ -248,9 +248,16 @@ export const S = {
     carrier: {
       title: 'شركة التوصيل',
       send: 'إرسال إلى شركة التوصيل',
-      sendHint: 'بعد تأكيد الطلب بالهاتف: يُنشأ الطرد عند شركة التوصيل مباشرة، وتتحدّث حالة التوصيل هنا تلقائيًا.',
+      sendHint: 'يُنشأ الطرد عند شركة التوصيل مباشرة، وتُقرأ حالة التوصيل منها تلقائيًا.',
       notConfigured: 'لم تُضبط مفاتيح شركة التوصيل على الخادم بعد.',
+      // La liste : l'état du colis ne se choisit plus, il vient du transporteur.
+      sendShort: 'إرسال',
+      // Un colis créé à la main sur le site du transporteur : on le rattache par son numéro.
+      linkTitle: 'طرد أُرسل من موقع شركة التوصيل؟ اربطه برقم التتبّع لتُقرأ حالته هنا.',
+      linkPlaceholder: 'رقم التتبّع',
+      link: 'ربط',
       incompleteFirst: 'أكمل الطلب أولًا: لا يُرسل طلب غير مكتمل.',
+      confirmFirst: 'أكّد الطلب أولًا (الاتصال « Confirmée »): لا يُرسل إلا طلب مؤكَّد.',
       commune: 'البلدية (قائمة شركة التوصيل)',
       pickCommune: 'اختر البلدية',
       communeNotFound: (name) => `لم نجد بلدية الزبون (${name}) في قائمة شركة التوصيل: اخترها.`,

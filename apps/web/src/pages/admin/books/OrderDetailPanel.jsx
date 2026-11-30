@@ -11,7 +11,7 @@ import {
 } from '../../../features/books/bookService';
 import { S, formatDa } from '../../../features/books/strings';
 import { DELIVERY_MODES } from '../../../features/books/delivery';
-import { Pill, PAYMENT_TONES, CallStatusSelect, DeliveryStatusSelect, CopyPhone, deliveryKey } from './orderUi';
+import { Pill, PAYMENT_TONES, CallStatusSelect, DeliveryPill, CopyPhone, deliveryKey } from './orderUi';
 import { missingFields, shown } from './orderScope';
 import IncompleteOrderCard from './IncompleteOrderCard';
 import CarrierCard from './CarrierCard';
@@ -93,15 +93,6 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
   const remaining = Math.max(0, o.total - o.paidAmount);
   const incomplete = o.kind === 'incomplete';
   const missing = missingFields(o);
-  // Un colis ne part pas sans nom, wilaya et commune : dit ici, refusé aussi par le serveur (422).
-  const changeDelivery = (deliveryStatus) => {
-    if (deliveryStatus && incomplete && missing.length) {
-      setProblem(A.incomplete.noParcel);
-      return;
-    }
-    run(() => updateBookOrderStatus(token, o.id, { deliveryStatus }));
-  };
-
   return (
     <div className="space-y-5">
       <p className="font-inter text-xs text-slate-500">
@@ -136,7 +127,8 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
             </div>
             <div className="flex items-center justify-between gap-3">
               <span className="font-inter text-xs font-semibold text-slate-500">{A.columns.delivery}</span>
-              <DeliveryStatusSelect status={o.deliveryStatus} disabled={busy} onChange={changeDelivery} />
+              {/* L'état du colis se LIT : il vient du transporteur, jamais d'un choix (owner, 2026-11-30). */}
+              <DeliveryPill status={o.deliveryStatus} />
             </div>
             {/* Une ligne incomplète : le colis attend nom, wilaya et commune — la fiche le dit. */}
             {incomplete && missing.length > 0 && <p className="font-inter text-xs text-amber-700">{A.incomplete.noParcel}</p>}
