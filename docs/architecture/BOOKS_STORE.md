@@ -273,8 +273,9 @@ Le transporteur est **E-com Delivery** (API v2, `https://ecom-dz.com/api_v2`).
     propriétaire sur de vrais colis.** « Livrée » encaisse toute seule (§2quinquies).
   - **L'état du colis ne se CHOISIT plus à l'écran** (owner, 2026-11-30) : la liste et la fiche le
     montrent en pastille (`orderUi.jsx › DeliveryPill`), le sélecteur est supprimé. Dans la liste, une
-    commande confirmée et pas encore envoyée porte le bouton « إرسال » (il ouvre la fiche sur la carte
-    du transporteur). Une commande sans colis rattaché garde l'état qu'elle avait : pour qu'il bouge,
+    commande confirmée et pas encore envoyée porte le bouton « إرسال » : il ouvre l'envoi DANS UNE
+    FENÊTRE de la liste, sans ouvrir la fiche (owner, 2026-11-30 : « outside, not in the sheet » —
+    `CarrierCard.jsx › CarrierSendPanel`, le même formulaire que la carte de la fiche, qui reste). Une commande sans colis rattaché garde l'état qu'elle avait : pour qu'il bouge,
     l'envoyer ou la rattacher. L'API `PATCH …/status` accepte encore `deliveryStatus` (aucun écran ne
     l'envoie).
   - L'état de la commande ne suit que lorsque le transporteur CHANGE d'état. Chaque changement laisse `carrier_status` (et

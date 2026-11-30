@@ -17,7 +17,7 @@ import { AuthContext } from '../../../context/AuthContext';
 import { CallStatusSelect, DeliveryPill, CopyPhone, Pill } from './orderUi';
 import { orderScope, shown } from './orderScope';
 import OrderDetailPanel from './OrderDetailPanel';
-import { CarrierLine } from './CarrierCard';
+import { CarrierLine, CarrierSendPanel } from './CarrierCard';
 import { announceBookAlerts, freshIds, useLiveRefresh } from './liveRefresh';
 
 const A = S.admin;
@@ -229,13 +229,15 @@ export default function AdminBookOrders({ view = 'active' }) {
     }
   };
 
+  // La commande dont la fenêtre d'envoi au transporteur est ouverte (bouton « إرسال » de la ligne).
+  const [sendFor, setSendFor] = useState(null);
   const openOrder = (o) => { setOpenId(o.id); setOpenRef(o.kind === 'incomplete' ? A.incomplete.mark : o.reference); };
   const deliveryCell = (o) => (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-1.5">
         <DeliveryPill status={o.deliveryStatus} />
         {!o.carrier && o.kind !== 'incomplete' && o.callStatus === 'confirmed' && o.deliveryStatus === null && (
-          <button type="button" onClick={(e) => { e.stopPropagation(); openOrder(o); }} className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 font-inter text-xs font-semibold text-violet-700 hover:bg-violet-100">
+          <button type="button" onClick={(e) => { e.stopPropagation(); setRowProblem(null); setSendFor(o); }} className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-violet-600 px-3 py-1.5 font-inter text-xs font-semibold text-white hover:bg-violet-700">
             <Truck size={13} />{A.carrier.sendShort}
           </button>
         )}
@@ -421,6 +423,18 @@ export default function AdminBookOrders({ view = 'active' }) {
             orderId={openId}
             onChange={replaceRow}
             onDeleted={() => { closeModal(); reload(); reloadStats(); }}
+          />
+        )}
+      </Modal>
+
+      {/* L'envoi au transporteur, depuis la liste : sans ouvrir la fiche (BOOKS_STORE.md §2septies). */}
+      <Modal open={sendFor !== null} onClose={() => setSendFor(null)} size="lg" title={sendFor ? `${A.carrier.send} · ${sendFor.reference}` : A.carrier.send} closeLabel={A.carrier.cancel}>
+        {sendFor !== null && (
+          <CarrierSendPanel
+            order={sendFor}
+            token={token}
+            onCancel={() => setSendFor(null)}
+            onSent={(order) => { replaceRow(order); setSendFor(null); }}
           />
         )}
       </Modal>
