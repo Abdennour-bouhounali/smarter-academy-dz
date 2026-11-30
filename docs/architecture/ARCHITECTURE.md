@@ -181,6 +181,12 @@ GET  /contact         (auth:sanctum + can:admin) → admin-only; the one real cr
   - **Display**: `utils/userDisplay.js` — `getDisplayName` (first name, for greetings and the sidebar), `getFullName` (profile), `getInitials` (Arabic initials separated by a thin space so they don't join into a word). The email local part is only a fallback for an admin without a name.
 - **Session mechanism:** Sanctum bearer tokens (personal access tokens), stored in the frontend's `localStorage`, sent as `Authorization: Bearer <token>`. Not Sanctum's SPA cookie mode — the frontend has no cookie/CSRF-cookie flow, and this wasn't changed in Phase 4 (see `docs/reports/ARCHITECTURE_FOUNDATION_AUDIT.md`/`docs/reports/AUTHENTICATION_FOUNDATION_REPORT.md` for why bearer tokens were kept rather than migrated).
 - **Expiration:** tokens now expire (`SANCTUM_TOKEN_EXPIRATION` env var, default 30 days) — previously `null` (never expired).
+  **Exception since 2026-11-29 — the dashboard accounts (admin, `book_manager`):** their token SLIDES — it lives as
+  long as it is used at least once every 30 days (`App\Models\PersonalAccessToken::stillAlive`, plugged with
+  `Sanctum::authenticateAccessTokensUsing`; server-side truth = `last_used_at`). The `/auth/me` weekly renewal of
+  2026-11-24 is removed. Students, teachers and parents keep the absolute 30 days. Never schedule
+  `sanctum:prune-expired` as is: it prunes by creation date and would kill living dashboard tokens.
+  See `BOOKS_STORE.md` §6quater.
 - **Authorization boundary:** two Laravel Gates in `AppServiceProvider::boot()` — `admin` (`can:admin`, the whole `/admin` API) and `teacher` (`can:teacher`, the whole `/teacher` API) — plus the first Policy, `ClassroomPolicy`, for ownership of a class. Entitlements (plan limits and features) are a third layer resolved by `PlanEntitlementResolver`. See `TEACHER_CLASSROOM_ARCHITECTURE.md` §1.
 - **Frontend route guard:** `<ProtectedRoute allowedRoles={[...]} />` (default `['admin']`, preserving the pre-Phase-4 behavior at the one existing call site, `/admin`). Role-checking logic is the pure, tested `hasRequiredRole()` in `packages/core/auth.js` (imported as `@smarter-academy/core`), not inline JSX.
 - **Not built:** per-student data of any kind (see §1) — this section is identity and session only.

@@ -5,7 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Domain\Admin\ActivityLogger;
 use App\Domain\Books\BookPresenter;
 use App\Domain\Books\DeliveryFees;
+use App\Domain\Books\DeliveryPayment;
+use App\Domain\Books\OrderNumber;
+use App\Domain\Books\Wilayas;
 use App\Http\Controllers\Controller;
+use App\Models\Book;
 use App\Models\BookOrder;
 use App\Models\BookOrderEvent;
 use App\Models\BookOrderPayment;
@@ -15,19 +19,43 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Le suivi des commandes de livres : liste filtrée, états (avec transitions
- * contrôlées), frais et mode de livraison corrigeables après coup, paiements en lignes.
+ * Le suivi des commandes de livres : liste filtrée, deux états libres (l'appel,
+ * le colis), frais et mode de livraison corrigeables après coup, paiements en lignes.
+ *
+ * Portées (`scope`) : `active` (défaut) — en cours ; `ended` — livrées, retournées ou
+ * annulées ; `all` — sans condition (la page des seules lignes incomplètes, avec `kind`). Les
+ * lignes INCOMPLÈTES (formulaire jamais envoyé) y vivent comme les autres (owner, 2026-11-29) ;
+ * le filtre `kind` les isole. Les filtres s'appliquent DANS la liste.
+ * Une commande livrée est encaissée toute seule (DeliveryPayment).
  */
 class AdminBookOrderController extends Controller
 {
+    /** Ce que l'administration complète sur une ligne incomplète : clé de l'API => colonne. */
+    private const COLUMNS = ['customerName' => 'customer_name', 'wilaya' => 'wilaya', 'commune' => 'commune', 'quantity' => 'quantity'];
+
     public function __construct(private ActivityLogger $logger) {}
 
     public function index(Request $request)
     {
         $query = BookOrder::with(['book:id,title,slug', 'payments']);
+        // Les deux genres vivent dans la même liste (owner, 2026-11-29) : une ligne incomplète est
+        // en cours ou terminée comme une commande. `kind` filtre DANS la portée.
+        // `all` : sans condition d'état — la page des seules lignes incomplètes (avec `kind`).
+        match ($request->query('scope')) {
+            'ended' => $query->ended(),
+            'all' => null,
+            default => $query->notEnded(),
+        };
+        if (in_array($kind = $request->query('kind'), BookOrder::KINDS, true)) {
+            $query->where('kind', $kind);
+        }
 
-        if ($status = $request->query('status')) {
-            $query->where('status', $status);
+        if ($call = $request->query('callStatus')) {
+            $query->where('call_status', $call);
+        }
+        // `deliveryStatus=none` : pas encore expédiée.
+        if ($delivery = $request->query('deliveryStatus')) {
+            $delivery === 'none' ? $query->whereNull('delivery_status') : $query->where('delivery_status', $delivery);
         }
         if ($bookId = $request->query('bookId')) {
             $query->where('book_id', (int) $bookId);
@@ -37,8 +65,10 @@ class AdminBookOrderController extends Controller
         }
         if ($search = trim((string) $request->query('search'))) {
             $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $search).'%';
+            // Le numéro actuel (A-001) OU l'ancien (BK-…, renuméroté le 2026-11-29).
             $query->where(fn ($q) => $q->where('customer_name', 'like', $like)
                 ->orWhere('reference', 'like', $like)
+                ->orWhere('legacy_reference', 'like', $like)
                 ->orWhere('phone', 'like', $like));
         }
 
@@ -61,26 +91,36 @@ class AdminBookOrderController extends Controller
 
     public function stats(Request $request)
     {
-        $orders = BookOrder::with('payments')
+        // Toutes les VRAIES commandes (terminées comprises) ; les lignes incomplètes n'entrent
+        // dans aucun chiffre, leur nombre est donné à part.
+        $orders = BookOrder::with('payments')->orders()
             ->when($request->query('bookId'), fn ($q, $id) => $q->where('book_id', (int) $id))
             ->get();
 
-        $byStatus = array_fill_keys(BookOrder::STATUSES, 0);
+        $byCall = array_fill_keys(BookOrder::CALL_STATUSES, 0);
+        $byDelivery = array_fill_keys(BookOrder::DELIVERY_STATUSES, 0);
         $expected = 0;   // commandes vivantes (ni annulées ni retournées)
         $delivered = 0;  // valeur livrée
+        $expectedBooks = 0;   // les mêmes, valeur des livres seule (sans livraison)
+        $deliveredBooks = 0;
         $collected = 0;  // encaissé net
         $toCollect = 0;  // livré mais pas (entièrement) encaissé
         $copies = 0;
 
         foreach ($orders as $o) {
-            $byStatus[$o->status]++;
+            $byCall[$o->call_status] = ($byCall[$o->call_status] ?? 0) + 1;
+            if ($o->delivery_status !== null) {
+                $byDelivery[$o->delivery_status] = ($byDelivery[$o->delivery_status] ?? 0) + 1;
+            }
             $paid = $o->paidAmount();
             $collected += $paid;
-            if (! in_array($o->status, [BookOrder::CANCELLED, BookOrder::RETURNED], true)) {
+            if ($o->isLive()) {
                 $expected += $o->total();
+                $expectedBooks += $o->subtotal();
             }
-            if ($o->status === BookOrder::DELIVERED) {
+            if ($o->delivery_status === BookOrder::DELIVERED) {
                 $delivered += $o->total();
+                $deliveredBooks += $o->subtotal();
                 $copies += $o->quantity;
                 $toCollect += max(0, $o->total() - $paid);
             }
@@ -88,12 +128,18 @@ class AdminBookOrderController extends Controller
 
         return response()->json([
             'totalOrders' => $orders->count(),
-            'byStatus' => $byStatus,
+            'byCall' => $byCall,
+            'byDelivery' => $byDelivery,
             'expectedRevenue' => $expected,
             'deliveredRevenue' => $delivered,
+            'expectedBooksRevenue' => $expectedBooks,
+            'deliveredBooksRevenue' => $deliveredBooks,
             'collected' => $collected,
             'toCollect' => $toCollect,
             'copiesDelivered' => $copies,
+            'incompleteOrders' => BookOrder::incomplete()
+                ->when($request->query('bookId'), fn ($q, $id) => $q->where('book_id', (int) $id))
+                ->count(),
         ]);
     }
 
@@ -102,21 +148,44 @@ class AdminBookOrderController extends Controller
         return response()->json(['order' => $this->present($this->find($id))]);
     }
 
+    /**
+     * L'appel et le colis, chacun corrigé LIBREMENT (owner, 2026-11-24 : une erreur de clic
+     * se reprend) — aucune transition imposée. `deliveryStatus: null` = pas encore expédiée.
+     * Chaque changement laisse une ligne dans l'historique.
+     */
     public function updateStatus(Request $request, int $id)
     {
-        $data = $request->validate(['status' => ['required', Rule::in(BookOrder::STATUSES)]]);
+        $data = $request->validate([
+            'callStatus' => ['sometimes', 'required', Rule::in(BookOrder::CALL_STATUSES)],
+            'deliveryStatus' => ['sometimes', 'nullable', Rule::in(BookOrder::DELIVERY_STATUSES)],
+        ]);
+        if ($data === []) {
+            throw ValidationException::withMessages(['callStatus' => ['Aucun état à changer.']]);
+        }
         $order = $this->find($id);
-
-        if (! $order->canMoveTo($data['status'])) {
-            throw ValidationException::withMessages(['status' => ["Transition impossible : {$order->status} → {$data['status']}."]]);
+        $before = ['callStatus' => $order->call_status, 'deliveryStatus' => $order->delivery_status];
+        // Un colis ne part pas sans nom, wilaya et commune ; avec eux, la ligne devient une commande.
+        $ships = ($data['deliveryStatus'] ?? null) !== null;
+        if ($ships && $order->isIncomplete() && ($missing = $this->missing($order)) !== []) {
+            throw ValidationException::withMessages(['deliveryStatus' => ['Un colis ne part pas sans '.implode(', ', $missing).' : complétez la commande d’abord.']]);
         }
 
-        $from = $order->status;
-        DB::transaction(function () use ($order, $data, $request, $from) {
-            $order->update(['status' => $data['status']]);
-            $this->event($order, 'status', $from, $data['status'], $request);
+        DB::transaction(function () use ($order, $data, $request, $ships) {
+            if (array_key_exists('callStatus', $data) && $data['callStatus'] !== $order->call_status) {
+                $this->event($order, 'call_status', $order->call_status, $data['callStatus'], $request);
+                $order->call_status = $data['callStatus'];
+            }
+            if (array_key_exists('deliveryStatus', $data) && $data['deliveryStatus'] !== $order->delivery_status) {
+                $this->event($order, 'delivery_status', $order->delivery_status, $data['deliveryStatus'], $request);
+                $order->delivery_status = $data['deliveryStatus'];
+            }
+            if ($ships) {
+                $this->completeIfReady($order, $request);
+            }
+            $order->save();
+            DeliveryPayment::sync($order, $request->user());
         });
-        $this->logger->log($request->user(), ActivityLogger::BOOK_ORDER_STATUS, 'book_order', $order->id, ['status' => $from], ['status' => $data['status']]);
+        $this->logger->log($request->user(), ActivityLogger::BOOK_ORDER_STATUS, 'book_order', $order->id, $before, ['callStatus' => $order->call_status, 'deliveryStatus' => $order->delivery_status]);
 
         return response()->json(['order' => $this->present($order)]);
     }
@@ -134,10 +203,35 @@ class AdminBookOrderController extends Controller
             'deliveryFee' => 'nullable|integer|min:0|max:100000',
             'deliveryMode' => ['nullable', Rule::in(DeliveryFees::MODES)],
             'adminNote' => 'nullable|string|max:2000',
+            // Une ligne INCOMPLÈTE seulement : l'administration la complète au rappel.
+            'customerName' => 'sometimes|nullable|string|max:150',
+            'wilaya' => ['sometimes', 'nullable', 'string', Rule::in(Wilayas::labels())],
+            'commune' => 'sometimes|nullable|string|max:120',
+            'quantity' => 'sometimes|required|integer|min:1|max:10',
         ]);
         $order = $this->find($id);
+        $customer = array_intersect_key($data, self::COLUMNS);
+        if ($customer !== [] && ! $order->isIncomplete()) {
+            throw ValidationException::withMessages(['kind' => ['Seule une commande incomplète se complète ici.']]);
+        }
 
-        DB::transaction(function () use ($order, $data, $request) {
+        DB::transaction(function () use ($order, $data, $customer, $request) {
+            foreach ($customer as $key => $value) {
+                $column = self::COLUMNS[$key];
+                $value = is_string($value) ? (trim($value) === '' ? null : trim($value)) : $value;
+                if ($value !== $order->{$column}) {
+                    $this->event($order, $column, $order->{$column} === null ? null : (string) $order->{$column}, $value === null ? null : (string) $value, $request);
+                    $order->{$column} = $value;
+                }
+            }
+            // Pas encore une commande : une wilaya complétée prend le tarif, sauf frais saisi à côté.
+            if ($order->isDirty('wilaya') && ! array_key_exists('deliveryFee', $data) && $order->delivery_mode) {
+                $fee = $order->wilaya ? DeliveryFees::fee($order->wilaya, $order->delivery_mode) : null;
+                if ($fee !== $order->delivery_fee) {
+                    $this->event($order, 'delivery_fee', (string) $order->delivery_fee, (string) $fee, $request);
+                    $order->delivery_fee = $fee;
+                }
+            }
             if (array_key_exists('deliveryFee', $data) && $data['deliveryFee'] !== $order->delivery_fee) {
                 $this->event($order, 'delivery_fee', (string) $order->delivery_fee, (string) $data['deliveryFee'], $request);
                 $order->delivery_fee = $data['deliveryFee'];
@@ -149,9 +243,14 @@ class AdminBookOrderController extends Controller
             if (array_key_exists('adminNote', $data)) {
                 $order->admin_note = $data['adminNote'];
             }
+            // La sauvegarde qui complète nom, wilaya et commune fait de la ligne une commande.
+            if ($customer !== []) {
+                $this->completeIfReady($order, $request);
+            }
             $order->save();
+            DeliveryPayment::sync($order, $request->user());
         });
-        $this->logger->log($request->user(), ActivityLogger::BOOK_ORDER_UPDATED, 'book_order', $order->id, null, ['deliveryFee' => $order->delivery_fee, 'deliveryMode' => $order->delivery_mode]);
+        $this->logger->log($request->user(), ActivityLogger::BOOK_ORDER_UPDATED, 'book_order', $order->id, null, ['deliveryFee' => $order->delivery_fee, 'deliveryMode' => $order->delivery_mode] + ($customer !== [] ? ['completed' => array_keys($customer)] : []));
 
         return response()->json(['order' => $this->present($order)]);
     }
@@ -182,6 +281,8 @@ class AdminBookOrderController extends Controller
                 'recorded_by' => $request->user()->id,
             ]);
             $this->event($order, $data['kind'], null, (string) $data['amount'], $request);
+            // Une commande livrée : la ligne automatique se réduit d'autant.
+            DeliveryPayment::sync($order, $request->user());
         });
         $this->logger->log($request->user(), ActivityLogger::BOOK_ORDER_PAYMENT, 'book_order', $order->id, null, ['kind' => $data['kind'], 'amount' => $data['amount']]);
 
@@ -191,24 +292,58 @@ class AdminBookOrderController extends Controller
     public function removePayment(Request $request, int $id)
     {
         $payment = BookOrderPayment::findOrFail($id);
+        if ($payment->automatic) {
+            throw ValidationException::withMessages(['payment' => ['Le paiement automatique suit l’état « Livrée » : changez l’état, pas la ligne.']]);
+        }
         $order = $this->find($payment->book_order_id);
-        $payment->delete();
+        DB::transaction(function () use ($payment, $order, $request) {
+            $payment->delete();
+            DeliveryPayment::sync($order, $request->user());
+        });
         $this->logger->log($request->user(), ActivityLogger::BOOK_ORDER_PAYMENT_REMOVED, 'book_order', $order->id, ['amount' => $payment->amount, 'kind' => $payment->kind], null);
 
         return response()->json(['order' => $this->present($order)]);
     }
 
-    /** Seule une commande annulée ou retournée peut être supprimée de la liste. */
+    /** Seule une commande annulée ou retournée — ou une ligne incomplète — peut être supprimée. */
     public function destroy(Request $request, int $id)
     {
         $order = $this->find($id);
-        if (! in_array($order->status, [BookOrder::CANCELLED, BookOrder::RETURNED], true)) {
-            throw ValidationException::withMessages(['status' => ['Seule une commande annulée ou retournée peut être supprimée.']]);
+        if (! $order->isDeletable()) {
+            throw ValidationException::withMessages(['status' => ['Seule une commande annulée, retournée ou incomplète peut être supprimée.']]);
         }
         $order->delete();
         $this->logger->log($request->user(), ActivityLogger::BOOK_ORDER_DELETED, 'book_order', $id, ['reference' => $order->reference], null);
 
         return response()->json(['success' => true]);
+    }
+
+    /** Ce qui manque à une ligne incomplète pour être une commande (noms de l'API). */
+    private function missing(BookOrder $order): array
+    {
+        return array_keys(array_filter(
+            ['customerName' => $order->customer_name, 'wilaya' => $order->wilaya, 'commune' => $order->commune],
+            fn ($value) => blank($value),
+        ));
+    }
+
+    /**
+     * Une ligne incomplète dont le nom, la wilaya et la commune sont là DEVIENT une commande
+     * (owner, 2026-11-29 : plus d'étape « convertir ») — prix unitaire figé au prix EN VIGUEUR,
+     * événement `kind`, journal. Elle entre alors dans les chiffres.
+     */
+    private function completeIfReady(BookOrder $order, Request $request): void
+    {
+        if (! $order->isIncomplete() || $this->missing($order) !== []) {
+            return;
+        }
+        $order->kind = BookOrder::KIND_ORDER;
+        // Son numéro de commande (A-001…) — sous le verrou du compteur, dans la transaction appelante.
+        $order->reference = OrderNumber::next();
+        // La relation chargée par find() ne porte pas le prix.
+        $order->unit_price = Book::whereKey($order->book_id)->value('price') ?? $order->unit_price;
+        $this->event($order, 'kind', BookOrder::KIND_INCOMPLETE, BookOrder::KIND_ORDER, $request);
+        $this->logger->log($request->user(), ActivityLogger::BOOK_ORDER_CONVERTED, 'book_order', $order->id, ['kind' => BookOrder::KIND_INCOMPLETE], ['kind' => BookOrder::KIND_ORDER, 'unitPrice' => $order->unit_price]);
     }
 
     private function find(int $id): BookOrder

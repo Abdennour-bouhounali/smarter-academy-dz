@@ -30,12 +30,15 @@ class WebPushSender implements PushSender
         }
 
         $expired = [];
+        // Durée de garde et urgence : par message (AdminPush::TTL), jamais dans le contenu.
+        $options = ['TTL' => (int) ($payload['ttl'] ?? AdminPush::DEFAULT_TTL), 'urgency' => $payload['urgency'] ?? 'high'];
+        unset($payload['ttl'], $payload['urgency']);
         try {
             $webPush = new WebPush(['VAPID' => [
                 'subject' => config('services.webpush.subject') ?: config('app.url'),
                 'publicKey' => config('services.webpush.public_key'),
                 'privateKey' => config('services.webpush.private_key'),
-            ]], ['TTL' => 3600, 'urgency' => 'high']);
+            ]], $options);
 
             $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             foreach ($subscriptions as $sub) {
@@ -51,7 +54,8 @@ class WebPushSender implements PushSender
                 if ($report->isSubscriptionExpired()) {
                     $expired[] = $report->getEndpoint();
                 } elseif (! $report->isSuccess()) {
-                    Log::warning('webpush.failed', ['reason' => $report->getReason()]);
+                    // Pas retiré (une panne passagère du service n'est pas un appareil perdu) ; journalisé.
+                    Log::warning('webpush.failed', ['reason' => $report->getReason(), 'host' => parse_url($report->getEndpoint(), PHP_URL_HOST)]);
                 }
             }
         } catch (Throwable $e) {

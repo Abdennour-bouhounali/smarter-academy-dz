@@ -185,12 +185,14 @@ class AuthController extends Controller
         ], 401);
     }
 
+    /**
+     * Le compte connecté. La session du tableau de bord n'a plus besoin d'un jeton neuf (le
+     * renouvellement hebdomadaire du 2026-11-24 est retiré le 2026-11-29) : elle GLISSE sur la
+     * dernière utilisation du jeton (PersonalAccessToken::stillAlive).
+     */
     public function me(Request $request)
     {
-        return response()->json([
-            'success' => true,
-            'user' => UserPresenter::format($request->user()),
-        ]);
+        return response()->json(['success' => true, 'user' => UserPresenter::format($request->user())]);
     }
 
     public function logout(Request $request)

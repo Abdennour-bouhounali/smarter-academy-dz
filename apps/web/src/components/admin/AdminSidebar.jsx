@@ -7,6 +7,20 @@ import { AuthContext } from '../../context/AuthContext';
 import { adminNavSectionsFor } from '../../data/adminNavigation';
 import { getDisplayName, getInitials } from '../../utils/userDisplay';
 import { ADMIN_GRADIENT } from '../../pages/admin/adminUi';
+import { useBookAlerts } from '../../pages/admin/books/useBookAlerts';
+
+/** La pastille « جديد » d'un lien : le nombre de nouveautés depuis la dernière visite (BOOKS_STORE.md §6quater). */
+function NewBadge({ count, active }) {
+  if (!count) return null;
+  return (
+    <span
+      aria-label={String(count)}
+      className={`ms-auto inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 font-inter text-[11px] font-bold leading-5 ${active ? 'bg-white text-violet-700' : 'bg-nav-alert text-white'}`}
+    >
+      <bdi dir="ltr">{count > 99 ? '99+' : count}</bdi>
+    </span>
+  );
+}
 
 /**
  * La barre latérale de l'administration.
@@ -40,6 +54,7 @@ export default function AdminSidebar({ collapsed, onToggle }) {
   const { user, logout } = useContext(AuthContext);
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
+  const alerts = useBookAlerts();
 
   // Un lien qui porte une query (« جديدة », « موقوفون ») n'est actif que si la
   // query correspond aussi — sinon les quatre onglets d'une section
@@ -125,8 +140,12 @@ export default function AdminSidebar({ collapsed, onToggle }) {
                     }`}
                     style={active ? { background: ADMIN_GRADIENT } : undefined}
                   >
-                    <Icon size={18} className="flex-shrink-0" />
+                    <span className="relative flex-shrink-0">
+                      <Icon size={18} />
+                      {collapsed && alerts[link.badge] > 0 && <span className="absolute -end-1 -top-1 h-2 w-2 rounded-full bg-nav-alert" aria-hidden="true" />}
+                    </span>
                     {!collapsed && <span className="truncate">{label}</span>}
+                    {!collapsed && <NewBadge count={alerts[link.badge]} active={active} />}
                   </NavLink>
                 );
               })}
@@ -204,6 +223,9 @@ export function AdminMobileBar() {
   const [open, setOpen] = useState(false);
   const { pathname, search } = useLocation();
   const { user } = useContext(AuthContext);
+  const alerts = useBookAlerts();
+  // Le menu fermé dit qu'il y a du nouveau (le gestionnaire ouvre l'application sur son téléphone).
+  const anyNew = Object.values(alerts).some((n) => n > 0);
 
   const isActive = (link) => {
     if (link.matchQuery) return pathname === link.path.split('?')[0] && search.includes(link.matchQuery);
@@ -228,7 +250,7 @@ export function AdminMobileBar() {
           className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100"
         >
           {/* Icônes SÉMANTIQUES (menu / fermer) : jamais mises en miroir. */}
-          {open ? <X size={18} /> : <Menu size={18} />}
+          {open ? <X size={18} /> : <span className="relative"><Menu size={18} />{anyNew && <span className="absolute -end-1 -top-1 h-2 w-2 rounded-full bg-nav-alert" aria-hidden="true" />}</span>}
         </button>
       </header>
 
@@ -259,6 +281,7 @@ export function AdminMobileBar() {
                     >
                       <Icon size={18} className="flex-shrink-0" />
                       <span className="truncate">{t(link.labelKey)}</span>
+                      <NewBadge count={alerts[link.badge]} active={active} />
                     </NavLink>
                   );
                 })}

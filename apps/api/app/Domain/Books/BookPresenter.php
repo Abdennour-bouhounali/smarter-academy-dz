@@ -7,6 +7,7 @@ use App\Models\BookMessage;
 use App\Models\BookOrder;
 use App\Models\BookOrderEvent;
 use App\Models\BookOrderPayment;
+use App\Models\BookPrice;
 
 /** La forme JSON des objets de la librairie — un seul endroit, public et admin. */
 final class BookPresenter
@@ -47,7 +48,12 @@ final class BookPresenter
     {
         $data = [
             'id' => $order->id,
+            // A-001… ; une ligne incomplète porte une référence provisoire (DRAFT-…) que l'écran
+            // n'affiche pas. `legacyReference` : l'ancien numéro (BK-…) d'avant le 2026-11-29.
             'reference' => $order->reference,
+            'legacyReference' => $order->legacy_reference,
+            // `order` | `incomplete` (formulaire rempli, jamais envoyé — BOOKS_STORE.md §2).
+            'kind' => $order->kind ?? BookOrder::KIND_ORDER,
             'book' => $order->book ? ['id' => $order->book->id, 'title' => $order->book->title, 'slug' => $order->book->slug] : null,
             'customerName' => $order->customer_name,
             'phone' => $order->phone,
@@ -62,8 +68,8 @@ final class BookPresenter
             'total' => $order->total(),
             'paidAmount' => $order->paidAmount(),
             'paymentStatus' => $order->paymentStatus(),
-            'status' => $order->status,
-            'allowedStatuses' => BookOrder::TRANSITIONS[$order->status] ?? [],
+            'callStatus' => $order->call_status,
+            'deliveryStatus' => $order->delivery_status,
             'createdAt' => $order->created_at,
             'updatedAt' => $order->updated_at,
         ];
@@ -80,6 +86,8 @@ final class BookPresenter
                     'method' => $p->method,
                     'note' => $p->note,
                     'receivedAt' => $p->received_at,
+                    // La ligne posée par « Livrée » (DeliveryPayment) : elle suit l'état, ne se supprime pas.
+                    'automatic' => (bool) $p->automatic,
                 ])->values(),
                 'events' => $order->events->map(fn (BookOrderEvent $e) => [
                     'id' => $e->id,
@@ -93,6 +101,22 @@ final class BookPresenter
         }
 
         return $data;
+    }
+
+    /** Une ligne de l'historique du prix ; `until` = la date de la ligne suivante, null = en vigueur. */
+    public static function price(BookPrice $row, $until): array
+    {
+        $by = $row->author;
+
+        return [
+            'id' => $row->id,
+            'price' => $row->price,
+            'from' => $row->effective_from,
+            'until' => $until,
+            'current' => $until === null,
+            'by' => $by ? (trim(($by->first_name ?? '').' '.($by->last_name ?? '')) ?: $by->email) : null,
+            'note' => $row->note,
+        ];
     }
 
     public static function message(BookMessage $m): array

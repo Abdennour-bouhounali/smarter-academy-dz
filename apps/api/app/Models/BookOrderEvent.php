@@ -9,6 +9,11 @@ class BookOrderEvent extends Model
 {
     protected $fillable = ['book_order_id', 'type', 'from_value', 'to_value', 'user_id'];
 
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(BookOrder::class, 'book_order_id');
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

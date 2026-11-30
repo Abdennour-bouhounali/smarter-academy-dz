@@ -1,4 +1,4 @@
-import { useCallback, useContext, useState } from 'react';
+import { useCallback, useContext, useEffect, useState } from 'react';
 import { Mail } from 'lucide-react';
 import { AuthContext } from '../../../context/AuthContext';
 import { AdminPage, formatDate, Num, input } from '../adminUi';
@@ -7,7 +7,8 @@ import { EmptyState } from '../../../components/admin/ui/states';
 import { FilterBar, SelectFilter, Pagination } from '../../../components/admin/ui/FilterBar';
 import { useAdminResource } from '../../../hooks/useAdminResource';
 import { useDocumentMeta } from '../../../hooks/useDocumentMeta';
-import { fetchBookMessages, updateBookMessage } from '../../../features/books/bookService';
+import { fetchBookMessages, markBookAlertsSeen, updateBookMessage } from '../../../features/books/bookService';
+import { announceBookAlerts } from './liveRefresh';
 import { S } from '../../../features/books/strings';
 
 const A = S.admin;
@@ -21,6 +22,10 @@ export default function AdminBookMessages() {
   const [page, setPage] = useState(1);
   const loader = useCallback((t) => fetchBookMessages(t, { status, page }), [status, page]);
   const { data, loading, error, reload } = useAdminResource(loader, [loader]);
+  // Ouvrir la boîte = avoir vu les messages arrivés (la pastille de la barre latérale s'éteint).
+  useEffect(() => {
+    if (token) markBookAlertsSeen(token, 'book_message').then(announceBookAlerts).catch(() => {});
+  }, [token]);
 
   const change = async (id, body) => { await updateBookMessage(token, id, body); reload(); };
   const meta = data ? { current_page: data.page, last_page: data.lastPage, total: data.total, from: (data.page - 1) * 20 + 1, to: Math.min(data.page * 20, data.total) } : null;

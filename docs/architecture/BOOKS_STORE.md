@@ -23,8 +23,9 @@ contact) est porté ; son backend est remplacé par l'API Laravel.
 | Table | Rôle |
 |---|---|
 | `books` | un livre : `slug`, titre, prix (DA, entier), `status` (`draft` \| `published`), `content` JSON (badge, stats, steps, highlights, faq), `gallery` JSON |
-| `book_orders` | une commande : client, wilaya/commune, adresse **facultative** (`NULL` depuis le 2026-11-13, migration `2026_11_13_000001`), `quantity`, `unit_price` **figé**, `delivery_mode` (`home` \| `desk` \| `NULL`, migration `2026_11_22_000001`), `delivery_fee` **NULLABLE** (calculé à la commande par le tarif, §2bis ; `NULL` = à fixer à l'appel), `status` |
-| `book_order_payments` | un encaissement = UNE ligne (`payment` ou `refund`, montant, méthode, date) |
+| `book_orders` | une commande — ou une commande **incomplète** (`kind`, §2quater, 2026-11-28 ; migration `2026_11_28_000001` : `kind` `order` \| `incomplete`, indexé ; `draft_token` ; `customer_name`, `wilaya`, `commune` deviennent `NULL`-ables) : client, wilaya/commune, adresse **facultative** (`NULL` depuis le 2026-11-13, migration `2026_11_13_000001`), `quantity`, `unit_price` **figé**, `delivery_mode` (`home` \| `desk` \| `NULL`, migration `2026_11_22_000001`), `delivery_fee` **NULLABLE** (calculé à la commande par le tarif, §2bis ; `NULL` = à fixer à l'appel), `call_status`, `delivery_status` (migration `2026_11_24_000001`, qui a remplacé `status`) |
+| `book_prices` | l'historique du prix d'un livre (migration `2026_11_28_000002`, §2ter) : `book_id`, `price`, `effective_from`, `changed_by` (`users`, `NULL` à la suppression du compte), `note` facultative |
+| `book_order_payments` | un encaissement = UNE ligne (`payment` ou `refund`, montant, méthode, date ; `automatic` — migration `2026_11_29_000001` — pour la ligne posée par « Livrée », §2quinquies) |
 | `book_order_events` | l'historique d'une commande (création, états, livraison, paiements) |
 | `book_messages` | la boîte de réception des formulaires de contact des pages livres |
 
@@ -33,17 +34,31 @@ Règles :
   `paymentStatus()` : `unpaid | partial | paid | overpaid`), jamais stockés.
 - Le prix d'une commande est figé : modifier le prix du livre ne réécrit pas
   les commandes reçues.
-- États : `pending → confirmed → in_way → delivered`, `→ cancelled` (avant
-  l'expédition), `→ returned` (depuis `in_way`/`delivered`). Transitions
-  contrôlées par `BookOrder::TRANSITIONS` (422 sinon). Seule une commande
-  annulée ou retournée peut être supprimée.
+- **Deux états indépendants (owner, 2026-11-24)**, chacun corrigé LIBREMENT à tout moment
+  (une erreur de clic se reprend ; aucune transition imposée, chaque changement est dans
+  l'historique — événements `call_status` / `delivery_status`) :
+  - l'appel `call_status` : `new` (Nouvelle, en attente) | `contacted` (Contactée) |
+    `no_answer` (Pas de réponse) | `confirmed` (Confirmée) | `cancelled` (Annulée) ;
+  - le colis `delivery_status` : `NULL` (Non expédiée) | `shipped` (Expédiée) |
+    `in_transit` (En livraison) | `delivered` (Livrée) | `returned` (Retour).
+  La migration a reporté l'ancien `status` : `pending`→new, `confirmed`→confirmed,
+  `in_way`→confirmed+in_transit, `delivered`/`returned`→confirmed+idem, `cancelled`→cancelled.
+  **Puis (owner, 2026-11-24) `2026_11_24_000002` a remis les anciennes commandes au premier état** :
+  `new` + non expédiée, sauf celles déjà traitées sous le nouveau système (au moins un événement
+  `call_status` / `delivery_status`) — l'ancien état unique n'est donc plus lisible que dans l'historique.
+  Une commande est « vivante » sauf annulée ou retournée (`BookOrder::isLive`) ; seule une
+  commande annulée ou retournée — ou une ligne incomplète — peut être supprimée.
+  Une commande est **TERMINÉE** (2026-11-28, `BookOrder::isEnded`, scope `ended` / `notEnded`) quand le
+  colis est livré ou retourné, ou l'appel annulé : elle quitte la page des commandes pour celle des
+  terminées (§4) ; rien n'est supprimé, et corriger l'état (libre) la ramène.
 - Un remboursement ne peut dépasser l'encaissé.
 - Le frais de livraison est **calculé par le SERVEUR à la commande** (§2bis) et figé sur
   la commande ; l'administrateur peut le corriger (`PATCH /admin/book-orders/{id}`).
 
-## 2bis. Frais de livraison par wilaya (2026-11-22)
+## 2bis. Frais de livraison par wilaya (2026-11-22 ; tarif remplacé le 2026-11-28)
 
-Le tarif du transporteur, donné par le propriétaire le 2026-11-22, est dans
+Le tarif du transporteur — celui du 2026-11-22, **remplacé le 2026-11-28 par le PDF du propriétaire**
+(Alger : 500 à domicile, 300 au bureau ; tout le tableau a changé) — est dans
 `App\Domain\Books\DeliveryFees` : par numéro de wilaya, deux montants en دج —
 **à domicile** (`home`) et **au bureau du transporteur / stop-desk** (`desk`). Pour
 changer un prix : cette table, et rien d'autre (le web la reçoit par `GET /books/wilayas`).
@@ -60,12 +75,145 @@ changer un prix : cette table, et rien d'autre (le web la reçoit par `GET /book
 - L'administrateur peut changer le mode à l'appel de confirmation (événement
   `delivery_mode` dans l'historique) ; **changer le mode ne recalcule PAS le frais** — il
   corrige le montant à côté.
-- La colonne « Annuler » du tableau du transporteur (0 partout) n'est pas reprise.
+- La colonne « Annuler » du tableau du 2026-11-22 et la colonne « Retour » du PDF du 2026-11-28
+  (0 partout) ne sont pas reprises. Les commandes reçues avant le 2026-11-28 gardent leur frais figé.
+
+## 2ter. Le prix d'un livre et son historique (2026-11-28)
+
+`books.price` reste **le prix EN VIGUEUR** (tout le lit : la vitrine, le formulaire, la barre
+collée, le Pixel, le serveur qui fige `unit_price`). Chaque création d'un livre et chaque
+changement de son prix écrivent **UNE ligne** dans `book_prices` (`effective_from` = maintenant,
+`changed_by`, `note`). La migration a donné à chaque livre existant une première ligne : son prix,
+depuis sa création, sans auteur.
+
+- **Le prix ne change que par une action** : « تغيير السعر » — `POST /admin/books/{id}/price`
+  (`price`, `note` facultative), porte `can:books` (administrateur ET gestionnaire, qui édite déjà
+  les fiches). La mise à jour générale `PUT /admin/books/{id}` accepte encore `price` (facultatif)
+  et le fait passer par LA même fonction, `Book::changePrice()` (transaction : livre + ligne).
+  Filet : les événements `created` / `updated` du modèle `Book` écrivent la ligne pour TOUTE
+  sauvegarde qui change le prix — l'historique ne peut pas être sauté. Même prix que l'actuel :
+  aucune ligne, aucune erreur. Journal : `book.price_changed` (ancien → nouveau).
+- **Les commandes gardent leur prix** : rien ne réécrit le `unit_price` d'une ligne `kind=order`
+  (prouvé par un test : prix, total et état du paiement inchangés ; la commande suivante prend le
+  nouveau prix). Une ligne **incomplète** n'est pas encore une commande : son `unit_price` suit le
+  prix courant (la liste l'affiche, « بسعر الكتاب الحالي ») et il est **figé au prix en vigueur
+  quand elle DEVIENT une commande** (envoi du visiteur ou conversion par l'administration).
+- **Historique** : `GET /admin/books/{id}/prices` (et la réponse de l'action) — le plus récent
+  d'abord : `price`, `from`, `until` (date de la ligne suivante ; `null` = en vigueur), `current`,
+  `by`, `note`, et, CALCULÉS par prix : `ordersCount` (commandes `kind=order` de ce livre à ce
+  `unit_price`), `copies`, `liveBooksValue` (prix × quantité des commandes vivantes, sans
+  livraison). Un prix revenu deux fois dans l'historique partage ses chiffres (ils se lisent par prix).
+- **Tableau de bord** : la fiche d'un livre (« الكتب », `BookPriceBox.jsx`) montre le prix actuel,
+  le formulaire « تغيير السعر » (nouveau prix, note, puis une confirmation : « الطلبات المستلمة تحتفظ
+  بسعرها، والطلبات الجديدة وحدها تأخذ السعر الجديد ») et le tableau de l'historique. Le champ
+  « السعر » du formulaire n'existe plus que pour un livre NOUVEAU.
+- **Fenêtre du cache public** : `bookCache.js` garde une fiche 5 min. Juste après un changement,
+  un visiteur peut lire l'ancien prix sur la page et dans le total du formulaire ; le serveur fige
+  le NOUVEAU. L'écran de succès affiche le montant RENVOYÉ par le serveur (`total`), le `Purchase`
+  du Pixel aussi, et le `Lead` prend `subtotal` du serveur depuis le 2026-11-28 : le visiteur voit le
+  bon montant dès la confirmation. La page de partage (§6bis, figée au build) se met à jour au
+  chargement (`__SA_BOOK_SNAPSHOT__` puis relecture de l'API).
+- Aucun texte du dépôt n'écrit le prix en dur (vérifié le 2026-11-28 : `BookSeeder` — qui ne
+  réécrit jamais une fiche existante —, migrations de contenu, `shareCards.json`, cartes OG). Le
+  contenu en base (`content` : FAQ, accroche) n'est pas dans le dépôt : à relire par le propriétaire.
+
+## 2quater. Les commandes incomplètes (2026-11-28)
+
+Un visiteur qui remplit le formulaire SANS l'envoyer laisse une ligne `kind = incomplete` dans
+`book_orders` — pour le rappeler. **Rien n'est gardé sans un téléphone algérien valide.**
+
+- `POST /books/{slug}/orders/draft` (limiteur nommé `book-order-drafts` : 30 / 10 min / IP ; même
+  pot de miel que la commande). Corps : `draftToken` (requis, 16–64, `[A-Za-z0-9-]`), `phone`
+  (requis, même règle `PHONE`), et facultatifs `customerName` (≤ 150, sans minimum), `wilaya` (de la
+  liste), `commune`, `email`, `customerNote`, `quantity` (1–10, défaut 1), `deliveryMode`.
+  Réponse : `{ success: true }` seulement — jamais un numéro de commande. **Aucune notification.**
+- Rien n'est enregistré si une commande `kind=order` de ce livre porte ce jeton, ou ce numéro
+  depuis moins de 48 h. Sinon UNE ligne est créée ou mise à jour : trouvée par son jeton (un numéro
+  corrigé reste la même ligne), sinon par livre + numéro ; créée avec une référence provisoire `DRAFT-…` (pas de numéro de commande, §2sexies), `call_status`
+  `new`, `unit_price` = prix courant, frais = tarif si wilaya et mode sont connus (sinon `NULL`) et
+  un événement `created` (`incomplete`). Une commande n'est jamais modifiée par cette route.
+- **L'envoi réel** (`POST /books/{slug}/orders`) accepte `draftToken` : la ligne incomplète de ce
+  livre trouvée par le jeton ou le numéro DEVIENT la commande (tous les champs réécrits, prix figé
+  au prix en vigueur, frais recalculé, `kind` → `order`, événement `kind` incomplete → order ; sa
+  date de création reste celle du brouillon ; ses états éventuels sont gardés). Les autres lignes
+  incomplètes de ce livre et de ce numéro sont supprimées. Notification et réponse inchangées.
+- **Administration (refaite le 2026-11-29, owner : « exactement comme les autres »)** : une ligne
+  incomplète vit à DEUX endroits (§4) — DANS la liste des commandes, mêlée aux autres, ET sur sa page
+  « الطلبات غير المكتملة » —, avec les mêmes colonnes, les mêmes états et la même fiche. `PATCH /admin/book-orders/{id}` accepte en plus, pour une ligne incomplète SEULEMENT (422
+  sinon), `customerName`, `wilaya` (de la liste), `commune`, `quantity` (1–10), chaque changement dans
+  l'historique ; une wilaya complétée prend le tarif si le mode est connu. **Plus d'étape « convertir »**
+  (route `…/convert` supprimée) : la sauvegarde de ces champs qui rend nom, wilaya ET commune présents
+  fait de la ligne une COMMANDE, toute seule — prix unitaire figé au prix en vigueur, événement `kind`,
+  journal `book_order.converted`. Même chose si l'on expédie (`deliveryStatus` non nul) une ligne déjà
+  complète (le visiteur avait tout rempli sans envoyer).
+  - L'appel (`call_status`) se suit librement sur une ligne incomplète (rappel du visiteur) ; annulée,
+    elle passe aux terminées comme une commande.
+  - **Un colis ne part pas** tant que nom, wilaya ou commune manque : un `deliveryStatus` non nul est
+    refusé (422 sur `deliveryStatus`, message clair) ; l'écran le dit avant même d'appeler le serveur.
+  - Une ligne incomplète se supprime définitivement (bouton corbeille dans la liste, une confirmation,
+    le `DELETE` existant) ; les vraies commandes gardent leur règle (annulées ou retournées seulement).
+  - Elle n'entre dans AUCUN chiffre (statistiques, compteur « الطلبات » du catalogue, historique du
+    prix) et n'a jamais de ligne de paiement automatique.
+- **Rien ne peut être récupéré pour les visiteurs d'AVANT le 2026-11-28** : leur brouillon ne vivait
+  que dans leur propre navigateur (`sessionStorage`), et le Pixel ne reçoit aucune donnée personnelle.
+- La politique de confidentialité (`Confidentialite.jsx`, §4 « مشاركة البيانات ») le dit : ce qui est
+  tapé dans le formulaire de commande est gardé avant l'envoi pour rappeler la personne, et effacé
+  à sa demande. (La date « آخر تحديث » n'a pas été changée : elle est liée à `privacy_version` du
+  serveur, qui redemanderait le consentement à tous les comptes — décision du propriétaire.)
+
+## 2quinquies. « Livrée » encaisse toute seule (2026-11-29)
+
+Owner : une commande livrée est payée à la livraison — plus besoin de saisir un paiement pour
+chaque colis, « Encaissé » suit tout seul.
+
+- `App\Domain\Books\DeliveryPayment::sync(order, by)` — UNE fonction, appelée après tout changement
+  de l'état du colis, du frais, de la quantité, du genre (incomplète → commande) et des paiements
+  saisis à la main. Commande (`kind=order`) **livrée** : la ligne AUTOMATIQUE (`automatic = true`,
+  `payment`, `cash_on_delivery`, `received_at` = sa création, `recorded_by` = le compte qui agit) est
+  créée ou ajustée à **total − paiements saisis à la main** ; si c'est ≤ 0, pas de ligne (supprimée si
+  elle existait). Non livrée (état corrigé, retour) : la ligne automatique est supprimée. Les lignes
+  saisies à la main ne sont jamais touchées. Chaque création, ajustement ou suppression laisse un
+  événement (`auto_payment`, `auto_payment_removed`).
+- **Remboursements** : ils ne sont PAS retranchés du calcul de la ligne automatique (écart volontaire
+  avec la formule « total − (paiements − remboursements) » du brief) — sinon la ligne automatique
+  grossirait d'autant et annulerait tout remboursement fait après livraison. Un remboursement reste
+  donc un vrai remboursement : l'encaissé baisse.
+- La ligne automatique ne se supprime pas à la main (`DELETE /admin/book-order-payments/{id}` → 422) :
+  elle suit l'état. La fiche la montre « عند التسليم — تلقائي ».
+- **Rattrapage** (migration `2026_11_29_000001`, constructeur de requêtes, rejouable — méthode publique
+  `backfill()`) : chaque commande DÉJÀ livrée et pas entièrement payée (paiements saisis) a reçu sa
+  ligne automatique, `received_at` = la dernière mise à jour de la commande, avec son événement.
+- La carte « الدفعات » de la fiche reste (correction, remboursement, CCP avant livraison) mais est
+  **repliée** : son titre dit l'encaissé, on l'ouvre si besoin. « Livré non encaissé » vaudra
+  normalement 0 ; la carte est gardée (elle révèle un remboursement ou une correction à la main).
+
+## 2sexies. Les numéros de commande courts (2026-11-29)
+
+Owner : « A-001, A-002 … A-100, B-001 … » au lieu de `BK-261128-KAEH`.
+
+- `App\Domain\Books\OrderNumber::format(n)` : 100 commandes par lettre — le n-ième numéro a la lettre
+  d'indice `(n−1) div 100` (A … Z, puis AA, AB… comme les colonnes d'un tableur) et le numéro
+  `((n−1) mod 100) + 1` sur trois chiffres : 1 → A-001, 100 → A-100, 101 → B-001, 2600 → Z-100,
+  2601 → AA-001 (`tests/Unit/Books/OrderNumberTest.php`).
+- Le n vient d'un COMPTEUR du serveur (`book_order_counters`, ligne `order`) lu et incrémenté SOUS VERROU
+  DE LIGNE dans la transaction qui crée la commande (`OrderNumber::next`) : deux commandes simultanées
+  n'ont jamais le même numéro ; un numéro n'est jamais réutilisé, même après une suppression.
+- Un numéro est pris quand une ligne DEVIENT une commande (envoi du visiteur, ou complétion par
+  l'administration) : une ligne incomplète n'en consomme pas — elle porte une référence interne
+  provisoire `DRAFT-…`, jamais affichée (la liste montre « غير مكتمل », la fenêtre « غير مكتمل » comme titre).
+- Le faux succès du pot de miel répond un numéro de la même forme, sans toucher au compteur.
+- **Les commandes reçues avant le 2026-11-29 ont été RENUMÉROTÉES** (migration `2026_11_29_000002`,
+  rejouable) dans l'ordre de réception (`created_at`, puis `id`) : la plus ancienne est A-001, le compteur
+  reprend après la dernière. Leur ANCIEN numéro (BK-…, celui que le client a reçu et l'`eventID` du
+  `Purchase` Meta) est gardé dans `book_orders.legacy_reference` : la fiche le montre (« الرقم القديم »)
+  et la recherche de l'administration trouve une commande par l'un ou l'autre. Les lignes incomplètes ont
+  reçu `DRAFT-<id>`. `down()` remet l'ancien numéro.
 
 ## 3. API (`/api/v1`)
 
 Public (`BookStoreController`) : `GET /books`, `GET /books/{slug}`,
 `GET /books/wilayas`, `POST /books/{slug}/orders` (limiteur nommé `book-orders` : 8 / 10 min / IP),
+`POST /books/{slug}/orders/draft` (commande incomplète, `book-order-drafts` : 30 / 10 min / IP, §2quater),
 `POST /books/messages` (`book-messages` : 5 / 10 min / IP). Limiteurs NOMMÉS
 (`AppServiceProvider`) : un `throttle:8,10` en ligne partagerait sa clé « domaine|IP »
 avec les autres routes publiques et la navigation l'épuiserait. Un livre en brouillon répond 404.
@@ -77,10 +225,21 @@ facultatif) et répond `deliveryFee` et `total` (§2bis). L'adresse n'est plus
 demandée par le formulaire (`address` : `nullable`) ; la commune reste une chaîne
 libre côté serveur (le client la choisit dans la liste officielle).
 
-Admin (`can:books` — l'administrateur ET le gestionnaire `book_manager`, §6ter — `/admin/…`) : `books` (liste, création, mise à jour),
-`book-orders` (liste filtrable `status|bookId|wilaya|paymentStatus|search`,
-`stats`, fiche, `PATCH` livraison (frais, mode)/note, `PATCH …/status`, `POST …/payments`,
-`DELETE`), `book-order-payments/{id}` (DELETE), `book-messages` (liste, PATCH
+Admin (`can:books` — l'administrateur ET le gestionnaire `book_manager`, §6ter — `/admin/…`) : `books` (liste, création, mise à jour ;
+`GET …/{id}/prices`, `POST …/{id}/price` — §2ter),
+`book-orders` (liste `scope=active` (défaut : non terminées) `| ended` (terminées) `| all` (sans
+condition d'état : la page des lignes incomplètes) — les DEUX genres dans chaque portée depuis le
+2026-11-29 —, filtrable DANS la portée
+`kind|callStatus|deliveryStatus|bookId|wilaya|paymentStatus|search` (`kind` = `order` | `incomplete`),
+`deliveryStatus=none` = pas encore expédiée ; `stats` → `byCall`, `byDelivery` et les montants sur
+TOUTES les commandes `kind=order` (terminées comprises, incomplètes exclues), plus
+`expectedBooksRevenue` / `deliveredBooksRevenue` (prix × quantité, sans livraison, sur les mêmes
+commandes que `expectedRevenue` / `deliveredRevenue`) et `incompleteOrders` (le nombre de lignes
+incomplètes, à part) ;
+fiche (avec `kind`), `PATCH` livraison (frais, mode)/note (+ nom, wilaya, commune, quantité d'une
+ligne incomplète), `PATCH …/status` (`{ callStatus?, deliveryStatus? }`,
+libres ; un colis refusé sur une ligne incomplète à qui il manque nom, wilaya ou commune), `POST …/payments`,
+`DELETE`), `book-order-payments/{id}` (DELETE ; 422 pour la ligne automatique, §2quinquies), `book-messages` (liste, PATCH
 état/note). Gestes journalisés (`ActivityLogger::BOOK_*`). Les formes JSON
 sont dans `Domain/Books/BookPresenter.php` (camelCase).
 Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gestionnaires eux-mêmes
@@ -101,9 +260,43 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
   `@SmartMathProtocol` sur YouTube et Facebook (2026-10-20, migration
   `2026_10_20_000001_add_socials_to_smart_protocol_book` — le seeder n'écrase pas une fiche existante).
 - Admin : `pages/admin/books/` — `BookOrders` (chiffres + liste),
-  `BookOrderDetail` (état, livraison, paiements, historique),
+  `OrderDetailPanel` (la fiche : client, les deux états, montants, livraison, paiements,
+  historique replié), `BookOrderDetail` (la même fiche en page — l'adresse des notifications),
+  `orderUi.jsx` (couleurs, sélecteurs d'état en pastille, « copier le numéro »),
   `BookCatalog` (fiches), `BookMessages`. Routes `/admin/livres/*`, section
   « الكتب » de la barre latérale. Images : `public/images/books/<slug>/`.
+- **La liste des commandes (2026-11-24)** :
+  - les ÉTATS et les CARTES DE CHIFFRES sont en **français** (owner) ; le reste du panneau en arabe ;
+  - colonnes « الاتصال » et « التوصيل » : la pastille EST un sélecteur — l'état se lit et se
+    change dans la liste, sans ouvrir la commande ; la ligne est remplacée sans recharger ;
+  - plus de colonne « الدفع » (le filtre reste ; l'état du paiement est dans la fiche) ;
+    la colonne et le filtre « الكتاب » n'apparaissent que s'il y a plus d'un livre ;
+  - « الأعمدة » : une case par colonne, choix gardé sur l'appareil
+    (`admin_book_orders_hidden_columns`) ;
+  - le numéro de téléphone a un bouton « نسخ الرقم » (liste et fiche), la fiche un bouton « اتصال » ;
+  - un clic sur une ligne ouvre la fiche dans une **fenêtre** (`Modal`), avec « فتح في صفحة » ;
+  - **trois pages, UNE liste** — `<AdminBookOrders view="active|ended|incomplete" />`, la portée
+    `scope` (et le genre `kind`) de l'API : « طلبات الكتب » `/admin/livres/commandes` (en cours, avec
+    les chiffres), « المنتهية » `/admin/livres/terminees` (livrées, retournées, annulées) et « الطلبات
+    غير المكتملة » `/admin/livres/incompletes` (les SEULES lignes incomplètes, en cours ou terminées :
+    `scope=all` + `kind=incomplete` fixé — même tableau, mêmes options). Entrées de la section « الكتب »
+    (`adminNavigation.js`), ouvertes au gestionnaire. Chaque page n'offre que les filtres d'état qui
+    peuvent y exister (en cours : pas « Annulée », ni « Livrée » / « Retour »). Une ligne dont l'état
+    change de page quitte la liste sur place (`orderScope.js`, même règle que `BookOrder::isEnded`) —
+    rien n'est supprimé. Les anciennes adresses `/admin/livres/livrees` et `/admin/livres/retours`
+    (2026-11-24) ouvrent les terminées, l'état du colis présélectionné ;
+  - **les lignes incomplètes DANS la liste aussi (2026-11-29)** — en plus de leur page, elles sont
+    mêlées aux autres dans « طلبات الكتب » et « المنتهية » ; une ligne qui devient une commande quitte
+    d'elle-même la page des incomplètes et reste dans « طلبات الكتب ». Partout : mêmes colonnes et mêmes sélecteurs d'appel et de colis, une pastille « غير مكتمل » sous le numéro,
+    « — » pour ce qui manque, un filtre « نوع الطلب » sur les deux premières pages (« غير المكتملة فقط (n) » — n = `incompleteOrders`
+    des chiffres — / « المكتملة فقط »), une corbeille sur la ligne (suppression définitive, une
+    confirmation). Expédier une ligne à qui il manque nom, wilaya ou commune est refusé à l'écran
+    (« لا يُشحن طرد قبل إكمال الاسم والولاية والبلدية. ») et par le serveur. La fiche est la même que
+    pour une commande (paiements compris) plus la carte « إتمام الطلب » (`IncompleteOrderCard.jsx` :
+    nom, wilaya de la liste du formulaire public, commune, quantité, « حفظ » ; elle dit ce qui manque,
+    ou que la sauvegarde en fera une commande) ;
+  - cartes de chiffres : « Livres attendus (hors livraison) » (et « Livrés : … » en détail) à côté
+    de « CA attendu » ; « Incomplètes (non envoyées) » compte les lignes incomplètes à part.
 - Lien « الكتب » dans la navigation visiteur (`data/navigation.js`).
 - **Chargement sans cascade (2026-10-17)** : `features/books/bookCache.js` (importé par `App.jsx`,
   ne dépend que d'`apiClient`) lance `/books` ou `/books/:slug` DANS le `lazy()` de la route — les
@@ -144,8 +337,12 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
   UNIQUEMENT par `BookDetailPage` / `OrderForm` (lot paresseux de la fiche) : jamais dans l'espace
   élève, l'espace parent ni l'administration (promesse « jardin clos » faite aux parents,
   `PARENT_SPACE.md`) ; ne pas l'importer ailleurs. Événements : `PageView` + `ViewContent` (arrivée
-  sur la fiche), `InitiateCheckout` (premier champ touché, une fois), `Lead` (commande envoyée —
-  pas `Purchase` : la vente n'est définitive qu'après l'appel et la livraison), valeur en `DZD`.
+  sur la fiche), `InitiateCheckout` (premier champ touché, une fois), `Lead` (commande envoyée) et,
+  depuis le 2026-11-25, `Purchase` (`trackPurchase`, au moment où l'écran « تم استلام طلبك »
+  s'affiche : la commande reste sur la même page, pas d'URL de remerciement). `Purchase` : valeur =
+  total à payer à la réception (livre + livraison, sinon prix des exemplaires), `DZD`, et
+  `eventID` = numéro de commande (déduplication si le serveur envoie le même événement). Il
+  mesure « commande acceptée » : annulations et retours ne sont pas renvoyés à Meta. Valeur en `DZD`.
   AUCUNE donnée personnelle envoyée (ni nom, ni téléphone, ni commune). Rien n'est envoyé depuis
   `localhost`, sauf avec `?pixel=1` (test). La politique de confidentialité (§4) le dit.
   En développement, React.StrictMode rejoue les effets : `PageView` y apparaît deux fois, pas en
@@ -155,8 +352,21 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
   Vérifié en production le 2026-11-13 : `PageView` et `ViewContent` reçus par le Pixel.
 - **Formulaire de commande (refonte du 2026-11-13, après un relevé de 7 pages COD algériennes
   + 2 internationales et un conseil à 5 voix)** — `OrderForm.jsx` :
+  - **le formulaire ENTIER tient sur un écran de téléphone, sans défiler (2026-11-26)** : mesuré
+    à 360 × 600 (en-tête du site compris), formulaire vide 513 px, rempli 517 px (avant la ligne de la
+    commande incomplète du 2026-11-28 : + 16 px sous le bouton, voir plus bas), du haut de la
+    carte au lien « + ملاحظة أو بريد » ; « اطلب الآن » (`#order`, `scroll-mt-[66px]`) l'amène en
+    entier, bouton compris. Comment : sous `sm`, la section cache son titre et ses trois cartes
+    d'étapes — la carte du formulaire porte une ligne « نموذج الطلب » + pastille « الدفع عند
+    الاستلام » et une ligne d'étapes courtes (`S.detail.stepsShort`) ; chaque libellé est DANS
+    son champ (petit, en haut — `lbl` d'`OrderForm`, et `SearchSelect` écrit son `label` dans le
+    déclencheur), champs de 50 px ; wilaya et commune côte à côte ; le mode de livraison est un
+    sélecteur à deux segments d'une ligne ; quantité et total partagent UNE ligne au-dessus du
+    bouton. Un message d'erreur ajoute une ligne (≈ 24 px) : le bouton reste visible. Ordinateur
+    et tablette gardent le titre et les trois cartes au-dessus du formulaire ;
   - champs : nom → téléphone → wilaya → commune → **mode de livraison** → nombre de copies ; courriel et note repliés
-    (« + بريد إلكتروني أو ملاحظة ») ; **plus d'adresse** (« العنوان الدقيق نطلبه منك عند الاتصال ») ;
+    derrière le lien « + ملاحظة أو بريد » de la dernière ligne ; **plus d'adresse** (la dernière ligne :
+    « نتصل بك لتأكيد الطلب والعنوان ») ;
   - **wilaya** : `SearchSelect.jsx`, numérotée (« 16 الجزائر », arabe seul affiché), cherchée par
     numéro (16, ١٦), par nom (avec/sans « ال », variantes d'écriture) ou en latin ; un nom de
     **commune** la trouve aussi (« بوسعادة » → 28 المسيلة) et remplit les deux champs — un client
@@ -169,7 +379,7 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
     pas), menu sous le champ au-delà ; ↑ ↓ Entrée Échap ; le « retour » d'Android FERME la liste
     (entrée d'historique sur la même URL) — une liste qui s'ouvre attend le `history.back()` de
     la précédente ;
-  - téléphone : gabarit « xx xx xx xx xx » (jamais un vrai numéro), `type=tel`, chiffres
+  - téléphone : gabarit « 05 / 06 / 07 … » (jamais un vrai numéro), `type=tel`, chiffres
     arabo-hindis / +213 / 00213 ramenés à « 0XXXXXXXXX » (`orderValidation.js`, même règle que
     `BookStoreController::PHONE`) ;
   - nombre de copies : − / + ET saisie directe (chiffres arabes ou latins), borné à 1–10 ;
@@ -177,20 +387,34 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
     premier) ; un 422 du serveur revient sous le champ concerné (`error.fields`) ;
   - brouillon gardé en `sessionStorage` (rechargement, navigateur intégré de WhatsApp), effacé
     après une commande ;
-  - **mode de livraison (2026-11-22)** : deux cartes radio côte à côte, « التوصيل إلى المنزل »
-    (présélectionnée) et « الاستلام من مكتب التوصيل », chacune avec SON prix dès la wilaya
-    choisie (`delivery.js` : `deliveryFeeFor`, `orderTotal` — affichage seul, le serveur
-    recalcule) ; « أقلّ تكلفة » seulement si le bureau est vraiment moins cher ; sans wilaya ou
-    sans tarif, une phrase sous les cartes ;
-  - récapitulatif juste AU-DESSUS du bouton « أرسل الطلب / الدفع عند الاستلام » : prix, frais de
-    livraison, **« المجموع عند الاستلام » (frais compris)** ; pour une wilaya sans tarif, « تُحدَّد
-    لاحقًا » et « المجموع دون التوصيل » — jamais un total qui tait un frais connu. L'écran de
-    succès redit le montant à payer à la réception. La valeur envoyée au Pixel reste celle du
-    livre, sans la livraison ;
+  - **commande incomplète (2026-11-28, §2quater)** : un jeton (`orderDraft.js › newDraftToken`,
+    `crypto.randomUUID` ou repli) est gardé AVEC ce brouillon, renouvelé après une commande et envoyé
+    comme `draftToken` à l'envoi réel. Dès que le téléphone est valide (`orderValidation.js`), le
+    formulaire part au serveur (`sendBookOrderDraft`, `orderDraft.js › draftPayload`) ~1,5 s après la
+    dernière modification et une fois sur `pagehide` / `visibilitychange → hidden`
+    (`fetch(…, { keepalive: true })`) ; jamais deux fois le même contenu, jamais pendant ni après
+    l'envoi réel, jamais avec le pot de miel rempli ; un échec est silencieux. Une ligne discrète
+    « نحفظ ما تكتبه هنا لنتّصل بك إن لم يكتمل طلبك. » est posée SOUS « نتصل بك لتأكيد الطلب والعنوان »,
+    à côté du lien « + ملاحظة أو بريد ». Mesuré le 2026-11-28 (formulaire vide, données simulées) : la
+    phrase passe sur deux lignes, la carte grandit de 16 px EN DESSOUS du bouton (513 → 529 px) ; le
+    bouton « أرسل الطلب » ne bouge pas (bas à 537 px). À 390 × 700 tout le formulaire reste à l'écran
+    (bas de carte à 602 px) ; à 360 × 600, la fin de cette petite ligne passe sous le pli (≈ 6 px), le
+    bouton restant visible ;
+  - **mode de livraison (2026-11-22 ; segments le 2026-11-26)** : deux segments radio sur une
+    ligne, « إلى المنزل » (présélectionné) et « مكتب التوصيل », chacun avec SON prix dès la
+    wilaya choisie (`delivery.js` : `deliveryFeeFor`, `orderTotal` — affichage seul, le serveur
+    recalcule) ; les deux prix côte à côte disent lequel coûte moins (plus de « أقلّ تكلفة ») ;
+  - quantité et total sur une ligne juste AU-DESSUS du bouton « أرسل الطلب » : **« المجموع عند
+    الاستلام » (frais compris)** avec son détail en petit (« 2 × 1000 + 300 ») ; sans wilaya,
+    « المجموع دون التوصيل » et « + التوصيل حسب الولاية » ; pour une wilaya sans tarif, « + التوصيل
+    يُحدَّد بالهاتف » — jamais un total qui tait un frais connu. L'écran de
+    succès redit le montant à payer à la réception. La valeur du `Lead` reste celle du
+    livre, sans la livraison (celle de `Purchase` inclut la livraison) ;
   - **le bouton bat 3 fois (≈ 3,6 s, `animate-cta-ready`) quand le formulaire DEVIENT complet**,
     jamais sur un formulaire vide ni sous `prefers-reduced-motion` (`motion-safe:`) : le
     « clignotement » demandé par le propriétaire, conforme WCAG 2.2.2 ;
-  - garanties : « التوصيل إلى كل ولايات الوطن » (et non « 58 ») ; « تدفع نقدًا عند استلام الكتاب ».
+  - garanties : « التوصيل إلى كل ولايات الوطن » (et non « 58 ») ; le paiement à la réception est
+    la pastille verte de l'en-tête du formulaire (téléphone) et la troisième carte d'étape (ordinateur).
 - **Aucun saut de mise en page** : squelettes à la forme des cartes / de la présentation pendant le
   chargement ; l'image de présentation est dans une boîte de hauteur fixe (`h-[420px] lg:h-[540px]`,
   `fetchpriority="high"`). CLS de la fiche mesuré 0,44 avant ce changement.
@@ -300,14 +524,78 @@ de bord qui l'ont activée — même site fermé. Un événement = un **sujet** 
   vague d'inscriptions ne remplit pas l'écran.
 - **Écran verrouillé** : jamais le nom, le téléphone, l'adresse ou le texte d'un message (des
   élèves mineurs y figurent) — vérifié par `AdminPushTest`.
-- **Envoi après la réponse** (`AdminPush::later()` → `dispatch(...)->afterResponse()`) : une
-  inscription, une commande ou un signalement ne dépend jamais de l'envoi ; une panne est absorbée
-  et journalisée ; un appareil expiré (404/410) est supprimé.
+- **Envoi après la réponse** (`AdminPush::later()` → `dispatch(...)->afterResponse()`, exécuté dans le
+  même processus PHP après l'envoi de la réponse — `litespeed_finish_request` sur l'hébergeur) : une
+  inscription, une commande ou un signalement ne dépend jamais de l'envoi. Depuis le 2026-11-29 une
+  panne est JOURNALISÉE (`webpush.later_failed`, `webpush.failed` avec l'hôte du service, `webpush.error`)
+  — avant, une exception du calcul du message était avalée sans trace. Un appareil expiré (404/410) est
+  supprimé ; une autre erreur (panne passagère du service) le garde et se journalise ; rien n'est réessayé.
+- **Durée de garde (2026-11-29, défaut PROUVÉ)** : chaque message partait avec `TTL = 3600` (1 h) — un
+  téléphone éteint ou hors réseau plus d'une heure ne recevait JAMAIS la commande, même rallumé. Désormais
+  `AdminPush::TTL` : commande et message de livre 3 jours, le reste 1 jour, urgence `high` (ces deux
+  réglages ne partent pas dans le contenu).
+- **Le service worker (2026-11-29)** : `push` montre TOUJOURS une notification (exigence d'iOS et de
+  Chrome) et prévient l'onglet ouvert du tableau de bord (`postMessage({ type: 'sa-push', topic })`) ;
+  `notificationclick` ouvre la commande dans l'onglet ouvert, et une NOUVELLE fenêtre si cet onglet refuse
+  de naviguer (`navigate()` rejette sur un onglet non contrôlé — avant, rien ne s'ouvrait : défaut
+  SOUPÇONNÉ, lu dans la spécification, non reproduit sur un téléphone). Enregistré avec
+  `updateViaCache: 'none'` : une nouvelle version de `sw.js` est prise sans attendre le cache HTTP.
+  Testé (`features/books/serviceWorker.test.js`, `self` simulé).
+- **L'appareil suit la session (2026-11-29)** : un abonnement est un appareil attaché à un COMPTE sur le
+  serveur ; il reçoit les notifications même quand l'application est fermée ou la session expirée. À la
+  déconnexion VOLONTAIRE, l'appareil est détaché de ce compte (avant la révocation du jeton) ; à la
+  connexion d'un compte du tableau de bord, un appareil qui a déjà la permission et garde son abonnement
+  est rattaché automatiquement (`pages/admin/notifications/pushDevice.js`, chargé à la demande). Son choix
+  de sujets repart alors de « tous ».
+- **Une commande INCOMPLÈTE ne notifie pas** (règle gardée) : la notification part quand elle devient une
+  vraie commande par l'envoi du visiteur — pas quand l'administration la complète (c'est elle qui agit).
+- **« منذ آخر زيارة » — ce qui est arrivé se VOIT, notification ou pas (2026-11-29)** : un « vu jusqu'à » par
+  COMPTE et par sujet, sur le serveur (`admin_seen_marks` : `book_order`, `incomplete`, `book_message`) —
+  `GET /admin/book-alerts` (les nombres arrivés depuis ; jamais regardé : les dernières 24 h ; ce que le
+  compte a fait lui-même n'est pas compté) et `POST /admin/book-alerts/seen {topic}` (rend le « vu »
+  précédent). La barre latérale (et le bouton du menu sur téléphone) porte une pastille par lien
+  (`badge` dans `adminNavigation.js`, `useBookAlerts`) ; ouvrir « طلبات الكتب », « غير المكتملة » ou
+  « الرسائل » les marque vus. Dans la liste, chaque ligne arrivée depuis la visite précédente porte
+  « جديد », avec une ligne « n طلبات جديدة منذ آخر زيارتك ».
+- **La liste se met à jour seule (2026-11-29)** : les pages des commandes (en cours, terminées,
+  incomplètes) relisent la liste et les chiffres toutes les 25 s tant que l'onglet est visible (en pause
+  caché), dès qu'il redevient visible et dès que le service worker reçoit une notification
+  (`pages/admin/books/liveRefresh.js`). Sans écran de chargement : la fenêtre ouverte (et ce qu'on y
+  tape), les filtres, la page et le défilement restent ; une ligne arrivée porte « جديد ».
+- **À vérifier sur un vrai téléphone (deux minutes)** : 1) sur le téléphone, « الإشعارات على هاتفك » →
+  « أرسل إشعارًا تجريبيًا » : la notification arrive ; 2) mettre le téléphone en mode avion, passer une
+  commande depuis l'ordinateur, attendre plus d'une heure, réactiver le réseau : la notification arrive
+  (elle était perdue avant) ; 3) toucher la notification : la commande s'ouvre ; 4) laisser
+  « طلبات الكتب » ouverte sur l'ordinateur et passer une commande : elle apparaît en moins de 30 s avec
+  « جديد ». Côté serveur, `storage/logs/laravel.log` ne doit pas montrer `webpush.failed` /
+  `webpush.later_failed`, et les clés `VAPID_*` doivent être dans le `.env` de production (non vérifiable
+  d'ici). iPhone : seulement depuis le site AJOUTÉ à l'écran d'accueil, iOS 16.4+.
 - **Choix par appareil** : `push_subscriptions.topics` (JSON, `NULL` = tous les sujets du rôle).
   Le panneau « الإشعارات على هاتفك » (`pages/admin/notifications/AdminNotifications.jsx`) montre une
   case par sujet du rôle ; l'administrateur l'a sur l'accueil du tableau de bord, le gestionnaire
   sur « طلبات الكتب ». Il propose aussi « أرسل إشعارًا تجريبيًا », « إيقاف على هذا الجهاز » et
   « أضف إلى الشاشة الرئيسية » (`beforeinstallprompt`, sinon la marche à suivre).
+- **Rester connecté dans l'application installée (2026-11-24 ; refait le 2026-11-29)** — owner : « il
+  ne se déconnecte jamais, sauf après un mois sans ouvrir l'application ». Le jeton est dans
+  `localStorage`. Pour un compte du tableau de bord (administrateur, « مسيّر المكتبة »), le jeton
+  **glisse** : il vit tant qu'il SERT au moins une fois tous les 30 jours, compté sur le serveur depuis
+  sa dernière utilisation (`last_used_at`, écrit au plus toutes les 5 min) —
+  `App\Models\PersonalAccessToken::stillAlive`, branché par `Sanctum::authenticateAccessTokensUsing`.
+  Inutilisé 30 jours → 401, il se reconnecte. Le renouvellement hebdomadaire par `/auth/me` du
+  2026-11-24 est retiré (il ne glissait qu'au DÉMARRAGE de l'application : une application restée ouverte
+  en arrière-plan plus de 30 jours après la création de son jeton recevait un 401 — prouvé par lecture
+  du code ; il empilait aussi un jeton neuf par semaine).
+  - Portée : le RÔLE, pas « application installée » — le serveur ne sait pas distinguer l'application
+    installée d'un onglet ; les élèves, enseignants et parents gardent les 30 jours absolus de Sanctum.
+  - Se connecter sur l'ordinateur ne déconnecte pas le téléphone (une connexion crée un jeton, n'en
+    révoque aucun — testé) ; « تسجيل الخروج » révoque le SEUL jeton de cet appareil (testé). Ce qui
+    révoque tous les jetons d'un compte, volontairement : mot de passe réinitialisé, compte suspendu,
+    gestionnaire suspendu ou mot de passe réédité, première connexion Google d'un compte jamais vérifié.
+  - Le web ne ferme la session que sur un refus du SERVEUR (401/403 — `context/sessionRules.js ›
+    sessionRefused`) ; une coupure réseau ou un 5xx ne jette jamais le jeton. Aucun minuteur côté client.
+  - Ne jamais planifier `sanctum:prune-expired` tel quel : il supprime par date de création.
+  - Hors de notre main : iOS peut vider le stockage d'une application de l'écran d'accueil restée
+    longtemps inutilisée (politique de Safari) — la reconnexion est alors demandée.
 - **`public/sw.js` n'a AUCUN gestionnaire `fetch`** : rien en cache ; il affiche la notification
   et ouvre sa page au toucher. Il n'est enregistré qu'au clic d'un compte du tableau de bord —
   jamais chez un élève. Pas de raccourci dans le manifeste (visible de tout visiteur).
@@ -331,8 +619,28 @@ de bord qui l'ont activée — même site fermé. Un événement = un **sujet** 
 
 `apps/api/tests/Feature/BookStoreTest.php` (vitrine, prix figé, validation,
 pot de miel, états, livraison — frais par wilaya et par mode, frais du client ignoré,
-wilaya sans tarif, table de 56 lignes —, paiements, statistiques, interdiction élève) ;
-`features/books/delivery.test.js` côté web ;
+wilaya sans tarif, table de 56 lignes, tarif du 2026-11-28 —, paiements, statistiques, interdiction élève ;
+depuis le 2026-11-28 : commandes incomplètes — brouillon au seul téléphone, refusé sans téléphone
+valide, mise à jour par jeton puis par numéro, pot de miel, rien après une vraie commande récente,
+l'envoi convertit le brouillon en UNE commande, les portées portant les deux genres, le filtre
+`kind` et `scope=all`, chiffres sans les incomplètes et valeur des livres, complétion qui fait d'elle une commande
+toute seule (colis refusé tant qu'un champ manque ; route de conversion disparue), une ligne complète
+expédiée devient commande, suppression, limiteur à part — ; « Livrée » encaisse (2026-11-29) : ligne
+automatique = total, retirée au retour à « en livraison » ou « retour », ajustée quand le frais change,
+réduite au reste d'un paiement saisi avant, absente après un paiement complet, non supprimable à la
+main, jamais sur une ligne incomplète, rattrapage de la migration ; prix : première ligne à la création, rien si inchangé, ancienne
+commande gardée / nouvelle au nouveau prix, chiffres par prix, mise à jour générale par le même
+chemin, droit du gestionnaire) ;
+depuis le 2026-11-29 aussi : numéros A-001 qui se suivent, ligne incomplète sans numéro puis le suivant,
+numéro supprimé jamais redonné, renumérotation (ordre, ancien numéro gardé et cherchable, compteur,
+second passage sans effet), « منذ آخر زيارة » par compte ; `tests/Unit/Books/OrderNumberTest.php` (les
+bords 1, 100, 101, 2600, 2601) ; `AdminPushTest` (numéro court, `topic`, TTL de 3 jours, urgence,
+`tag` par commande) ; `AuthenticationFlowTest` (jeton du tableau de bord glissant : utilisé au jour 29
+→ vivant au jour 40, inutilisé 31 jours → 401 ; élève : 30 jours absolus ; une seconde connexion ne
+révoque pas le téléphone ; la déconnexion ne révoque que son jeton) ;
+`features/books/delivery.test.js`, `features/books/orderDraft.test.js`, `features/books/serviceWorker.test.js`,
+`pages/admin/books/orderScope.test.js`, `pages/admin/books/liveRefresh.test.js` et
+`context/sessionRules.test.js` côté web ;
 le balayage `AdminAuthorizationTest` couvre les routes `/admin/book*` et prouve que le
 gestionnaire `book_manager` n'ouvre QUE la librairie et son compte ; `BookManagerTest`
 (création, adresse prise, suspension, mot de passe réédité) ; côté web

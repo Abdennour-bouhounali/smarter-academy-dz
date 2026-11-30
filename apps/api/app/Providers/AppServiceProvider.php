@@ -139,6 +139,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // `last_used_at` écrit au plus toutes les cinq minutes, pas à chaque requête.
         \Laravel\Sanctum\Sanctum::usePersonalAccessTokenModel(\App\Models\PersonalAccessToken::class);
+        // Tableau de bord : session glissante de 30 jours d'INACTIVITÉ (PersonalAccessToken::stillAlive).
+        \Laravel\Sanctum\Sanctum::authenticateAccessTokensUsing([\App\Models\PersonalAccessToken::class, 'stillAlive']);
 
         Gate::define('admin', fn (User $user) => $user->role === 'admin');
 
@@ -203,6 +205,11 @@ class AppServiceProvider extends ServiceProvider
          */
         RateLimiter::for('book-orders', fn (Request $request) => [
             Limit::perMinutes(10, 8)->by('book-order-ip:'.$request->ip()),
+        ]);
+        // Les brouillons du formulaire de commande (commandes incomplètes, BOOKS_STORE.md §3) :
+        // envoyés au fil de la saisie, d'où un plafond plus haut, sur un compteur À PART.
+        RateLimiter::for('book-order-drafts', fn (Request $request) => [
+            Limit::perMinutes(10, 30)->by('book-order-draft-ip:'.$request->ip()),
         ]);
         RateLimiter::for('book-messages', fn (Request $request) => [
             Limit::perMinutes(10, 5)->by('book-message-ip:'.$request->ip()),

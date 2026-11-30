@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Identity\EmailVerificationLink;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -211,7 +212,7 @@ class AuthenticationFlowTest extends TestCase
             ->assertJsonPath('emailVerified', false);
 
         $user = User::where('email', 'onboarding@example.com')->firstOrFail();
-        $this->get(\App\Domain\Identity\EmailVerificationLink::for($user))
+        $this->get(EmailVerificationLink::for($user))
             ->assertRedirect(config('app.frontend_url').'/verification-email?statut=succes');
 
         // Le garde d'authentification mémorise l'utilisateur qu'il a résolu,
@@ -347,5 +348,64 @@ class AuthenticationFlowTest extends TestCase
         $response = $this->get('/api/v1/contact');
 
         $response->assertStatus(401);
+    }
+
+    /**
+     * The installed dashboard (admin, « مسيّر المكتبة ») keeps its session as long as it is OPENED at
+     * least once every 30 days — a sliding window on the token's last use (owner, 2026-11-29).
+     */
+    public function test_a_dashboard_token_slides_on_its_last_use(): void
+    {
+        $manager = User::factory()->create(['role' => User::ROLE_BOOK_MANAGER]);
+        $phone = $manager->createToken('book_manager-token');
+        $me = function (string $token) {
+            $this->app['auth']->forgetGuards();
+
+            return $this->withHeaders(['Authorization' => "Bearer $token"])->getJson('/api/v1/auth/me');
+        };
+
+        // Day 29: opened — alive, and its last use moves.
+        $this->travel(29)->days();
+        $me($phone->plainTextToken)->assertOk()->assertJsonMissingPath('token');
+        // Day 40 (40 days after creation, 11 after the last use): still alive.
+        $this->travel(11)->days();
+        $me($phone->plainTextToken)->assertOk()->assertJsonPath('user.role', 'book_manager');
+        // 31 days without opening it: dead.
+        $this->travel(31)->days();
+        $me($phone->plainTextToken)->assertUnauthorized();
+    }
+
+    public function test_a_student_token_keeps_the_absolute_30_days(): void
+    {
+        $student = User::factory()->create(['role' => 'student']);
+        $token = $student->createToken('student-token')->plainTextToken;
+        $this->travel(20)->days();
+        $this->withHeaders(['Authorization' => "Bearer $token"])->getJson('/api/v1/auth/me')->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->travel(11)->days();
+        $this->withHeaders(['Authorization' => "Bearer $token"])->getJson('/api/v1/auth/me')->assertUnauthorized();
+    }
+
+    public function test_a_second_login_keeps_the_phone_and_logout_revokes_only_its_own_token(): void
+    {
+        $manager = User::factory()->create(['role' => User::ROLE_BOOK_MANAGER, 'email' => 'm@example.com', 'password' => bcrypt('secret-pass-1')]);
+        $phone = $this->postJson('/api/v1/auth/login', ['email' => 'm@example.com', 'password' => 'secret-pass-1'])->assertOk()->json('token');
+        // La connexion passe par la session web du test : on repart d'un état propre, comme un autre appareil.
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+        $laptop = $this->postJson('/api/v1/auth/login', ['email' => 'm@example.com', 'password' => 'secret-pass-1'])->assertOk()->json('token');
+        $this->assertNotSame($phone, $laptop);
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => "Bearer $phone"])->getJson('/api/v1/auth/me')->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+        $this->withHeaders(['Authorization' => "Bearer $laptop"])->postJson('/api/v1/auth/logout')->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => "Bearer $laptop"])->getJson('/api/v1/auth/me')->assertUnauthorized();
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => "Bearer $phone"])->getJson('/api/v1/auth/me')->assertOk();
     }
 }

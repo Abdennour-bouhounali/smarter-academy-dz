@@ -395,6 +395,13 @@ function AppRoutes() {
           <Route path="livres" element={<AdminBookCatalog />} />
           <Route path="livres/commandes" element={<AdminBookOrders />} />
           <Route path="livres/commandes/:id" element={<AdminBookOrderDetail />} />
+          {/* Les portées de la même liste (BOOKS_STORE.md §4). Les anciennes pages « المسلَّمة » et
+              « المرتجعة » s'ouvrent sur les terminées, l'état du colis présélectionné. */}
+          <Route path="livres/terminees" element={<AdminBookOrders key="ended" view="ended" />} />
+          {/* Les lignes incomplètes : DANS la liste des commandes ET sur leur page (la même liste, `kind` fixé). */}
+          <Route path="livres/incompletes" element={<AdminBookOrders key="incomplete" view="incomplete" />} />
+          <Route path="livres/livrees" element={<Navigate to="/admin/livres/terminees?deliveryStatus=delivered" replace />} />
+          <Route path="livres/retours" element={<Navigate to="/admin/livres/terminees?deliveryStatus=returned" replace />} />
           <Route path="livres/messages" element={<AdminBookMessages />} />
         </Route>
       </Route>
