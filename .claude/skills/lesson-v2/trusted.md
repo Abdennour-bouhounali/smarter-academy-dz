@@ -122,3 +122,11 @@ the endless game, the board (four stations), the lesson's address and teacher pa
 | A built mission's scene labels laid out every frame (`missionIsle/labelLayout.js`, `labelDeclutter.js`: apart, leader lines, off Zero / a person / `data-scene-avoid` boxes, faded behind a `userData.solid`) | the yard (16 labels, orbit 12–62 m) and the stall (14 labels, orbit 0,55–4,5 m), five orbit angles beside the paper, in the scene and with the answer box open | `missionIsle/labelLayout.test.js`; the walks' `clash.mjs` |
 | The magnifier of a set (`Game.js › renderInset`, a set's `inset()`): a second camera on the same 3D, its caption on the 2D layer | the cake's top edge at 1–12 layers and his h (gap, touch, pierce), beside the paper and in the stall | `cakeCover.law.test.js › edgeRoom` |
 | The 3D girl from every side (`engine/kidFigure3d.js`: bodice, sash, skirt, shoulders, the scarf's back; `turn`) | Amina (1,45 m) in the yard, Sara behind the counter | `engine/kidFigure3d.test.js` |
+
+## Changed by gate B's fixes of unit 9 lesson 4 (2026-11-30, branch `fix/unit9-l4-gate-b`) — walked again at 1366×768
+
+| Screen | Proven for | Data test |
+|---|---|---|
+| The scene labels' layout (`missionIsle/labelLayout.js`, `labelDeclutter.js`) — CHANGED: a leader never crosses a label or a page box, a label leaves other labels' points uncovered, a letter moves ≤ 60 px and a number ≤ 110 px or fades; `__set.clashes()` also reports leaders and reach | the same yard and stall, five orbit angles beside the paper, in the scene and with the answer box open | `missionIsle/labelLayout.test.js`; the walks' `clash.mjs` |
+| The close-up (`Game.js › insetRect`, `cake.js › inset`) — CHANGED: 210 × 150, on the side of the scene's middle the cover leaves free; the gap's room or the pierce's depth; hidden beyond `INSET_MAX` (3 cm) | 1–12 layers, his h 9 / 9,5 / 28,5 | `cakeCover.law.test.js › edgeRoom` |
+| The paper's marked lines (`mission.css` `.is-goal`): a pale blue fill, dark ink | every state of the two missions' statements and unit 1's | the walks' `shot()` contrast measure (≥ 4,5:1) |

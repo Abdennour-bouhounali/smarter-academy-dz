@@ -189,8 +189,11 @@
   box-shadow: 0 0 0 2px rgb(var(--w-gold-ink));
   cursor: pointer;
 }
+/* a question of the statement: a PALE blue highlight, the ink dark (gate B of unit 9 lesson 4, B2: `--w-soft` is a
+   text colour — as a background it gave dark ink on slate, 2,76:1); every state of a line of the paper keeps >= 4,5:1 */
 .ms-num.is-goal {
-  background: rgb(var(--w-soft));
+  background: #dbeafe;
+  color: #1c2437;
   box-shadow: 0 0 0 2px #2563eb;
   cursor: pointer;
   text-align: start;
@@ -214,7 +217,8 @@
   font-weight: 800;
 }
 .ms-phrase.is-goal {
-  background: rgb(var(--w-soft));
+  background: #dbeafe;
+  color: #1c2437;
   font-weight: 800;
 }
 /* what to touch now shows itself; after eight idle seconds it insists */

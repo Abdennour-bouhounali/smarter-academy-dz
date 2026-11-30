@@ -13,7 +13,7 @@
  * `boxes` keeps what was laid out (the walks' eyes: `window.__set.boxes()`).
  */
 import * as THREE from 'three';
-import { layoutLabels } from './labelLayout';
+import { REACH, crosses, layoutLabels, leaderOf } from './labelLayout';
 
 const FADE = 0.22; // no free place: faint, never on another label
 const HIDDEN = 0.6; // its point behind a solid: still read, plainly not in front
@@ -124,7 +124,9 @@ export class LabelDeclutter {
       const x = (this.v.x * 0.5 + 0.5) * w;
       const y = (-this.v.y * 0.5 + 0.5) * h;
       if (check) this.occluded.set(s, !e.through && this.hidden(s, set.group));
-      items.push({ key: k, x, y, w: bw, h: bh, prio: e.prio ?? 1, own: e.own ?? null, e });
+      // a point's letter (« K », « ؟ ») stays by its point; a number may move a little farther (`labelLayout › REACH`)
+      const letter = [...String(s.userData.text ?? '')].length <= 2;
+      items.push({ key: k, x, y, w: bw, h: bh, prio: e.prio ?? 1, own: e.own ?? null, letter, e });
     }
     // what no label may cover: Zero, the people, the page's own boxes over the scene
     const obstacles = [];
@@ -144,13 +146,14 @@ export class LabelDeclutter {
       const band = id === 'head';
       obstacles.push({
         id,
+        page: true,
         x0: band ? 0 : r.left - base.left,
         y0: band ? 0 : r.top - base.top,
         x1: band ? w : r.right - base.left,
         y1: r.bottom - base.top,
       });
     }
-    if (this.inset) obstacles.push({ id: 'inset', ...this.inset });
+    if (this.inset) obstacles.push({ id: 'inset', page: true, ...this.inset });
     this.obstacles = obstacles;
     const at = layoutLabels(items, obstacles, { w, h });
     this.boxes = [];
@@ -173,7 +176,8 @@ export class LabelDeclutter {
         own: it.own,
         moved: Math.hypot(r.dx, r.dy),
       });
-      if (!r.fade && (r.dx || r.dy)) this.leaders.push({ x: it.x, y: it.y, cx, cy, w: it.w, h: it.h, alpha });
+      if (!r.fade && (r.dx || r.dy))
+        this.leaders.push({ text: s.userData.text, own: it.own, ...leaderOf(it, r.dx, r.dy), alpha });
     }
     for (const e of entries) if (!items.some((it) => it.e === e)) e.sprite.center.set(0.5, 0.5);
   }
@@ -183,41 +187,54 @@ export class LabelDeclutter {
     const x = this.ctx;
     x.clearRect(0, 0, this.layer.width, this.layer.height);
     for (const l of this.leaders ?? []) {
-      // from the anchor to the nearest point of the label's box
-      const ex = Math.max(l.cx - l.w / 2, Math.min(l.x, l.cx + l.w / 2));
-      const ey = Math.max(l.cy - l.h / 2, Math.min(l.y, l.cy + l.h / 2));
+      // from the anchor to the nearest point of the label's box (`labelLayout › leaderOf`)
       x.globalAlpha = l.alpha;
       x.lineCap = 'round';
       x.strokeStyle = 'rgba(255,255,255,0.95)';
       x.lineWidth = 4;
       x.beginPath();
-      x.moveTo(l.x, l.y);
-      x.lineTo(ex, ey);
+      x.moveTo(l.x0, l.y0);
+      x.lineTo(l.x1, l.y1);
       x.stroke();
       x.strokeStyle = '#1c2437';
       x.lineWidth = 1.6;
       x.stroke();
       x.fillStyle = '#1c2437';
       x.beginPath();
-      x.arc(l.x, l.y, 3, 0, Math.PI * 2);
+      x.arc(l.x0, l.y0, 3, 0, Math.PI * 2);
       x.fill();
     }
     x.globalAlpha = 1;
     if (inset) inset(x);
   }
 
-  /** What still lies on something it must not (the walks' check: nothing): two shown labels, or a label on an obstacle. */
+  /**
+   * What still lies on something it must not (the walks' check: nothing): two shown labels, a label on an obstacle, a
+   * leader through another label or an obstacle, a label farther from its point than it may go (gate B, B1).
+   */
   clashes() {
     const shown = this.boxes.filter((b) => b.alpha >= 0.4);
     const on = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
     const out = [];
     for (let i = 0; i < shown.length; i += 1) {
       for (let j = i + 1; j < shown.length; j += 1)
-        if (on(shown[i], shown[j])) out.push(`${shown[i].text} / ${shown[j].text}`);
+        if (on(shown[i], shown[j])) out.push(`${shown[i].text} over ${shown[j].text}`);
       for (const o of this.obstacles)
         if (o.id !== shown[i].own && on(shown[i], o)) out.push(`${shown[i].text} on ${o.id}`);
+      const far = [...String(shown[i].text ?? '')].length <= 2 ? REACH.letter : REACH.number;
+      if (shown[i].moved > far + 1) out.push(`${shown[i].text} ${Math.round(shown[i].moved)} px from its point`);
+    }
+    for (const l of this.leaders ?? []) {
+      if (l.alpha < 0.4) continue;
+      for (const b of shown)
+        if (b.text !== l.text && crosses(l, b)) out.push(`the leader of ${l.text} through ${b.text}`);
+      for (const o of this.obstacles) if (o.page && crosses(l, o)) out.push(`the leader of ${l.text} on ${o.id}`);
     }
     return out;
+  }
+  /** The leaders drawn this frame (the walks' eyes). */
+  leaderLines() {
+    return (this.leaders ?? []).map(({ text, x0, y0, x1, y1 }) => ({ text, x0, y0, x1, y1 }));
   }
 
   clear() {

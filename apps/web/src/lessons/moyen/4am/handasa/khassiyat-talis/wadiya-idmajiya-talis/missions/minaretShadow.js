@@ -29,10 +29,11 @@ const RAY_SAY = {
   above: 'شعاعك ينتهي على الجدار فوق $E$.',
   over: 'شعاعك يمرّ فوق الجدار.',
 };
-/** After the ray, the thing his KW forgot (gate 4, condition 3: the fact never gives the second box). */
+/** The thing his KW forgot (gate 4, condition 3: the fact never gives the second box). */
 const KW_SAY = {
   face: '$K$ مركز القاعدة، لا واجهتها.',
   whole: 'الضلع كلّه من واجهة إلى واجهة.',
+  terms: 'من $K$ إلى الواجهة، ثمّ من الواجهة إلى الجدار.',
 };
 
 export const MINARET_SHADOW = {
@@ -44,6 +45,11 @@ export const MINARET_SHADOW = {
   minutes: 30,
   // the set of the isle, and the law it draws
   set: { id: 'minaret', law: LAW },
+  // the sandbox's own words (the runner's scene HUD and the first-time ring: an invitation, never a task)
+  sandbox: {
+    ask: 'ساحة التمرين: الساعة والشريط ومثلّث العصا والخيط بين يديك.',
+    tour: 'هنا ساحة المسألة: يمكنك أن تحرّك الشمس بساعة المسجد وتشاهد الظلال، وتدور حولها بالفأرة.',
+  },
 
   // THE STATEMENT IS WHOLE, as an exam sheet gives it (owner, 2026-11-29: « the student sees the exercise exactly like
   // the exam, with all the numbers, and support that with the world of the exercise »); the world shows the SAME numbers
@@ -150,12 +156,18 @@ export const MINARET_SHADOW = {
         { box: 'kw', label: 'KW', ...BOX },
         { tex: '\\mathrm{m}' },
       ],
-      // HIS sum is accepted (only the addition is checked): the ray of step 9 answers it (gate 4, condition 7)
+      // K is the base's CENTRE (gate B, B3, 2026-11-29): the two terms are the face–wall distance and HALF the side, in
+      // either order; « 16,5 + 0 » (K at the face) or « 16,5 + 3 » (the whole side) is refused by its fact
       check: (v) => {
         const a = valueOf(v.a);
         const b = valueOf(v.b);
         if (!a || !b || !is(v.kw, plus(a, b))) return { ok: false, fact: 'اجمع من جديد.' };
-        return { ok: true, line: { tex: `KW = ${tex(a)} + ${tex(b)} = ${tex(valueOf(v.kw))}\\ \\mathrm{m}` } };
+        const terms = (x, y) => (is(v.a, x) && is(v.b, y)) || (is(v.a, y) && is(v.b, x));
+        if (terms(M1S.face, M1S.half))
+          return { ok: true, line: { tex: `KW = ${tex(a)} + ${tex(b)} = ${tex(M1S.KW)}\\ \\mathrm{m}` } };
+        if (terms(M1S.face, M1S.side) || is(v.kw, M1S.wrong.KWwhole)) return { ok: false, fact: KW_SAY.whole };
+        if (is(v.kw, M1S.wrong.KWface) || is(v.a, 0) || is(v.b, 0)) return { ok: false, fact: KW_SAY.face };
+        return { ok: false, fact: KW_SAY.terms };
       },
     },
     {
@@ -241,25 +253,25 @@ export const MINARET_SHADOW = {
         { box: 'ks', label: 'KS', ...BOX },
         { tex: '\\mathrm{m}' },
       ],
-      check: (v, ctx) => {
+      check: (v) => {
         const p = valueOf(v.p);
         const q = valueOf(v.q);
         const ks = valueOf(v.ks);
         if (!p || !q || !ks || !is(v.ks, plus(p, q))) return { ok: false, fact: 'اجمع من جديد: $KL + LS$.' };
         const scene = { ray: write(ks) };
         const v9 = LAW.rayVerdict(ks);
-        if (v9.on === 'on-E')
+        // his KW of step 4 is the right one (its check refuses any other); KS is KL + LS, in either order
+        const terms = (is(v.p, M1S.E) && is(v.q, M1S.LS)) || (is(v.p, M1S.LS) && is(v.q, M1S.E));
+        if (v9.on === 'on-E' && terms)
           return {
             ok: true,
             scene,
             fact: 'شعاعك ينتهي في $E$، حيث ينتهي ظلّ القمّة.',
             line: { tex: `KS = ${tex(p)} + ${tex(q)} = ${tex(ks)}\\ \\mathrm{m}` },
           };
-        const kw = kwOf(ctx);
+        // the right total from other terms: nothing is built from it
+        if (v9.on === 'on-E') return { ok: false, fact: '$KL$ من الخيط، و $LS$ من المساواة.' };
         const said = RAY_SAY[v9.on];
-        // the ray answered his KW of step 5: the fact names the thing, then back to the step that made it
-        if (kw && is(kw, M1S.wrong.KWface)) return { ok: false, scene, back: 'kw', fact: `${said} ${KW_SAY.face}` };
-        if (kw && is(kw, M1S.wrong.KWwhole)) return { ok: false, scene, back: 'kw', fact: `${said} ${KW_SAY.whole}` };
         if (!is(v.p, M1S.E) && !is(v.q, M1S.E)) return { ok: false, scene, fact: `${said} أين $KL$؟` };
         return { ok: false, scene, fact: `${said} $KL$ من الخيط، و $LS$ من المساواة.` };
       },
@@ -289,7 +301,10 @@ export const MINARET_SHADOW = {
           ok: true,
           scene: { gallery: true },
           fact: 'الشرفة تضيء تحت ضوئك.',
-          line: { tex: `${tex(M1S.balcony)} < ${tex(M1S.KS)}` },
+          lines: [
+            { tex: `${tex(M1S.stairs)} \\times ${tex(M1S.riser)} = ${tex(M1S.balcony)}\\ \\mathrm{m}` },
+            { tex: `${tex(M1S.balcony)} < ${tex(M1S.KS)}` },
+          ],
         };
       },
     },
@@ -339,9 +354,12 @@ export const MINARET_SHADOW = {
   ],
 
   model: [
-    { tex: `KW = ${tex(M1S.face)} + ${tex(M1S.half)} = ${tex(M1S.KW)}` },
+    { tex: `KW = ${tex(M1S.face)} + ${tex(M1S.half)} = ${tex(M1S.KW)}\\ \\mathrm{m}` },
     { t: 'أنقل مثلّث العصا على الخيط الأفقي حتّى ينتهي ظلّها في $E$: الشعاعان من الساعة نفسها متوازيان.' },
-    { tex: `\\dfrac{LS}{LE} = \\dfrac{${tex(M1S.stick)}}{${tex(M1S.ten)}} \\qquad LS = ${tex(M1S.LS)}` },
+    { t: 'حسب خاصية طالس في المثلّثين المتداخلين:' },
+    {
+      tex: `\\dfrac{LS}{LE} = \\dfrac{${tex(M1S.stick)}}{${tex(M1S.ten)}} \\qquad LS = ${tex(M1S.LS)}\\ \\mathrm{m}`,
+    },
     { tex: `KS = ${tex(M1S.E)} + ${tex(M1S.LS)} = ${tex(M1S.KS)}\\ \\mathrm{m}` },
     {
       tex: `${tex(M1S.stairs)} \\times ${tex(M1S.riser)} = ${tex(M1S.balcony)} \\qquad ${tex(M1S.balcony)} < ${tex(M1S.KS)}`,

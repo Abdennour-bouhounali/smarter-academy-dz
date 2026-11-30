@@ -7,9 +7,11 @@
  * while the ring still waits on « إلى الساحة », make it `fade` (then `done`). `done` is kept in the mission's half-way
  * save (`tour: 'done'`): a reload or a resume never shows it again. A mission without a world is `done` from the start.
  */
+// They INVITE, never command a task (gate B of unit 9 lesson 4, note 3: « the world never asks or guides »): « يمكنك… »,
+// what is there; a mission names its own things in `sandbox.tour`
 export const TOUR_SAYS = {
-  scene: 'ادخل الساحة: حرّك الشمس بساعة المسجد وشاهد الظلال، ودُر حول المشهد بالفأرة.',
-  paper: 'جرّب ما شئت هنا، ثمّ عُد إلى ورقتك وابدأ الحلّ.',
+  scene: 'هنا ساحة المسألة: يمكنك أن تدخلها متى شئت، وتدور حول المشهد بالفأرة.',
+  paper: 'يمكنك أن تجرّب هنا ما شئت، وورقتك تنتظرك متى عدت إليها.',
 };
 /** How long he may type before the ring leaves by itself, and how long it takes to leave. */
 export const TOUR_TYPING_MS = 4000;

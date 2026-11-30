@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { TOUR_SAYS, tourKept, tourNext, tourStart } from './tour';
 import { passedStages, passedSteps, pointsMet, stepLines, stepQuestion } from './review';
 import { MINARET_SHADOW } from '../../../moyen/4am/handasa/khassiyat-talis/wadiya-idmajiya-talis/missions/minaretShadow';
+import { CAKE_COVER } from '../../../moyen/4am/handasa/khassiyat-talis/wadiya-idmajiya-talis/missions/cakeCover';
 import { BEM_2022 } from '../../../moyen/4am/ansab_al_aadad_wal_hisab/aadad-tabiiya-natiqa/wadiya-idmajiya-aadad/missions/bem2022';
 
 describe('the way into the yard (tour.js)', () => {
@@ -31,6 +32,15 @@ describe('the way into the yard (tour.js)', () => {
     expect(tourKept('paper')).toBe(null);
     expect(tourKept('fade')).toBe('done');
     expect(tourKept('done')).toBe('done');
+  });
+  it('the bubbles INVITE, never command a task (gate B of unit 9 lesson 4, note 3)', () => {
+    const says = [...Object.values(TOUR_SAYS), MINARET_SHADOW.sandbox.tour, CAKE_COVER.sandbox.tour];
+    for (const s of says) {
+      expect(s).toMatch(/يمكنك/);
+      expect(s.length).toBeLessThan(105);
+      // none opens on an imperative (« ادخل », « حرّك », « جرّب », « عُد », « اطلب »)
+      expect(s).not.toMatch(/^(ادخل|حرّك|جرّب|عُد|اطلب|قُصّ|دُر)/);
+    }
   });
   it('the bubbles are short and give no number', () => {
     for (const s of Object.values(TOUR_SAYS)) {

@@ -82,7 +82,7 @@ the scene says it at once.
 | 4 | work + choices | « ما الشكل الذي يُظهر $h$ و $SO$ معًا؟ » (three of one form, in words) | « المقطع المحوري: مثلّث متساوي الساقين ومستطيل » | « مقطع أفقيّ: دائرتان » → « الدائرتان لا تُظهران الارتفاعين » · « منظر من الأعلى: دائرتان » → « من الأعلى لا يظهر أيّ ارتفاع » (gate 6, note 4) |
 | 5 | work + choices | « أيّ مساواة تعطيك $h$ ؟ » (four bare equalities, two right) | `\dfrac{SI}{SO} = \dfrac{IM}{OA}` · `\dfrac{AN}{AO} = \dfrac{NM}{OS}` | `\dfrac{h}{SO} = \dfrac{IM}{OA}` → « $h$ هو $IO$ ، لا $SI$ . بهذه المساواة تخترق الكعكة الغطاء. » · `\dfrac{SI}{IO} = \dfrac{IM}{OA}` → « $IO$ قطعة، والضلع من الرأس هو $SO$ » |
 | 6 | work (built) | ✍️ « حلّ المساواة التي اخترتها » `h = [dec]` | 9,5 | 28,5 → « هذا $SI$ ، جزء المحور فوق الكعكة » · −19 (the diameter in the equality) → « لا ارتفاع سالب » (−19 never written) · other → the consequence shows gap / pierce |
-| 7 | work (built) | ✍️ « اكتب حجم الكعكة بدلالة $\pi$ » `V = \pi \times [ ]^2 \times [dec] = [dec]\,\pi` | 15 · 9,5 · 2137,5 | 142,5 (r not squared) → « اربّع نصف القطر » (no value written: 225 and 142,5 stand in the bank) · 8550 → « $30$ قطر القالب » · 712,5 → « الكعكة أسطوانة: لا ثلث في حجمها » |
+| 7 | work (built) | ✍️ « اكتب حجم الكعكة بدلالة $\pi$ » `V = \pi \times [ ]^2 \times [dec] = [dec]\,\pi` | 15 · 9,5 · 2137,5 | 142,5 (r not squared) → « ربِّع نصف القطر » (no value written: 225 and 142,5 stand in the bank) · 8550 → « $30$ قطر القالب » · 712,5 → « الكعكة أسطوانة: لا ثلث في حجمها » |
 | 8 | work | « القيمة المقرّبة إلى $1\,\mathrm{cm}^3$ » `V \approx [ ]` | 6715 | 6712 (π = 3,14) → « استعمل $\pi$ في الحاسبة » |
 | 9 | work | ✍️ « اكتب حجم الغطاء بدلالة $\pi$ » `V' = \dfrac{[ ]}{[ ]}\,\pi` | 15200/3 (any equal fraction) | 15200/1 → « الغطاء مخروط » |
 | 10 | review | « زميلك وجد $V \approx 26861\,\mathrm{cm}^3$ والغطاء $\approx 15917\,\mathrm{cm}^3$. ابحث عن السطر الخطأ » — ① `\dfrac{38-h}{38} = \dfrac{15}{20}` ② `h = 9{,}5` ③ `V = \pi \times 30^2 \times 9{,}5` ④ `V = 8550\pi \approx 26861` | ③ | ④ `holds` « الحساب صحيح — لكنّ الكعكة لا تكون أكبر من غطائها: الخطأ قبله » · ① ② `holds` « صحيح » · ③ `why` « $30$ قطر القالب » |
@@ -105,7 +105,7 @@ the batter of V into the mould: height V / (225 pi) -> 9,5 for 2137,5 pi
 ```
 
 `node scripts/lesson-bank-numbers.mjs wadiya-idmajiya-talis --check 38,20,30,15,9.5,28.5,2137.5,6715,15200,3,15917,8550,26861,712.5,6711.75,9,10`
-→ CLEAR except **225** (15², in l3-009) and **142,5** (l4-010): neither is ever WRITTEN (the facts say « اربّع نصف القطر »; 142,5 is
+→ CLEAR except **225** (15², in l3-009) and **142,5** (l4-010): neither is ever WRITTEN (the facts say « ربِّع نصف القطر »; 142,5 is
 only what a student may type) — the mission's test asserts no string holds them. Against mission 1 (16,5 · 3 · 1,5 · 18 · 24,2 · 26,5
 · 2,5 · 2,2 · 1,6 · 1,2 · 2 · 116 · 0,2 · 23,2 · 24): no common value ≥ 3 but 3 (the fraction's denominator here, the shaft's side
 there — never on one screen); the ratios are 4/3 and 3/4 — inverse, on different triangles, accepted. Lesson 1's groups: only
@@ -1292,3 +1292,36 @@ The four weak points the builders reported, fixed on both sets (the owner: « fi
 
 Left: the yard's houses and mosque are still plain boxes; the far shot's leader lines are long when the whole stall is a
 few hundred pixels wide (readable, every label at its full size).
+
+## As built — gate B's fixes (2026-11-30; branch `fix/unit9-l4-gate-b`; report `docs/reports/gates/UNIT9_L4_GATE_B.md`)
+
+- **B1, the leaders** — `missionIsle/labelLayout.js`: a moved label's leader (`leaderOf`: from its point to the nearest
+  point of its box) never crosses another label nor a PAGE box (`page: true`: everything the page marks
+  `data-scene-avoid` — the paper, the answer box, the instruction, the header, the tour bubble now too — and the close-up);
+  no label is placed on an earlier leader; a label first leaves the other labels' points uncovered (so that each letter
+  can stand by its own point); a letter moves at most 60 px, a number 110 px (`REACH`, was 150/240) — else it FADES,
+  never travels across the screen. `labelDeclutter.js › clashes()` reports a leader through a label or a page box and a
+  label beyond its reach; the walks' `clash.mjs` reads it at every orbit angle. The close-up is smaller (210 × 150) and
+  stands on the side of the scene's middle the cover leaves free (`Game.js › insetRect`, the set's `inset().body`).
+- **B2, the questions' highlight** — `missions/mission.css › .is-goal`: `#dbeafe` under the dark ink (13:1), no more
+  `--w-soft` (a text colour) as a fill. The walks measure every marked line of the paper at each shot (≥ 4,5:1).
+- **B3, KW** — the check of step 4 (`minaretShadow.js › kw`) no longer accepts « his sum, judged later by the ray »
+  (gate A, fourth reading, condition 7 is withdrawn by the main session's decision): the terms must be 16,5 and 1,5 (either
+  order); 16,5 + 0 gets « $K$ مركز القاعدة، لا واجهتها. », 16,5 + 3 « الضلع كلّه من واجهة إلى واجهة. », any other pair « من $K$
+  إلى الواجهة، ثمّ من الواجهة إلى الجدار. »; the height step accepts only KL + LS (2,5 and 24, either order) — the right
+  total from other terms is refused and builds nothing. Its ray still answers every miss (under E, the foot, the street,
+  over the wall); the `back: 'kw'` branches are gone (KW is always right by then).
+- **The audit of every check** — 7 work steps + the copy (mission 1), 8 work steps + the copy (mission 2): each test file
+  has a table « every step's check » (the right forms accepted, every distractor of §3 refused with a fact). No other
+  wrong check was found; tightened besides KW: the height's terms.
+- **Notes followed** — 1: the close-up writes the TRUE measure of each state (`cakeCover.law.js › edgeRoom`): 9 layers
+  « فراغ أفقيّ … ≈ 0,26 cm », 10 layers « تخترق الكعكة الغطاء بعمق 0,5 cm » (10 − 9,5, the bar drawn up the cake's wall);
+  zeros dropped (« 19 cm », never « 10,00 »); hidden beyond 3 cm (`INSET_MAX`), the lens stepping back as the bar grows.
+  2: « ربِّع نصف القطر ». 3: the bubbles invite (`tour.js › TOUR_SAYS`, each mission's `sandbox.tour`: « هنا ساحة المسألة:
+  يمكنك أن … »); the kit's defaults name no mission. 4: the cake's walk waits 500 ms before the review card. 5: both
+  `WORLD=0` walks re-run. 9: both models say « حسب خاصية طالس », the cake's names SOA/AOS and the parallels, units added.
+  10: his sheet keeps « 116 × 0,2 = 23,2 m » before « 23,2 < 26,5 ». 11: a half-way card says « أكمل المهمّة ».
+- **Notes NOT followed (left for the owner or a later pass)** — 6 (the yard behind the mosque), 8 (the « المهمّة » panel
+  over S), 13 (the clock's label before the sweep ends), 14 (the cut's first view): camera and 3D choreography, outside
+  the fix's files; 12: two boxes of one question share its stage by design; 15: the cover's volume is a sprite label (a
+  typeset fraction needs a new label kind); 16: the badge stays 1–2 s; 17: the kit's chips.

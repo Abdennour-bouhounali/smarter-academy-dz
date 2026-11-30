@@ -196,7 +196,12 @@ export default function SceneHud({
  */
 export function TourBubble({ text, at, leaving = false }) {
   return (
-    <span className={`ms-tour ${leaving ? 'is-leaving' : ''}`} data-ms-tour-bubble={at} role="status">
+    <span
+      className={`ms-tour ${leaving ? 'is-leaving' : ''}`}
+      data-ms-tour-bubble={at}
+      data-scene-avoid="bubble"
+      role="status"
+    >
       {text}
     </span>
   );

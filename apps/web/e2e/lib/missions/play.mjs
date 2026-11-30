@@ -183,10 +183,31 @@ export async function walkMission({ lessonId, mission, out, uid = 9411, answers 
             clash.push(`${a.s}/${b.s}`);
         }),
       );
-      return { min, fig: Math.round(fig * 10) / 10, low: Math.round(low), wide, clash };
+      // every marked line of the statement (a datum, a question to tap, a question found) is READ: ink on its own fill
+      // at 4,5:1 at least (gate B of unit 9 lesson 4, B2 — the questions stood dark on slate, 2,76:1)
+      const rgb = (c) => (c.match(/[\d.]+/g) ?? []).map(Number);
+      const lum = ([r0, g0, b0]) => {
+        const f = (v) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        };
+        return 0.2126 * f(r0) + 0.7152 * f(g0) + 0.0722 * f(b0);
+      };
+      const dim = [];
+      document.querySelectorAll('.ms-paper .ms-num, .ms-paper .ms-phrase').forEach((e) => {
+        const cs = getComputedStyle(e);
+        const bg = rgb(cs.backgroundColor);
+        if (bg.length < 3 || bg[3] === 0) return; // no fill of its own: the paper's light ground
+        const [a, b] = [lum(rgb(cs.color)), lum(bg)].sort((x, y) => y - x);
+        const ratio = (a + 0.05) / (b + 0.05);
+        if (ratio < 4.5) dim.push(`« ${e.textContent.trim().slice(0, 24)} » ${ratio.toFixed(2)}:1`);
+      });
+      return { min, fig: Math.round(fig * 10) / 10, low: Math.round(low), wide, clash, dim };
     });
     if (r.clash.length) console.log(`   labels on each other: ${r.clash.join(' · ')}`);
-    const flag = r.min < 18 || r.fig < 12 || r.low > SIZE[1] || r.wide || r.clash.length ? ' <<< DEFECT' : '';
+    if (r.dim.length) console.log(`   lines of the paper under 4,5:1: ${r.dim.join(' · ')}`);
+    const flag =
+      r.min < 18 || r.fig < 12 || r.low > SIZE[1] || r.wide || r.clash.length || r.dim.length ? ' <<< DEFECT' : '';
     check(!flag, `${name}: the screen above has a defect`);
     console.log(
       `${String(n).padStart(2, '0')} ${name} | min ${r.min}px | figure ${r.fig}px | lowest ${r.low} | wide ${r.wide}${flag}`,

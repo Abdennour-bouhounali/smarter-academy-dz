@@ -736,22 +736,36 @@ export class CakeSet {
     if (this.hold && this.hold.kind !== 'layers') return null;
     const law = this.law;
     const room = law.edgeRoom(this.built.h != null ? this.built.hText : this.layers);
-    const { r } = law.SIZE;
-    const R = r + room.room;
+    // a length the close-up cannot frame (the baked 28,5: 19 cm through) is seen in the stall itself (gate B, note 7)
+    if (room.size > law.INSET_MAX) return null;
+    const { r, h: meet } = law.SIZE;
     const y = top * CM;
+    // the TRUE measure of the state (gate B, note 1): the horizontal room of a gap; the depth of a pierce, up the cake's
+    // wall from where it meets the cover (9,5) to its top
+    const pierce = room.fit === 'pierce';
+    const a = pierce ? { x: r * CM, y: meet * CM } : { x: r * CM, y };
+    const b = pierce ? { x: r * CM, y } : { x: (r + room.room) * CM, y };
     this.roomBar.visible = room.fit !== 'touch';
-    this.roomBar.userData.set({ x: r * CM, y, z: 0.0006 }, { x: R * CM, y, z: 0.0006 });
-    this.roomTicks[0].position.set(r * CM, y, 0.0006);
-    this.roomTicks[1].position.set(R * CM, y, 0.0006);
+    this.roomBar.userData.set({ ...a, z: 0.0006 }, { ...b, z: 0.0006 });
+    // the end ticks cross the bar: vertical on the gap's horizontal bar, horizontal on the pierce's vertical one
+    const t = 0.0012;
+    for (const [k, p] of [a, b].entries())
+      this.roomTicks[k].userData.set(
+        { x: p.x - (pierce ? t : 0), y: p.y - (pierce ? 0 : t), z: 0.0006 },
+        { x: p.x + (pierce ? t : 0), y: p.y + (pierce ? 0 : t), z: 0.0006 },
+      );
     this.roomTicks[1].visible = room.fit !== 'touch';
-    const M = this.solids.localToWorld((this.tmpM ??= new THREE.Vector3()).set(((r + R) / 2) * CM, y, 0));
+    const M = this.solids.localToWorld((this.tmpM ??= new THREE.Vector3()).set((a.x + b.x) / 2, (a.y + b.y) / 2, 0));
+    // the lens steps back as the length grows, so that the whole bar stays in its frame
+    const back = Math.max(0.13, (room.size / 100) * 14);
     return {
       at: M.clone(),
-      from: M.clone().add(new THREE.Vector3(0, 0.003, 0.13)),
+      from: M.clone().add(new THREE.Vector3(0, 0.003, back)),
       fov: 6,
       word: room.word,
       value: room.value,
       keep: this.solids,
+      body: this.coverG, // what the close-up never covers on the screen (`Game.js › insetRect`)
       hide: [this.face, this.mateM, this.mateLabel, this.glint],
       only: [this.insetMarks],
     };

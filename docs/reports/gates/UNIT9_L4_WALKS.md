@@ -125,3 +125,28 @@ polish »). New checks in the walks: five orbit angles beside the paper and in t
 Left: a leader line's dot can fall on another label's edge in the far views (the label stays readable); the tape's
 reading over a stick in the close framing is pushed above the instruction and faded when nothing is free (the HUD's chip
 « الشريط يقرأ … » carries it); Zero still stands large in the close framing of the tape on Amina's stick.
+
+## Gate B's fixes (2026-11-30, branch `fix/unit9-l4-gate-b`; worktree server :5191, 1366×768, one walk at a time)
+
+New checks: `__set.clashes()` also reports a leader through a label or a page box and a label beyond its reach (60 px a
+letter, 110 px a number), read by `clash.mjs` at every orbit angle; every shot measures the contrast of the paper's marked
+lines (≥ 4,5:1, `play.mjs › shot`); mission 1 checks that KW = 16,5 + 0 is REFUSED with « مركز القاعدة »; mission 2 that
+the close-up writes « ≈ 0,26 cm » at 9 layers and « 0,5 cm » (« تخترق … بعمق ») at 10, and waits 500 ms before the review
+card. Screens: scratchpad `m4/<walk>/`.
+
+| Walk | Result |
+|---|---|
+| `mission.mjs wadiya-idmajiya-talis minaret-shadow` | 134 ok, 0 FAIL |
+| `VIA_HOME=1 … minaret-shadow` | 138 ok, 0 FAIL |
+| `WORLD=0 … minaret-shadow` (paper only, 25 screens kept) | 85 ok, 0 FAIL |
+| `mission.mjs wadiya-idmajiya-talis cake-cover` | 177 ok, 0 FAIL |
+| `VIA_HOME=1 … cake-cover` | 181 ok, 0 FAIL |
+| `WORLD=0 … cake-cover` (paper only, screens kept) | 109 ok, 0 FAIL |
+| `missionHome.mjs wadiya-idmajiya-talis` | 16 ok, 0 FAIL |
+| unit 1: `mission.mjs wadiya-idmajiya-aadad 1` | NO DEFECT |
+
+Looked at: `min/02`, `20` (KW 16,5 + 0: a fact, no badge; the questions pale blue), `27` (the ray under E); `cake/02`,
+`14`, `15` (0,26 then 0,5), `18`, `26`, `28`, `30` (the review card whole), `32` (28,5: no close-up); `cake-home/home-half-way`
+(« أكمل المهمّة »); `min-paper/19` (the model). Left: a letter with no room by its point now FADES (K in the minaret's
+opening view, A/M/N behind Sara or the section) — the legend « النقاط » shows each; the close-up's own line to M can pass
+just under a number; the orbit hint overlaps the top edge of the model card (as before).

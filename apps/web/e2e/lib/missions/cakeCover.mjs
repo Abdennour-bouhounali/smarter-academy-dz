@@ -187,7 +187,8 @@ export const CAKE_COVER = {
       check(s.layers === 10 && s.layersFit === 'pierce', `10 layers: ${s.layers}, ${s.layersFit}`);
       check(/تخترق/.test(await fact()), `10 layers: « ${await fact()} »`);
       const lens10 = await p.evaluate(() => window.__set.inset());
-      check(/خارج/.test(lens10?.word ?? '') && lens10?.value === '≈ 0,26 cm', `10 layers: ${JSON.stringify(lens10)}`);
+      // the TRUE depth at 10 (10 − 9,5), not the 9 layers' number again (gate B, note 1)
+      check(/تخترق/.test(lens10?.word ?? '') && lens10?.value === '0,5 cm', `10 layers: ${JSON.stringify(lens10)}`);
       await shot('layers-10-pierce');
       await press(p);
       check(!(await state(p)).hold, 'E did not let Sara go');
@@ -266,6 +267,7 @@ export const CAKE_COVER = {
         .catch(() => '')
     ).replace(/\s+/g, ' ');
     check(/نصف قطر الكعكة/.test(card), `step 3 read-only shows « ${card.slice(0, 120)} »`);
+    await p.waitForTimeout(500); // the card fades in (gate B, note 4: it was shot half transparent)
     await shot('review-step-3');
     await p.click('[data-ms-peek-back]');
     // the legend: M lit in the scene

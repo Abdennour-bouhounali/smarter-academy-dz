@@ -345,7 +345,7 @@ function Home({ s, game }) {
               </span>
             )}
             <button type="button" className="mi-btn" data-mi-open={c.id} onClick={c.open}>
-              {c.done ? 'ألعبها من جديد' : 'أبدأ المهمّة'}
+              {c.done ? 'ألعبها من جديد' : s.partial[c.id] ? 'أكمل المهمّة' : 'أبدأ المهمّة'}
               <ArrowLeft size={20} aria-hidden="true" />
             </button>
           </article>
@@ -381,6 +381,7 @@ const devHandles = {
     /** The scene's labels as laid out on the screen now, and what still lies where it must not (none). */
     boxes: () => window.__world?.declutter?.boxes ?? [],
     clashes: () => window.__world?.declutter?.clashes() ?? [],
+    leaders: () => window.__world?.declutter?.leaderLines() ?? [],
     /** The close-up the set shows now (`sets/cake.js › inset`): what it writes, or null. */
     inset: () => {
       const s = window.__world?.insetNow?.spec;

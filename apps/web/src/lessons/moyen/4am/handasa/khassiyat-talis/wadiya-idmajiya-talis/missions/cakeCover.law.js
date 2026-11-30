@@ -58,21 +58,36 @@ export const layersFit = (n) => (n <= 0 ? 'empty' : fit(n));
 export const crackAt = () => ({ y: SIZE.h, r: SIZE.r });
 /**
  * THE TOP EDGE UNDER THE MAGNIFIER (the polish: « 0,26 cm » is the truth of 9 layers, too small to see at the stall's
- * scale): for a cake of radius 15 whose top is at `h` cm (a count of layers, or his h), the HORIZONTAL room between its top
- * edge (M) and the cover at that height — exact, R(H − h)/H − r — and what the close-up writes under its picture:
- * `{ fit, room (cm, a float to draw), word, value }`. A gap: « فراغ أفقيّ » and its size; the touch: « تلامس », 0 cm; a
- * pierce: « الحافّة خارج الغطاء » and by how much.
+ * scale): for a cake of radius 15 whose top is at `h` cm (a count of layers, or his h), what the close-up shows and writes
+ * under its picture — the TRUE measure of each state, exact (gate B, note 1, the main session's decision of 2026-11-29: the
+ * same « 0,26 » at 9 and at 10 made 9,5 a guess between two equal numbers):
+ *   - a gap: the HORIZONTAL room between the top edge (M) and the cover at that height, R(H − h)/H − r (9 layers: 5/19);
+ *   - the touch (h = 9,5): 0 cm;
+ *   - a pierce: the DEPTH the cake goes through the cover — its wall (r = 15) meets the cover at 9,5, the cake stands
+ *     h − 9,5 above it (10 layers: 0,5 cm).
+ * → `{ fit, room (cm, the horizontal room, a float to draw), depth (cm, a float, 0 but for a pierce), size, word, value }`;
+ * `size` is the length the close-up frames (it hides beyond `INSET_MAX`). Written to the hundredth, its zeros dropped,
+ * « ≈ » when it is not exact.
  */
+export const INSET_MAX = 3;
+const cmText = (x) => {
+  const exact = Math.abs(x * 100 - Math.round(x * 100)) < 1e-9;
+  const s = x
+    .toFixed(2)
+    .replace(/\.?0+$/, '')
+    .replace('.', ',');
+  return `${exact ? '' : '≈ '}${s} cm`;
+};
 export function edgeRoom(h) {
   const t = read(String(h));
-  const room = minus(over(times(M2S.R, minus(M2S.H, t)), M2S.H), M2S.r);
+  const room = approx(minus(over(times(M2S.R, minus(M2S.H, t)), M2S.H), M2S.r));
   const k = fit(String(h));
-  const size = Math.abs(approx(room));
-  const exact = Math.abs(size * 100 - Math.round(size * 100)) < 1e-9;
-  const value = `${exact ? '' : '≈ '}${size.toFixed(2).replace('.', ',')} cm`;
-  if (k === 'touch') return { fit: k, room: 0, word: 'تلامس الحافّة العليا الغطاء', value: '0 cm' };
-  if (k === 'pierce') return { fit: k, room: approx(room), word: 'الحافّة العليا خارج الغطاء بـ', value };
-  return { fit: k, room: approx(room), word: 'فراغ أفقيّ بين الحافّة والغطاء', value };
+  if (k === 'touch') return { fit: k, room: 0, depth: 0, size: 0, word: 'تلامس الحافّة العليا الغطاء', value: '0 cm' };
+  if (k === 'pierce') {
+    const depth = approx(minus(t, M2S.h));
+    return { fit: k, room, depth, size: depth, word: 'تخترق الكعكة الغطاء بعمق', value: cmText(depth) };
+  }
+  return { fit: k, room, depth: 0, size: room, word: 'فراغ أفقيّ بين الحافّة والغطاء', value: cmText(room) };
 }
 /** « n طبقات » — the count on Sara's board, the one number the world adds (gate 6, note 5). */
 export function layersWord(n) {

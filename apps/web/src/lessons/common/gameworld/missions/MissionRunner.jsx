@@ -713,7 +713,7 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
       >
         <SceneHud
           set={set}
-          ask={sit.sandbox?.ask ?? 'ساحة التمرين: الساعة والشريط ومثلّث العصا والخيط بين يديك.'}
+          ask={sit.sandbox?.ask ?? 'ساحة التمرين بين يديك.'}
           onPaper={() => setAway(false)}
           tour={tour}
           stage={stage}

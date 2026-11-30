@@ -782,17 +782,42 @@ Object.assign(MissionIsleGame.prototype, {
     if (at) this.renderInset(at);
     this.declutter.draw(at ? (ctx) => this.drawInsetFrame(ctx, at) : null);
   },
-  /** Where the close-up stands on the screen: beside the paper in the scene's middle, or at the right while he walks. */
+  /**
+   * Where the close-up stands on the screen: beside the paper, at the side of the scene's middle the solids leave free
+   * (gate B of unit 9 lesson 4, B1: it lay on the cover and pushed the labels across the screen) — kept on its side while
+   * that side stays free, so that it does not jump as the view turns; at the right while he walks.
+   */
   insetRect(spec) {
     const w = this.canvas.clientWidth;
     const h = this.canvas.clientHeight;
-    const iw = 230;
-    const ih = 170;
-    const paper = this.state.phase !== 'play';
-    const x = paper ? Math.round(w * 0.225) : w - iw - 22;
-    const y = paper ? Math.round(h * 0.52) - ih : 222;
+    const iw = 210;
+    const ih = 150;
     const cap = 58; // the caption under the picture
-    return { x, y, w: iw, h: ih, cap, box: { x0: x - 6, y0: y - 6, x1: x + iw + 6, y1: y + ih + cap + 6 }, spec };
+    const paper = this.state.phase !== 'play';
+    const at = (x, y) => ({
+      x,
+      y,
+      w: iw,
+      h: ih,
+      cap,
+      box: { x0: x - 6, y0: y - 6, x1: x + iw + 6, y1: y + ih + cap + 6 },
+      spec,
+    });
+    if (!paper) return at(w - iw - 22, 222);
+    const y = Math.round(h * 0.52) - ih;
+    const sides = { left: at(Math.round(w * 0.225), y), right: at(Math.round(w * 0.64) - iw, y) };
+    const body = spec.body && this.declutter?.size ? this.declutter.rectOf(spec.body) : null;
+    const over = (r) => {
+      if (!body) return 0;
+      const ox = Math.min(r.box.x1, body.x1) - Math.max(r.box.x0, body.x0);
+      const oy = Math.min(r.box.y1, body.y1) - Math.max(r.box.y0, body.y0);
+      return ox > 0 && oy > 0 ? ox * oy : 0;
+    };
+    const now = this.insetSide ?? 'left';
+    const other = now === 'left' ? 'right' : 'left';
+    if (over(sides[now]) > 0 && over(sides[other]) < over(sides[now]) * 0.6) this.insetSide = other;
+    else this.insetSide = now;
+    return sides[this.insetSide];
   },
   renderInset({ spec, rect }) {
     const r = this.renderer;

@@ -97,7 +97,7 @@ describe('mission 2 BUILT — « الكعكة تحت الغطاء » (design v9.
     const ok = right('volume');
     expect([ok.ok, ok.scene]).toEqual([true, { pour: '2137,5' }]);
     const R = RIGHT.volume.v;
-    expect(play(CC, 'volume', { ...R, v: w(M2S.wrong.Vflat) }).said).toMatch(/اربّع نصف القطر/);
+    expect(play(CC, 'volume', { ...R, v: w(M2S.wrong.Vflat) }).said).toMatch(/ربِّع نصف القطر/);
     expect(play(CC, 'volume', { ...R, v: w(M2S.wrong.Vflat) }).said).toMatch(/تحت خطّ/);
     const D = play(CC, 'volume', { r: w(M2S.D), h: w(M2S.h), v: w(M2S.wrong.VD) });
     expect(D.said).toMatch(/قطر القالب/);
@@ -135,5 +135,76 @@ describe('mission 2 BUILT — « الكعكة تحت الغطاء » (design v9.
     }
     expectNone([stringsOf(CC)], [read('225'), read('142,5')], 'the mission');
     for (const t of CC.steps.map((s) => s.why).filter(Boolean)) expect(t).not.toMatch(/خطأ/);
+  });
+});
+
+/**
+ * THE AUDIT OF EVERY CHECK (gate B of unit 9 lesson 4, B3: a check accepted a wrong KW): for each step, its right answer
+ * (and the other right forms) is ACCEPTED and each of the design's distractors is REFUSED with a fact.
+ */
+describe('mission 2 — every step’s check: the right answer accepted, each distractor refused (gate B, B3)', () => {
+  const V = { r: w(M2S.r), h: w(M2S.h) };
+  const AUDIT = {
+    radius: {
+      right: [{ v: { r: w(M2S.r) } }],
+      wrong: [{ v: { r: w(M2S.D) } }, { v: { r: w(M2S.R) } }, { v: { r: '7,5' } }],
+    },
+    cut: { right: [{ choice: 'axis' }], wrong: [{ choice: 'flat' }, { choice: 'top' }] },
+    equality: { right: [{ choice: 'SIM' }, { choice: 'ANM' }], wrong: [{ choice: 'h' }, { choice: 'io' }] },
+    solve: {
+      right: [{ v: { h: w(M2S.h) } }],
+      wrong: [
+        { v: { h: w(M2S.SI) } },
+        { v: { h: w(M2S.wrong.hFlip) } },
+        { v: { h: '21,71' } }, // hPiece, 38 × 20 / 35 rounded
+        { v: { h: w(M2S.wrong.hDiam) } },
+        { v: { h: '0' } },
+        { v: { h: '9' } },
+        { v: { h: '10' } },
+      ],
+    },
+    volume: {
+      right: [{ v: { ...V, v: w(M2S.V) } }],
+      wrong: [
+        { v: { r: w(M2S.D), h: w(M2S.h), v: w(M2S.wrong.VD) } },
+        { v: { ...V, v: w(M2S.wrong.Vflat) } },
+        { v: { ...V, v: w(M2S.wrong.Vthird) } },
+        { v: { r: w(M2S.r), h: w(M2S.SI), v: w(M2S.V) } },
+        { v: { ...V, v: '2137' } },
+      ],
+    },
+    round: {
+      right: [{ v: { v: String(M2S.Vround) } }],
+      wrong: [{ v: { v: String(M2S.wrong.V314round) } }, { v: { v: String(M2S.Vround + 1) } }, { v: { v: '2137' } }],
+    },
+    cover: {
+      right: [{ v: { n: '15200', d: '3' } }, { v: { n: '30400', d: '6' } }],
+      wrong: [{ v: { n: '15200', d: '1' } }, { v: { n: '400', d: '3' } }, { v: { n: '760', d: '3' } }],
+    },
+    answer: {
+      right: [{ v: { h: w(M2S.h), v: w(M2S.V), a: String(M2S.Vround) } }],
+      wrong: [
+        { v: { h: w(M2S.SI), v: w(M2S.V), a: String(M2S.Vround) } },
+        { v: { h: w(M2S.h), v: w(M2S.wrong.VD), a: String(M2S.wrong.VDround) } },
+        { v: { h: w(M2S.h), v: w(M2S.V), a: String(M2S.wrong.V314round) } },
+      ],
+    },
+  };
+  it('lists every work step of the mission', () => {
+    expect(Object.keys(AUDIT)).toEqual(CC.steps.filter((s) => s.kind === 'work').map((s) => s.id));
+  });
+  for (const [id, { right: ok, wrong }] of Object.entries(AUDIT))
+    it(`${id}: ${ok.length} right form(s) accepted, ${wrong.length} distractor(s) refused with a fact`, () => {
+      for (const a of ok) expect(play(CC, id, a.v ?? {}, a.choice ?? null, ctx()).ok, JSON.stringify(a.v)).toBe(true);
+      for (const a of wrong) {
+        const r = play(CC, id, a.v ?? {}, a.choice ?? null, ctx());
+        expect(r.ok, `${JSON.stringify(a.v)} ${a.choice}`).toBe(false);
+        expect(r.said, `${JSON.stringify(a.v)} ${a.choice}`).toBeTruthy();
+      }
+    });
+  it('copy: the classmate’s wrong line is the diameter (c3); every other line holds', () => {
+    const s = stepOf(CC, 'copy');
+    expect(s.wrong).toBe('c3');
+    expect(s.lines.filter((l) => l.id !== 'c3').every((l) => l.holds)).toBe(true);
   });
 });

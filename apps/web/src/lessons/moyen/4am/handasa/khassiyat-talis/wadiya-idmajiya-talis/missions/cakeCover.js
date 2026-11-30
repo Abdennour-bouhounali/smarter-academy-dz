@@ -48,7 +48,7 @@ export const CAKE_COVER = {
   // the sandbox's own words (the runner's scene HUD and the first-time ring)
   sandbox: {
     ask: 'محلّ الحلويات: طبقات سارة، الغطاء، زجاج القطع والشريط بين يديك.',
-    tour: 'ادخل المحلّ: اطلب من سارة طبقات، وقُصّ المجسّمين بالزجاج، ودُر حول المشهد بالفأرة.',
+    tour: 'هنا محلّ المسألة: يمكنك أن تطلب من سارة طبقات، وتقصّ المجسّمين بالزجاج، وتدور حولهما بالفأرة.',
   },
 
   // THE STATEMENT IS WHOLE, as an exam sheet gives it (design v9.1); the world shows the SAME numbers (`law.statementLabels`)
@@ -198,7 +198,7 @@ export const CAKE_COVER = {
           return { ok: false, scene, fact: said(`${cm(M2S.D)} قطر القالب.`) };
         if (!is(v.r, M2S.r)) return { ok: false, scene, fact: said('نصف قطر الكعكة نصف قطر القالب.') };
         if (!is(v.h, M2S.h)) return { ok: false, scene, fact: said('ارتفاع الكعكة هو $h$ الذي وجدته.') };
-        if (is(v.v, M2S.wrong.Vflat)) return { ok: false, scene, fact: said('اربّع نصف القطر.') };
+        if (is(v.v, M2S.wrong.Vflat)) return { ok: false, scene, fact: said('ربِّع نصف القطر.') };
         if (is(v.v, M2S.wrong.Vthird)) return { ok: false, scene, fact: said('الكعكة أسطوانة: لا ثلث في حجمها.') };
         if (!is(v.v, M2S.V)) return { ok: false, scene, fact: said('احسب الجداء من جديد.') };
         return {
@@ -304,7 +304,9 @@ export const CAKE_COVER = {
   model: [
     { t: "المقطع المحوري: مثلّث متساوي الساقين $SAA'$، وعلى قاعدته مستطيل الكعكة $MNN'M'$." },
     { t: 'أكبر كعكة تلمس حافّتها العليا الغطاء: $M$ على $[SA]$، و $(IM) \\parallel (OA)$.' },
-    { t: 'طريقان صحيحان، في المثلّث $SIM$ أو في المثلّث $ANM$:' },
+    {
+      t: 'حسب خاصية طالس، طريقان صحيحان: في المثلّث $SOA$ و $(IM) \\parallel (OA)$، أو في المثلّث $AOS$ و $(NM) \\parallel (OS)$:',
+    },
     {
       tex: `\\dfrac{${tex(M2S.H)}-h}{${tex(M2S.H)}} = \\dfrac{${tex(M2S.r)}}{${tex(M2S.R)}} \\qquad \\dfrac{${tex(M2S.R)}-${tex(M2S.r)}}{${tex(M2S.R)}} = \\dfrac{h}{${tex(M2S.H)}} \\qquad h = ${tex(M2S.h)}`,
     },

@@ -238,7 +238,10 @@ export const MINARET_SHADOW = {
     // ── THE EXAM, on the paper ──
     await work('hourPick', {}, { choice: 'five', wrong: true, name: 'hour-17' });
     await work('hourPick', {}, { choice: 'ten' });
-    await work('kw', { a: M1S.face, b: '0', kw: M1S.face }, { name: 'kw-16-5' });
+    // K at the face (16,5 + 0): REFUSED by its fact, never « صحيح » (gate B, B3); then the centre, 16,5 + 1,5
+    await work('kw', { a: M1S.face, b: '0', kw: M1S.face }, { wrong: true, name: 'kw-16-5' });
+    check(/مركز القاعدة/.test(await p.locator('[data-ms-fact]').innerText()), 'KW 16,5 + 0 did not get its fact');
+    await work('kw', { a: M1S.face, b: M1S.half, kw: M1S.KW });
     await halfWay('kl');
     if (world) {
       // the view turns with the mouse while the answer box is open and focused
@@ -302,14 +305,12 @@ export const MINARET_SHADOW = {
     await p.click('[data-ms-legend-open]');
     await p.focus('[data-ms-in="kl"]');
     await work('kl', { kl: M1S.E, le: '20' }, { wrong: true });
-    await work('kl', { kl: M1S.E, le: M1S.face });
-    await work('ratio', { le: M1S.face, a: M1S.ten, b: M1S.stick, ls: '12,375' }, { wrong: true });
-    await work('ratio', { le: M1S.face, a: M1S.stick, b: M1S.ten, ls: '22' });
-    // his height: 24,5 — the world SHOWS his ray (under E), the paper's check answers and sends him back to KW
-    await work('height', { p: M1S.E, q: '22', ks: '24,5' }, { back: 'kw', name: 'ray-below-E' });
-    await work('kw', { a: M1S.face, b: M1S.half, kw: M1S.KW });
+    await work('kl', { kl: M1S.E, le: M1S.face }, { wrong: true });
     await work('kl', { kl: M1S.E, le: M1S.KW });
+    await work('ratio', { le: M1S.KW, a: M1S.ten, b: M1S.stick, ls: M1S.wrong.LSflip }, { wrong: true });
     await work('ratio', { le: M1S.KW, a: M1S.stick, b: M1S.ten, ls: M1S.LS });
+    // his height: 2,5 + 22 = 24,5 — the world SHOWS his ray (under E), the paper's check answers with where it lands
+    await work('height', { p: M1S.E, q: '22', ks: '24,5' }, { wrong: true, name: 'ray-below-E' });
     await work('height', { p: M1S.E, q: M1S.LS, ks: M1S.KS }, { name: 'ray-on-E' });
     await p.waitForTimeout(4200); // the world shows his ray (never waited for by the paper)
     check((await p.getAttribute('.ms-root', 'data-ms-ray')) === 'on-E', 'the world did not show his ray on E');
