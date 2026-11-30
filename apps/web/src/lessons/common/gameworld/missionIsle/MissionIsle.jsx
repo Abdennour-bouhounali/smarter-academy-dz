@@ -381,6 +381,8 @@ const devHandles = {
     /** The scene's labels as laid out on the screen now, and what still lies where it must not (none). */
     boxes: () => window.__world?.declutter?.boxes ?? [],
     clashes: () => window.__world?.declutter?.clashes() ?? [],
+    /** The letters the current step names (`review.js › stepLetters`): drawn first, at full opacity. */
+    focus: () => [...(window.__world?.sceneFocus ?? [])],
     leaders: () => window.__world?.declutter?.leaderLines() ?? [],
     /** The close-up the set shows now (`sets/cake.js › inset`): what it writes, or null. */
     inset: () => {
@@ -431,6 +433,7 @@ const WORLD = {
             rays: () => game.sceneRays(),
             viewReset: () => game.sceneViewReset(),
             spot: (id) => game.sceneSpot(id),
+            focus: (ids) => game.sceneFocusOn(ids),
           }}
           set={s.sceneSet}
           resume={s.partial[s.mission.id] ?? null}

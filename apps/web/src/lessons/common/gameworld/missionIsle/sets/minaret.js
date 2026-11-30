@@ -1400,6 +1400,14 @@ export class MinaretSet {
     if (this.orbit.on) {
       const o = this.orbit;
       const C = o.at ?? this.orbitCentre();
+      // never behind the mosque and the houses (gate B, note 6: a grey wall and the dome, the labels over nothing): the
+      // lens stays in front of their façade (x > −2 in the yard's frame); a turn into that side stops at its edge
+      const lim = -Math.min(1, (C.x - this.O.x + 2) / Math.max(1e-3, Math.cos(o.pitch) * o.dist));
+      if (Math.sin(o.yaw) < lim) {
+        const y = ((((o.yaw + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
+        const a = Math.asin(lim);
+        o.yaw = y > -Math.PI / 2 ? a : -Math.PI - a;
+      }
       c.pos.set(
         C.x + Math.sin(o.yaw) * Math.cos(o.pitch) * o.dist,
         C.y + Math.sin(o.pitch) * o.dist,

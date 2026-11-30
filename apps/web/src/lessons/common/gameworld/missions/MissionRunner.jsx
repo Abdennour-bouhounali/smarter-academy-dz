@@ -58,7 +58,7 @@ import { Box, Choice, Connect, FigurePanel, Sheet, ShapeLine, Tx } from './parts
 import { finaleLine, playScene, shapeFull, shapeValues, whole } from './shape';
 import SceneHud, { OrbitHint, TourBubble } from './SceneHud';
 import { LegendToggle, PastCard, PointLegend, StepChips } from './Look';
-import { passedStages, passedSteps, pointsMet } from './review';
+import { passedStages, passedSteps, pointsMet, stepLetters } from './review';
 import { TOUR_FADE_MS, TOUR_SAYS, TOUR_TYPING_MS, tourKept, tourNext, tourStart } from './tour';
 import './mission.css';
 
@@ -286,6 +286,12 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
   const sceneOn = Boolean(sit.set) && playing && away;
   const sceneAct = sceneOn ? 'free' : null;
   const sceneReady = sceneOn;
+  // the letters this step names come first in the scene, at full opacity (gate B, second reading, N1)
+  const named = step ? stepLetters(sit, step, ctx).join(',') : '';
+  useEffect(() => {
+    world.focus?.(named ? named.split(',') : []);
+    return () => world.focus?.([]);
+  }, [named, world]);
   // the yard opened moves the ring to « إلى الورقة »; back on the paper, the guidance is over
   useEffect(() => {
     setTour((t) => tourNext(t, sceneOn ? 'open' : 'close'));
@@ -877,7 +883,7 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
             />
           )}
           {!looking && playing && step.kind === 'review' && (
-            <div className="ms-model ms-review" data-ms-review={found ?? 'open'}>
+            <div data-scene-avoid="card" className="ms-model ms-review" data-ms-review={found ?? 'open'}>
               <h3>{step.title}</h3>
               <ol>
                 {step.lines.map((l) => (
@@ -897,7 +903,7 @@ export default function MissionRunner({ situation: sit, world, onClose, resume =
             </div>
           )}
           {!looking && phase === 'model' && (
-            <div className="ms-model" data-ms-copy>
+            <div data-scene-avoid="card" className="ms-model" data-ms-copy>
               <h3>{sit.session} — الحلّ</h3>
               {sit.model.map((l, k) =>
                 l.tex ? (

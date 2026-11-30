@@ -36,3 +36,37 @@ export function pointsMet(sit, i, phase) {
     return k >= 0 && k <= at;
   });
 }
+
+/** The parts of a step whose words NAME points: its question, its sheet line, its answer's shape and its choices. */
+const NAMING = new Set(['ask', 'sheet', 'shape', 'choices', 'lines', 'tex', 'text', 'label', 'frac', 'n', 'd']);
+const namingWords = (x, out = []) => {
+  if (typeof x === 'string') out.push(x);
+  else if (Array.isArray(x)) for (const y of x) namingWords(y, out);
+  else if (x && typeof x === 'object')
+    for (const [k, v] of Object.entries(x)) if (NAMING.has(k) && typeof v !== 'function') namingWords(v, out);
+  return out;
+};
+
+/**
+ * THE LETTERS THE CURRENT STEP NAMES (gate B of unit 9 lesson 4, second reading, N1: K faded to 0,22 at « كم من K إلى
+ * الجدار؟ », M and N at the equality): the named points (`sit.points`, met by this step) written in its question, its
+ * sheet line, its answer's shape or its choices — « KW » names K and W, « \dfrac{IM}{OA} » names I, M, O and A — and
+ * those a step lists itself (`focus: ['M', …]`). The scene places them before every other label, at full opacity.
+ */
+export function stepLetters(sit, step, ctx = null) {
+  if (!step || !sit.points?.length) return [];
+  const i = sit.steps.indexOf(step);
+  const ids = new Set(pointsMet(sit, i < 0 ? sit.steps.length : i, 'play').map((p) => p.id));
+  let ask = step.ask;
+  if (typeof ask === 'function') {
+    try {
+      ask = ask(ctx ?? {});
+    } catch {
+      ask = '';
+    }
+  }
+  const seen = new Set(step.focus ?? []);
+  for (const w of namingWords({ ...step, ask }))
+    for (const ch of w.replace(/\\[a-zA-Z]+/g, ' ')) if (ids.has(ch)) seen.add(ch);
+  return sit.points.map((p) => p.id).filter((id) => seen.has(id));
+}

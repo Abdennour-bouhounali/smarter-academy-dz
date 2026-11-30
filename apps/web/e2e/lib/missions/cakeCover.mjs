@@ -187,8 +187,11 @@ export const CAKE_COVER = {
       check(s.layers === 10 && s.layersFit === 'pierce', `10 layers: ${s.layers}, ${s.layersFit}`);
       check(/تخترق/.test(await fact()), `10 layers: « ${await fact()} »`);
       const lens10 = await p.evaluate(() => window.__set.inset());
-      // the TRUE depth at 10 (10 − 9,5), not the 9 layers' number again (gate B, note 1)
-      check(/تخترق/.test(lens10?.word ?? '') && lens10?.value === '0,5 cm', `10 layers: ${JSON.stringify(lens10)}`);
+      // the pierce SHOWN, with no number: « بعمق 0,5 cm » gave h = 10 − 0,5 (gate B, second reading, N2)
+      check(
+        /تخترق/.test(lens10?.word ?? '') && !/[0-9]/.test(`${lens10?.word}${lens10?.value}`),
+        `10 layers: the close-up writes a number ${JSON.stringify(lens10)}`,
+      );
       await shot('layers-10-pierce');
       await press(p);
       check(!(await state(p)).hold, 'E did not let Sara go');

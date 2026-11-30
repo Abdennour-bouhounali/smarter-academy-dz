@@ -756,6 +756,13 @@ Object.assign(MissionIsleGame.prototype, {
   sceneSpot(id) {
     return this.sceneSet?.spotPoint?.(id) ?? false;
   },
+  /**
+   * The letters the CURRENT step names (`missions/review.js › stepLetters`, sent by the runner at each step): the scene
+   * places them before every other label and draws them at full opacity (`labelDeclutter.js`, gate B, second reading, N1).
+   */
+  sceneFocusOn(ids) {
+    this.sceneFocus = new Set(ids ?? []);
+  },
 
   // ── THE SET ON SCREEN, every frame: its labels placed apart, its close-up (design UNIT9_L4 « As built — the polish ») ──
   /** Before the frame: the set's labels never on each other, on Zero, on a person or on the answer box. */
@@ -906,7 +913,9 @@ Object.assign(MissionIsleGame.prototype, {
     x.textBaseline = 'middle';
     x.direction = 'rtl';
     x.font = '700 18px "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif';
-    x.fillText(spec.word, rx + w / 2, ry + h + 4 + cap * 0.3);
+    // a pierce writes no number (gate B, second reading, N2): its word alone, in the middle of the caption
+    x.fillText(spec.word, rx + w / 2, ry + h + 4 + cap * (spec.value ? 0.3 : 0.5));
+    if (!spec.value) return;
     x.direction = 'ltr';
     x.font = '700 20px "Segoe UI", Tahoma, sans-serif';
     x.fillText(spec.value, rx + w / 2, ry + h + 4 + cap * 0.72);

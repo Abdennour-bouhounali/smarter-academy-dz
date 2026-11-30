@@ -7,7 +7,7 @@
  * (`set`, published by the world); it computes nothing. Light: the palette of a sheet (`mission.css › .ms-scene`).
  * `tour === 'paper'` (`tour.js`, the first visit only): « إلى الورقة » carries the gold ring and its bubble.
  */
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Clock, Coins, FileText, Move3d, NotebookPen, PenLine, RotateCcw, Sun, X } from 'lucide-react';
 import { Instruction } from '../kit/Instruction';
 import { Tx } from './parts';
@@ -210,13 +210,56 @@ export function TourBubble({ text, at, leaving = false }) {
 /**
  * THE VIEW WITH THE MOUSE (owner, 2026-11-29): the first time, a hint « اسحب بالفأرة لتدور حول المشهد »; once he has turned
  * the view, « المشهد من البداية » gives the camera back to the mission's shot. In the scene and over the paper alike
- * (`paper`: placed in the middle column, above the live scene).
+ * (`paper`: placed in the middle column, above the live scene). Over the paper it NEVER COVERS A CARD (gate B, second
+ * reading: it lay on the model card): it stands under the header, then under every box of the page it would meet
+ * (`data-scene-avoid`: the model card, the classmate's copy, the answer box…), and hides when no room is left.
  */
+function placeOrbitHint(el) {
+  const root = el?.offsetParent;
+  if (!root) return;
+  const R = root.getBoundingClientRect();
+  const me = el.getBoundingClientRect();
+  const head = root.querySelector('[data-scene-avoid="head"]')?.getBoundingClientRect();
+  const boxes = [...root.querySelectorAll('[data-scene-avoid]')]
+    .filter((b) => b !== el && !el.contains(b) && b.dataset.sceneAvoid !== 'head')
+    .map((b) => b.getBoundingClientRect())
+    .filter((b) => b.width && b.height && b.left < me.right && me.left < b.right);
+  const first = (head ? head.bottom : R.top + 134) + 8;
+  let top = first;
+  for (let moved = true, k = 0; moved && k < 20; k += 1) {
+    moved = false;
+    for (const b of boxes)
+      if (b.top < top + me.height && top < b.bottom) {
+        top = b.bottom + 8;
+        moved = true;
+      }
+  }
+  // no room left: hidden where it first stood (never pushed below the window)
+  const none = top + me.height > Math.min(R.bottom, window.innerHeight) - 8;
+  el.style.top = `${(none ? first : top) - R.top}px`;
+  el.style.visibility = none ? 'hidden' : '';
+}
+
 export function OrbitHint({ set, onReset, paper = false }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    if (!paper || !ref.current) return undefined;
+    const el = ref.current;
+    placeOrbitHint(el);
+    // the cards above it are laid out once their formulas are drawn: placed again a moment later and on a resize
+    const t = setTimeout(() => placeOrbitHint(el), 120);
+    const again = () => placeOrbitHint(el);
+    window.addEventListener('resize', again);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('resize', again);
+    };
+  });
   if (!set) return null;
   const o = set.orbit ?? {};
   return (
     <div
+      ref={ref}
       className={`ms-orbit ${paper ? 'ms-orbit--paper' : ''}`}
       data-ms-orbit={o.on ? 'on' : 'off'}
       data-scene-avoid="orbit"

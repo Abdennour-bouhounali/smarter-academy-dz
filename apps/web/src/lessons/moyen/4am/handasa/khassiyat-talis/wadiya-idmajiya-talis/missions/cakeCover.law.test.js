@@ -193,18 +193,18 @@ describe('the statement in the scene, and the consequences of his answers', () =
     expect(edgeRoom(9).word).toMatch(/فراغ/);
     // the touch, exactly at h = 9,5: no room at all
     expect(edgeRoom('9,5')).toMatchObject({ fit: 'touch', room: 0, value: '0 cm' });
-    // 10 layers: the cake goes 10 − 9,5 = 0,5 cm through the cover — its TRUE depth, not the 9 layers' number again
-    // (gate B, note 1: two equal numbers made 9,5 a guess)
-    expect(edgeRoom(10)).toMatchObject({ fit: 'pierce', value: '0,5 cm' });
+    // 10 layers: the close-up shows the cake piercing and writes NO number (gate B, second reading, N2: « بعمق 0,5 cm »
+    // gave h = 10 − 0,5); the depth only frames the lens
+    expect(edgeRoom(10)).toMatchObject({ fit: 'pierce', value: '' });
     expect(edgeRoom(10).depth).toBeCloseTo(0.5, 12);
     expect(edgeRoom(10).room).toBeCloseTo(-5 / 19, 12);
     expect(edgeRoom(10).word).toMatch(/تخترق/);
-    expect(edgeRoom(10).value).not.toBe(edgeRoom(9).value);
-    // 11 layers: 1,5 cm; a room that is not a whole number of hundredths is written with « ≈ » (1 layer)
-    expect(edgeRoom(11).value).toBe('1,5 cm');
+    expect(edgeRoom(10).word).not.toMatch(/[0-9٠-٩]|بعمق/);
+    expect(edgeRoom(11).value).toBe('');
+    // a room that is not a whole number of hundredths is written with « ≈ » (1 layer)
     expect(edgeRoom(1).value.startsWith('≈ ')).toBe(true);
-    // the baked 28,5 (the SI mistake): 19 cm through, beyond what the close-up frames — and never « 19,00 »
-    expect(edgeRoom('28,5')).toMatchObject({ value: '19 cm' });
+    // the baked 28,5 (the SI mistake): 19 cm through, beyond what the close-up frames (no number either)
+    expect(edgeRoom('28,5')).toMatchObject({ value: '' });
     expect(edgeRoom('28,5').size).toBeGreaterThan(INSET_MAX);
   });
 });

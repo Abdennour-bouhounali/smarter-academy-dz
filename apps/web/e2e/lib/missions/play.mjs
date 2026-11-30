@@ -202,12 +202,53 @@ export async function walkMission({ lessonId, mission, out, uid = 9411, answers 
         const ratio = (a + 0.05) / (b + 0.05);
         if (ratio < 4.5) dim.push(`« ${e.textContent.trim().slice(0, 24)} » ${ratio.toFixed(2)}:1`);
       });
-      return { min, fig: Math.round(fig * 10) / 10, low: Math.round(low), wide, clash, dim };
+      // a page box over the scene never on another (gate B, second reading: the orbit hint lay on the model card and on
+      // the second line of the header's question)
+      const on = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      const orbit = document.querySelector('.ms-orbit--paper');
+      if (orbit && orbit.style.visibility !== 'hidden')
+        for (const kid of orbit.children) {
+          const k = kid.getBoundingClientRect();
+          if (!k.width) continue;
+          for (const b of document.querySelectorAll('[data-scene-avoid]')) {
+            if (b === orbit || orbit.contains(b) || b.contains(orbit)) continue;
+            const r0 = b.getBoundingClientRect();
+            if (r0.width && on(k, r0)) dim.push(`the orbit hint on « ${b.dataset.sceneAvoid} »`);
+          }
+        }
+      // THE LETTERS THE STEP NAMES ARE READ (gate B, second reading, N1: K faded to 0,22 at « كم من K إلى الجدار؟ »): each
+      // point letter of the question is in the runner's focus, and each focus letter in the scene stands at 0,6 or more
+      // — on the default view (the paper, the view not turned) it must be ON the screen
+      const lost = [];
+      const set = window.__set;
+      if (set && document.querySelector('[data-ms-ask]') && !document.querySelector('[data-ms-looking]')) {
+        const focus = set.focus?.() ?? [];
+        const ids = new Set((set.points?.() ?? []).map((pt) => pt.id));
+        const ask = document.querySelector('[data-ms-ask]').textContent;
+        const asked = new Set([...ask].filter((ch) => ids.has(ch)));
+        for (const ch of asked) if (!focus.includes(ch)) lost.push(`${ch} named, not in focus`);
+        const boxes = set.boxes?.() ?? [];
+        const still =
+          document.querySelector('.ms-orbit--paper[data-ms-orbit="off"]') &&
+          !document.querySelector('[data-ms-scene="on"]');
+        for (const id of focus) {
+          const b = boxes.filter((x) => String(x.text ?? '').trim() === id);
+          // the letters of the QUESTION are seen on the default view; a letter the step names elsewhere (its shape,
+          // its choices) may lie under a page box (« W » at the wall's foot under the statement), where nothing is seen
+          if (asked.has(id) && still && !b.some((x) => x.alpha >= 0.6 && !x.under)) lost.push(`${id} not seen`);
+          for (const x of b) if (x.alpha < 0.6 && !x.under) lost.push(`${id} at ${x.alpha}`);
+        }
+      }
+      return { min, fig: Math.round(fig * 10) / 10, low: Math.round(low), wide, clash, dim, lost };
     });
     if (r.clash.length) console.log(`   labels on each other: ${r.clash.join(' · ')}`);
-    if (r.dim.length) console.log(`   lines of the paper under 4,5:1: ${r.dim.join(' · ')}`);
+    if (r.dim.length)
+      console.log(`   lines of the paper under 4,5:1, or page boxes on each other: ${r.dim.join(' · ')}`);
+    if (r.lost.length) console.log(`   the step's letters not read: ${r.lost.join(' · ')}`);
     const flag =
-      r.min < 18 || r.fig < 12 || r.low > SIZE[1] || r.wide || r.clash.length || r.dim.length ? ' <<< DEFECT' : '';
+      r.min < 18 || r.fig < 12 || r.low > SIZE[1] || r.wide || r.clash.length || r.dim.length || r.lost.length
+        ? ' <<< DEFECT'
+        : '';
     check(!flag, `${name}: the screen above has a defect`);
     console.log(
       `${String(n).padStart(2, '0')} ${name} | min ${r.min}px | figure ${r.fig}px | lowest ${r.low} | wide ${r.wide}${flag}`,

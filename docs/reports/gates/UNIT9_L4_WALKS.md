@@ -131,7 +131,8 @@ reading over a stick in the close framing is pushed above the instruction and fa
 New checks: `__set.clashes()` also reports a leader through a label or a page box and a label beyond its reach (60 px a
 letter, 110 px a number), read by `clash.mjs` at every orbit angle; every shot measures the contrast of the paper's marked
 lines (≥ 4,5:1, `play.mjs › shot`); mission 1 checks that KW = 16,5 + 0 is REFUSED with « مركز القاعدة »; mission 2 that
-the close-up writes « ≈ 0,26 cm » at 9 layers and « 0,5 cm » (« تخترق … بعمق ») at 10, and waits 500 ms before the review
+the close-up writes « ≈ 0,26 cm » at 9 layers and « 0,5 cm » (« تخترق … بعمق ») at 10 (withdrawn by the second reading, N2: no
+number at 10, below), and waits 500 ms before the review
 card. Screens: scratchpad `m4/<walk>/`.
 
 | Walk | Result |
@@ -150,3 +151,39 @@ Looked at: `min/02`, `20` (KW 16,5 + 0: a fact, no badge; the questions pale blu
 (« أكمل المهمّة »); `min-paper/19` (the model). Left: a letter with no room by its point now FADES (K in the minaret's
 opening view, A/M/N behind Sara or the section) — the legend « النقاط » shows each; the close-up's own line to M can pass
 just under a number; the orbit hint overlaps the top edge of the model card (as before).
+
+## Gate B's second reading (2026-11-30, branch `fix/unit9-l4-n1-n2`; worktree server :5190, 1366×768, one walk at a time)
+
+Fixed: **N1** the step's letters (`review.js › stepLetters`) placed first and at full opacity, letters before numbers, a
+letter never faded to make room (over a person at 0,6 when nothing else is free; faded only under a page box or in a
+pile with no room); **N2** the pierce's close-up writes no number; the orbit hint over the paper placed under the header
+and every page box (`SceneHud.jsx › placeOrbitHint`; the model card and the classmate's copy are `data-scene-avoid`);
+step 6's question shorter; **note 6** the orbit held in front of the mosque's façade. New checks in `play.mjs › shot`:
+every point letter of the question is in `__set.focus()` and on the default view on the screen at 0,6 or more (a focus
+letter only under a page box is excused); the orbit hint on no page box. `cakeCover.mjs`: no digit in the close-up at 10
+layers. `clash()` lets a letter that stands over a person at 0,6 (`over`) pass — never over a label or a page box.
+Screens: scratchpad `m5/<walk>/`.
+
+A first batch (before the `over` rule) failed: `cake` « labels where they must not be » — letters that stayed on their
+points piled on Sara and on each other (`stall-open`, `labels-beside-paper` angles 2–4); `min-paper` before the `under`
+flag and the hint's « hidden » place: « W / E / S at 0,22 » (points under the statement or the classmate's card) and
+« lowest 812 » (the hidden hint pushed below the window).
+
+| Walk | Result |
+|---|---|
+| `mission.mjs wadiya-idmajiya-talis minaret-shadow` | 134 ok, 0 FAIL |
+| `VIA_HOME=1 … minaret-shadow` | 138 ok, 0 FAIL |
+| `WORLD=0 … minaret-shadow` (paper only) | 85 ok, 0 FAIL |
+| `mission.mjs wadiya-idmajiya-talis cake-cover` | 177 ok, 0 FAIL |
+| `VIA_HOME=1 … cake-cover` | 181 ok, 0 FAIL |
+| `WORLD=0 … cake-cover` (paper only) | 109 ok, 0 FAIL |
+| `missionHome.mjs wadiya-idmajiya-talis` | 16 ok, 0 FAIL |
+| unit 1: `mission.mjs wadiya-idmajiya-aadad 1` | NO DEFECT |
+
+Looked at: `min-paper/08` (K full at « كم من K إلى الجدار؟ »), `11` (step 6: two header lines, nothing over them), `19`
+(the model card whole, the hint under it); `min/08` (the orbit stops in front of the mosque: the yard in view), `20`;
+`cake-paper/11` and `cake/27` (M and N full at the equality); `cake/14` (« ≈ 0,26 cm »), `15` (« تخترق الكعكة الغطاء »,
+no number, no bar); `cake/13` (the far stall view: the letters apart, faint over Sara). Left: at the equality the number
+« 20 cm » now fades (0,22) on the default view — the letters take the room round O, N, A (the statement writes it, the
+tape and other angles show it); in the far stall view the letters over Sara read at 0,6.
+

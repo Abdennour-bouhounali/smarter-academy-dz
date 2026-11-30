@@ -740,12 +740,13 @@ export class CakeSet {
     if (room.size > law.INSET_MAX) return null;
     const { r, h: meet } = law.SIZE;
     const y = top * CM;
-    // the TRUE measure of the state (gate B, note 1): the horizontal room of a gap; the depth of a pierce, up the cake's
-    // wall from where it meets the cover (9,5) to its top
+    // the TRUE measure of a gap (gate B, note 1): the horizontal room; a pierce is framed from where the cake's wall meets
+    // the cover (9,5) to its top, with no bar and no number
     const pierce = room.fit === 'pierce';
     const a = pierce ? { x: r * CM, y: meet * CM } : { x: r * CM, y };
     const b = pierce ? { x: r * CM, y } : { x: (r + room.room) * CM, y };
-    this.roomBar.visible = room.fit !== 'touch';
+    // a pierce shows the cake through the cover, never a measured depth (gate B, second reading, N2)
+    this.roomBar.visible = room.fit === 'gap';
     this.roomBar.userData.set({ ...a, z: 0.0006 }, { ...b, z: 0.0006 });
     // the end ticks cross the bar: vertical on the gap's horizontal bar, horizontal on the pierce's vertical one
     const t = 0.0012;
@@ -754,7 +755,8 @@ export class CakeSet {
         { x: p.x - (pierce ? t : 0), y: p.y - (pierce ? 0 : t), z: 0.0006 },
         { x: p.x + (pierce ? t : 0), y: p.y + (pierce ? 0 : t), z: 0.0006 },
       );
-    this.roomTicks[1].visible = room.fit !== 'touch';
+    this.roomTicks[0].visible = !pierce;
+    this.roomTicks[1].visible = room.fit === 'gap';
     const M = this.solids.localToWorld((this.tmpM ??= new THREE.Vector3()).set((a.x + b.x) / 2, (a.y + b.y) / 2, 0));
     // the lens steps back as the length grows, so that the whole bar stays in its frame
     const back = Math.max(0.13, (room.size / 100) * 14);

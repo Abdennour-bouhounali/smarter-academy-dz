@@ -241,7 +241,8 @@ export const MINARET_SHADOW = {
       kind: 'work',
       id: 'height',
       stage: 6,
-      ask: 'ارتفاع المئذنة؟ ابنِه: يصعد ضوء داخل المئذنة إلى ارتفاعك، ويخرج منه شعاع الساعة العاشرة.',
+      // one line in the header at 1366×768 (gate B, second reading: its second line was cut)
+      ask: 'ما ارتفاع المئذنة $KS$؟ من ارتفاعك يخرج شعاع العاشرة.',
       sheet: '$KS = KL + LS$',
       world: 'ابنِ ارتفاعي',
       shape: [

@@ -7,7 +7,12 @@
  *   - a label never on Zero, on a person (but her own name) or on what the page marks `data-scene-avoid` (the answer
  *     box, the instruction, the close-up);
  *   - a label whose point is hidden behind a solid of the set (`userData.solid`) fades (never shows through as if in front).
- *     A set may mark a label `through` (a dimension on an axis INSIDE a solid, « ؟ » on [IO]): it is never faded so.
+ *     A set may mark a label `through` (a dimension on an axis INSIDE a solid, « ؟ » on [IO]): it is never faded so;
+ *   - A LETTER IS NEVER LOST (gate B, second reading, N1: K at « كم من K إلى الجدار؟ » faded to 0,22): a letter is placed
+ *     before the numbers; with no free place it stands over a person or Zero at 0,6, and fades only when its point lies
+ *     under a page box or when letters pile with no room at all (a far view); the letters the CURRENT step names
+ *     (`game.sceneFocus`, set by the runner from the mission's data: `missions/review.js › stepLetters`) are placed first
+ *     of all, at full opacity.
  * A sprite is moved on the screen by its `center` (`sizeAttenuation: false`: its size is in pixels of the lens), never in
  * the world: its anchor stays the true point. The 2D layer also carries the set's close-up frame (`drawInset`).
  * `boxes` keeps what was laid out (the walks' eyes: `window.__set.boxes()`).
@@ -15,8 +20,8 @@
 import * as THREE from 'three';
 import { REACH, crosses, layoutLabels, leaderOf } from './labelLayout';
 
-const FADE = 0.22; // no free place: faint, never on another label
-const HIDDEN = 0.6; // its point behind a solid: still read, plainly not in front
+const FADE = 0.22; // a NUMBER with no free place: faint, never on another label
+const HIDDEN = 0.6; // its point behind a solid: still read, plainly not in front; also the floor of a letter
 
 export class LabelDeclutter {
   constructor(game) {
@@ -114,6 +119,7 @@ export class LabelDeclutter {
     this.frame += 1;
     const check = this.frame % 4 === 0;
     const items = [];
+    const focus = g.sceneFocus instanceof Set ? g.sceneFocus : new Set();
     for (const [k, e] of entries.entries()) {
       const s = e.sprite;
       s.getWorldPosition(this.v).project(g.camera);
@@ -126,7 +132,9 @@ export class LabelDeclutter {
       if (check) this.occluded.set(s, !e.through && this.hidden(s, set.group));
       // a point's letter (« K », « ؟ ») stays by its point; a number may move a little farther (`labelLayout › REACH`)
       const letter = [...String(s.userData.text ?? '')].length <= 2;
-      items.push({ key: k, x, y, w: bw, h: bh, prio: e.prio ?? 1, own: e.own ?? null, letter, e });
+      // the letters the current step names come first, at full opacity (`labelLayout › rank`)
+      const named = letter && focus.has(String(s.userData.text ?? '').trim());
+      items.push({ key: k, x, y, w: bw, h: bh, prio: e.prio ?? 1, own: e.own ?? null, letter, focus: named, e });
     }
     // what no label may cover: Zero, the people, the page's own boxes over the scene
     const obstacles = [];
@@ -162,7 +170,8 @@ export class LabelDeclutter {
       const s = it.e.sprite;
       const r = at.get(it.key);
       s.center.set(0.5 - r.dx / it.w, 0.5 + r.dy / it.h);
-      const alpha = r.fade ? FADE : this.occluded.get(s) ? HIDDEN : 1;
+      // (a letter fades only when its point lies under a page box, where nothing of the scene is seen)
+      const alpha = r.fade ? FADE : it.focus ? 1 : this.occluded.get(s) || r.over ? HIDDEN : 1;
       s.material.opacity = alpha;
       const cx = it.x + r.dx;
       const cy = it.y + r.dy;
@@ -174,6 +183,11 @@ export class LabelDeclutter {
         y1: cy + it.h / 2,
         alpha,
         own: it.own,
+        letter: it.letter,
+        focus: it.focus,
+        // a letter faded only because its point lies under a page box (`labelLayout`): nothing of the scene is seen there
+        under: r.why === 'page',
+        over: Boolean(r.over),
         moved: Math.hypot(r.dx, r.dy),
       });
       if (!r.fade && (r.dx || r.dy))
@@ -219,8 +233,10 @@ export class LabelDeclutter {
     for (let i = 0; i < shown.length; i += 1) {
       for (let j = i + 1; j < shown.length; j += 1)
         if (on(shown[i], shown[j])) out.push(`${shown[i].text} over ${shown[j].text}`);
+      // a letter with no other place stands over a person or Zero at 0,6 (`labelLayout › over`): never over a page box
       for (const o of this.obstacles)
-        if (o.id !== shown[i].own && on(shown[i], o)) out.push(`${shown[i].text} on ${o.id}`);
+        if (o.id !== shown[i].own && on(shown[i], o) && !(shown[i].over && !o.page))
+          out.push(`${shown[i].text} on ${o.id}`);
       const far = [...String(shown[i].text ?? '')].length <= 2 ? REACH.letter : REACH.number;
       if (shown[i].moved > far + 1) out.push(`${shown[i].text} ${Math.round(shown[i].moved)} px from its point`);
     }

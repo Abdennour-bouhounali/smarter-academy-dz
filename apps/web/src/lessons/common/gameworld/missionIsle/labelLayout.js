@@ -3,15 +3,19 @@
  * statement's letters and numbers on the things they name (owner, 2026-11-29); turned with the mouse, two of them could
  * fall on each other, on Zero, on a person or on the answer box. `layoutLabels` places them again on the screen, every
  * frame, from their boxes:
- *   items      [{ key, x, y, w, h, prio, own, letter }] — the box's centre and size in pixels of the scene; `prio`
- *              (higher first) decides who stays at its anchor; `own` names an obstacle the label may touch (a person's
- *              name on her); `letter`: a point's letter, which stays NEAR its point (`REACH.letter`)
+ *   items      [{ key, x, y, w, h, prio, own, letter, focus }] — the box's centre and size in pixels of the scene;
+ *              the ORDER (`rank`) decides who stays at its anchor: first the letters the current question names (`focus`),
+ *              then every other letter, then the rest by `prio` (higher first) — a letter outranks a number round a shared
+ *              point (gate B, second reading, N1); `own` names an obstacle the label may touch (a person's name on her);
+ *              `letter`: a point's letter, which stays NEAR its point (`REACH.letter`)
  *   obstacles  [{ id, x0, y0, x1, y1, page }] — boxes no label may enter (Zero, a person, the page's boxes); a `page`
  *              box (what the page marks `data-scene-avoid`: the paper, the answer box, the instruction, the header, the
  *              bubble — and the close-up) no LEADER may enter either
  *   view       { w, h } — the scene's size: a moved label stays inside it
- * → Map key → { dx, dy, fade } — the shift of its box (a leader line is drawn from the anchor when it is not 0) and
- *   whether no free place was found within reach (it then fades: never drawn over another, never sent across the screen).
+ * → Map key → { dx, dy, fade, over, why } — the shift of its box (a leader line is drawn from the anchor when it is not
+ *   0) and whether no free place was found within reach: a NUMBER then fades (never drawn over another, never sent across
+ *   the screen); a LETTER is searched for again over a person or Zero (`over`: read at 0,6, `labelDeclutter.js`), and
+ *   fades only when its point lies under a page box (`why: 'page'`) or when even that finds nothing (`why: 'crowd'`).
  * Greedy and deterministic: the most important first, each at the nearest free place on rings round its anchor, the
  * directions tried up and down before the sides. A moved label's LEADER (from its anchor to the nearest point of its
  * box) is a thing of the screen too (gate B of unit 9 lesson 4, B1: leaders struck « 116 درجة », « 20 cm »…): it never
@@ -91,8 +95,11 @@ function candidates(reach, step = 10) {
 }
 const RINGS = { letter: candidates(REACH.letter), number: candidates(REACH.number) };
 
+/** Who is placed first: the question's letters, then the other letters, then by `prio`. */
+export const rank = (it) => (it.focus ? 1000 : 0) + (it.letter ? 100 : 0) + (it.prio ?? 1);
+
 export function layoutLabels(items, obstacles = [], view = null) {
-  const order = items.map((it, i) => ({ it, i })).sort((a, b) => b.it.prio - a.it.prio || a.i - b.i);
+  const order = items.map((it, i) => ({ it, i })).sort((a, b) => rank(b.it) - rank(a.it) || a.i - b.i);
   const placed = [];
   const leaders = [];
   const out = new Map();
@@ -118,6 +125,37 @@ export function layoutLabels(items, obstacles = [], view = null) {
         break;
       }
       if (found) break;
+    }
+    if (!found && it.letter) {
+      const home = boxOf(it, 0, 0);
+      const pages = blocks.filter((o) => o.page);
+      // a letter is never lost (gate B, second reading, N1): with no free place it may stand over a person or Zero
+      // (`over`: drawn at 0,6, as a letter whose point is behind a solid) — never over another label, a page box or a
+      // leader; its point under a page box (the paper, the answer box) shows nothing of the scene: it fades there
+      if (pages.some((o) => hit(o, home))) {
+        out.set(it.key, { dx: 0, dy: 0, fade: true, why: 'page' });
+        continue;
+      }
+      let over = null;
+      for (const [dx, dy] of RINGS.letter) {
+        const b = boxOf(it, dx, dy);
+        if (view && (b.x0 < 0 || b.y0 < 0 || b.x1 > view.w || b.y1 > view.h) && (dx || dy)) continue;
+        if (placed.some((p) => hit(p, b)) || pages.some((o) => hit(o, b))) continue;
+        if (leaders.some((s) => crosses(s, b))) continue;
+        const s = dx || dy ? leaderOf(it, dx, dy) : null;
+        if (s && (placed.some((p) => crosses(s, p)) || pages.some((o) => crosses(s, o)))) continue;
+        over = [dx, dy, b, s];
+        break;
+      }
+      if (!over) {
+        // nowhere, not even over a person: a pile of letters in a far view — it fades rather than blot another
+        out.set(it.key, { dx: 0, dy: 0, fade: true, why: 'crowd' });
+        continue;
+      }
+      placed.push(over[2]);
+      if (over[3]) leaders.push(over[3]);
+      out.set(it.key, { dx: over[0], dy: over[1], fade: false, over: true });
+      continue;
     }
     if (!found) {
       out.set(it.key, { dx: 0, dy: 0, fade: true });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REACH, crosses, layoutLabels, leaderOf } from './labelLayout';
+import { REACH, crosses, layoutLabels, leaderOf, rank } from './labelLayout';
 
 const box = (it, r) => ({
   x0: it.x + r.dx - it.w / 2,
@@ -148,5 +148,69 @@ describe('a leader never strikes a label or a page box; a letter stays by its po
     const out = layoutLabels(items, wall.slice(0, 2), view);
     const m = out.get('M');
     expect(m.fade || Math.hypot(m.dx, m.dy) <= REACH.letter).toBe(true);
+  });
+});
+
+describe('a letter is never lost; the question’s letters first (gate B of unit 9 lesson 4, second reading, N1)', () => {
+  const view = { w: 1000, h: 700 };
+  it('the order: the step’s letters, then the other letters, then the rest by prio', () => {
+    expect(rank({ focus: true, letter: true, prio: 1 })).toBeGreaterThan(rank({ letter: true, prio: 6 }));
+    expect(rank({ letter: true, prio: 1 })).toBeGreaterThan(rank({ prio: 6 }));
+  });
+  it('a letter and a number on one point: the letter is placed first, by its point', () => {
+    const items = [
+      { key: '3 m', x: 500, y: 500, w: 60, h: 30, prio: 5 },
+      { key: 'K', x: 505, y: 505, w: 30, h: 30, prio: 4, letter: true },
+    ];
+    const out = layoutLabels(items, [], view);
+    // the letter is placed first, by its point (it leaves the number's point free for its leader)
+    expect(out.get('K').fade).toBe(false);
+    expect(Math.hypot(out.get('K').dx, out.get('K').dy)).toBeLessThanOrEqual(REACH.letter);
+    expect(on(box(items[0], out.get('3 m')), box(items[1], out.get('K')))).toBe(false);
+  });
+  it('the question’s letter is placed before the other letters', () => {
+    const items = [
+      { key: 'N', x: 500, y: 500, w: 30, h: 30, prio: 4, letter: true },
+      { key: 'M', x: 502, y: 502, w: 30, h: 30, prio: 4, letter: true, focus: true },
+    ];
+    // the same place as when it is alone with a label of the lowest order beside it
+    const solo = layoutLabels([items[1], { ...items[0], key: 'x', letter: false, prio: 0 }], [], view).get('M');
+    expect(layoutLabels(items, [], view).get('M')).toEqual(solo);
+  });
+  it('a letter with no free place stands over a person (never faded), and the labels after it keep off it', () => {
+    const walls = [{ id: 'sara', x0: 0, y0: 0, x1: 1000, y1: 700 }];
+    const items = [
+      { key: 'M', x: 400, y: 300, w: 30, h: 30, prio: 4, letter: true },
+      { key: '20 cm', x: 402, y: 300, w: 60, h: 30, prio: 5 },
+    ];
+    const out = layoutLabels(items, walls, view);
+    expect(out.get('M')).toMatchObject({ fade: false, over: true });
+    const n = out.get('20 cm');
+    if (!n.fade) expect(on(box(items[0], out.get('M')), box(items[1], n))).toBe(false);
+  });
+  it('letters piled with no room even over a person: never two on each other', () => {
+    const page = [
+      { id: 'a', page: true, x0: 0, y0: 0, x1: 1000, y1: 290 },
+      { id: 'b', page: true, x0: 0, y0: 330, x1: 1000, y1: 700 },
+    ];
+    const items = ['O', 'N', 'A', 'I'].map((key, k) => ({
+      key,
+      x: 500 + k * 3,
+      y: 310,
+      w: 30,
+      h: 30,
+      prio: 4,
+      letter: true,
+    }));
+    const out = layoutLabels(items, page, view);
+    const shown = items.filter((it) => !out.get(it.key).fade).map((it) => box(it, out.get(it.key)));
+    for (let i = 0; i < shown.length; i += 1)
+      for (let j = i + 1; j < shown.length; j += 1) expect(on(shown[i], shown[j])).toBe(false);
+    expect(shown.length).toBeGreaterThan(0);
+  });
+  it('a letter whose point lies under a page box fades: nothing of the scene is seen there', () => {
+    const paper = { id: 'paper', page: true, x0: 0, y0: 0, x1: 1000, y1: 700 };
+    const out = layoutLabels([{ key: 'E', x: 500, y: 300, w: 30, h: 30, prio: 4, letter: true }], [paper], view);
+    expect(out.get('E').fade).toBe(true);
   });
 });

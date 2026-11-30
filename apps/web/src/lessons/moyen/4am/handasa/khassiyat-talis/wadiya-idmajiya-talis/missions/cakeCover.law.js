@@ -63,8 +63,8 @@ export const crackAt = () => ({ y: SIZE.h, r: SIZE.r });
  * same « 0,26 » at 9 and at 10 made 9,5 a guess between two equal numbers):
  *   - a gap: the HORIZONTAL room between the top edge (M) and the cover at that height, R(H − h)/H − r (9 layers: 5/19);
  *   - the touch (h = 9,5): 0 cm;
- *   - a pierce: the DEPTH the cake goes through the cover — its wall (r = 15) meets the cover at 9,5, the cake stands
- *     h − 9,5 above it (10 layers: 0,5 cm).
+ *   - a pierce: the close-up SHOWS the cake through the cover and writes NO number (gate B, second reading, N2: « بعمق
+ *     0,5 cm » at 10 layers gave h = 10 − 0,5); `depth` (h − 9,5) only frames the lens.
  * → `{ fit, room (cm, the horizontal room, a float to draw), depth (cm, a float, 0 but for a pierce), size, word, value }`;
  * `size` is the length the close-up frames (it hides beyond `INSET_MAX`). Written to the hundredth, its zeros dropped,
  * « ≈ » when it is not exact.
@@ -85,7 +85,7 @@ export function edgeRoom(h) {
   if (k === 'touch') return { fit: k, room: 0, depth: 0, size: 0, word: 'تلامس الحافّة العليا الغطاء', value: '0 cm' };
   if (k === 'pierce') {
     const depth = approx(minus(t, M2S.h));
-    return { fit: k, room, depth, size: depth, word: 'تخترق الكعكة الغطاء بعمق', value: cmText(depth) };
+    return { fit: k, room, depth, size: depth, word: 'تخترق الكعكة الغطاء', value: '' };
   }
   return { fit: k, room, depth: 0, size: room, word: 'فراغ أفقيّ بين الحافّة والغطاء', value: cmText(room) };
 }

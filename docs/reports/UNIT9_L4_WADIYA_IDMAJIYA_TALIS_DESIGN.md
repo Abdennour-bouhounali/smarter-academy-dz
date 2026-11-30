@@ -1325,3 +1325,22 @@ few hundred pixels wide (readable, every label at its full size).
   over S), 13 (the clock's label before the sweep ends), 14 (the cut's first view): camera and 3D choreography, outside
   the fix's files; 12: two boxes of one question share its stage by design; 15: the cover's volume is a sprite label (a
   typeset fraction needs a new label kind); 16: the badge stays 1–2 s; 17: the kit's chips.
+
+## As built — gate B's second reading (2026-11-30; branch `fix/unit9-l4-n1-n2`; walks `docs/reports/gates/UNIT9_L4_WALKS.md`)
+
+- **N1, the step's letters** — `missions/review.js › stepLetters(sit, step)`: the named points (`sit.points`, met by the
+  step) written in its question, its sheet line, its answer's shape or its choices (« KW » names K and W, the equality's
+  choices name S, I, O, A, M, N), or listed by the step itself (`focus: [...]`). The runner sends them to the world at each
+  step (`world.focus` → `Game.js › sceneFocusOn`); `labelLayout.js › rank` places them first, then every other letter,
+  then the rest by `prio` — a letter outranks a number round a shared point; the step's letters are drawn at full
+  opacity. A letter with no free place stands over a person or Zero at 0,6 (`over`) and fades only when its point lies
+  under a page box or when letters pile with no room at all (a far view). The walks check at every shot that each point
+  letter of the question is in `__set.focus()` and, on the default view, on the screen at 0,6 or more.
+- **N2, the pierce** — `cakeCover.law.js › edgeRoom`: a pierce writes « تخترق الكعكة الغطاء » and NO number (« بعمق
+  0,5 cm » gave h = 10 − 0,5); the close-up draws no bar for it. 9 layers keep « ≈ 0,26 cm ».
+- **The orbit hint over the paper** — `SceneHud.jsx › placeOrbitHint`: under the header, then under every page box it
+  would meet (`data-scene-avoid`; the model card and the classmate's copy now carry `data-scene-avoid="card"`), hidden
+  when no room is left. Step 6's question is shorter (« ما ارتفاع المئذنة $KS$؟ من ارتفاعك يخرج شعاع العاشرة. »), two
+  lines in the header with nothing over them.
+- **Note 6, the yard behind the mosque** — `sets/minaret.js › camera`: the orbit's yaw is held so that the lens stays in
+  front of the houses' and the mosque's façade (x > −2 in the yard's frame).
