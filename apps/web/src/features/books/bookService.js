@@ -66,6 +66,7 @@ export const deleteBookOrder = (token, id) => call(`/admin/book-orders/${id}`, s
 // Le colis chez le transporteur (BOOKS_STORE.md §2septies) : un refus revient avec SON motif.
 export const fetchCarrierOptions = (token, id) => call(`/admin/book-orders/${id}/carrier`, get(token), 'Impossible de joindre le transporteur.');
 export const sendOrderToCarrier = (token, id, body) => call(`/admin/book-orders/${id}/carrier`, send('POST', token, body), 'Envoi au transporteur impossible.');
+export const linkCarrierParcel = (token, id, tracking) => call(`/admin/book-orders/${id}/carrier/link`, send('POST', token, { tracking }), 'Rattachement impossible.');
 export const markCarrierParcelReady = (token, id) => call(`/admin/book-orders/${id}/carrier/ready`, send('POST', token), 'Action impossible.');
 export const deleteCarrierParcel = (token, id) => call(`/admin/book-orders/${id}/carrier`, send('DELETE', token), 'Suppression impossible.');
 export const refreshCarrierParcel = (token, id) => call(`/admin/book-orders/${id}/carrier/sync`, send('POST', token), 'Lecture impossible.');

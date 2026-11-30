@@ -65,18 +65,13 @@ export function CallStatusSelect({ status, onChange, disabled }) {
   return <StatusSelect ariaLabel={A.columns.call} value={status} labels={A.callStatus} tones={CALL_TONES} disabled={disabled} onChange={onChange} />;
 }
 
-/** `onChange` reçoit `null` pour « Non expédiée ». */
-export function DeliveryStatusSelect({ status, onChange, disabled }) {
-  return (
-    <StatusSelect
-      ariaLabel={A.columns.delivery}
-      value={deliveryKey(status)}
-      labels={A.deliveryStatus}
-      tones={DELIVERY_TONES}
-      disabled={disabled}
-      onChange={(key) => onChange(key === 'none' ? null : key)}
-    />
-  );
+/**
+ * L'état du colis en LECTURE SEULE : il vient du transporteur (BOOKS_STORE.md §2septies), il ne
+ * se choisit pas. Les libellés et les couleurs sont ceux du sélecteur.
+ */
+export function DeliveryPill({ status }) {
+  const key = deliveryKey(status);
+  return <span dir="ltr" lang="fr" className="whitespace-nowrap"><Pill tone={DELIVERY_TONES[key]}>{A.deliveryStatus[key] ?? key}</Pill></span>;
 }
 
 async function copyText(text) {

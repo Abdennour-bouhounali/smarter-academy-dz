@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { RefreshCw, Send, Trash2, Truck } from 'lucide-react';
 import { AdminCard, formatDate, Num, btnPrimary, btnSecondary, btnDanger, input, label } from '../adminUi';
 import {
-  fetchCarrierOptions, sendOrderToCarrier, markCarrierParcelReady, deleteCarrierParcel, refreshCarrierParcel,
+  fetchCarrierOptions, sendOrderToCarrier, linkCarrierParcel, markCarrierParcelReady, deleteCarrierParcel, refreshCarrierParcel,
 } from '../../../features/books/bookService';
 import { S, formatDa } from '../../../features/books/strings';
 import { suggestCommune } from './carrierMatch';
@@ -148,7 +148,12 @@ export default function CarrierCard({ order, token, busy, run }) {
   const [options, setOptions] = useState(null);
   const [problem, setProblem] = useState(null);
   const [opening, setOpening] = useState(false);
+  const [tracking, setTracking] = useState('');
   const carrier = order.carrier;
+  const link = (event) => {
+    event.preventDefault();
+    run(() => linkCarrierParcel(token, order.id, tracking.trim()));
+  };
 
   const open = async () => {
     setOpening(true);
@@ -201,11 +206,21 @@ export default function CarrierCard({ order, token, busy, run }) {
           onCancel={() => setOptions(null)}
           onSend={(body) => run(() => sendOrderToCarrier(token, order.id, body)).then((ok) => { if (ok) setOptions(null); })}
         />
-      ) : order.kind === 'incomplete' ? <p className="font-inter text-sm text-amber-700">{C.incompleteFirst}</p> : (
+      ) : order.kind === 'incomplete' ? <p className="font-inter text-sm text-amber-700">{C.incompleteFirst}</p> : order.callStatus !== 'confirmed' ? <p className="font-inter text-sm text-amber-700">{C.confirmFirst}</p> : (
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" disabled={busy || opening} onClick={open} className={btnPrimary}><Truck size={15} />{C.send}</button>
           <p className="min-w-0 flex-1 basis-56 font-inter text-xs text-slate-500">{C.sendHint}</p>
         </div>
+      )}
+      {/* Une commande expédiée à la main sur le site du transporteur : la rattacher par son numéro. */}
+      {!options && order.kind !== 'incomplete' && (
+        <form onSubmit={link} className="mt-4 border-t border-slate-100 pt-3">
+          <p className="mb-2 font-inter text-xs text-slate-500">{C.linkTitle}</p>
+          <div className="flex gap-2">
+            <input dir="ltr" maxLength={40} aria-label={C.linkPlaceholder} placeholder={C.linkPlaceholder} className={`${input} max-w-xs font-mono-jetbrains`} value={tracking} onChange={(e) => setTracking(e.target.value)} />
+            <button type="submit" disabled={busy || !tracking.trim()} className={btnSecondary}>{C.link}</button>
+          </div>
+        </form>
       )}
     </AdminCard>
   );

@@ -56,12 +56,16 @@ class CarrierParcels
     /**
      * Envoie la commande au transporteur. `$data` : `stopdesk` (bool), `commune` ou
      * `stopdeskCode`, `address`, `phone2`, `article`, `note`, `ready` (prêt à expédier).
-     * La commande passe « Confirmée » (si elle ne l'était pas) et « Expédiée ».
+     * La commande doit être « Confirmée » (l'appel n'est jamais changé d'ici) ; elle passe « Expédiée ».
      */
     public function send(BookOrder $order, array $data, User $by): void
     {
         if ($order->isIncomplete()) {
             throw new CarrierException('Une commande incomplète ne part pas : complétez-la d’abord.');
+        }
+        // L'appel est à NOUS seuls (owner, 2026-11-30) : l'envoi ne confirme rien, il l'exige.
+        if ($order->call_status !== BookOrder::CALL_CONFIRMED) {
+            throw new CarrierException('Confirmez d’abord la commande (appel « Confirmée ») : seule une commande confirmée part chez le transporteur.');
         }
         if ($order->carrier_tracking) {
             throw new CarrierException('Cette commande a déjà un colis chez le transporteur ('.$order->carrier_tracking.').');
@@ -95,10 +99,6 @@ class CarrierParcels
                     $this->event($order, 'delivery_mode', $order->delivery_mode, $mode, $by);
                     $order->delivery_mode = $mode;
                 }
-                if ($order->call_status !== BookOrder::CALL_CONFIRMED) {
-                    $this->event($order, 'call_status', $order->call_status, BookOrder::CALL_CONFIRMED, $by);
-                    $order->call_status = BookOrder::CALL_CONFIRMED;
-                }
                 if ($order->delivery_status === null) {
                     $this->event($order, 'delivery_status', null, BookOrder::SHIPPED, $by);
                     $order->delivery_status = BookOrder::SHIPPED;
@@ -109,6 +109,35 @@ class CarrierParcels
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Rattache un colis DÉJÀ créé sur le site du transporteur (commande expédiée à la main avant
+     * cette fonction) par son numéro de suivi : il doit exister sur notre compte et n'être à
+     * aucune autre commande. Son état est lu aussitôt. On ne le supprime pas d'ici (`carrier_ready`).
+     */
+    public function link(BookOrder $order, string $tracking, User $by): void
+    {
+        $tracking = strtoupper(trim($tracking));
+        if ($order->isIncomplete()) {
+            throw new CarrierException('Une commande incomplète n’a pas de colis : complétez-la d’abord.');
+        }
+        if ($order->carrier_tracking) {
+            throw new CarrierException('Cette commande a déjà un colis chez le transporteur ('.$order->carrier_tracking.').');
+        }
+        if (BookOrder::where('carrier_tracking', $tracking)->exists()) {
+            throw new CarrierException('Ce numéro de suivi est déjà rattaché à une autre commande.');
+        }
+        $row = $this->carrier->statuses([$tracking])[$tracking] ?? null;
+        if ($row === null) {
+            throw new CarrierException('Le transporteur ne connaît pas ce numéro de suivi sur votre compte.');
+        }
+
+        DB::transaction(function () use ($order, $tracking, $by) {
+            $order->fill(['carrier_tracking' => $tracking, 'carrier_ready' => true, 'carrier_sent_at' => now()])->save();
+            $this->event($order, 'carrier_sent', null, $tracking, $by);
+        });
+        $this->apply($order, $row);
     }
 
     /** « Prêt à expédier » chez le transporteur : après cela le colis ne se modifie ni ne se supprime plus. */

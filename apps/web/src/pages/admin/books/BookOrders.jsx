@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronDown, Columns3, ExternalLink, PackageSearch, Phone, Trash2 } from 'lucide-react';
+import { ChevronDown, Columns3, ExternalLink, PackageSearch, Phone, Trash2, Truck } from 'lucide-react';
 import { AdminPage, formatDate, Num, btnSecondary } from '../adminUi';
 import DataTable from '../../../components/admin/ui/DataTable';
 import Modal, { ConfirmDialog } from '../../../components/admin/ui/Modal';
@@ -14,8 +14,8 @@ import { S, formatDa } from '../../../features/books/strings';
 import { storage } from '../../../utils/storage';
 import AdminNotifications from '../notifications/AdminNotifications';
 import { AuthContext } from '../../../context/AuthContext';
-import { CallStatusSelect, DeliveryStatusSelect, CopyPhone, Pill } from './orderUi';
-import { missingFields, orderScope, shown } from './orderScope';
+import { CallStatusSelect, DeliveryPill, CopyPhone, Pill } from './orderUi';
+import { orderScope, shown } from './orderScope';
 import OrderDetailPanel from './OrderDetailPanel';
 import { CarrierLine } from './CarrierCard';
 import { announceBookAlerts, freshIds, useLiveRefresh } from './liveRefresh';
@@ -200,13 +200,10 @@ export default function AdminBookOrders({ view = 'active' }) {
     reloadStats();
   }, [setData, reloadStats, scope, kind]);
 
+  // L'APPEL se change dans la liste. L'état du COLIS ne s'y choisit plus (owner, 2026-11-30) : il
+  // vient du transporteur ; une commande pas encore envoyée porte le bouton qui ouvre l'envoi.
   const changeStatus = async (order, patch) => {
     setRowProblem(null);
-    // Un colis ne part pas sans nom, wilaya et commune (le serveur refuse aussi : 422).
-    if (patch.deliveryStatus && order.kind === 'incomplete' && missingFields(order).length) {
-      setRowProblem(A.incomplete.noParcel);
-      return;
-    }
     try {
       const result = await updateBookOrderStatus(token, order.id, patch);
       replaceRow(result.order);
@@ -231,6 +228,21 @@ export default function AdminBookOrders({ view = 'active' }) {
       setDeleting(false);
     }
   };
+
+  const openOrder = (o) => { setOpenId(o.id); setOpenRef(o.kind === 'incomplete' ? A.incomplete.mark : o.reference); };
+  const deliveryCell = (o) => (
+    <div className="space-y-1">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <DeliveryPill status={o.deliveryStatus} />
+        {!o.carrier && o.kind !== 'incomplete' && o.callStatus === 'confirmed' && o.deliveryStatus === null && (
+          <button type="button" onClick={(e) => { e.stopPropagation(); openOrder(o); }} className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 font-inter text-xs font-semibold text-violet-700 hover:bg-violet-100">
+            <Truck size={13} />{A.carrier.sendShort}
+          </button>
+        )}
+      </div>
+      <CarrierLine carrier={o.carrier} />
+    </div>
+  );
 
   const toggleColumn = (key) => {
     setHidden((current) => {
@@ -268,9 +280,9 @@ export default function AdminBookOrders({ view = 'active' }) {
         </div>
       ),
     },
-    { key: 'customer', label: A.columns.customer, render: (o) => (<div><span className="font-semibold text-slate-900">{shown(o.customerName)}</span><CopyPhone phone={o.phone} className="text-xs text-slate-500" /></div>) },
+    { key: 'customer', label: A.columns.customer, render: (o) => (<div><span className="block font-semibold text-slate-900">{shown(o.customerName)}</span><CopyPhone phone={o.phone} className="text-xs text-slate-500" /></div>) },
     { key: 'call', label: A.columns.call, render: (o) => <CallStatusSelect status={o.callStatus} onChange={(value) => changeStatus(o, { callStatus: value })} /> },
-    { key: 'delivery', label: A.columns.delivery, render: (o) => (<div><DeliveryStatusSelect status={o.deliveryStatus} onChange={(value) => changeStatus(o, { deliveryStatus: value })} /><CarrierLine carrier={o.carrier} className="mt-1" /></div>) },
+    { key: 'delivery', label: A.columns.delivery, render: deliveryCell },
     ...(severalBooks ? [{ key: 'book', label: A.columns.book, render: (o) => o.book?.title ?? '—' }] : []),
     { key: 'wilaya', label: A.columns.wilaya, render: (o) => (<div>{shown(o.wilaya)}{o.deliveryMode && <span className="block text-[11px] text-slate-400">{A.deliveryModes[o.deliveryMode]}</span>}</div>) },
     { key: 'qty', label: A.columns.qty, render: (o) => <Num>{o.quantity}</Num> },
@@ -310,9 +322,8 @@ export default function AdminBookOrders({ view = 'active' }) {
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5">
         <CallStatusSelect status={o.callStatus} onChange={(value) => changeStatus(o, { callStatus: value })} />
-        <DeliveryStatusSelect status={o.deliveryStatus} onChange={(value) => changeStatus(o, { deliveryStatus: value })} />
+        {deliveryCell(o)}
       </div>
-      <CarrierLine carrier={o.carrier} />
     </div>
   );
 
@@ -387,7 +398,7 @@ export default function AdminBookOrders({ view = 'active' }) {
           loading={loading && !data}
           error={error}
           onRetry={reload}
-          onRowClick={(o) => { setOpenId(o.id); setOpenRef(o.kind === 'incomplete' ? A.incomplete.mark : o.reference); }}
+          onRowClick={openOrder}
           empty={<EmptyState icon={PackageSearch} title={kind === 'incomplete' ? A.noIncomplete : A.noOrders} />}
           columns={columns}
           renderCard={renderCard}

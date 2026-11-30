@@ -756,6 +756,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/book-orders/carrier/sync', [AdminBookCarrierController::class, 'syncAll']);
         Route::get('/book-orders/{id}/carrier', [AdminBookCarrierController::class, 'options'])->whereNumber('id');
         Route::post('/book-orders/{id}/carrier', [AdminBookCarrierController::class, 'send'])->whereNumber('id');
+        Route::post('/book-orders/{id}/carrier/link', [AdminBookCarrierController::class, 'link'])->whereNumber('id');
         Route::post('/book-orders/{id}/carrier/ready', [AdminBookCarrierController::class, 'ready'])->whereNumber('id');
         Route::post('/book-orders/{id}/carrier/sync', [AdminBookCarrierController::class, 'sync'])->whereNumber('id');
         Route::delete('/book-orders/{id}/carrier', [AdminBookCarrierController::class, 'cancel'])->whereNumber('id');

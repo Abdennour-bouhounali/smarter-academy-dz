@@ -52,6 +52,10 @@ Artisan::command('books:carrier-check', function (\App\Domain\Books\Carrier\Ecom
         foreach ($carrier->tariffs()['wilayas'] ?? [] as $row) {
             $ours = \App\Domain\Books\DeliveryFees::forWilaya((int) $row['wilaya']);
             $theirs = ['home' => (int) $row['domicile'], 'desk' => (int) $row['stopdesk']];
+            // 0 et 0 chez le transporteur = pas de tarif pour cette wilaya, comme chez nous.
+            if ($ours === null && $theirs === ['home' => 0, 'desk' => 0]) {
+                continue;
+            }
             if ($ours !== $theirs) {
                 $differences++;
                 $this->line(sprintf('Wilaya %d — site : %s ; transporteur : domicile %d, stopdesk %d', $row['wilaya'], $ours ? "domicile {$ours['home']}, stopdesk {$ours['desk']}" : 'pas de tarif', $theirs['home'], $theirs['desk']));

@@ -240,7 +240,9 @@ Le transporteur est **E-com Delivery** (API v2, `https://ecom-dz.com/api_v2`).
     correspond à la commune arabe de la commande (`pages/admin/books/carrierMatch.js`, égalité stricte
     après normalisation, via `dzCommunes.json`) ; rien trouvé → l'administrateur choisit, jamais une
     commune devinée ; une commune « non livrable » est grisée ;
-  - la commande passe « Confirmée » (si elle ne l'était pas) et « Expédiée » ; le mode choisi à l'envoi
+  - **l'appel est à NOUS seuls, le colis au transporteur seul (owner, 2026-11-30 : « الاتصال is 100%
+    changed by us not the company but التوصيل is by them »)** : l'envoi EXIGE une commande
+    « Confirmée » (422 sinon) et ne change jamais l'appel ; la commande passe « Expédiée » ; le mode choisi à l'envoi
     est posé sur la commande SANS recalculer le frais (règle du §2bis) ;
   - **une commande = un colis** : second envoi refusé ; une ligne incomplète ne part pas ; un verrou
     empêche deux envois simultanés ;
@@ -249,6 +251,10 @@ Le transporteur est **E-com Delivery** (API v2, `https://ecom-dz.com/api_v2`).
     (`POST /colis/statuts` par `id_externe`) — trouvé, il est repris au lieu d'en créer un second ;
   - l'API du transporteur répond 201 même quand la ligne est refusée : c'est `resultats[0].ok` qui est
     lu, et SON motif revient à l'écran (commune introuvable, total sous le tarif de la wilaya…).
+- **Rattacher** — une commande expédiée À LA MAIN sur le site du transporteur (avant cette fonction)
+  se rattache par son numéro de suivi : `POST …/{id}/carrier/link { tracking }` (champ « رقم التتبّع »
+  de la carte). Le numéro doit exister sur notre compte et n'être à aucune autre commande ; son état est
+  lu aussitôt. Un colis rattaché ne se supprime pas d'ici.
 - **« Prêt à expédier »** : par défaut le colis est créé « En Préparation » (encore supprimable chez le
   transporteur). La case de l'envoi (`ready`) ou le bouton « جاهز للشحن » (`POST …/carrier/ready`)
   le confirme — après quoi il ne se modifie ni ne se supprime plus. `DELETE …/carrier` le supprime
@@ -265,8 +271,13 @@ Le transporteur est **E-com Delivery** (API v2, `https://ecom-dz.com/api_v2`).
     `returned` ; Ne répond pas #1–#3, En attente du client, Reporté…, Sortir en livraison (ou état
     « En livraison ») → `in_transit` ; le reste → `shipped`. **Mon classement, à revoir par le
     propriétaire sur de vrais colis.** « Livrée » encaisse toute seule (§2quinquies).
-  - L'état de la commande ne suit que lorsque le transporteur CHANGE d'état : une correction à la main
-    (toujours libre) n'est pas écrasée à chaque lecture. Chaque changement laisse `carrier_status` (et
+  - **L'état du colis ne se CHOISIT plus à l'écran** (owner, 2026-11-30) : la liste et la fiche le
+    montrent en pastille (`orderUi.jsx › DeliveryPill`), le sélecteur est supprimé. Dans la liste, une
+    commande confirmée et pas encore envoyée porte le bouton « إرسال » (il ouvre la fiche sur la carte
+    du transporteur). Une commande sans colis rattaché garde l'état qu'elle avait : pour qu'il bouge,
+    l'envoyer ou la rattacher. L'API `PATCH …/status` accepte encore `deliveryStatus` (aucun écran ne
+    l'envoie).
+  - L'état de la commande ne suit que lorsque le transporteur CHANGE d'état. Chaque changement laisse `carrier_status` (et
     `delivery_status`, sans auteur) dans l'historique.
   - Une panne du transporteur ne casse jamais la liste (`changed: null`, `problem`).
 - **Pas fait** : les webhooks du transporteur (l'état arrive par relecture, pas en temps réel) ; un
@@ -334,8 +345,9 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
   « الكتب » de la barre latérale. Images : `public/images/books/<slug>/`.
 - **La liste des commandes (2026-11-24)** :
   - les ÉTATS et les CARTES DE CHIFFRES sont en **français** (owner) ; le reste du panneau en arabe ;
-  - colonnes « الاتصال » et « التوصيل » : la pastille EST un sélecteur — l'état se lit et se
-    change dans la liste, sans ouvrir la commande ; la ligne est remplacée sans recharger ;
+  - colonne « الاتصال » : la pastille EST un sélecteur — l'état se lit et se change dans la liste,
+    sans ouvrir la commande ; la ligne est remplacée sans recharger. Colonne « التوصيل » : en LECTURE
+    seule depuis le 2026-11-30 — l'état vient du transporteur (§2septies) ;
   - plus de colonne « الدفع » (le filtre reste ; l'état du paiement est dans la fiche) ;
     la colonne et le filtre « الكتاب » n'apparaissent que s'il y a plus d'un livre ;
   - « الأعمدة » : une case par colonne, choix gardé sur l'appareil
@@ -369,8 +381,8 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
   pour une carte dessinée par la page, `stackOnMobile` pour la carte générique « libellé : valeur » ;
   sans ces props un tableau ne change pas — les autres écrans d'administration n'y sont pas passés) :
   - « طلبات الكتب » / « المنتهية » / « غير المكتملة » : une carte par commande — numéro et date, nom,
-    téléphone (copier) et un grand bouton « اتصال », wilaya et mode, quantité × total, les deux
-    sélecteurs d'état, la ligne du transporteur ; un toucher ouvre la fiche. Les 13 cartes de chiffres
+    téléphone (copier) et un grand bouton « اتصال », wilaya et mode, quantité × total, le sélecteur
+    de l'appel, l'état du colis et la ligne du transporteur ; un toucher ouvre la fiche. Les 13 cartes de chiffres
     sont REPLIÉES derrière une ligne (« Nouvelles n · Confirmées n · Expédiées n ») : les commandes sont
     au premier écran. « الأعمدة » n'apparaît que pour le tableau ;
   - « الكتب », « الرسائل », « مسيّرو المكتبة » : la carte générique.
@@ -721,7 +733,8 @@ révoque pas le téléphone ; la déconnexion ne révoque que son jeton) ;
 `pages/admin/books/orderScope.test.js`, `pages/admin/books/liveRefresh.test.js` et
 `context/sessionRules.test.js` côté web ;
 `tests/Feature/BookCarrierTest.php` (2026-11-30, transporteur SIMULÉ par `Http::fake` : options, sans
-clés, envoi à domicile et au bureau, refus de ligne en 201, un seul colis, réponse perdue reprise sans
+clés, envoi à domicile et au bureau, commande non confirmée refusée, rattachement par numéro de suivi,
+refus de ligne en 201, un seul colis, réponse perdue reprise sans
 doublon, relecture → état et encaissement, correction à la main gardée, prêt, suppression, classement,
 élève refusé) et `pages/admin/books/carrierMatch.test.js` côté web ;
 le balayage `AdminAuthorizationTest` couvre les routes `/admin/book*` et prouve que le
