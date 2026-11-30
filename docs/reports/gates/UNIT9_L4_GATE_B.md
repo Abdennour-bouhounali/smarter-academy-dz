@@ -154,3 +154,70 @@ than the cover (`h-cake/40`).
 
 B1, B2, B3 corrected; notes 2, 4 and 5 done with them (one word, one wait, two walks); the owner's word on note 1; the
 four walks and the two `WORLD=0` walks re-run at 1366×768 and their screens looked at again.
+
+---
+
+# Second reading (2026-11-30) — after the fixes of `fix/unit9-l4-gate-b` (commit a7a63e4f)
+
+Read: the design page's « As built — gate B's fixes », `UNIT9_L4_WALKS.md` « Gate B's fixes », the diff of
+`minaretShadow.js` and the two test files, and the new screens `m4/` (`min`, `min-paper`, `cake`, `cake-paper`, the
+resume walks by their logs). Looked at 30 screens, the others by the walks' lines. I ran no test and no walk.
+
+## Verdict: **back to fixes** — two small things, both born of the fixes
+
+## The three blocking defects
+
+| | Verdict | Seen on |
+|---|---|---|
+| **B1** leaders through the numbers | **fixed** | `min/02-read.png` (« 116 درجة » clean), `min/20`, `min/27`, `cake/02-read.png` (« 20 cm » clean), `cake/26`, `cake/28`, the five angles `min/08`–`24`, `cake/10`–`29`: no leader crosses a number, no letter stands far from its point. The close-up is smaller and beside the cover. A dot still sits on the text of « 20 cm » and « 0,2 m » (a dot, not a line). |
+| **B2** the questions dark on dark | **fixed** | every screen after step 2: pale blue under dark ink (`min/20`, `cake/26`). |
+| **B3** « صحيح! » on a wrong KW | **fixed** | `min/20-kw-16-5.png`, `min-paper/08`: 16,5 + 0 gets « K مركز القاعدة، لا واجهتها. », no badge, no coin, nothing written. In the code: the terms must be 16,5 and 1,5 in either order; 16,5 + 3 → « الضلع كلّه من واجهة إلى واجهة. »; any other pair → « من K إلى الواجهة، ثمّ من الواجهة إلى الجدار. » (no fact writes 1,5 or 18 — the test asserts it); the height accepts only 2,5 and 24, the right total from other terms builds nothing. « 18 + 0 » gets the fact of the face — a little beside the point, harmless. |
+
+**The audit's tables** (`minaretShadow.test.js`, `cakeCover.test.js`, « every step's check »): each work step lists its
+right forms and the distractors of the design; the second defect found (the height taking any pair that sums to 26,5)
+is real and corrected. Sound. One thing they cannot see: a check that is right and a WORLD that gives its answer (N2).
+
+## What the fixes broke — the two things to correct
+
+**N1 — the letter the question is about is now invisible (BLOCKING: the rule « every letter … readable »).** A letter
+with no room within 60 px fades to 0,22.
+- `min/20-kw-16-5.png`, `min-paper/08-kw-16-5.png`, `min/02-read.png`: the question is « كم من K إلى الجدار؟ » and K is a
+  ghost on the door, under « 116 درجة » and « 0,2 m » — on the default view, the one a paper-only student never leaves.
+  K's place is the whole point of the step.
+- `cake-paper/02-read.png`, `cake-paper/11-equality-h.png`, `cake/27-equality-h.png`: M (and N) are ghosts on Sara and on
+  the tray while he chooses between SI/SO = IM/OA and AN/AO = NM/OS. M is the point of the mission.
+- The legend can light them, yes — but he must know to open it; before the fix they were readable (with a long leader).
+- Smallest correction: in `labelLayout.js` a statement's LETTER outranks a number for the place near a shared point (the
+  number moves, it has 110 px); a letter that still finds no place keeps the old longer reach rather than 0,22; and
+  `FADE` for a letter is never under the 0,6 of `HIDDEN`. Check in the walks: at the default shot of each step, every
+  letter the step's question names has opacity ≥ 0,6.
+
+**N2 — « تخترق الكعكة الغطاء بعمق 0,5 cm » at 10 layers gives h (BLOCKING: a label gives the next answer).**
+`cake/15-layers-10-pierce.png`: 10 layers, out by 0,5 cm of height → 10 − 0,5 = 9,5, the box of step 6, without the
+equality. It is true (the wall leaves the cover from 9,5 to 10) and it is worse than the two « 0,26 » of note 1: a
+subtraction instead of a guess. The design's own line: « never exactly touching … nothing of the planned cake is
+measurable ». « ≈ 0,26 cm » at 9 layers alone gives nothing: keep it. Smallest correction: at the pierce, the picture and
+the words without the number (« تخترق الكعكة الغطاء »); the walk's check changed with it.
+
+## The rest of what was asked
+
+- **The bubbles**: now « هنا ساحة المسألة: يمكنك أن … » (`min-paper/03`, `cake-paper/03`) — an invitation. Good.
+- **The cake's review card**: whole and readable (`cake/30-review-step-3.png`).
+- **The paper-only screens**: seen. Both missions finish without the world; the consequences show beside the paper
+  (`min-paper/11`, `13`, `14`; `cake-paper/14`, `15`, `18`); the models now name « خاصية طالس » and SOA / AOS.
+  Two notes from them: the orbit hint « اسحب بالفأرة لتدور حول المشهد » never leaves for a student who never turns the
+  view, and lies on the first line of the model card (`cake-paper/25-model.png`, `min-paper/19`); the two-line question
+  of step 6 has its second line cut by « المشهد من البداية » (`min/27-ray-below-E.png`, `min-paper/11`).
+- **Notes not followed** — one a student feels: **6**, the first turn of the view in mission 1 still lands behind the
+  mosque, a grey wall with floating labels (`min/08`, `min/21`). 14 (the cut opens edge-on) he feels a little. 8, 12, 13,
+  15, 16, 17: no.
+
+## To pass
+
+N1 and N2; the two paper-only notes with them if cheap (hide the hint when a card stands under it or after 20 s; one
+line for step 6's question). Then the six walks again and `min/20`, `cake-paper/11`, `cake/15` looked at.
+
+## Not seen at this reading
+
+The tests were not run by me; the resume walks' screens were not re-opened (their logs: 138 ok, 181 ok); motion, sound,
+frame rate; angles other than those shot.
