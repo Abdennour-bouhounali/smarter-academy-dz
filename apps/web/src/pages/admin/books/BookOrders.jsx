@@ -255,12 +255,12 @@ export default function AdminBookOrders({ view = 'active' }) {
       ),
     },
     { key: 'customer', label: A.columns.customer, render: (o) => (<div><span className="font-semibold text-slate-900">{shown(o.customerName)}</span><CopyPhone phone={o.phone} className="text-xs text-slate-500" /></div>) },
+    { key: 'call', label: A.columns.call, render: (o) => <CallStatusSelect status={o.callStatus} onChange={(value) => changeStatus(o, { callStatus: value })} /> },
+    { key: 'delivery', label: A.columns.delivery, render: (o) => <DeliveryStatusSelect status={o.deliveryStatus} onChange={(value) => changeStatus(o, { deliveryStatus: value })} /> },
     ...(severalBooks ? [{ key: 'book', label: A.columns.book, render: (o) => o.book?.title ?? '—' }] : []),
     { key: 'wilaya', label: A.columns.wilaya, render: (o) => (<div>{shown(o.wilaya)}{o.deliveryMode && <span className="block text-[11px] text-slate-400">{A.deliveryModes[o.deliveryMode]}</span>}</div>) },
     { key: 'qty', label: A.columns.qty, render: (o) => <Num>{o.quantity}</Num> },
     { key: 'total', label: A.columns.total, render: (o) => (<div><Num className="whitespace-nowrap">{formatDa(o.total)}</Num>{o.deliveryFee === null && <span className="block text-[11px] text-slate-400">{A.deliveryPending}</span>}</div>) },
-    { key: 'call', label: A.columns.call, render: (o) => <CallStatusSelect status={o.callStatus} onChange={(value) => changeStatus(o, { callStatus: value })} /> },
-    { key: 'delivery', label: A.columns.delivery, render: (o) => <DeliveryStatusSelect status={o.deliveryStatus} onChange={(value) => changeStatus(o, { deliveryStatus: value })} /> },
     { key: 'date', label: A.columns.date, render: (o) => <span className="whitespace-nowrap text-slate-500">{formatDate(o.createdAt, { withTime: true })}</span> },
   ], [severalBooks, fresh, seenSince]); // eslint-disable-line react-hooks/exhaustive-deps
   const columns = allColumns.filter((c) => !hidden.includes(c.key));
