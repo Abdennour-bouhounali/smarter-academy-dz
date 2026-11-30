@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\Admin\AdminActivationCodeController;
 use App\Http\Controllers\Admin\AdminActivityLogController;
 use App\Http\Controllers\Admin\AdminBookAlertsController;
+use App\Http\Controllers\Admin\AdminBookCarrierController;
 use App\Http\Controllers\Admin\AdminBookController;
 use App\Http\Controllers\Admin\AdminBookManagerController;
 use App\Http\Controllers\Admin\AdminBookMessageController;
@@ -751,6 +752,13 @@ Route::prefix('v1')->group(function () {
         Route::patch('/push/subscriptions', [AdminPushController::class, 'updateTopics']);
         Route::delete('/push/subscriptions', [AdminPushController::class, 'unsubscribe']);
         Route::post('/push/test', [AdminPushController::class, 'test']);
+        // Le colis chez le transporteur (BOOKS_STORE.md §2septies) : envoyer en un clic, relire l'état.
+        Route::post('/book-orders/carrier/sync', [AdminBookCarrierController::class, 'syncAll']);
+        Route::get('/book-orders/{id}/carrier', [AdminBookCarrierController::class, 'options'])->whereNumber('id');
+        Route::post('/book-orders/{id}/carrier', [AdminBookCarrierController::class, 'send'])->whereNumber('id');
+        Route::post('/book-orders/{id}/carrier/ready', [AdminBookCarrierController::class, 'ready'])->whereNumber('id');
+        Route::post('/book-orders/{id}/carrier/sync', [AdminBookCarrierController::class, 'sync'])->whereNumber('id');
+        Route::delete('/book-orders/{id}/carrier', [AdminBookCarrierController::class, 'cancel'])->whereNumber('id');
         Route::get('/book-orders/{id}', [AdminBookOrderController::class, 'show'])->whereNumber('id');
         Route::patch('/book-orders/{id}', [AdminBookOrderController::class, 'update'])->whereNumber('id');
         Route::patch('/book-orders/{id}/status', [AdminBookOrderController::class, 'updateStatus'])->whereNumber('id');

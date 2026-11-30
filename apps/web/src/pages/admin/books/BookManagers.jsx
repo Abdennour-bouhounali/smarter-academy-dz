@@ -107,6 +107,7 @@ export default function AdminBookManagers() {
         )}
 
         <DataTable
+          stackOnMobile
           rows={data?.managers ?? []}
           loading={loading}
           error={error}

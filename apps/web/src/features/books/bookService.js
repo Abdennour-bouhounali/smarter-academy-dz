@@ -63,6 +63,13 @@ export const updateBookOrderStatus = (token, id, patch) => call(`/admin/book-ord
 export const addBookOrderPayment = (token, id, body) => call(`/admin/book-orders/${id}/payments`, send('POST', token, body), 'Enregistrement impossible.');
 export const removeBookOrderPayment = (token, paymentId) => call(`/admin/book-order-payments/${paymentId}`, send('DELETE', token), 'Suppression impossible.');
 export const deleteBookOrder = (token, id) => call(`/admin/book-orders/${id}`, send('DELETE', token), 'Suppression impossible.');
+// Le colis chez le transporteur (BOOKS_STORE.md §2septies) : un refus revient avec SON motif.
+export const fetchCarrierOptions = (token, id) => call(`/admin/book-orders/${id}/carrier`, get(token), 'Impossible de joindre le transporteur.');
+export const sendOrderToCarrier = (token, id, body) => call(`/admin/book-orders/${id}/carrier`, send('POST', token, body), 'Envoi au transporteur impossible.');
+export const markCarrierParcelReady = (token, id) => call(`/admin/book-orders/${id}/carrier/ready`, send('POST', token), 'Action impossible.');
+export const deleteCarrierParcel = (token, id) => call(`/admin/book-orders/${id}/carrier`, send('DELETE', token), 'Suppression impossible.');
+export const refreshCarrierParcel = (token, id) => call(`/admin/book-orders/${id}/carrier/sync`, send('POST', token), 'Lecture impossible.');
+export const syncCarrierParcels = (token) => call('/admin/book-orders/carrier/sync', send('POST', token), 'Lecture impossible.');
 // « منذ آخر زيارة » (BOOKS_STORE.md §6quater) : les nombres, et « vu » pour un sujet (rend le « vu » précédent).
 export const fetchBookAlerts = (token) => call('/admin/book-alerts', get(token), 'Impossible de charger les nouveautés.');
 export const markBookAlertsSeen = (token, topic) => call('/admin/book-alerts/seen', send('POST', token, { topic }), 'Impossible d’enregistrer la visite.');

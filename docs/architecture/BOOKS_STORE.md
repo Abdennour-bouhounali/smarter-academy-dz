@@ -25,6 +25,7 @@ contact) est porté ; son backend est remplacé par l'API Laravel.
 | `books` | un livre : `slug`, titre, prix (DA, entier), `status` (`draft` \| `published`), `content` JSON (badge, stats, steps, highlights, faq), `gallery` JSON |
 | `book_orders` | une commande — ou une commande **incomplète** (`kind`, §2quater, 2026-11-28 ; migration `2026_11_28_000001` : `kind` `order` \| `incomplete`, indexé ; `draft_token` ; `customer_name`, `wilaya`, `commune` deviennent `NULL`-ables) : client, wilaya/commune, adresse **facultative** (`NULL` depuis le 2026-11-13, migration `2026_11_13_000001`), `quantity`, `unit_price` **figé**, `delivery_mode` (`home` \| `desk` \| `NULL`, migration `2026_11_22_000001`), `delivery_fee` **NULLABLE** (calculé à la commande par le tarif, §2bis ; `NULL` = à fixer à l'appel), `call_status`, `delivery_status` (migration `2026_11_24_000001`, qui a remplacé `status`) |
 | `book_prices` | l'historique du prix d'un livre (migration `2026_11_28_000002`, §2ter) : `book_id`, `price`, `effective_from`, `changed_by` (`users`, `NULL` à la suppression du compte), `note` facultative |
+| `book_orders.carrier_*` | le colis chez le transporteur (numéro de suivi, situation, état logistique, dates — §2septies, 2026-11-30) |
 | `book_order_payments` | un encaissement = UNE ligne (`payment` ou `refund`, montant, méthode, date ; `automatic` — migration `2026_11_29_000001` — pour la ligne posée par « Livrée », §2quinquies) |
 | `book_order_events` | l'historique d'une commande (création, états, livraison, paiements) |
 | `book_messages` | la boîte de réception des formulaires de contact des pages livres |
@@ -209,6 +210,71 @@ Owner : « A-001, A-002 … A-100, B-001 … » au lieu de `BK-261128-KAEH`.
   et la recherche de l'administration trouve une commande par l'un ou l'autre. Les lignes incomplètes ont
   reçu `DRAFT-<id>`. `down()` remet l'ancien numéro.
 
+## 2septies. Le transporteur : envoyer un colis en un clic, suivre son état (2026-11-30)
+
+Owner : « après l'appel de confirmation, un bouton envoie la commande au site du transporteur au
+lieu de la ressaisir ; et l'état de chaque colis se lit dans MON site, sans le changer à la main ».
+Le transporteur est **E-com Delivery** (API v2, `https://ecom-dz.com/api_v2`).
+
+- **Identifiants** : `ECOM_DELIVERY_KEY` (le champ « KEY », fixe) et `ECOM_DELIVERY_TOKEN` (le champ
+  « Token », régénérable) dans le `.env` du SERVEUR (`config/services.php › ecom_delivery`) — jamais
+  dans le dépôt, jamais renvoyés au navigateur. Absents : la fonction est désactivée (l'écran le dit).
+  `php artisan books:carrier-check` (à lancer une fois) dit quel compte répond, s'il autorise les colis
+  sans montant, et **compare la grille du transporteur à `DeliveryFees`** wilaya par wilaya — sans rien créer.
+- **Code** : `App\Domain\Books\Carrier\` — `EcomDelivery` (le client HTTP, rien d'autre),
+  `CarrierParcels` (les règles : envoyer, prêt, supprimer, relire), `CarrierStatus` (le classement des
+  situations), `CarrierException` (un refus ou une panne, message lisible → 422 sous la clé `carrier`).
+  Contrôleur `AdminBookCarrierController`, porte `can:books`.
+- **Colonnes** (migration `2026_11_30_000001`) : `carrier_tracking` (unique), `carrier_situation_id` /
+  `carrier_situation`, `carrier_state_id` / `carrier_state` (l'état logistique), `carrier_ready`,
+  `carrier_sent_at`, `carrier_synced_at`. La commande présentée porte `carrier: { tracking, status,
+  ready, sentAt, syncedAt } | null` (liste et fiche).
+- **Envoyer** — `GET /admin/book-orders/{id}/carrier` donne les **communes et les bureaux du
+  transporteur** pour la wilaya de la commande (lus chez lui, gardés 12 h), la désignation par défaut
+  (le titre du livre) et le total ; `POST …/carrier` (`stopdesk`, `commune` | `stopdeskCode`, `address`,
+  `phone2`, `article`, `note`, `ready`) crée le colis. Règles :
+  - nom, téléphone, wilaya, quantité viennent de la commande ; **le montant à ramasser est le TOTAL de
+    la commande** (jamais saisi à l'envoi : pour le changer, corriger le frais dans la fiche) ;
+    `id_externe` = le numéro de commande (A-001) ;
+  - la commune du colis est celle DU TRANSPORTEUR (libellé français) : l'écran propose celle qui
+    correspond à la commune arabe de la commande (`pages/admin/books/carrierMatch.js`, égalité stricte
+    après normalisation, via `dzCommunes.json`) ; rien trouvé → l'administrateur choisit, jamais une
+    commune devinée ; une commune « non livrable » est grisée ;
+  - la commande passe « Confirmée » (si elle ne l'était pas) et « Expédiée » ; le mode choisi à l'envoi
+    est posé sur la commande SANS recalculer le frais (règle du §2bis) ;
+  - **une commande = un colis** : second envoi refusé ; une ligne incomplète ne part pas ; un verrou
+    empêche deux envois simultanés ;
+  - **réponse perdue** (délai, coupure) : rien n'est enregistré, un événement `carrier_unknown` est
+    posé, et l'envoi suivant cherche d'abord chez le transporteur un colis portant notre numéro
+    (`POST /colis/statuts` par `id_externe`) — trouvé, il est repris au lieu d'en créer un second ;
+  - l'API du transporteur répond 201 même quand la ligne est refusée : c'est `resultats[0].ok` qui est
+    lu, et SON motif revient à l'écran (commune introuvable, total sous le tarif de la wilaya…).
+- **« Prêt à expédier »** : par défaut le colis est créé « En Préparation » (encore supprimable chez le
+  transporteur). La case de l'envoi (`ready`) ou le bouton « جاهز للشحن » (`POST …/carrier/ready`)
+  le confirme — après quoi il ne se modifie ni ne se supprime plus. `DELETE …/carrier` le supprime
+  tant qu'il est en préparation (409 du transporteur → 422) : la commande redevient « Non expédiée ».
+- **Suivre** — l'état est RELU chez le transporteur (`POST /colis/statuts`, 100 colis par appel) :
+  par la liste des commandes à son ouverture puis toutes les 3 min (`POST /admin/book-orders/carrier/sync`,
+  le serveur ne relit qu'une fois toutes les 2 min), par « تحديث » sur la fiche (`POST …/{id}/carrier/sync`),
+  et par la commande planifiée `books:carrier-sync` (toutes les 15 min, si le cron du serveur tourne).
+  Sont relus les colis envoyés depuis moins de 90 jours et pas encore « Recouvert ».
+  - Le libellé du transporteur est montré TEL QUEL (« Sortir en livraison · En livraison ») sous la
+    pastille de la liste et dans la carte « شركة التوصيل » de la fiche, avec le numéro de suivi.
+  - `CarrierStatus` range la commande : Livrée / Encaisser / Recouvert (ou état logistique « Livrée »)
+    → `delivered` ; Annuler, Annuler x3, Commande Annuler, Retour de Dispatche, Retour Navette →
+    `returned` ; Ne répond pas #1–#3, En attente du client, Reporté…, Sortir en livraison (ou état
+    « En livraison ») → `in_transit` ; le reste → `shipped`. **Mon classement, à revoir par le
+    propriétaire sur de vrais colis.** « Livrée » encaisse toute seule (§2quinquies).
+  - L'état de la commande ne suit que lorsque le transporteur CHANGE d'état : une correction à la main
+    (toujours libre) n'est pas écrasée à chaque lecture. Chaque changement laisse `carrier_status` (et
+    `delivery_status`, sans auteur) dans l'historique.
+  - Une panne du transporteur ne casse jamais la liste (`changed: null`, `problem`).
+- **Pas fait** : les webhooks du transporteur (l'état arrive par relecture, pas en temps réel) ; un
+  compte « stock » (`ref_article` du catalogue du transporteur — `books:carrier-check` le signale) ;
+  l'impression du bordereau, la demande de ramassage, les réclamations ; la modification d'un colis
+  envoyé (le supprimer puis le renvoyer). **Non vérifié contre le vrai transporteur** : écrit d'après sa
+  documentation, testé avec une API simulée.
+
 ## 3. API (`/api/v1`)
 
 Public (`BookStoreController`) : `GET /books`, `GET /books/{slug}`,
@@ -239,7 +305,8 @@ incomplètes, à part) ;
 fiche (avec `kind`), `PATCH` livraison (frais, mode)/note (+ nom, wilaya, commune, quantité d'une
 ligne incomplète), `PATCH …/status` (`{ callStatus?, deliveryStatus? }`,
 libres ; un colis refusé sur une ligne incomplète à qui il manque nom, wilaya ou commune), `POST …/payments`,
-`DELETE`), `book-order-payments/{id}` (DELETE ; 422 pour la ligne automatique, §2quinquies), `book-messages` (liste, PATCH
+`DELETE` ; le colis chez le transporteur : `GET|POST|DELETE …/{id}/carrier`, `POST …/{id}/carrier/ready`,
+`POST …/{id}/carrier/sync`, `POST book-orders/carrier/sync` — §2septies), `book-order-payments/{id}` (DELETE ; 422 pour la ligne automatique, §2quinquies), `book-messages` (liste, PATCH
 état/note). Gestes journalisés (`ActivityLogger::BOOK_*`). Les formes JSON
 sont dans `Domain/Books/BookPresenter.php` (camelCase).
 Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gestionnaires eux-mêmes
@@ -297,6 +364,18 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
     ou que la sauvegarde en fera une commande) ;
   - cartes de chiffres : « Livres attendus (hors livraison) » (et « Livrés : … » en détail) à côté
     de « CA attendu » ; « Incomplètes (non envoyées) » compte les lignes incomplètes à part.
+- **Le tableau de bord de la librairie sur TÉLÉPHONE (2026-11-30, owner : « very responsive,
+  specially طلبات الكتب »)** — sous `md`, un tableau devient des CARTES (`DataTable` : `renderCard(row)`
+  pour une carte dessinée par la page, `stackOnMobile` pour la carte générique « libellé : valeur » ;
+  sans ces props un tableau ne change pas — les autres écrans d'administration n'y sont pas passés) :
+  - « طلبات الكتب » / « المنتهية » / « غير المكتملة » : une carte par commande — numéro et date, nom,
+    téléphone (copier) et un grand bouton « اتصال », wilaya et mode, quantité × total, les deux
+    sélecteurs d'état, la ligne du transporteur ; un toucher ouvre la fiche. Les 13 cartes de chiffres
+    sont REPLIÉES derrière une ligne (« Nouvelles n · Confirmées n · Expédiées n ») : les commandes sont
+    au premier écran. « الأعمدة » n'apparaît que pour le tableau ;
+  - « الكتب », « الرسائل », « مسيّرو المكتبة » : la carte générique.
+  Regardé à 390 × 800 avec une API simulée (liste, fiche, envoi au transporteur, messages) : aucun
+  défilement horizontal. Pas essayé sur un vrai téléphone.
 - Lien « الكتب » dans la navigation visiteur (`data/navigation.js`).
 - **Chargement sans cascade (2026-10-17)** : `features/books/bookCache.js` (importé par `App.jsx`,
   ne dépend que d'`apiClient`) lance `/books` ou `/books/:slug` DANS le `lazy()` de la route — les
@@ -641,6 +720,10 @@ révoque pas le téléphone ; la déconnexion ne révoque que son jeton) ;
 `features/books/delivery.test.js`, `features/books/orderDraft.test.js`, `features/books/serviceWorker.test.js`,
 `pages/admin/books/orderScope.test.js`, `pages/admin/books/liveRefresh.test.js` et
 `context/sessionRules.test.js` côté web ;
+`tests/Feature/BookCarrierTest.php` (2026-11-30, transporteur SIMULÉ par `Http::fake` : options, sans
+clés, envoi à domicile et au bureau, refus de ligne en 201, un seul colis, réponse perdue reprise sans
+doublon, relecture → état et encaissement, correction à la main gardée, prêt, suppression, classement,
+élève refusé) et `pages/admin/books/carrierMatch.test.js` côté web ;
 le balayage `AdminAuthorizationTest` couvre les routes `/admin/book*` et prouve que le
 gestionnaire `book_manager` n'ouvre QUE la librairie et son compte ; `BookManagerTest`
 (création, adresse prise, suspension, mot de passe réédité) ; côté web

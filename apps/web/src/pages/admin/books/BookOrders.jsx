@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Columns3, ExternalLink, PackageSearch, Trash2 } from 'lucide-react';
+import { ChevronDown, Columns3, ExternalLink, PackageSearch, Phone, Trash2 } from 'lucide-react';
 import { AdminPage, formatDate, Num, btnSecondary } from '../adminUi';
 import DataTable from '../../../components/admin/ui/DataTable';
 import Modal, { ConfirmDialog } from '../../../components/admin/ui/Modal';
@@ -9,7 +9,7 @@ import { FilterBar, SearchInput, SelectFilter, Pagination } from '../../../compo
 import { useAdminResource } from '../../../hooks/useAdminResource';
 import { useDebounced } from '../../../hooks/useDebounced';
 import { useDocumentMeta } from '../../../hooks/useDocumentMeta';
-import { deleteBookOrder, fetchAdminBooks, fetchBookOrders, fetchBookOrderStats, markBookAlertsSeen, updateBookOrderStatus } from '../../../features/books/bookService';
+import { deleteBookOrder, fetchAdminBooks, fetchBookOrders, fetchBookOrderStats, markBookAlertsSeen, syncCarrierParcels, updateBookOrderStatus } from '../../../features/books/bookService';
 import { S, formatDa } from '../../../features/books/strings';
 import { storage } from '../../../utils/storage';
 import AdminNotifications from '../notifications/AdminNotifications';
@@ -17,10 +17,13 @@ import { AuthContext } from '../../../context/AuthContext';
 import { CallStatusSelect, DeliveryStatusSelect, CopyPhone, Pill } from './orderUi';
 import { missingFields, orderScope, shown } from './orderScope';
 import OrderDetailPanel from './OrderDetailPanel';
+import { CarrierLine } from './CarrierCard';
 import { announceBookAlerts, freshIds, useLiveRefresh } from './liveRefresh';
 
 const A = S.admin;
 const HIDDEN_COLUMNS_KEY = 'admin_book_orders_hidden_columns';
+// L'état des colis est relu chez le transporteur à l'ouverture puis à ce rythme (le serveur borne aussi).
+const CARRIER_SYNC_MS = 180000;
 
 /**
  * Trois pages, UNE liste (BOOKS_STORE.md §4) — la portée `scope` et le genre `kind` de l'API :
@@ -167,6 +170,17 @@ export default function AdminBookOrders({ view = 'active' }) {
     if (v.stats) reloadStats();
   }, [token, params, setData, v.stats]); // eslint-disable-line react-hooks/exhaustive-deps
   useLiveRefresh(silentRefresh);
+  // Le transporteur : ses colis en cours sont relus, et la liste suit si un état a changé
+  // (BOOKS_STORE.md §2septies). Une panne du transporteur ne dérange pas la liste.
+  const syncCarrier = useCallback(async () => {
+    if (!token) return;
+    try {
+      const result = await syncCarrierParcels(token);
+      if (result.changed) silentRefresh();
+    } catch { /* le tour suivant réessaie */ }
+  }, [token, silentRefresh]);
+  useEffect(() => { syncCarrier(); }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLiveRefresh(syncCarrier, { interval: CARRIER_SYNC_MS });
   const isNew = (o) => fresh.has(o.id) || (seenSince !== null && new Date(o.createdAt) > new Date(seenSince));
   const newOnPage = (data?.orders ?? []).filter(isNew).length;
 
@@ -256,7 +270,7 @@ export default function AdminBookOrders({ view = 'active' }) {
     },
     { key: 'customer', label: A.columns.customer, render: (o) => (<div><span className="font-semibold text-slate-900">{shown(o.customerName)}</span><CopyPhone phone={o.phone} className="text-xs text-slate-500" /></div>) },
     { key: 'call', label: A.columns.call, render: (o) => <CallStatusSelect status={o.callStatus} onChange={(value) => changeStatus(o, { callStatus: value })} /> },
-    { key: 'delivery', label: A.columns.delivery, render: (o) => <DeliveryStatusSelect status={o.deliveryStatus} onChange={(value) => changeStatus(o, { deliveryStatus: value })} /> },
+    { key: 'delivery', label: A.columns.delivery, render: (o) => (<div><DeliveryStatusSelect status={o.deliveryStatus} onChange={(value) => changeStatus(o, { deliveryStatus: value })} /><CarrierLine carrier={o.carrier} className="mt-1" /></div>) },
     ...(severalBooks ? [{ key: 'book', label: A.columns.book, render: (o) => o.book?.title ?? '—' }] : []),
     { key: 'wilaya', label: A.columns.wilaya, render: (o) => (<div>{shown(o.wilaya)}{o.deliveryMode && <span className="block text-[11px] text-slate-400">{A.deliveryModes[o.deliveryMode]}</span>}</div>) },
     { key: 'qty', label: A.columns.qty, render: (o) => <Num>{o.quantity}</Num> },
@@ -265,31 +279,80 @@ export default function AdminBookOrders({ view = 'active' }) {
   ], [severalBooks, fresh, seenSince]); // eslint-disable-line react-hooks/exhaustive-deps
   const columns = allColumns.filter((c) => !hidden.includes(c.key));
 
+  // Sur téléphone, une commande est une CARTE : qui appeler, d'où, combien, et les deux états
+  // — tout ce que montre la ligne du tableau, sans glisser de côté. Un toucher ouvre la fiche.
+  const renderCard = (o) => (
+    <div className="space-y-2.5 font-inter text-sm text-slate-700">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex flex-wrap items-center gap-1.5">
+          {o.kind === 'incomplete'
+            ? <Pill tone="bg-amber-50 text-amber-700 border-amber-200">{A.incomplete.mark}</Pill>
+            : <span className="font-mono-jetbrains text-sm font-bold text-violet-700"><Num>{o.reference}</Num></span>}
+          {isNew(o) && <Pill tone="bg-blue-50 text-blue-700 border-blue-200">{A.newMark}</Pill>}
+        </span>
+        <span className="flex items-center gap-1 text-xs text-slate-500">
+          {formatDate(o.createdAt, { withTime: true })}
+          {o.kind === 'incomplete' && (
+            <button type="button" aria-label={A.incomplete.delete} onClick={(e) => { e.stopPropagation(); setToDelete(o); }} className="rounded-md p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={16} /></button>
+          )}
+        </span>
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="truncate font-semibold text-slate-900">{shown(o.customerName)}</p>
+          <CopyPhone phone={o.phone} className="text-slate-600" />
+        </div>
+        <a href={`tel:${o.phone}`} onClick={(e) => e.stopPropagation()} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-50 px-3.5 py-2.5 text-sm font-semibold text-emerald-700"><Phone size={16} />{A.call}</a>
+      </div>
+      <div className="flex items-end justify-between gap-2 text-xs text-slate-600">
+        <span className="min-w-0">{shown(o.wilaya)}{o.deliveryMode && <span className="text-slate-400"> · {A.deliveryModes[o.deliveryMode]}</span>}</span>
+        <span className="shrink-0 whitespace-nowrap"><Num>{o.quantity}</Num> × · <Num className="text-sm font-bold text-slate-900">{formatDa(o.total)}</Num></span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5">
+        <CallStatusSelect status={o.callStatus} onChange={(value) => changeStatus(o, { callStatus: value })} />
+        <DeliveryStatusSelect status={o.deliveryStatus} onChange={(value) => changeStatus(o, { deliveryStatus: value })} />
+      </div>
+      <CarrierLine carrier={o.carrier} />
+    </div>
+  );
+
   const inTransit = stats ? (stats.byDelivery.shipped ?? 0) + (stats.byDelivery.in_transit ?? 0) : 0;
   const closeModal = () => { setOpenId(null); setOpenRef(null); };
+  const statCards = stats && (
+    <>
+      <Stat label={A.stats.total} value={stats.totalOrders} />
+      <Stat label={A.stats.new} value={stats.byCall.new ?? 0} tone="text-amber-600" />
+      <Stat label={A.stats.noAnswer} value={stats.byCall.no_answer ?? 0} tone="text-orange-600" />
+      <Stat label={A.stats.confirmed} value={stats.byCall.confirmed ?? 0} tone="text-emerald-600" />
+      <Stat label={A.stats.inTransit} value={inTransit} tone="text-violet-600" />
+      <Stat label={A.stats.delivered} value={stats.byDelivery.delivered ?? 0} tone="text-emerald-600" />
+      <Stat label={A.stats.returned} value={stats.byDelivery.returned ?? 0} tone="text-rose-600" />
+      <Stat label={A.stats.copies} value={stats.copiesDelivered} />
+      <Stat label={A.stats.expected} value={formatDa(stats.expectedRevenue)} />
+      {/* La valeur des LIVRES seule (sans la livraison) : attendue, et livrée en détail. */}
+      <Stat label={A.stats.booksExpected} value={formatDa(stats.expectedBooksRevenue)} hint={`${A.stats.booksDelivered} ${formatDa(stats.deliveredBooksRevenue)}`} />
+      <Stat label={A.stats.collected} value={formatDa(stats.collected)} tone="text-emerald-600" />
+      <Stat label={A.stats.toCollect} value={formatDa(stats.toCollect)} tone={stats.toCollect > 0 ? 'text-rose-600' : undefined} />
+      <Stat label={A.stats.incomplete} value={stats.incompleteOrders ?? 0} tone="text-slate-500" />
+    </>
+  );
 
   return (
     <AdminPage eyebrow={A.eyebrow} title={v.title} subtitle={v.subtitle}>
       {/* Le gestionnaire de la librairie atterrit ici : ses notifications y sont. L'administrateur les a sur l'accueil. */}
       {scope === 'active' && user?.role === 'book_manager' && <AdminNotifications />}
+      {/* Sur téléphone les commandes passent d'abord : les chiffres sont repliés (jamais retirés)
+          derrière une ligne qui dit les deux nombres du jour — à appeler, confirmées. */}
       {v.stats && stats && (
-        <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
-          <Stat label={A.stats.total} value={stats.totalOrders} />
-          <Stat label={A.stats.new} value={stats.byCall.new ?? 0} tone="text-amber-600" />
-          <Stat label={A.stats.noAnswer} value={stats.byCall.no_answer ?? 0} tone="text-orange-600" />
-          <Stat label={A.stats.confirmed} value={stats.byCall.confirmed ?? 0} tone="text-emerald-600" />
-          <Stat label={A.stats.inTransit} value={inTransit} tone="text-violet-600" />
-          <Stat label={A.stats.delivered} value={stats.byDelivery.delivered ?? 0} tone="text-emerald-600" />
-          <Stat label={A.stats.returned} value={stats.byDelivery.returned ?? 0} tone="text-rose-600" />
-          <Stat label={A.stats.copies} value={stats.copiesDelivered} />
-          <Stat label={A.stats.expected} value={formatDa(stats.expectedRevenue)} />
-          {/* La valeur des LIVRES seule (sans la livraison) : attendue, et livrée en détail. */}
-          <Stat label={A.stats.booksExpected} value={formatDa(stats.expectedBooksRevenue)} hint={`${A.stats.booksDelivered} ${formatDa(stats.deliveredBooksRevenue)}`} />
-          <Stat label={A.stats.collected} value={formatDa(stats.collected)} tone="text-emerald-600" />
-          <Stat label={A.stats.toCollect} value={formatDa(stats.toCollect)} tone={stats.toCollect > 0 ? 'text-rose-600' : undefined} />
-          <Stat label={A.stats.incomplete} value={stats.incompleteOrders ?? 0} tone="text-slate-500" />
-        </div>
+        <details className="group mb-4 rounded-2xl border border-slate-200 bg-white p-3 md:hidden">
+          <summary dir="ltr" lang="fr" className="flex cursor-pointer list-none items-center justify-between gap-2 font-inter text-sm font-semibold text-slate-700">
+            <span>{A.stats.new} <span className="text-amber-600">{stats.byCall.new ?? 0}</span> · {A.stats.confirmed} <span className="text-emerald-600">{stats.byCall.confirmed ?? 0}</span> · {A.stats.inTransit} <span className="text-violet-600">{inTransit}</span></span>
+            <ChevronDown size={16} className="shrink-0 text-slate-400 transition group-open:rotate-180" />
+          </summary>
+          <div className="mt-3 grid grid-cols-2 gap-2">{statCards}</div>
+        </details>
       )}
+      {v.stats && stats && <div className="mb-6 hidden gap-3 md:grid md:grid-cols-3 lg:grid-cols-5">{statCards}</div>}
 
       <div className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -313,7 +376,8 @@ export default function AdminBookOrders({ view = 'active' }) {
             />
             )}
           </FilterBar>
-          <ColumnsMenu columns={allColumns} hidden={hidden} onToggle={toggleColumn} />
+          {/* Le choix des colonnes ne concerne que le tableau (tablette et ordinateur). */}
+          <div className="hidden md:block"><ColumnsMenu columns={allColumns} hidden={hidden} onToggle={toggleColumn} /></div>
         </div>
         {newOnPage > 0 && <p role="status" className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 font-inter text-sm text-blue-800">{A.newSinceVisit(newOnPage)}</p>}
         {rowProblem && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 font-inter text-sm text-rose-700">{rowProblem}</p>}
@@ -326,6 +390,7 @@ export default function AdminBookOrders({ view = 'active' }) {
           onRowClick={(o) => { setOpenId(o.id); setOpenRef(o.kind === 'incomplete' ? A.incomplete.mark : o.reference); }}
           empty={<EmptyState icon={PackageSearch} title={kind === 'incomplete' ? A.noIncomplete : A.noOrders} />}
           columns={columns}
+          renderCard={renderCard}
         />
         <Pagination meta={meta} onPage={setPage} />
       </div>

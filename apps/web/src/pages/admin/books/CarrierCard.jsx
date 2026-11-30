@@ -1,0 +1,212 @@
+import { useEffect, useState } from 'react';
+import { RefreshCw, Send, Trash2, Truck } from 'lucide-react';
+import { AdminCard, formatDate, Num, btnPrimary, btnSecondary, btnDanger, input, label } from '../adminUi';
+import {
+  fetchCarrierOptions, sendOrderToCarrier, markCarrierParcelReady, deleteCarrierParcel, refreshCarrierParcel,
+} from '../../../features/books/bookService';
+import { S, formatDa } from '../../../features/books/strings';
+import { suggestCommune } from './carrierMatch';
+
+const A = S.admin;
+const C = A.carrier;
+
+/** Le numéro de suivi et ce que le transporteur dit du colis — liste et fiche. */
+export function CarrierLine({ carrier, className = '' }) {
+  if (!carrier) return null;
+  return (
+    <span dir="ltr" lang="fr" className={`block font-inter text-[11px] text-slate-500 ${className}`}>
+      <span className="font-mono-jetbrains">{carrier.tracking}</span>{carrier.status ? ` · ${carrier.status}` : ''}
+    </span>
+  );
+}
+
+/**
+ * Le formulaire d'envoi : ce que demande le transporteur et que la commande ne sait pas —
+ * SA commune (liste du transporteur pour la wilaya, proposée d'après celle de la commande) ou
+ * SON bureau, et l'adresse. Nom, téléphone, quantité et montant viennent de la commande.
+ */
+function SendForm({ order, options, busy, onSend, onCancel }) {
+  const [stopdesk, setStopdesk] = useState(order.deliveryMode === 'desk');
+  const [commune, setCommune] = useState('');
+  const [stopdeskCode, setStopdeskCode] = useState(options.stopdesks.length === 1 ? options.stopdesks[0].code : '');
+  const [address, setAddress] = useState(order.address ?? '');
+  const [phone2, setPhone2] = useState('');
+  const [article, setArticle] = useState(options.article);
+  const [note, setNote] = useState('');
+  const [ready, setReady] = useState(false);
+  const [looked, setLooked] = useState(false);
+
+  // La commune arabe de la commande → le libellé du transporteur (table chargée à part).
+  useEffect(() => {
+    let alive = true;
+    import('../../../features/books/data/dzCommunes.json')
+      .then((m) => { if (alive) setCommune((current) => current || suggestCommune(order.commune, options.wilayaId, m.default, options.communes)); })
+      .catch(() => {})
+      .finally(() => { if (alive) setLooked(true); });
+    return () => { alive = false; };
+  }, [order.commune, options]);
+
+  const complete = article.trim() && (stopdesk ? stopdeskCode : commune);
+  const submit = (event) => {
+    event.preventDefault();
+    onSend({
+      stopdesk,
+      ...(stopdesk ? { stopdeskCode } : { commune }),
+      address: address.trim() || null,
+      phone2: phone2.trim() || null,
+      article: article.trim(),
+      note: note.trim() || null,
+      ready,
+    });
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <div className="grid grid-cols-2 gap-2">
+        {[false, true].map((desk) => (
+          <button
+            key={String(desk)}
+            type="button"
+            aria-pressed={stopdesk === desk}
+            onClick={() => setStopdesk(desk)}
+            className={`rounded-xl border px-3 py-2.5 font-inter text-sm font-semibold ${stopdesk === desk ? 'border-violet-500 bg-violet-50 text-violet-700' : 'border-slate-300 bg-white text-slate-600'}`}
+          >
+            {A.deliveryModes[desk ? 'desk' : 'home']}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        {stopdesk ? (
+          <div className="md:col-span-2">
+            <label className={label} htmlFor="car-desk">{C.stopdesk}</label>
+            {options.stopdesks.length === 0 ? <p className="font-inter text-sm text-amber-700">{C.noStopdesk}</p> : (
+              <select id="car-desk" required className={input} dir="ltr" value={stopdeskCode} onChange={(e) => setStopdeskCode(e.target.value)}>
+                <option value="">{C.pickStopdesk}</option>
+                {options.stopdesks.map((d) => <option key={d.code} value={d.code}>{`${d.code} — ${d.name}${d.commune ? ` (${d.commune})` : ''}`}</option>)}
+              </select>
+            )}
+          </div>
+        ) : (
+          <>
+            <div>
+              <label className={label} htmlFor="car-commune">{C.commune}</label>
+              <select id="car-commune" required className={input} dir="ltr" value={commune} onChange={(e) => setCommune(e.target.value)}>
+                <option value="">{C.pickCommune}</option>
+                {options.communes.map((c) => <option key={c.name} value={c.name} disabled={!c.deliverable}>{c.deliverable ? c.name : `${c.name} — ${C.notDeliverable}`}</option>)}
+              </select>
+              {looked && !commune && order.commune && <p className="mt-1 font-inter text-xs text-amber-700">{C.communeNotFound(order.commune)}</p>}
+            </div>
+            <div>
+              <label className={label} htmlFor="car-address">{C.address}</label>
+              <input id="car-address" maxLength={100} className={input} value={address} onChange={(e) => setAddress(e.target.value)} />
+            </div>
+          </>
+        )}
+        <div>
+          <label className={label} htmlFor="car-article">{C.article}</label>
+          <input id="car-article" required maxLength={255} className={input} value={article} onChange={(e) => setArticle(e.target.value)} />
+        </div>
+        <div>
+          <label className={label} htmlFor="car-phone2">{C.phone2}</label>
+          <input id="car-phone2" type="tel" dir="ltr" maxLength={25} className={input} value={phone2} onChange={(e) => setPhone2(e.target.value)} />
+        </div>
+        <div className="md:col-span-2">
+          <label className={label} htmlFor="car-note">{C.note}</label>
+          <input id="car-note" maxLength={255} className={input} value={note} onChange={(e) => setNote(e.target.value)} />
+        </div>
+      </div>
+
+      <div className="rounded-xl bg-slate-50 p-3">
+        <p className="flex items-baseline justify-between gap-3 font-inter text-sm text-slate-600">
+          <span>{C.total} · <Num>{order.quantity}</Num> ×</span>
+          <Num className="font-space text-lg font-bold text-slate-900">{formatDa(options.total)}</Num>
+        </p>
+        <p className="mt-1 font-inter text-xs text-slate-500">{C.totalHint}</p>
+      </div>
+
+      <label className="flex cursor-pointer items-start gap-2 font-inter text-sm text-slate-700">
+        <input type="checkbox" checked={ready} onChange={(e) => setReady(e.target.checked)} className="mt-1 accent-violet-600" />
+        {C.ready}
+      </label>
+
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" disabled={busy || !complete} className={btnPrimary}><Send size={15} />{C.confirmSend}</button>
+        <button type="button" disabled={busy} onClick={onCancel} className={btnSecondary}>{C.cancel}</button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * La carte « شركة التوصيل » de la fiche (BOOKS_STORE.md §2septies). Sans colis : le bouton qui
+ * envoie la commande au transporteur après l'appel de confirmation. Avec un colis : son numéro,
+ * ce que le transporteur en dit, et — tant qu'il est en préparation — « prêt à expédier » ou sa
+ * suppression. `run` est celui de la fiche (occupé, erreur, ligne remplacée).
+ */
+export default function CarrierCard({ order, token, busy, run }) {
+  const [options, setOptions] = useState(null);
+  const [problem, setProblem] = useState(null);
+  const [opening, setOpening] = useState(false);
+  const carrier = order.carrier;
+
+  const open = async () => {
+    setOpening(true);
+    setProblem(null);
+    try {
+      const loaded = await fetchCarrierOptions(token, order.id);
+      if (loaded.configured) setOptions(loaded);
+      else setProblem(C.notConfigured);
+    } catch (caught) {
+      setProblem(caught.message);
+    } finally {
+      setOpening(false);
+    }
+  };
+
+  if (carrier) {
+    return (
+      <AdminCard title={C.title}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="font-inter text-xs text-slate-500">{C.tracking}</p>
+            <p dir="ltr" className="text-end font-mono-jetbrains text-lg font-bold text-slate-900">{carrier.tracking}</p>
+            <p dir="ltr" lang="fr" className="mt-1 text-end font-inter text-sm font-semibold text-violet-700">{carrier.status ?? (carrier.ready ? '' : C.preparing)}</p>
+            <p className="mt-1 font-inter text-xs text-slate-500">
+              {carrier.syncedAt ? <>{C.syncedAt} {formatDate(carrier.syncedAt, { withTime: true })}</> : C.notRead}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy} onClick={() => run(() => refreshCarrierParcel(token, order.id))} className={btnSecondary}><RefreshCw size={14} />{C.refresh}</button>
+            {!carrier.ready && (
+              <>
+                <button type="button" disabled={busy} onClick={() => run(() => markCarrierParcelReady(token, order.id))} className={btnPrimary}><Truck size={15} />{C.markReady}</button>
+                <button type="button" disabled={busy} onClick={() => window.confirm(C.confirmDelete) && run(() => deleteCarrierParcel(token, order.id))} className={btnDanger}><Trash2 size={14} />{C.deleteParcel}</button>
+              </>
+            )}
+          </div>
+        </div>
+      </AdminCard>
+    );
+  }
+
+  return (
+    <AdminCard title={C.title}>
+      {problem && <p role="alert" className="mb-3 font-inter text-sm text-rose-700">{problem}</p>}
+      {options ? (
+        <SendForm
+          order={order}
+          options={options}
+          busy={busy}
+          onCancel={() => setOptions(null)}
+          onSend={(body) => run(() => sendOrderToCarrier(token, order.id, body)).then((ok) => { if (ok) setOptions(null); })}
+        />
+      ) : order.kind === 'incomplete' ? <p className="font-inter text-sm text-amber-700">{C.incompleteFirst}</p> : (
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" disabled={busy || opening} onClick={open} className={btnPrimary}><Truck size={15} />{C.send}</button>
+          <p className="min-w-0 flex-1 basis-56 font-inter text-xs text-slate-500">{C.sendHint}</p>
+        </div>
+      )}
+    </AdminCard>
+  );
+}

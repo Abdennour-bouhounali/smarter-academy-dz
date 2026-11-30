@@ -23,6 +23,12 @@ import SelectionCheckbox from './SelectionCheckbox';
  * n'ont pas d'action groupée (signalements, abonnements) n'ont donc
  * rien à changer, et ne gagnent pas une case à cocher qui ne mènerait nulle
  * part.
+ *
+ * Sur TÉLÉPHONE (sous `md`), un tableau de 900 px se lit en glissant de côté : une page qui
+ * doit servir au téléphone (la librairie, BOOKS_STORE.md §4) demande des CARTES, une par
+ * ligne — `renderCard(row)` pour une carte dessinée par la page, ou `stackOnMobile` pour la
+ * carte générique (une ligne « libellé : valeur » par colonne). Sans l'une de ces deux
+ * props, rien ne change. Les cartes ne portent pas la sélection multiple.
  */
 export default function DataTable({
   columns,
@@ -37,6 +43,8 @@ export default function DataTable({
   onRowClick,
   selection,
   selectionLabel,
+  renderCard,
+  stackOnMobile = false,
   /**
    * Les libellés du tableau lui-même — ARABES par défaut, lus dans le
    * catalogue `admin`, parce que TOUS les espaces qui montent ce tableau
@@ -71,8 +79,33 @@ export default function DataTable({
     onSortChange({ key, direction });
   };
 
+  const cards = Boolean(renderCard) || stackOnMobile;
+
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+    <>
+    {cards && (
+      <ul className="space-y-2 md:hidden">
+        {rows.map((row) => (
+          <li
+            key={rowKey(row)}
+            onClick={onRowClick ? () => onRowClick(row) : undefined}
+            className={`rounded-xl border border-slate-200 bg-white p-3 ${onRowClick ? 'cursor-pointer active:bg-slate-50' : ''}`}
+          >
+            {renderCard ? renderCard(row) : (
+              <dl className="space-y-1.5">
+                {columns.map((column) => (
+                  <div key={column.key} className="flex items-start justify-between gap-3 font-inter text-xs text-slate-700">
+                    {column.label && <dt className="shrink-0 font-semibold text-slate-500">{column.label}</dt>}
+                    <dd className="min-w-0 text-end">{column.render ? column.render(row) : row[column.key]}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </li>
+        ))}
+      </ul>
+    )}
+    <div className={`${cards ? 'hidden md:block ' : ''}overflow-x-auto rounded-xl border border-slate-200 bg-white`}>
       {/* min-w généreux : un tableau d'administration porte 8 à 10 colonnes,
           et la dernière — souvent l'action — ne doit jamais être celle qu'on
           ne voit pas. Le conteneur défile horizontalement au besoin. */}
@@ -161,5 +194,6 @@ export default function DataTable({
         </tbody>
       </table>
     </div>
+    </>
   );
 }
