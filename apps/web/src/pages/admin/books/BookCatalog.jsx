@@ -66,6 +66,7 @@ export default function AdminBookCatalog() {
       actions={<button type="button" className={btnPrimary} onClick={() => open(BLANK)}><Plus size={14} />{A.newBook}</button>}
     >
       <DataTable
+        stackOnMobile
         rows={data?.books ?? []}
         loading={loading}
         error={error}

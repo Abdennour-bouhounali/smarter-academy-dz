@@ -1,0 +1,236 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Domain\Books\Carrier\CarrierParcels;
+use App\Domain\Books\Carrier\CarrierStatus;
+use App\Models\Book;
+use App\Models\BookOrder;
+use App\Models\BookOrderEvent;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+/** Le colis d'une commande chez le transporteur (E-com Delivery) — l'API du transporteur est simulée. */
+class BookCarrierTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const API = 'https://ecom-dz.com/api_v2';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.ecom_delivery.key' => 'KEY', 'services.ecom_delivery.token' => 'TOKEN', 'services.ecom_delivery.base_url' => self::API]);
+        Cache::flush();
+        Http::preventStrayRequests();
+    }
+
+    private function admin(): string
+    {
+        return User::factory()->create(['role' => User::ROLE_ADMIN])->createToken('t')->plainTextToken;
+    }
+
+    private function order(array $over = []): BookOrder
+    {
+        $book = Book::firstOrCreate(['slug' => 'smart-protocol'], ['title' => 'SMART', 'price' => 1400, 'status' => 'published']);
+
+        return BookOrder::create($over + [
+            'reference' => 'A-001', 'book_id' => $book->id, 'customer_name' => 'Samir Benali', 'phone' => '0555123456',
+            'wilaya' => 'الجزائر - Alger', 'commune' => 'باب الزوار', 'quantity' => 2, 'unit_price' => 1400,
+            'delivery_fee' => 500, 'delivery_mode' => 'home', 'call_status' => 'new',
+        ]);
+    }
+
+    private function created(string $tracking = 'ECBGB031'): array
+    {
+        return ['total' => 1, 'crees' => 1, 'echecs' => 0, 'resultats' => [['index' => 0, 'ok' => true, 'tracking' => $tracking, 'id_colis' => 1, 'tarif_si_livrer' => 500, 'tarif_si_annuler' => 0, 'erreur' => null]]];
+    }
+
+    private function parcelStatus(string $tracking, int $situationId, string $situation, int $stateId, string $state): array
+    {
+        return ['trackings' => [['tracking' => $tracking, 'trouve' => true, 'id_situation' => $situationId, 'situation' => $situation, 'id_etat_logistique' => $stateId, 'etat_logistique' => $state]], 'id_externes' => []];
+    }
+
+    public function test_les_options_donnent_les_communes_et_les_bureaux_du_transporteur(): void
+    {
+        Http::fake([
+            self::API.'/communes*' => Http::response([['id' => 1, 'id_wilaya' => 16, 'commune' => 'Bab Ezzouar', 'livrable' => true], ['id' => 2, 'id_wilaya' => 16, 'commune' => 'Alger Centre', 'livrable' => false]]),
+            self::API.'/stopdesks*' => Http::response([['id' => 125, 'id_wilaya' => 16, 'nom_bureau' => 'Bab Ezzouar', 'code_stopdesk' => '16B', 'adresse' => 'Devant la clinique', 'commune' => 'Bab Ezzouar']]),
+        ]);
+        $order = $this->order();
+
+        $this->withToken($this->admin())->getJson("/api/v1/admin/book-orders/{$order->id}/carrier")->assertOk()
+            ->assertJsonPath('configured', true)->assertJsonPath('wilayaId', 16)
+            ->assertJsonPath('communes.0.name', 'Alger Centre')->assertJsonPath('communes.0.deliverable', false)
+            ->assertJsonPath('stopdesks.0.code', '16B')->assertJsonPath('article', 'SMART')->assertJsonPath('total', 3300);
+        Http::assertSent(fn (Request $r) => $r->hasHeader('X-API-Key', 'KEY') && $r->hasHeader('X-API-Token', 'TOKEN'));
+    }
+
+    public function test_sans_cles_la_fonction_est_desactivee(): void
+    {
+        config(['services.ecom_delivery.key' => null]);
+        $order = $this->order();
+        $token = $this->admin();
+
+        $this->withToken($token)->getJson("/api/v1/admin/book-orders/{$order->id}/carrier")->assertOk()->assertJsonPath('configured', false);
+        $this->withToken($token)->postJson("/api/v1/admin/book-orders/{$order->id}/carrier", ['stopdesk' => false, 'commune' => 'Bab Ezzouar', 'article' => 'SMART'])->assertStatus(422)->assertJsonValidationErrors('carrier');
+        $this->withToken($token)->postJson('/api/v1/admin/book-orders/carrier/sync')->assertOk()->assertJsonPath('changed', null);
+    }
+
+    public function test_l_envoi_cree_le_colis_avec_le_total_de_la_commande_et_la_passe_confirmee_et_expediee(): void
+    {
+        Http::fake([self::API.'/colis' => Http::response($this->created(), 201)]);
+        $order = $this->order();
+
+        $this->withToken($this->admin())->postJson("/api/v1/admin/book-orders/{$order->id}/carrier", [
+            'stopdesk' => false, 'commune' => 'Bab Ezzouar', 'address' => 'Cité 5 juillet', 'article' => 'SMART', 'note' => 'Fragile',
+        ])->assertOk()
+            ->assertJsonPath('order.carrier.tracking', 'ECBGB031')->assertJsonPath('order.carrier.ready', false)
+            ->assertJsonPath('order.callStatus', 'confirmed')->assertJsonPath('order.deliveryStatus', 'shipped');
+
+        Http::assertSent(function (Request $r) {
+            $parcel = $r->data()[0] ?? [];
+
+            return $r->method() === 'POST' && $parcel['nom_complet'] === 'Samir Benali' && $parcel['mobile_1'] === '0555123456'
+                && $parcel['id_wilaya'] === 16 && $parcel['commune'] === 'Bab Ezzouar' && $parcel['stopdesk'] === 0
+                && $parcel['total'] === 3300 && $parcel['quantite'] === 2 && $parcel['id_externe'] === 'A-001'
+                && $parcel['confirmee'] === 0 && ! array_key_exists('code_stopdesk', $parcel);
+        });
+        $this->assertSame(['carrier_sent', 'call_status', 'delivery_status'], BookOrderEvent::orderBy('id')->pluck('type')->all());
+    }
+
+    public function test_au_bureau_le_code_du_bureau_part_et_le_mode_de_la_commande_suit(): void
+    {
+        Http::fake([self::API.'/colis' => Http::response($this->created(), 201)]);
+        $order = $this->order();
+
+        $this->withToken($this->admin())->postJson("/api/v1/admin/book-orders/{$order->id}/carrier", ['stopdesk' => true, 'stopdeskCode' => '16B', 'article' => 'SMART', 'ready' => true])
+            ->assertOk()->assertJsonPath('order.deliveryMode', 'desk')->assertJsonPath('order.carrier.ready', true)
+            // Changer le mode ne recalcule pas le frais (règle de la fiche).
+            ->assertJsonPath('order.deliveryFee', 500);
+        Http::assertSent(fn (Request $r) => ($r->data()[0]['code_stopdesk'] ?? null) === '16B' && $r->data()[0]['stopdesk'] === 1 && $r->data()[0]['confirmee'] === 1 && ! array_key_exists('commune', $r->data()[0]));
+    }
+
+    public function test_un_refus_de_ligne_en_201_revient_avec_le_motif_du_transporteur_et_rien_ne_change(): void
+    {
+        Http::fake([self::API.'/colis' => Http::response(['total' => 1, 'crees' => 0, 'echecs' => 1, 'resultats' => [['index' => 0, 'ok' => false, 'tracking' => null, 'erreur' => 'commune introuvable dans la wilaya 16 (commune=zzz)']]], 201)]);
+        $order = $this->order();
+
+        $res = $this->withToken($this->admin())->postJson("/api/v1/admin/book-orders/{$order->id}/carrier", ['stopdesk' => false, 'commune' => 'zzz', 'article' => 'SMART'])->assertStatus(422);
+        $this->assertStringContainsString('commune introuvable', $res->json('message'));
+        $order->refresh();
+        $this->assertNull($order->carrier_tracking);
+        $this->assertSame('new', $order->call_status);
+        $this->assertNull($order->delivery_status);
+    }
+
+    public function test_une_commande_n_a_qu_un_colis_et_une_ligne_incomplete_ne_part_pas(): void
+    {
+        Http::fake();
+        $token = $this->admin();
+        $sent = $this->order(['carrier_tracking' => 'EC1']);
+        $draft = $this->order(['reference' => 'DRAFT-1', 'kind' => 'incomplete']);
+        $body = ['stopdesk' => false, 'commune' => 'Bab Ezzouar', 'article' => 'SMART'];
+
+        $this->withToken($token)->postJson("/api/v1/admin/book-orders/{$sent->id}/carrier", $body)->assertStatus(422);
+        $this->withToken($token)->postJson("/api/v1/admin/book-orders/{$draft->id}/carrier", $body)->assertStatus(422);
+        Http::assertNothingSent();
+    }
+
+    public function test_une_reponse_perdue_ne_cree_pas_de_doublon_le_colis_existant_est_repris(): void
+    {
+        $order = $this->order();
+        $token = $this->admin();
+        $body = ['stopdesk' => false, 'commune' => 'Bab Ezzouar', 'article' => 'SMART'];
+
+        Http::fake([self::API.'/colis' => fn () => throw new ConnectionException('timeout')]);
+        $this->withToken($token)->postJson("/api/v1/admin/book-orders/{$order->id}/carrier", $body)->assertStatus(422);
+        $this->assertNull($order->fresh()->carrier_tracking);
+
+        // Le transporteur avait bien créé le colis : le second clic le retrouve par notre numéro.
+        Http::swap(new Factory);
+        Http::preventStrayRequests();
+        Http::fake([self::API.'/colis/statuts' => Http::response(['trackings' => [], 'id_externes' => [['id_externe' => 'A-001', 'trouve' => true, 'colis' => [['tracking' => 'ECLOST1', 'id_externe' => 'A-001']]]]])]);
+        $this->withToken($token)->postJson("/api/v1/admin/book-orders/{$order->id}/carrier", $body)->assertOk()->assertJsonPath('order.carrier.tracking', 'ECLOST1');
+        Http::assertNotSent(fn (Request $r) => str_ends_with($r->url(), '/colis'));
+    }
+
+    public function test_la_lecture_met_a_jour_l_etat_du_colis_et_livree_encaisse_toute_seule(): void
+    {
+        $order = $this->order(['carrier_tracking' => 'EC1', 'carrier_sent_at' => now(), 'delivery_status' => 'shipped', 'call_status' => 'confirmed']);
+        $token = $this->admin();
+
+        Http::fake([self::API.'/colis/statuts' => Http::sequence()
+            ->push($this->parcelStatus('EC1', 26, 'Sortir en livraison', 5, 'En livraison'))
+            ->push($this->parcelStatus('EC1', 7, 'Livrée', 9, 'Livrée'))]);
+
+        $this->withToken($token)->postJson('/api/v1/admin/book-orders/carrier/sync')->assertOk()->assertJsonPath('changed', 1);
+        $this->assertSame('in_transit', $order->fresh()->delivery_status);
+        $this->assertSame('Sortir en livraison', $order->fresh()->carrier_situation);
+        // Une seconde lecture trop rapprochée ne rappelle pas le transporteur.
+        $this->withToken($token)->postJson('/api/v1/admin/book-orders/carrier/sync')->assertOk()->assertJsonPath('changed', null);
+
+        $this->withToken($token)->postJson("/api/v1/admin/book-orders/{$order->id}/carrier/sync")->assertOk()
+            ->assertJsonPath('order.deliveryStatus', 'delivered')->assertJsonPath('order.carrier.status', 'Livrée')
+            ->assertJsonPath('order.paidAmount', 3300)->assertJsonPath('order.paymentStatus', 'paid');
+    }
+
+    public function test_une_correction_a_la_main_n_est_pas_ecrasee_tant_que_le_transporteur_ne_change_pas(): void
+    {
+        $order = $this->order(['carrier_tracking' => 'EC1', 'carrier_sent_at' => now(), 'delivery_status' => 'shipped']);
+        Http::fake([self::API.'/colis/statuts' => Http::response($this->parcelStatus('EC1', 1, 'EnCours', 3, 'Au Bureau'))]);
+        $parcels = app(CarrierParcels::class);
+
+        $this->assertTrue($parcels->refresh($order));
+        $order->update(['delivery_status' => 'in_transit']);
+        $this->assertFalse($parcels->refresh($order->fresh()));
+        $this->assertSame('in_transit', $order->fresh()->delivery_status);
+    }
+
+    public function test_pret_a_expedier_puis_la_suppression_refusee_par_le_transporteur(): void
+    {
+        $order = $this->order(['carrier_tracking' => 'EC1', 'carrier_sent_at' => now(), 'delivery_status' => 'shipped']);
+        $token = $this->admin();
+        Http::fake([
+            self::API.'/colis/confirmer' => Http::response(['total' => 1, 'confirmes' => 1, 'echecs' => 0, 'resultats' => [['tracking' => 'EC1', 'ok' => true, 'erreur' => null]]]),
+            self::API.'/colis/EC1' => Http::response(['error' => ['code' => 'non_supprimable', 'message' => 'x']], 409),
+        ]);
+
+        $this->withToken($token)->postJson("/api/v1/admin/book-orders/{$order->id}/carrier/ready")->assertOk()->assertJsonPath('order.carrier.ready', true);
+        $this->withToken($token)->deleteJson("/api/v1/admin/book-orders/{$order->id}/carrier")->assertStatus(422);
+        $this->assertSame('EC1', $order->fresh()->carrier_tracking);
+    }
+
+    public function test_supprimer_le_colis_rend_la_commande_non_expediee(): void
+    {
+        $order = $this->order(['carrier_tracking' => 'EC1', 'carrier_sent_at' => now(), 'delivery_status' => 'shipped']);
+        Http::fake([self::API.'/colis/EC1' => Http::response(['tracking' => 'EC1', 'ok' => true])]);
+
+        $this->withToken($this->admin())->deleteJson("/api/v1/admin/book-orders/{$order->id}/carrier")->assertOk()
+            ->assertJsonPath('order.carrier', null)->assertJsonPath('order.deliveryStatus', null);
+    }
+
+    public function test_le_classement_des_situations(): void
+    {
+        $this->assertSame('shipped', CarrierStatus::deliveryStatus(1, 1));
+        $this->assertSame('shipped', CarrierStatus::deliveryStatus(1, 3));
+        $this->assertSame('in_transit', CarrierStatus::deliveryStatus(1, 5));
+        $this->assertSame('in_transit', CarrierStatus::deliveryStatus(3, 3));
+        $this->assertSame('delivered', CarrierStatus::deliveryStatus(14, null));
+        $this->assertSame('returned', CarrierStatus::deliveryStatus(6, 3));
+        $this->assertSame('returned', CarrierStatus::deliveryStatus(24, null));
+    }
+
+    public function test_un_eleve_n_atteint_pas_le_transporteur(): void
+    {
+        $order = $this->order();
+        $token = User::factory()->create(['role' => 'student'])->createToken('t')->plainTextToken;
+        $this->withToken($token)->postJson("/api/v1/admin/book-orders/{$order->id}/carrier", [])->assertForbidden();
+    }
+}

@@ -248,6 +248,9 @@ class ActivityLogger
     /** Une commande incomplète devenue commande par l'administration (BOOKS_STORE.md §2). */
     public const BOOK_ORDER_CONVERTED = 'book_order.converted';
 
+    /** Le colis chez le transporteur : envoyé, prêt à expédier, supprimé (BOOKS_STORE.md §2septies). */
+    public const BOOK_ORDER_CARRIER = 'book_order.carrier';
+
     /** Les gestionnaires de la librairie : jamais le mot de passe dans le journal. */
     public const BOOK_MANAGER_CREATED = 'book_manager.created';
 

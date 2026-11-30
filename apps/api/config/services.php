@@ -88,6 +88,17 @@ return [
     | Clés VAPID générées UNE fois (`php artisan books:vapid-keys`), posées dans le .env
     | du serveur (jamais livré par le déploiement). Absentes = fonction désactivée.
     */
+    /*
+    | Le transporteur des livres — E-com Delivery, API v2 (BOOKS_STORE.md §2septies).
+    | La clé (fixe) et le token (régénérable) sont dans le .env du SERVEUR, jamais livrés
+    | par le déploiement, jamais renvoyés au navigateur. Absents = fonction désactivée.
+    */
+    'ecom_delivery' => [
+        'base_url' => env('ECOM_DELIVERY_URL', 'https://ecom-dz.com/api_v2'),
+        'key' => env('ECOM_DELIVERY_KEY'),
+        'token' => env('ECOM_DELIVERY_TOKEN'),
+    ],
+
     'webpush' => [
         'public_key' => env('VAPID_PUBLIC_KEY'),
         'private_key' => env('VAPID_PRIVATE_KEY'),

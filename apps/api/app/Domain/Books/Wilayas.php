@@ -31,6 +31,18 @@ final class Wilayas
         return array_column(self::all(), 'label');
     }
 
+    /** Le numéro d'une wilaya (1–58, celui du transporteur aussi) par le LIBELLÉ gardé sur la commande. */
+    public static function idOf(string $label): ?int
+    {
+        foreach (self::ROWS as $row) {
+            if ($label === $row[2].' - '.$row[1]) {
+                return $row[0];
+            }
+        }
+
+        return null;
+    }
+
     private const ROWS = [
         [1, 'Adrar', 'أدرار'],
         [2, 'Chlef', 'الشلف'],

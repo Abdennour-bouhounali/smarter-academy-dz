@@ -2,6 +2,7 @@
 
 namespace App\Domain\Books;
 
+use App\Domain\Books\Carrier\CarrierStatus;
 use App\Models\Book;
 use App\Models\BookMessage;
 use App\Models\BookOrder;
@@ -70,6 +71,15 @@ final class BookPresenter
             'paymentStatus' => $order->paymentStatus(),
             'callStatus' => $order->call_status,
             'deliveryStatus' => $order->delivery_status,
+            // Le colis chez le transporteur, tel qu'il le dit (null : pas encore envoyé).
+            'carrier' => $order->carrier_tracking ? [
+                'tracking' => $order->carrier_tracking,
+                'status' => CarrierStatus::label($order->carrier_situation, $order->carrier_state),
+                // Tant qu'il n'est pas « prêt à expédier », il se supprime encore chez le transporteur.
+                'ready' => (bool) $order->carrier_ready,
+                'sentAt' => $order->carrier_sent_at,
+                'syncedAt' => $order->carrier_synced_at,
+            ] : null,
             'createdAt' => $order->created_at,
             'updatedAt' => $order->updated_at,
         ];

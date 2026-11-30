@@ -37,6 +37,7 @@ export default function AdminBookMessages() {
           <SelectFilter value={status} onChange={(v) => { setStatus(v); setPage(1); }} label={A.columns.status} options={Object.entries(A.msgStatus).map(([value, label]) => ({ value, label }))} />
         </FilterBar>
         <DataTable
+          stackOnMobile
           rows={data?.messages ?? []}
           loading={loading}
           error={error}

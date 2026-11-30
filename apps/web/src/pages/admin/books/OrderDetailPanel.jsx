@@ -14,6 +14,7 @@ import { DELIVERY_MODES } from '../../../features/books/delivery';
 import { Pill, PAYMENT_TONES, CallStatusSelect, DeliveryStatusSelect, CopyPhone, deliveryKey } from './orderUi';
 import { missingFields, shown } from './orderScope';
 import IncompleteOrderCard from './IncompleteOrderCard';
+import CarrierCard from './CarrierCard';
 
 const A = S.admin;
 const isDeletable = (o) => o.kind === 'incomplete' || o.callStatus === 'cancelled' || o.deliveryStatus === 'returned';
@@ -156,6 +157,9 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
         />
       )}
 
+      {/* 1ter. Le transporteur : envoyer la commande confirmée en un clic, puis suivre son colis. */}
+      <CarrierCard order={o} token={token} busy={busy} run={run} />
+
       {/* 2. Les montants. */}
       <div className="grid grid-cols-2 gap-3 text-center md:grid-cols-4">
         <div className="rounded-xl bg-slate-50 p-3"><p className="font-inter text-xs text-slate-500">{formatDa(o.unitPrice)} × <Num>{o.quantity}</Num></p>{incomplete && <p className="font-inter text-[11px] text-slate-400">{A.incomplete.currentPrice}</p>}<Num className="font-space text-lg font-bold">{formatDa(o.subtotal)}</Num></div>
@@ -244,6 +248,8 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
                   {['payment', 'refund', 'delivery_fee'].includes(e.type) && (e.to ? formatDa(e.to) : A.deliveryUnset)}
                   {e.type === 'auto_payment' && formatDa(e.to)}
                   {e.type === 'auto_payment_removed' && formatDa(e.from)}
+                  {['carrier_sent', 'carrier_ready', 'carrier_deleted'].includes(e.type) && <span dir="ltr" className="font-mono-jetbrains">{e.to ?? e.from}</span>}
+                  {e.type === 'carrier_status' && <span dir="ltr" lang="fr">{e.to}</span>}
                 </span>
               )}
               <span className="text-slate-400">· {formatDate(e.createdAt, { withTime: true })}{e.by ? ` · ${e.by}` : ''}</span>
