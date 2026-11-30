@@ -4,6 +4,7 @@ import { AdminCard, formatDate, Num, btnPrimary, btnSecondary, btnDanger, input,
 import {
   fetchCarrierOptions, sendOrderToCarrier, linkCarrierParcel, markCarrierParcelReady, deleteCarrierParcel, refreshCarrierParcel,
 } from '../../../features/books/bookService';
+import { LoadingState } from '../../../components/admin/ui/states';
 import { S, formatDa } from '../../../features/books/strings';
 import { suggestCommune } from './carrierMatch';
 
@@ -135,6 +136,52 @@ function SendForm({ order, options, busy, onSend, onCancel }) {
         <button type="button" disabled={busy} onClick={onCancel} className={btnSecondary}>{C.cancel}</button>
       </div>
     </form>
+  );
+}
+
+/**
+ * L'envoi d'UNE commande, DEPUIS LA LISTE (owner, 2026-11-30 : « outside, not in the sheet ») : le
+ * contenu de la fenêtre ouverte par le bouton « إرسال » d'une ligne. Les communes et les bureaux du
+ * transporteur sont lus à l'ouverture ; `onSent` reçoit la commande mise à jour.
+ */
+export function CarrierSendPanel({ order, token, onSent, onCancel }) {
+  const [options, setOptions] = useState(null);
+  const [problem, setProblem] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    fetchCarrierOptions(token, order.id)
+      .then((loaded) => { if (alive) { if (loaded.configured) setOptions(loaded); else setProblem(C.notConfigured); } })
+      .catch((caught) => { if (alive) setProblem(caught.message); });
+    return () => { alive = false; };
+  }, [token, order.id]);
+
+  const send = async (body) => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const result = await sendOrderToCarrier(token, order.id, body);
+      onSent(result.order);
+    } catch (caught) {
+      setProblem(caught.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <p className="font-inter text-sm text-slate-700">
+        <span className="font-semibold text-slate-900">{order.customerName}</span>
+        {' · '}<span dir="ltr" className="font-mono-jetbrains">{order.phone}</span>
+        {' · '}{order.wilaya}{order.commune ? ` — ${order.commune}` : ''}
+      </p>
+      {problem && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 font-inter text-sm text-rose-700">{problem}</p>}
+      {options
+        ? <SendForm order={order} options={options} busy={busy} onSend={send} onCancel={onCancel} />
+        : !problem && <LoadingState rows={4} />}
+    </div>
   );
 }
 
