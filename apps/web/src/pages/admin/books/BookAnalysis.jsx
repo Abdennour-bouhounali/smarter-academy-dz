@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, Info } from 'lucide-react';
-import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { AdminCard, AdminPage, AdminSection, Num, btnPrimary, btnSecondary, input, label } from '../adminUi';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/admin/ui/states';
 import { useAdminResource } from '../../../hooks/useAdminResource';
@@ -15,6 +15,9 @@ const A = S.admin;
 const T = A.analysis;
 // Une seule teinte pour toutes les barres (une seule série par graphique) : le bleu de la marque.
 const BLUE = '#2563EB';
+// La courbe : chaque jour en bleu clair, sa moyenne sur 7 jours en bleu plein (la tendance).
+const LIGHT_BLUE = '#93C5FD';
+const toggle = (on) => `rounded-lg px-2.5 py-1 font-inter text-xs font-semibold ${on ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
 const AXIS = { fontSize: 11, fill: '#94A3B8' };
 const TOOLTIP = { fontSize: 12, borderRadius: 8, border: '1px solid #E2E8F0' };
 const TOP_WILAYAS = 12;
@@ -65,6 +68,7 @@ export default function AdminBookAnalysis() {
   const [bookId, setBookId] = useState('');
   const [range, setRange] = useState({ preset: '30', from: daysAgo(29), to: daysAgo(0) });
   const [metric, setMetric] = useState('orders');
+  const [shape, setShape] = useState('bars');
   const [sort, setSort] = useState({ key: 'orders', desc: true });
   const [allWilayas, setAllWilayas] = useState(false);
 
@@ -86,10 +90,36 @@ export default function AdminBookAnalysis() {
     return rows;
   }, [data, sort]);
 
+  // La moyenne glissante sur 7 jours (moins au tout début de la période) de la mesure choisie.
+  const daily = useMemo(() => (data?.daily ?? []).map((day, index, all) => {
+    const window = all.slice(Math.max(0, index - 6), index + 1);
+    return { ...day, average: Math.round((window.reduce((sum, d) => sum + d[metric], 0) / window.length) * 10) / 10 };
+  }), [data, metric]);
+
   const preset = (value) => () => setRange(value === 'all'
     ? { ...range, preset: 'all' }
     : { preset: value, from: daysAgo(Number(value) - 1), to: daysAgo(0) });
   const custom = (field) => (event) => event.target.value && setRange({ ...range, preset: 'custom', [field]: event.target.value });
+
+  // Ce que les deux formes du graphique par jour partagent : grille, axes, infobulle, repères de prix.
+  const money = (value) => (metric === 'booksRevenue' ? formatDa(value) : value);
+  const frame = (
+    <>
+      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+      <XAxis dataKey="date" tick={AXIS} tickLine={false} axisLine={false} tickFormatter={(value) => value.slice(5)} minTickGap={24} />
+      <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} />
+      <Tooltip
+        cursor={{ fill: '#F1F5F9' }}
+        contentStyle={TOOLTIP}
+        itemStyle={{ color: '#334155' }}
+        labelFormatter={dayLabel}
+        formatter={(value, name, item) => [name === T.daily.average ? money(value) : `${money(value)} · ${T.daily.drafts}: ${item.payload.drafts}`, name]}
+      />
+      {(data?.priceChanges ?? []).map((change) => (
+        <ReferenceLine key={`${change.date}-${change.price}-${change.bookTitle}`} x={change.date} stroke="#64748B" strokeDasharray="4 3" label={{ value: `${change.price}`, position: 'top', fontSize: 11, fill: '#475569' }} />
+      ))}
+    </>
+  );
 
   const s = data?.summary;
   const best = new Map(bestPrices(data?.prices).map((b) => [b.best.bookId, b]));
@@ -174,9 +204,13 @@ export default function AdminBookAnalysis() {
           <AdminCard
             title={T.daily.title}
             actions={(
-              <div className="flex gap-1.5">
+              <div className="flex flex-wrap gap-1.5">
+                {Object.entries(T.daily.shapes).map(([value, text]) => (
+                  <button key={value} type="button" aria-pressed={shape === value} onClick={() => setShape(value)} className={toggle(shape === value)}>{text}</button>
+                ))}
+                <span className="mx-1 w-px bg-slate-200" aria-hidden="true" />
                 {Object.entries(T.daily.metrics).map(([value, text]) => (
-                  <button key={value} type="button" aria-pressed={metric === value} onClick={() => setMetric(value)} className={`rounded-lg px-2.5 py-1 font-inter text-xs font-semibold ${metric === value ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>{text}</button>
+                  <button key={value} type="button" aria-pressed={metric === value} onClick={() => setMetric(value)} className={toggle(metric === value)}>{text}</button>
                 ))}
               </div>
             )}
@@ -184,24 +218,29 @@ export default function AdminBookAnalysis() {
             {/* Un axe du temps se lit du passé vers le futur : le graphique reste LTR (comme Platform.jsx). */}
             <div dir="ltr" className="h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.daily} margin={{ top: 18, right: 8, bottom: 4, left: metric === 'booksRevenue' ? 8 : -20 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                  <XAxis dataKey="date" tick={AXIS} tickLine={false} axisLine={false} tickFormatter={(value) => value.slice(5)} minTickGap={24} />
-                  <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} />
-                  <Tooltip
-                    cursor={{ fill: '#F1F5F9' }}
-                    contentStyle={TOOLTIP}
-                    labelFormatter={dayLabel}
-                    formatter={(value, _name, item) => [`${metric === 'booksRevenue' ? formatDa(value) : value} · ${T.daily.drafts}: ${item.payload.drafts}`, T.daily.metrics[metric]]}
-                  />
-                  {data.priceChanges.map((change) => (
-                    <ReferenceLine key={`${change.date}-${change.price}-${change.bookTitle}`} x={change.date} stroke="#64748B" strokeDasharray="4 3" label={{ value: `${change.price}`, position: 'top', fontSize: 11, fill: '#475569' }} />
-                  ))}
+                {shape === 'bars' ? (
+                <BarChart data={daily} margin={{ top: 18, right: 8, bottom: 4, left: metric === 'booksRevenue' ? 8 : -20 }}>
+                  {frame}
                   <Bar dataKey={metric} name={T.daily.metrics[metric]} fill={BLUE} radius={[4, 4, 0, 0]} maxBarSize={28} />
                 </BarChart>
+                ) : (
+                <LineChart data={daily} margin={{ top: 18, right: 8, bottom: 4, left: metric === 'booksRevenue' ? 8 : -20 }}>
+                  {frame}
+                  <Line type="monotone" dataKey={metric} name={T.daily.metrics[metric]} stroke={LIGHT_BLUE} strokeWidth={2} dot={daily.length <= 45 ? { r: 2.5, fill: LIGHT_BLUE, strokeWidth: 0 } : false} activeDot={{ r: 5 }} />
+                  <Line type="monotone" dataKey="average" name={T.daily.average} stroke={BLUE} strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
+                </LineChart>
+                )}
               </ResponsiveContainer>
             </div>
-            {data.priceChanges.length > 0 && <p className="mt-2 font-inter text-xs text-slate-500">┆ {T.daily.priceChange} ({S.list.currency})</p>}
+            <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-inter text-xs text-slate-500">
+              {shape === 'line' && (
+                <>
+                  <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-5 rounded" style={{ background: LIGHT_BLUE }} />{T.daily.metrics[metric]}</span>
+                  <span className="inline-flex items-center gap-1.5"><span className="h-1 w-5 rounded" style={{ background: BLUE }} />{T.daily.average}</span>
+                </>
+              )}
+              {data.priceChanges.length > 0 && <span>┆ {T.daily.priceChange} ({S.list.currency})</span>}
+            </p>
           </AdminCard>
 
           {/* 4. Le prix : ce que chaque prix vend PAR JOUR. */}

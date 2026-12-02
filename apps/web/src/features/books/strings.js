@@ -367,6 +367,8 @@ export const S = {
       daily: {
         title: 'يومًا بيوم',
         metrics: { orders: 'الطلبات', copies: 'النسخ', booksRevenue: 'قيمة الكتب' },
+        shapes: { bars: 'أعمدة', line: 'منحنى' },
+        average: 'متوسط 7 أيام',
         priceChange: 'تغيير السعر',
         drafts: 'غير مكتملة',
       },

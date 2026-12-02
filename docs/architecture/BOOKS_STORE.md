@@ -738,7 +738,8 @@ Owner : « add a new page in the book selling space that give us the analysis: p
   expédié → livré), `calls`.
 - **L'écran, de haut en bas** : filtres (livre, 7 / 30 / 90 jours / depuis le début, dates) ; **« ما الذي تقوله
   الأرقام »** ; huit tuiles ; le graphique jour par jour (commandes / exemplaires / valeur des livres, un trait
-  pointillé à chaque changement de prix) ; le tableau des prix ; l'entonnoir et les quantités ; le tableau des wilayas
+  pointillé à chaque changement de prix ; **deux formes** au choix, « أعمدة » ou « منحنى » — la courbe trace chaque jour
+  en bleu clair et sa **moyenne sur 7 jours** en bleu plein, calculée à l'écran, avec sa légende) ; le tableau des prix ; l'entonnoir et les quantités ; le tableau des wilayas
   (triable, 12 premières puis « عرض كل الولايات ») ; jours de la semaine (la semaine commence le samedi) et heures ;
   le mode de livraison. Les axes du temps restent LTR (comme `analytics/Platform.jsx`) ; les barres de catégories
   sont en HTML et suivent le RTL. Une seule teinte (bleu) : un graphique = une série.
