@@ -7,10 +7,10 @@ import { LoadingState, ErrorState } from '../../../components/admin/ui/states';
 import { useAdminResource } from '../../../hooks/useAdminResource';
 import {
   fetchBookOrder, updateBookOrder, updateBookOrderStatus,
-  addBookOrderPayment, removeBookOrderPayment, deleteBookOrder,
+  addBookOrderPayment, removeBookOrderPayment, deleteBookOrder, fetchWilayas,
 } from '../../../features/books/bookService';
 import { S, formatDa } from '../../../features/books/strings';
-import { DELIVERY_MODES } from '../../../features/books/delivery';
+import { DELIVERY_MODES, deliveryFeeFor } from '../../../features/books/delivery';
 import { Pill, PAYMENT_TONES, CallStatusSelect, DeliveryPill, CopyPhone, deliveryKey } from './orderUi';
 import { missingFields, shown } from './orderScope';
 import CustomerEditCard from './CustomerEditCard';
@@ -45,6 +45,10 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
   const [fee, setFee] = useState(null);
   const [note, setNote] = useState(null);
   const [mode, setMode] = useState(null);
+  // Le frais a-t-il été saisi À LA MAIN (il fait alors autorité), ou posé par le changement de mode ?
+  const [feeManual, setFeeManual] = useState(false);
+  const [wilayas, setWilayas] = useState([]);
+  useEffect(() => { fetchWilayas().then((d) => setWilayas(d.wilayas ?? [])).catch(() => setWilayas([])); }, []);
   const [pay, setPay] = useState({ kind: 'payment', amount: '', method: 'cash_on_delivery', note: '' });
   const [confirmDelete, setConfirmDelete] = useState(false);
   const loaded = data?.order;
@@ -75,14 +79,26 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
 
   const feeValue = fee ?? (o.deliveryFee ?? '');
   const noteValue = note ?? (o.adminNote ?? '');
-  // `deliveryMode` est null sur les commandes d'avant le tarif par wilaya ; envoyé seulement s'il a changé.
-  // Le serveur ne recalcule PAS le frais quand le mode change : l'administrateur le corrige à côté.
+  // Changer le mode CHANGE le frais (owner, 2026-12-02) : dès le choix, le champ montre le tarif de
+  // la wilaya pour ce mode — ce que l'on voit est ce qui sera enregistré. Le serveur applique la
+  // même règle (`DeliveryFees::whenModeBecomes`) même si le tarif n'a pas pu être chargé ici.
+  // Un frais retapé à la main ensuite fait autorité (`deliveryFeeManual`).
   const modeValue = mode ?? (o.deliveryMode ?? '');
+  const modeChanged = mode !== null && mode !== (o.deliveryMode ?? '');
+  const tariffFor = (value) => deliveryFeeFor(wilayas.find((w) => w.label === o.wilaya), value);
+  const pickMode = (value) => {
+    setMode(value);
+    const tariff = value === (o.deliveryMode ?? '') ? null : tariffFor(value);
+    setFee(tariff === null ? null : String(tariff));
+    setFeeManual(false);
+  };
+  const feeFollowsMode = modeChanged && !feeManual && fee !== null;
   const saveDetails = () => run(() => updateBookOrder(token, o.id, {
     deliveryFee: feeValue === '' ? null : Number(feeValue),
+    deliveryFeeManual: feeManual,
     adminNote: noteValue,
     ...(mode !== null ? { deliveryMode: mode === '' ? null : mode } : {}),
-  })).then((ok) => { if (ok) { setFee(null); setNote(null); setMode(null); } });
+  })).then((ok) => { if (ok) { setFee(null); setNote(null); setMode(null); setFeeManual(false); } });
 
   const submitPayment = async (event) => {
     event.preventDefault();
@@ -160,21 +176,27 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
         <div className="grid gap-4 md:grid-cols-3">
           <div>
             <label className={label} htmlFor="dmode">{A.deliveryMode}</label>
-            <select id="dmode" className={input} value={modeValue} onChange={(e) => setMode(e.target.value)}>
+            <select id="dmode" className={input} value={modeValue} onChange={(e) => pickMode(e.target.value)}>
               <option value="">—</option>
               {DELIVERY_MODES.map((m) => <option key={m} value={m}>{A.deliveryModes[m]}</option>)}
             </select>
           </div>
           <div>
             <label className={label} htmlFor="fee">{A.deliveryFee}</label>
-            <input id="fee" type="number" min="0" dir="ltr" placeholder={A.deliveryUnset} className={input} value={feeValue} onChange={(e) => setFee(e.target.value)} />
+            <input id="fee" type="number" min="0" dir="ltr" placeholder={A.deliveryUnset} className={input} value={feeValue} onChange={(e) => { setFee(e.target.value); setFeeManual(true); }} />
+            {feeFollowsMode && <p className="mt-1 font-inter text-xs font-semibold text-emerald-700">{A.feeFollowsMode}</p>}
           </div>
           <div>
             <label className={label} htmlFor="anote">{A.adminNote}</label>
             <input id="anote" className={input} value={noteValue} onChange={(e) => setNote(e.target.value)} />
           </div>
         </div>
-        <div className="mt-4"><button type="button" disabled={busy || (fee === null && note === null && mode === null)} onClick={saveDetails} className={btnPrimary}>{A.save}</button></div>
+        {modeChanged && o.carrier && <p className="mt-3 font-inter text-xs text-amber-700">{A.editCustomer.carrierWarning}</p>}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button type="button" disabled={busy || (fee === null && note === null && mode === null)} onClick={saveDetails} className={btnPrimary}>{A.save}</button>
+          {/* Le total qui sera demandé au client, avant même d'enregistrer. */}
+          {fee !== null && <p className="font-inter text-sm text-slate-700">{A.newTotal} <Num className="font-space font-bold text-slate-900">{formatDa(o.subtotal + (Number(feeValue) || 0))}</Num></p>}
+        </div>
       </AdminCard>
 
       {/* 4. Paiements — repliés : « Livrée » encaisse toute seule (ligne automatique, BOOKS_STORE.md

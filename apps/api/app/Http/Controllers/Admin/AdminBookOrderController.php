@@ -204,13 +204,15 @@ class AdminBookOrderController extends Controller
      * Frais et mode de livraison, note interne — corrigés par l'administrateur.
      * Le frais est figé à la commande quand le client a choisi un mode (DeliveryFees) ; sinon,
      * ou pour une wilaya sans tarif, il est NULL. L'admin peut le fixer ou le corriger, et
-     * changer le mode à l'appel de confirmation : changer le mode ne recalcule PAS le frais —
-     * le frais saisi par l'admin reste l'autorité.
+     * changer le mode à l'appel de confirmation : **changer le mode RECALCULE le frais** sur le
+     * tarif de la wilaya (owner, 2026-12-02 — `DeliveryFees::whenModeBecomes`), sauf si la même
+     * requête porte un frais saisi à la main, qui fait autorité.
      */
     public function update(Request $request, int $id)
     {
         $data = $request->validate([
             'deliveryFee' => 'nullable|integer|min:0|max:100000',
+            'deliveryFeeManual' => 'sometimes|boolean',
             'deliveryMode' => ['nullable', Rule::in(DeliveryFees::MODES)],
             'adminNote' => 'nullable|string|max:2000',
             // Le client — corrigeable sur toute ligne (incomplète : on la complète au rappel).
@@ -242,21 +244,27 @@ class AdminBookOrderController extends Controller
                     $order->{$column} = $value;
                 }
             }
-            // Une wilaya changée (ou complétée) prend son tarif, sauf frais saisi à côté.
-            if ($order->isDirty('wilaya') && ! array_key_exists('deliveryFee', $data) && $order->delivery_mode) {
-                $fee = $order->wilaya ? DeliveryFees::fee($order->wilaya, $order->delivery_mode) : null;
-                if ($fee !== $order->delivery_fee) {
-                    $this->event($order, 'delivery_fee', (string) $order->delivery_fee, (string) $fee, $request);
-                    $order->delivery_fee = $fee;
-                }
-            }
-            if (array_key_exists('deliveryFee', $data) && $data['deliveryFee'] !== $order->delivery_fee) {
-                $this->event($order, 'delivery_fee', (string) $order->delivery_fee, (string) $data['deliveryFee'], $request);
-                $order->delivery_fee = $data['deliveryFee'];
-            }
+            // Le frais saisi À LA MAIN dans cette requête fait autorité : `deliveryFeeManual`, ou un
+            // montant différent de celui de la commande (un écran plus ancien n'envoie pas le drapeau).
+            $typed = array_key_exists('deliveryFee', $data)
+                && (! empty($data['deliveryFeeManual']) || $data['deliveryFee'] !== $order->delivery_fee);
+            $fee = $order->delivery_fee;
             if (array_key_exists('deliveryMode', $data) && $data['deliveryMode'] !== $order->delivery_mode) {
+                // Le mode change : le frais suit le tarif de la wilaya (DeliveryFees::whenModeBecomes).
+                $fee = DeliveryFees::whenModeBecomes($order, $data['deliveryMode']);
                 $this->event($order, 'delivery_mode', $order->delivery_mode, $data['deliveryMode'], $request);
                 $order->delivery_mode = $data['deliveryMode'];
+            }
+            // Une wilaya changée (ou complétée) prend son tarif pour le mode en vigueur.
+            if ($order->isDirty('wilaya') && $order->delivery_mode) {
+                $fee = $order->wilaya ? DeliveryFees::fee($order->wilaya, $order->delivery_mode) : null;
+            }
+            if ($typed) {
+                $fee = $data['deliveryFee'];
+            }
+            if ($fee !== $order->delivery_fee) {
+                $this->event($order, 'delivery_fee', (string) $order->delivery_fee, (string) $fee, $request);
+                $order->delivery_fee = $fee;
             }
             if (array_key_exists('adminNote', $data)) {
                 $order->admin_note = $data['adminNote'];
