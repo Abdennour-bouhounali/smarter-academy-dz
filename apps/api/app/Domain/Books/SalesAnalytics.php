@@ -38,7 +38,7 @@ class SalesAnalytics
         $rows = BookOrder::query()
             ->when($bookId, fn ($q) => $q->where('book_id', $bookId))
             ->whereBetween('created_at', [$start->utc(), $end->utc()])
-            ->get(['id', 'kind', 'book_id', 'wilaya', 'quantity', 'unit_price', 'delivery_fee', 'delivery_mode', 'call_status', 'delivery_status', 'created_at']);
+            ->get(['id', 'kind', 'book_id', 'wilaya', 'wilaya_id', 'quantity', 'unit_price', 'delivery_fee', 'delivery_mode', 'call_status', 'delivery_status', 'created_at']);
 
         $orders = $rows->where('kind', BookOrder::KIND_ORDER)->values();
         $drafts = $rows->where('kind', BookOrder::KIND_INCOMPLETE)->values();
@@ -251,7 +251,7 @@ class SalesAnalytics
             $fees = $group->pluck('delivery_fee')->filter(fn ($f) => $f !== null);
             $out[] = $t + [
                 'wilaya' => $label === '' ? null : $label,
-                'id' => $label === '' ? null : Wilayas::idOf($label),
+                'id' => $group->first()->wilaya_id,
                 'share' => round($t['orders'] / $total, 4),
                 'home' => $group->where('delivery_mode', 'home')->count(),
                 'desk' => $group->where('delivery_mode', 'desk')->count(),

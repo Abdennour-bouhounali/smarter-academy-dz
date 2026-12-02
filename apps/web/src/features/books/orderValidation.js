@@ -18,12 +18,22 @@ export function normalizePhone(raw) {
 
 export const isValidPhone = (raw) => /^0[5-7]\d{8}$/.test(normalizePhone(raw));
 
-/** Les champs requis en défaut → leur clé de message (`S.order.errors`). Vide = prêt. */
-export function validateOrder(form) {
+/**
+ * Les champs requis en défaut → leur clé de message (`S.order.errors`). Vide = prêt.
+ * `form` porte le mode et le bureau RETENUS (le mode servi, le seul bureau présélectionné).
+ * `places` : les communes et les bureaux de la wilaya, une fois chargés (le serveur a les mêmes
+ * règles) — au bureau, un bureau est OBLIGATOIRE dès que la wilaya en a (owner, 2026-12-02) ;
+ * tant que la liste n'est pas là, on attend qu'elle le dise ; à domicile, une commune que le
+ * transporteur ne dessert pas est refusée.
+ */
+export function validateOrder(form, places) {
   const errors = {};
   if (String(form.customerName ?? '').trim().length < 3) errors.customerName = 'name';
   if (!isValidPhone(form.phone)) errors.phone = String(form.phone ?? '').trim() ? 'phone' : 'phoneEmpty';
-  if (!form.wilaya) errors.wilaya = 'wilaya';
-  if (!form.commune) errors.commune = 'commune';
+  if (!form.wilayaId) errors.wilayaId = 'wilaya';
+  if (!String(form.commune ?? '').trim()) errors.commune = 'commune';
+  else if (form.deliveryMode === 'home' && places?.communes?.some((c) => c.name === form.commune && c.deliverable === false)) errors.commune = 'communeHome';
+  const desksKnown = Array.isArray(places?.stopdesks);
+  if (form.wilayaId && form.deliveryMode === 'desk' && !form.stopdeskCode && (!desksKnown || places.stopdesks.length > 0)) errors.stopdeskCode = 'stopdesk';
   return errors;
 }

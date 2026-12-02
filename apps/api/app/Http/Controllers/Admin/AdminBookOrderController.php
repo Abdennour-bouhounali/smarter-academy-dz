@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domain\Admin\ActivityLogger;
 use App\Domain\Books\BookPresenter;
+use App\Domain\Books\Carrier\CarrierPlaces;
 use App\Domain\Books\DeliveryFees;
 use App\Domain\Books\DeliveryPayment;
 use App\Domain\Books\OrderNumber;
-use App\Domain\Books\Wilayas;
 use App\Http\Controllers\BookStoreController;
 use App\Http\Controllers\Controller;
 use App\Models\Book;
@@ -43,7 +43,7 @@ class AdminBookOrderController extends Controller
     /** Ce qu'une COMMANDE ne peut pas perdre (une ligne incomplète, si). */
     private const REQUIRED_ON_ORDER = ['customerName', 'phone', 'wilaya', 'commune'];
 
-    public function __construct(private ActivityLogger $logger) {}
+    public function __construct(private ActivityLogger $logger, private CarrierPlaces $places) {}
 
     public function index(Request $request)
     {
@@ -219,11 +219,24 @@ class AdminBookOrderController extends Controller
             'customerName' => 'sometimes|nullable|string|max:150',
             'phone' => ['sometimes', 'required', 'string', 'max:30', 'regex:'.BookStoreController::PHONE],
             'address' => 'sometimes|nullable|string|max:500',
-            'wilaya' => ['sometimes', 'nullable', 'string', Rule::in(Wilayas::labels())],
+            // La wilaya par son numéro chez le transporteur (ou son libellé) — BOOKS_STORE.md §2octies.
+            'wilayaId' => 'sometimes|nullable|integer',
+            'wilaya' => 'sometimes|nullable|string|max:120',
             'commune' => 'sometimes|nullable|string|max:120',
             'quantity' => 'sometimes|required|integer|min:1|max:10',
+            // Le bureau du retrait (mode « bureau ») ; vide = l'effacer.
+            'stopdeskCode' => 'sometimes|nullable|string|max:20',
         ]);
         $order = $this->find($id);
+        // Une wilaya demandée doit être CELLE du transporteur ; la commande garde SON nom.
+        $wilaya = null;
+        if (array_key_exists('wilayaId', $data) || array_key_exists('wilaya', $data)) {
+            $wilaya = $this->places->find($data['wilayaId'] ?? null) ?? $this->places->byLabel($data['wilaya'] ?? null);
+            if (! $wilaya && (filled($data['wilayaId'] ?? null) || filled($data['wilaya'] ?? null))) {
+                throw ValidationException::withMessages(['wilaya' => ['Wilaya inconnue du transporteur.']]);
+            }
+            $data['wilaya'] = $wilaya?->name;
+        }
         $customer = array_intersect_key($data, self::COLUMNS);
         if (isset($customer['phone'])) {
             $customer['phone'] = BookStoreController::normalizePhone($customer['phone']);
@@ -235,7 +248,7 @@ class AdminBookOrderController extends Controller
             }
         }
 
-        DB::transaction(function () use ($order, $data, $customer, $request) {
+        DB::transaction(function () use ($order, $data, $customer, $wilaya, $request) {
             foreach ($customer as $key => $value) {
                 $column = self::COLUMNS[$key];
                 $value = is_string($value) ? (trim($value) === '' ? null : trim($value)) : $value;
@@ -243,6 +256,9 @@ class AdminBookOrderController extends Controller
                     $this->event($order, $column, $order->{$column} === null ? null : (string) $order->{$column}, $value === null ? null : (string) $value, $request);
                     $order->{$column} = $value;
                 }
+            }
+            if (array_key_exists('wilaya', $customer)) {
+                $order->wilaya_id = $wilaya?->id;
             }
             // Le frais saisi À LA MAIN dans cette requête fait autorité : `deliveryFeeManual`, ou un
             // montant différent de celui de la commande (un écran plus ancien n'envoie pas le drapeau).
@@ -256,8 +272,28 @@ class AdminBookOrderController extends Controller
                 $order->delivery_mode = $data['deliveryMode'];
             }
             // Une wilaya changée (ou complétée) prend son tarif pour le mode en vigueur.
-            if ($order->isDirty('wilaya') && $order->delivery_mode) {
-                $fee = $order->wilaya ? DeliveryFees::fee($order->wilaya, $order->delivery_mode) : null;
+            if ($order->isDirty('wilaya_id') && $order->delivery_mode) {
+                $fee = DeliveryFees::fee($order->wilaya_id, $order->delivery_mode);
+            }
+            // Le bureau du retrait : celui qu'on choisit ici (il doit être de la wilaya) ; il tombe
+            // quand la wilaya change ou que le mode n'est plus « bureau ».
+            $desk = $order->delivery_mode === DeliveryFees::DESK && ! $order->isDirty('wilaya_id')
+                ? ['code' => $order->stopdesk_code, 'name' => $order->stopdesk_name] : null;
+            if (array_key_exists('stopdeskCode', $data) && $order->delivery_mode === DeliveryFees::DESK) {
+                $place = $this->places->find($order->wilaya_id);
+                $desk = $place ? $this->places->stopdesk($place, $data['stopdeskCode']) : null;
+                if (filled($data['stopdeskCode']) && ! $desk) {
+                    throw ValidationException::withMessages(['stopdeskCode' => ['Ce bureau n’est pas dans la wilaya de la commande.']]);
+                }
+            }
+            // Un seul bureau dans la wilaya : c'est lui.
+            if ($order->delivery_mode === DeliveryFees::DESK && blank($desk['code'] ?? null) && ($place = $this->places->find($order->wilaya_id))) {
+                $all = $this->places->places($place)['stopdesks'];
+                $desk = count($all) === 1 ? $all[0] : $desk;
+            }
+            if (($desk['code'] ?? null) !== $order->stopdesk_code) {
+                $this->event($order, 'stopdesk', $order->stopdesk_name, $desk['name'] ?? null, $request);
+                $order->fill(['stopdesk_code' => $desk['code'] ?? null, 'stopdesk_name' => $desk['name'] ?? null]);
             }
             if ($typed) {
                 $fee = $data['deliveryFee'];

@@ -6,8 +6,11 @@ use App\Domain\Admin\ActivityLogger;
 use App\Domain\Books\BookPresenter;
 use App\Domain\Books\Carrier\CarrierException;
 use App\Domain\Books\Carrier\CarrierParcels;
+use App\Domain\Books\Carrier\CarrierPlaces;
 use App\Http\Controllers\Controller;
 use App\Models\BookOrder;
+use App\Models\CarrierFeeChange;
+use App\Models\CarrierWilaya;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -19,7 +22,7 @@ use Illuminate\Validation\ValidationException;
  */
 class AdminBookCarrierController extends Controller
 {
-    public function __construct(private CarrierParcels $parcels, private ActivityLogger $logger) {}
+    public function __construct(private CarrierParcels $parcels, private CarrierPlaces $places, private ActivityLogger $logger) {}
 
     /** Les communes et les bureaux du transporteur pour la wilaya de la commande. */
     public function options(int $id)
@@ -77,11 +80,56 @@ class AdminBookCarrierController extends Controller
      */
     public function syncAll()
     {
+        // `feeChanges` : les prix de livraison changés chez le transporteur et pas encore lus.
+        $feeChanges = CarrierFeeChange::whereNull('seen_at')->count();
         try {
-            return response()->json(['changed' => $this->parcels->refreshAll()]);
+            return response()->json(['changed' => $this->parcels->refreshAll(), 'feeChanges' => $feeChanges]);
         } catch (CarrierException $e) {
-            return response()->json(['changed' => null, 'problem' => $e->getMessage()]);
+            return response()->json(['changed' => null, 'problem' => $e->getMessage(), 'feeChanges' => $feeChanges]);
         }
+    }
+
+    /**
+     * « أسعار التوصيل » : le prix du transporteur par wilaya, à domicile et au bureau, et les prix
+     * qui ont CHANGÉ chez lui (non lus, puis ceux des 60 derniers jours) — BOOKS_STORE.md §2octies.
+     */
+    public function fees()
+    {
+        return response()->json($this->feesPayload());
+    }
+
+    /** Relit le tarif chez le transporteur, tout de suite. */
+    public function refreshFees()
+    {
+        $this->guard(fn () => $this->places->syncWilayas());
+
+        return response()->json($this->feesPayload());
+    }
+
+    /** « J'ai vu » : l'alerte des prix changés s'éteint. */
+    public function seenFees()
+    {
+        CarrierFeeChange::whereNull('seen_at')->update(['seen_at' => now()]);
+
+        return response()->json($this->feesPayload());
+    }
+
+    private function feesPayload(): array
+    {
+        $wilayas = $this->places->wilayas();
+        $changes = CarrierFeeChange::with('wilaya:id,name')
+            ->where(fn ($q) => $q->whereNull('seen_at')->orWhere('created_at', '>=', now()->subDays(60)))
+            ->latest('id')->limit(200)->get();
+
+        return [
+            'configured' => $this->parcels->configured(),
+            'wilayas' => $wilayas->map(fn (CarrierWilaya $w) => CarrierPlaces::present($w))->values(),
+            'syncedAt' => $wilayas->max('updated_at'),
+            'changes' => $changes->map(fn (CarrierFeeChange $c) => [
+                'id' => $c->id, 'wilayaId' => $c->wilaya_id, 'wilaya' => $c->wilaya?->name, 'mode' => $c->mode,
+                'oldFee' => $c->old_fee, 'newFee' => $c->new_fee, 'at' => $c->created_at, 'seen' => $c->seen_at !== null,
+            ])->values(),
+        ];
     }
 
     private function act(Request $request, int $id, string $what, Closure $action)

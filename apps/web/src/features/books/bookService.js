@@ -20,7 +20,30 @@ async function publicCall(path, options, fallback) {
   return data;
 }
 
+// Les wilayas et leurs lieux viennent du TRANSPORTEUR, par notre API (owner, 2026-12-02) — jamais d'une liste figée.
 export const fetchWilayas = () => publicCall('/books/wilayas', undefined, 'Impossible de charger les wilayas.');
+
+/**
+ * Les communes et les bureaux d'une wilaya (`{ communes, stopdesks }`), gardés en mémoire pour la
+ * session : changer de wilaya et revenir ne redemande rien. Une réponse VIDE (transporteur
+ * injoignable à sa première lecture) ou un échec ne sont pas gardés : la demande suivante réessaie.
+ */
+const placesCache = new Map();
+export function fetchWilayaPlaces(id) {
+  const key = Number(id);
+  if (!placesCache.has(key)) {
+    const request = publicCall(`/books/wilayas/${key}/places`, undefined, 'Impossible de charger les communes.').then((data) => {
+      const places = { communes: data?.communes ?? [], stopdesks: data?.stopdesks ?? [] };
+      if (!places.communes.length && !places.stopdesks.length) placesCache.delete(key);
+      return places;
+    }, (error) => {
+      placesCache.delete(key);
+      throw error;
+    });
+    placesCache.set(key, request);
+  }
+  return placesCache.get(key);
+}
 
 export const submitBookOrder = (slug, payload) => publicCall(
   `/books/${encodeURIComponent(slug)}/orders`,
@@ -73,6 +96,10 @@ export const markCarrierParcelReady = (token, id) => call(`/admin/book-orders/${
 export const deleteCarrierParcel = (token, id) => call(`/admin/book-orders/${id}/carrier`, send('DELETE', token), 'Suppression impossible.');
 export const refreshCarrierParcel = (token, id) => call(`/admin/book-orders/${id}/carrier/sync`, send('POST', token), 'Lecture impossible.');
 export const syncCarrierParcels = (token) => call('/admin/book-orders/carrier/sync', send('POST', token), 'Lecture impossible.');
+// « أسعار التوصيل » : le tarif du transporteur par wilaya et ses changements (BOOKS_STORE.md §2octies).
+export const fetchDeliveryFees = (token) => call('/admin/book-delivery-fees', get(token), 'Impossible de charger les prix de livraison.');
+export const refreshDeliveryFees = (token) => call('/admin/book-delivery-fees/refresh', send('POST', token), 'Lecture impossible.');
+export const markDeliveryFeesSeen = (token) => call('/admin/book-delivery-fees/seen', send('POST', token), 'Action impossible.');
 // « منذ آخر زيارة » (BOOKS_STORE.md §6quater) : les nombres, et « vu » pour un sujet (rend le « vu » précédent).
 export const fetchBookAlerts = (token) => call('/admin/book-alerts', get(token), 'Impossible de charger les nouveautés.');
 export const markBookAlertsSeen = (token, topic) => call('/admin/book-alerts/seen', send('POST', token, { topic }), 'Impossible d’enregistrer la visite.');

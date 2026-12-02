@@ -5,19 +5,25 @@ namespace Tests\Feature;
 use App\Domain\Books\DeliveryFees;
 use App\Domain\Books\DeliveryPayment;
 use App\Domain\Books\OrderNumber;
-use App\Domain\Books\Wilayas;
 use App\Models\Book;
 use App\Models\BookOrder;
 use App\Models\BookOrderEvent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\CarrierPlacesFixtures;
 use Tests\TestCase;
 
 /** La librairie : vitrine publique, commande sans paiement en ligne, suivi admin. */
 class BookStoreTest extends TestCase
 {
-    use RefreshDatabase;
+    use CarrierPlacesFixtures, RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seedCarrierPlaces();
+    }
 
     private function book(array $over = []): Book
     {
@@ -88,7 +94,7 @@ class BookStoreTest extends TestCase
     public function test_une_wilaya_sans_tarif_garde_le_mode_sans_frais(): void
     {
         $this->book();
-        $label = collect(Wilayas::all())->firstWhere('id', 50)['label'];
+        $label = 'Bordj Badji Mokhtar';
         $this->postJson('/api/v1/books/smart-protocol/orders', $this->orderPayload(['wilaya' => $label, 'deliveryMode' => 'home']))
             ->assertCreated()->assertJsonPath('deliveryFee', null);
 
@@ -116,26 +122,65 @@ class BookStoreTest extends TestCase
 
     public function test_la_liste_des_wilayas_expose_le_tarif(): void
     {
+        // Les wilayas, les modes servis et les prix sont ceux de la copie du transporteur.
         $wilayas = collect($this->getJson('/api/v1/books/wilayas')->assertOk()->json('wilayas'));
-        $this->assertSame(['home' => 500, 'desk' => 300], $wilayas->firstWhere('id', 16)['delivery']);
-        // Le tarif du 2026-11-28 (PDF du propriétaire).
-        $this->assertSame(['home' => 1300, 'desk' => 900], $wilayas->firstWhere('id', 1)['delivery']);
+        $this->assertSame(['id' => 16, 'name' => 'Alger', 'home' => true, 'desk' => true, 'delivery' => ['home' => 500, 'desk' => 300]], $wilayas->firstWhere('id', 16));
         $this->assertSame(['home' => 2200, 'desk' => 1550], $wilayas->firstWhere('id', 56)['delivery']);
-        $this->assertSame(['home' => 1000, 'desk' => 700], $wilayas->firstWhere('id', 58)['delivery']);
-        $this->assertNull($wilayas->firstWhere('id', 50)['delivery']);
-        $this->assertNull($wilayas->firstWhere('id', 54)['delivery']);
+        // Une wilaya qu'il ne sert pas : aucun mode, aucun prix.
+        $this->assertSame(['id' => 50, 'name' => 'Bordj Badji Mokhtar', 'home' => false, 'desk' => false, 'delivery' => ['home' => null, 'desk' => null]], $wilayas->firstWhere('id', 50));
     }
 
-    public function test_le_tarif_a_56_lignes_toutes_des_wilayas_connues(): void
+    public function test_les_communes_et_les_bureaux_d_une_wilaya_sont_ceux_du_transporteur(): void
     {
-        $table = DeliveryFees::table();
-        $this->assertCount(56, $table);
-        $ids = array_column(Wilayas::all(), 'id');
-        foreach (array_keys($table) as $id) {
-            $this->assertContains($id, $ids);
-        }
-        $this->assertArrayNotHasKey(50, $table);
-        $this->assertArrayNotHasKey(54, $table);
+        $this->getJson('/api/v1/books/wilayas/16/places')->assertOk()
+            ->assertJsonCount(3, 'communes')->assertJsonPath('communes.0.name', 'Bab Ezzouar')->assertJsonPath('communes.2.deliverable', false)
+            ->assertJsonCount(2, 'stopdesks')->assertJsonPath('stopdesks.0.code', '16B')->assertJsonPath('stopdesks.0.address', 'Rue du test')
+            ->assertJsonPath('stopdesks.0.map', 'https://www.google.com/maps/search/?api=1&query=Alger%20-%20Bab%20Ezzouar');
+        $this->getJson('/api/v1/books/wilayas/99/places')->assertNotFound();
+    }
+
+    public function test_le_retrait_au_bureau_exige_un_bureau_de_la_wilaya(): void
+    {
+        $this->book();
+        $desk = fn (array $over) => $this->postJson('/api/v1/books/smart-protocol/orders', $this->orderPayload($over + ['wilaya' => null, 'wilayaId' => 16, 'deliveryMode' => 'desk']));
+
+        // Sans bureau, ou avec le bureau d'une autre wilaya : refusé sous SON champ.
+        $desk([])->assertStatus(422)->assertJsonValidationErrors('stopdeskCode');
+        $desk(['stopdeskCode' => '31A'])->assertStatus(422)->assertJsonValidationErrors('stopdeskCode');
+        // La commune doit être écrite comme le transporteur l'écrit, dans CETTE wilaya.
+        $desk(['stopdeskCode' => '16L', 'commune' => 'Es Senia'])->assertStatus(422)->assertJsonValidationErrors('commune');
+        $this->assertSame(0, BookOrder::count());
+
+        $desk(['stopdeskCode' => '16L'])->assertCreated()->assertJsonPath('deliveryFee', 300);
+        $order = BookOrder::firstOrFail();
+        $this->assertSame(['Alger', 16, 'desk', '16L', 'Alger - Draria'], [$order->wilaya, $order->wilaya_id, $order->delivery_mode, $order->stopdesk_code, $order->stopdesk_name]);
+        $this->withHeaders(['Authorization' => 'Bearer '.$this->admin()])->getJson("/api/v1/admin/book-orders/{$order->id}")
+            ->assertOk()->assertJsonPath('order.stopdesk', ['code' => '16L', 'name' => 'Alger - Draria'])->assertJsonPath('order.wilayaId', 16);
+
+        // À domicile, un bureau envoyé par erreur n'est pas gardé.
+        $this->postJson('/api/v1/books/smart-protocol/orders', $this->orderPayload(['wilayaId' => 16, 'deliveryMode' => 'home', 'stopdeskCode' => '16L', 'phone' => '0666123456']))->assertCreated();
+        $this->assertNull(BookOrder::latest('id')->firstOrFail()->stopdesk_code);
+    }
+
+    public function test_l_administration_change_le_mode_le_bureau_et_la_wilaya(): void
+    {
+        $id = $this->placedOrder();
+        $url = "/api/v1/admin/book-orders/$id";
+        $h = ['Authorization' => 'Bearer '.$this->admin()];
+
+        // Vers le bureau dans une wilaya qui en a deux : à choisir ; le prix suit déjà le tarif du bureau.
+        $this->withHeaders($h)->patchJson($url, ['deliveryMode' => 'desk'])->assertOk()->assertJsonPath('order.deliveryFee', 300)->assertJsonPath('order.stopdesk', null);
+        $this->withHeaders($h)->patchJson($url, ['stopdeskCode' => '31A'])->assertStatus(422)->assertJsonValidationErrors('stopdeskCode');
+        $this->withHeaders($h)->patchJson($url, ['stopdeskCode' => '16B'])->assertOk()->assertJsonPath('order.stopdesk.name', 'Alger - Bab Ezzouar');
+        $this->assertDatabaseHas('book_order_events', ['book_order_id' => $id, 'type' => 'stopdesk', 'to_value' => 'Alger - Bab Ezzouar']);
+
+        // Une autre wilaya, par son numéro : son nom, son prix, et son SEUL bureau pris d'office.
+        $this->withHeaders($h)->patchJson($url, ['wilayaId' => 31, 'commune' => 'Es Senia'])->assertOk()
+            ->assertJsonPath('order.wilaya', 'Oran')->assertJsonPath('order.wilayaId', 31)->assertJsonPath('order.deliveryFee', 450)
+            ->assertJsonPath('order.stopdesk.code', '31A');
+
+        // Retour à domicile : plus de bureau, prix du domicile.
+        $this->withHeaders($h)->patchJson($url, ['deliveryMode' => 'home'])->assertOk()->assertJsonPath('order.stopdesk', null)->assertJsonPath('order.deliveryFee', 700);
     }
 
     public function test_changer_le_mode_recalcule_le_frais_sur_le_tarif_de_la_wilaya(): void
@@ -146,8 +191,8 @@ class BookStoreTest extends TestCase
         $id = $order->id;
         $url = "/api/v1/admin/book-orders/$id";
         $h = ['Authorization' => 'Bearer '.$this->admin()];
-        $home = DeliveryFees::fee('الجزائر - Alger', 'home');
-        $desk = DeliveryFees::fee('الجزائر - Alger', 'desk');
+        $home = DeliveryFees::fee(16, 'home');
+        $desk = DeliveryFees::fee(16, 'desk');
         $this->assertNotSame($home, $desk);
         $this->assertSame($home, $order->delivery_fee);
 
@@ -173,7 +218,7 @@ class BookStoreTest extends TestCase
         $this->withHeaders($h)->patchJson($url, ['deliveryMode' => 'desk', 'adminNote' => 'x'])->assertOk()->assertJsonPath('order.deliveryFee', $desk);
 
         // Une wilaya sans tarif : rien à calculer, le frais fixé à la main reste.
-        $noTariff = collect(Wilayas::all())->firstWhere('delivery', null)['label'];
+        $noTariff = 'Bordj Badji Mokhtar';
         $this->withHeaders($h)->patchJson($url, ['wilaya' => $noTariff, 'deliveryFee' => 900, 'deliveryFeeManual' => true])->assertOk()->assertJsonPath('order.deliveryFee', 900);
         $this->withHeaders($h)->patchJson($url, ['deliveryMode' => 'home'])->assertOk()->assertJsonPath('order.deliveryMode', 'home')->assertJsonPath('order.deliveryFee', 900);
 
@@ -184,7 +229,7 @@ class BookStoreTest extends TestCase
     public function test_une_commande_livree_change_de_mode_et_son_encaissement_suit(): void
     {
         $id = $this->placedOrder();
-        $desk = DeliveryFees::fee('الجزائر - Alger', 'desk');
+        $desk = DeliveryFees::fee(16, 'desk');
         $this->setDelivery($id, 'delivered')->assertOk()->assertJsonPath('order.paidAmount', 3300);
         $this->withHeaders(['Authorization' => 'Bearer '.$this->admin()])->patchJson("/api/v1/admin/book-orders/$id", ['deliveryMode' => 'desk'])
             ->assertOk()->assertJsonPath('order.deliveryFee', $desk)->assertJsonPath('order.total', 2800 + $desk)->assertJsonPath('order.paidAmount', 2800 + $desk);
@@ -411,7 +456,7 @@ class BookStoreTest extends TestCase
         // Elle prend son numéro en devenant une commande ; le brouillon n'en avait pas consommé.
         $this->assertSame('A-001', $res->json('reference'));
         $this->assertSame('A-001', $order->reference);
-        $this->assertSame(['order', 'Samir Benali', 'الجزائر - Alger', 2, 500], [$order->kind, $order->customer_name, $order->wilaya, $order->quantity, $order->delivery_fee]);
+        $this->assertSame(['order', 'Samir Benali', 'Alger', 2, 500], [$order->kind, $order->customer_name, $order->wilaya, $order->quantity, $order->delivery_fee]);
         $this->assertTrue($order->created_at->equalTo($draft->created_at));
         $this->assertDatabaseHas('book_order_events', ['book_order_id' => $order->id, 'type' => 'kind', 'from_value' => 'incomplete', 'to_value' => 'order']);
 
@@ -548,9 +593,9 @@ class BookStoreTest extends TestCase
             'address' => 'Cité 5 juillet', 'quantity' => 3,
         ])->assertOk()
             ->assertJsonPath('order.kind', 'order')->assertJsonPath('order.customerName', 'Samir B.')->assertJsonPath('order.phone', '0661223344')
-            ->assertJsonPath('order.wilaya', 'وهران - Oran')->assertJsonPath('order.commune', 'Es Senia')->assertJsonPath('order.address', 'Cité 5 juillet')
+            ->assertJsonPath('order.wilaya', 'Oran')->assertJsonPath('order.wilayaId', 31)->assertJsonPath('order.commune', 'Es Senia')->assertJsonPath('order.address', 'Cité 5 juillet')
             ->assertJsonPath('order.quantity', 3)->assertJsonPath('order.unitPrice', 1400)
-            ->assertJsonPath('order.deliveryFee', DeliveryFees::fee('وهران - Oran', 'home'));
+            ->assertJsonPath('order.deliveryFee', DeliveryFees::fee(31, 'home'));
         foreach (['customer_name', 'phone', 'wilaya', 'commune', 'address', 'quantity', 'delivery_fee'] as $type) {
             $this->assertDatabaseHas('book_order_events', ['book_order_id' => $id, 'type' => $type]);
         }

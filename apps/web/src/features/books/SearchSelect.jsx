@@ -11,11 +11,11 @@ import { filterOptions } from './dzSearch';
  * - ≥ sm : un menu déroulant sous le champ.
  * Clavier : ↑ ↓ pour se déplacer, Entrée pour choisir, Échap pour fermer.
  *
- * `options` : `{ value, label, code?, terms }` — `code` s'affiche en pastille et
- * se cherche par chiffres ; `terms` (nom arabe + translittération latine) se
- * cherchent par nom, mais SEUL `label` (arabe) s'affiche.
- * `extras(query)` : des résultats EN PLUS, sous un intertitre (la wilaya trouvée
- * par le nom d'une de ses communes) — `{ key, code, label, hint, pick }`.
+ * `options` : `{ value, label, code?, terms, hint?, disabled? }` — `code` s'affiche en
+ * pastille et se cherche par chiffres ; `terms` se cherchent par nom, `label` s'affiche
+ * (isolé dans un `<bdi>` : les noms FRANÇAIS du transporteur, 2026-12-02, se lisent dans
+ * le bon sens au milieu de l'arabe). Une option `disabled` reste visible, avec son `hint`
+ * (pourquoi), mais ne se choisit pas (la commune non desservie à domicile).
  * `ref.open()` ouvre la liste (le formulaire enchaîne wilaya → commune).
  *
  * Le bouton « retour » d'Android FERME la liste au lieu de quitter la page (et de
@@ -25,7 +25,7 @@ import { filterOptions } from './dzSearch';
 let pendingBack = null;
 
 const SearchSelect = forwardRef(function SearchSelect(
-  { id, label, value, options, onChange, extras, extrasTitle, placeholder, searchPlaceholder, emptyText, disabled, disabledHint, loading, invalid, describedBy },
+  { id, label, value, options, onChange, placeholder, searchPlaceholder, emptyText, disabled, disabledHint, loading, invalid, describedBy },
   ref,
 ) {
   const [open, setOpen] = useState(false);
@@ -39,12 +39,7 @@ const SearchSelect = forwardRef(function SearchSelect(
   const listId = useId();
 
   const selected = options.find((o) => o.value === value) ?? null;
-  const items = useMemo(() => {
-    const main = filterOptions(options, query).map((o) => ({ ...o, key: o.value, pick: () => onChange(o.value) }));
-    const more = extras ? extras(query).map((x) => ({ ...x, extra: true })) : [];
-    return [...main, ...more];
-  }, [options, query, extras, onChange]);
-  const firstExtra = items.findIndex((item) => item.extra);
+  const items = useMemo(() => filterOptions(options, query), [options, query]);
 
   useImperativeHandle(ref, () => ({
     open: () => !disabled && setOpen(true),
@@ -114,8 +109,9 @@ const SearchSelect = forwardRef(function SearchSelect(
   };
 
   const choose = (item) => {
+    if (item.disabled) return;
     close();
-    item.pick();
+    onChange(item.value);
   };
 
   const onKeyDown = (event) => {
@@ -156,7 +152,7 @@ const SearchSelect = forwardRef(function SearchSelect(
               </span>
             )}
             <span className={`min-w-0 flex-1 truncate ${selected ? 'font-semibold text-slate-900' : 'text-sm text-slate-400'}`}>
-              {selected ? selected.label : disabled ? disabledHint : loading ? '…' : placeholder}
+              {selected ? <bdi>{selected.label}</bdi> : disabled ? disabledHint : loading ? '…' : placeholder}
             </span>
           </span>
         </span>
@@ -200,20 +196,18 @@ const SearchSelect = forwardRef(function SearchSelect(
             <ul ref={listRef} id={listId} role="listbox" aria-label={label} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2 sm:max-h-72 sm:flex-none">
               {items.length === 0 && <li role="presentation" className="px-3 py-6 text-center font-inter text-sm text-slate-500">{emptyText}</li>}
               {items.map((option, index) => {
-                const isSelected = !option.extra && option.value === value;
-                return [
-                  index === firstExtra && (
-                    <li key="extras-title" role="presentation" className="mt-2 border-t border-slate-100 px-3 pb-1 pt-3 font-inter text-xs font-semibold text-slate-500">{extrasTitle}</li>
-                  ),
+                const isSelected = option.value === value;
+                return (
                   <li
-                    key={option.key}
+                    key={option.value}
                     id={`${listId}-${index}`}
                     data-index={index}
                     role="option"
                     aria-selected={isSelected}
+                    aria-disabled={option.disabled || undefined}
                     onPointerEnter={() => setActive(index)}
                     onClick={() => choose(option)}
-                    className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 font-inter text-base ${index === active ? 'bg-blue-50' : ''} ${isSelected ? 'font-bold text-blue-700' : 'text-slate-800'}`}
+                    className={`flex min-h-12 items-center gap-3 rounded-xl px-3 py-2 font-inter text-base ${option.disabled ? 'cursor-not-allowed text-slate-400' : `cursor-pointer ${isSelected ? 'font-bold text-blue-700' : 'text-slate-800'}`} ${index === active ? 'bg-blue-50' : ''}`}
                   >
                     {option.code != null && (
                       <span dir="ltr" className="w-8 flex-none text-center font-space text-sm font-bold tabular-nums text-slate-400">
@@ -221,12 +215,12 @@ const SearchSelect = forwardRef(function SearchSelect(
                       </span>
                     )}
                     <span className="min-w-0 flex-1">
-                      {option.label}
+                      <bdi>{option.label}</bdi>
                       {option.hint && <span className="block font-inter text-xs font-normal text-slate-500">{option.hint}</span>}
                     </span>
                     {isSelected && <Check size={18} className="flex-none" aria-hidden="true" />}
-                  </li>,
-                ];
+                  </li>
+                );
               })}
             </ul>
           </div>

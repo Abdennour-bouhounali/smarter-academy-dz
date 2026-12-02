@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { draftPayload, newDraftToken } from './orderDraft';
+import { draftPayload, newDraftToken, restoreForm } from './orderDraft';
 
-const form = { customerName: '', phone: '', email: '', wilaya: '', commune: '', customerNote: '', quantity: 1, deliveryMode: 'home', website: '' };
+const form = { customerName: '', phone: '', email: '', wilayaId: '', commune: '', stopdeskCode: '', customerNote: '', quantity: 1, deliveryMode: 'home', website: '' };
 
 describe('draftPayload', () => {
   it('ne part pas sans téléphone valide', () => {
@@ -17,8 +17,8 @@ describe('draftPayload', () => {
   it('normalise le téléphone, vide → null, quantité bornée', () => {
     const payload = draftPayload({ ...form, phone: '٠٥٥٥ 12 34 56', customerName: '  Samir ', quantity: '' }, 'tok-1234567890abcdef');
     expect(payload).toEqual({
-      draftToken: 'tok-1234567890abcdef', phone: '0555123456', customerName: 'Samir', wilaya: null, commune: null,
-      email: null, customerNote: null, quantity: 1, deliveryMode: 'home',
+      draftToken: 'tok-1234567890abcdef', phone: '0555123456', customerName: 'Samir', wilayaId: null, commune: null,
+      stopdeskCode: null, email: null, customerNote: null, quantity: 1, deliveryMode: 'home',
     });
     expect(payload).not.toHaveProperty('website');
     expect(draftPayload({ ...form, phone: '0555123456', quantity: 40 }, 't').quantity).toBe(10);
@@ -27,6 +27,29 @@ describe('draftPayload', () => {
   it('un courriel à moitié tapé ne part pas (il ferait refuser tout le brouillon)', () => {
     expect(draftPayload({ ...form, phone: '0555123456', email: 'samir@' }, 't').email).toBeNull();
     expect(draftPayload({ ...form, phone: '0555123456', email: ' samir@mail.dz ' }, 't').email).toBe('samir@mail.dz');
+  });
+
+  it('envoie le numéro de la wilaya, la commune du transporteur, et le bureau seulement au bureau', () => {
+    const filled = { ...form, phone: '0555123456', wilayaId: 16, commune: 'Bab Ezzouar', stopdeskCode: '16L' };
+    expect(draftPayload(filled, 't')).toMatchObject({ wilayaId: 16, commune: 'Bab Ezzouar', stopdeskCode: null, deliveryMode: 'home' });
+    expect(draftPayload({ ...filled, deliveryMode: 'desk' }, 't')).toMatchObject({ stopdeskCode: '16L', deliveryMode: 'desk' });
+    expect(draftPayload({ ...filled, deliveryMode: null }, 't')).toMatchObject({ deliveryMode: null, stopdeskCode: null });
+  });
+});
+
+describe('restoreForm', () => {
+  it('relit un brouillon de l’ancien formulaire sans casser : la wilaya-libellé est oubliée', () => {
+    const old = { customerName: 'Samir', phone: '0555123456', wilaya: 'الجزائر - Alger', commune: 'باب الزوار', quantity: 2, deliveryMode: 'desk', draftToken: 'tok-1234567890abcdef' };
+    const restored = restoreForm(old, form);
+    expect(restored).not.toHaveProperty('wilaya');
+    expect(restored).toMatchObject({ customerName: 'Samir', wilayaId: '', commune: 'باب الزوار', quantity: 2, deliveryMode: 'desk', draftToken: 'tok-1234567890abcdef' });
+  });
+
+  it('garde un brouillon du nouveau formulaire et rejette les valeurs de mauvais type', () => {
+    expect(restoreForm({ wilayaId: 16, stopdeskCode: '16L', quantity: 40 }, form)).toMatchObject({ wilayaId: 16, stopdeskCode: '16L', quantity: 10 });
+    expect(restoreForm({ wilayaId: '16', customerName: 5 }, form)).toMatchObject({ wilayaId: '', customerName: '' });
+    expect(restoreForm(null, form)).toEqual(form);
+    expect(restoreForm('garbage', form)).toEqual(form);
   });
 });
 

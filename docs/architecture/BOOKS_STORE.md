@@ -56,17 +56,18 @@ Règles :
 - Le frais de livraison est **calculé par le SERVEUR à la commande** (§2bis) et figé sur
   la commande ; l'administrateur peut le corriger (`PATCH /admin/book-orders/{id}`).
 
-## 2bis. Frais de livraison par wilaya (2026-11-22 ; tarif remplacé le 2026-11-28)
+## 2bis. Frais de livraison par wilaya (2026-11-22 ; tarif LU CHEZ LE TRANSPORTEUR depuis le 2026-12-02)
 
-Le tarif du transporteur — celui du 2026-11-22, **remplacé le 2026-11-28 par le PDF du propriétaire**
-(Alger : 500 à domicile, 300 au bureau ; tout le tableau a changé) — est dans
-`App\Domain\Books\DeliveryFees` : par numéro de wilaya, deux montants en دج —
-**à domicile** (`home`) et **au bureau du transporteur / stop-desk** (`desk`). Pour
-changer un prix : cette table, et rien d'autre (le web la reçoit par `GET /books/wilayas`).
+**Depuis le 2026-12-02 le tarif n'est plus un tableau écrit dans le code** (owner : « the price of delivery must
+change automatically based on the data responded from the delivery API ») : `App\Domain\Books\DeliveryFees::fee($wilayaId,
+$mode)` lit la copie de l'API du transporteur (`carrier_wilayas.fee_home` / `fee_desk`, §2octies) — deux montants en
+دج par wilaya, **à domicile** (`home`) et **au bureau du transporteur / stop-desk** (`desk`). Un prix se change CHEZ
+LE TRANSPORTEUR ; le site le reprend dans l'heure et l'annonce (§2octies « أسعار التوصيل »). Les tableaux du
+2026-11-22 et du 2026-11-28 (PDF du propriétaire) ont disparu ; le jour du passage, le tarif du transporteur était
+le même que celui du PDF (vérifié par `books:carrier-check` le 2026-11-30).
 
-- **56 wilayas tarifées.** Les wilayas **50 (برج باجي مختار) et 54 (عين قزام) ne sont pas
-  dans le tableau du transporteur** : pas de tarif → `delivery: null`, le frais reste `NULL`
-  et se fixe à l'appel, comme avant. Décision par défaut, à confirmer par le propriétaire.
+- Les wilayas **50 (Bordj Badji Mokhtar) et 54 (In Guezzam) ne sont pas servies par le transporteur** (ni domicile,
+  ni bureau) : pas de prix → `delivery: { home: null, desk: null }`, le frais reste `NULL` et se fixe à l'appel.
 - **Un frais par COMMANDE** (un colis), quel que soit le nombre de copies (1–10). Hypothèse
   à confirmer par le propriétaire.
 - Le client envoie le MODE (`deliveryMode`), jamais un montant : un `deliveryFee` venu du
@@ -235,10 +236,11 @@ Le transporteur est **E-com Delivery** (API v2, `https://ecom-dz.com/api_v2`).
 - **Identifiants** : `ECOM_DELIVERY_KEY` (le champ « KEY », fixe) et `ECOM_DELIVERY_TOKEN` (le champ
   « Token », régénérable) dans le `.env` du SERVEUR (`config/services.php › ecom_delivery`) — jamais
   dans le dépôt, jamais renvoyés au navigateur. Absents : la fonction est désactivée (l'écran le dit).
-  `php artisan books:carrier-check` (à lancer une fois) dit quel compte répond, s'il autorise les colis
-  sans montant, et **compare la grille du transporteur à `DeliveryFees`** wilaya par wilaya — sans rien créer.
+  `php artisan books:carrier-check` (à lancer une fois) dit quel compte répond et s'il autorise les colis
+  sans montant — sans rien créer (il ne compare plus de grille : le tarif EST celui du transporteur, §2octies).
 - **Code** : `App\Domain\Books\Carrier\` — `EcomDelivery` (le client HTTP, rien d'autre),
-  `CarrierParcels` (les règles : envoyer, prêt, supprimer, relire), `CarrierStatus` (le classement des
+  `CarrierParcels` (les règles : envoyer, prêt, supprimer, relire), `CarrierPlaces` (la copie des lieux et du
+  tarif, §2octies), `CarrierStatus` (le classement des
   situations), `CarrierException` (un refus ou une panne, message lisible → 422 sous la clé `carrier`).
   Contrôleur `AdminBookCarrierController`, porte `can:books`.
 - **Colonnes** (migration `2026_11_30_000001`) : `carrier_tracking` (unique), `carrier_situation_id` /
@@ -246,16 +248,16 @@ Le transporteur est **E-com Delivery** (API v2, `https://ecom-dz.com/api_v2`).
   `carrier_sent_at`, `carrier_synced_at`. La commande présentée porte `carrier: { tracking, status,
   ready, sentAt, syncedAt } | null` (liste et fiche).
 - **Envoyer** — `GET /admin/book-orders/{id}/carrier` donne les **communes et les bureaux du
-  transporteur** pour la wilaya de la commande (lus chez lui, gardés 12 h), la désignation par défaut
+  transporteur** pour la wilaya de la commande (la copie de §2octies), la désignation par défaut
   (le titre du livre) et le total ; `POST …/carrier` (`stopdesk`, `commune` | `stopdeskCode`, `address`,
   `phone2`, `article`, `note`, `ready`) crée le colis. Règles :
   - nom, téléphone, wilaya, quantité viennent de la commande ; **le montant à ramasser est le TOTAL de
     la commande** (jamais saisi à l'envoi : pour le changer, corriger le frais dans la fiche) ;
     `id_externe` = le numéro de commande (A-001) ;
-  - la commune du colis est celle DU TRANSPORTEUR (libellé français) : l'écran propose celle qui
-    correspond à la commune arabe de la commande (`pages/admin/books/carrierMatch.js`, égalité stricte
-    après normalisation, via `dzCommunes.json`) ; rien trouvé → l'administrateur choisit, jamais une
-    commune devinée ; une commune « non livrable » est grisée ;
+  - la commune du colis est celle DU TRANSPORTEUR (libellé français). Depuis le 2026-12-02 la commande la porte
+    déjà (le client l'a choisie dans SA liste, §2octies), avec le bureau du retrait : l'écran les présélectionne.
+    Une commande ancienne (commune en arabe) : rien trouvé → l'administrateur choisit, jamais une commune devinée ;
+    une commune « non livrable » est grisée ;
   - **l'appel est à NOUS seuls, le colis au transporteur seul (owner, 2026-11-30 : « الاتصال is 100%
     changed by us not the company but التوصيل is by them »)** : l'envoi EXIGE une commande
     « Confirmée » (422 sinon) et ne change jamais l'appel ; la commande passe « Expédiée » ; le mode choisi à l'envoi
@@ -303,24 +305,83 @@ Le transporteur est **E-com Delivery** (API v2, `https://ecom-dz.com/api_v2`).
 - **Pas fait** : les webhooks du transporteur (l'état arrive par relecture, pas en temps réel) ; un
   compte « stock » (`ref_article` du catalogue du transporteur — `books:carrier-check` le signale) ;
   l'impression du bordereau, la demande de ramassage, les réclamations ; la modification d'un colis
-  envoyé (le supprimer puis le renvoyer). **Non vérifié contre le vrai transporteur** : écrit d'après sa
-  documentation, testé avec une API simulée.
+  envoyé (le supprimer puis le renvoyer). **Vérifié contre le vrai transporteur le 2026-12-02** (compte du
+  propriétaire, depuis la base locale) : un colis au bureau et un colis à domicile créés par `CarrierParcels::send`,
+  relus (bon bureau, bonne commune, bon total, bon tarif), puis supprimés. Les états APRÈS « En Préparation »
+  (ramassage, livraison, retour) ne l'ont pas été : le classement de `CarrierStatus` reste le mien.
+
+## 2octies. Les lieux et le tarif SONT ceux du transporteur (2026-12-02)
+
+Owner, 2026-12-02 : « use only the APIs' response to fill the wilayas and communes, never a static data, so they
+will be synchronised with the delivery company data, not different, and all in French ; if the client chooses
+delivery to desk it gives him all the addresses of the desks to choose, obligatory ; if only one is available it is
+prechecked ; the address of each desk must be clear, with the link to see it in Google Maps ; when the admin clicks
+إرسال all the data must be filled correctly in the delivery company website ». Puis : « the price of delivery must
+change automatically based on the data responded from the delivery API » et « add a page for the prices of delivery
+for all wilayas, desk and home, with an alert if the price changes ».
+
+**Pourquoi** : le transporteur refuse un colis dont la commune n'est pas écrite COMME LUI l'écrit (il écrit
+« Bab Azzouar » ; « Bab Ezzouar » est refusé — constaté le 2026-12-02). L'ancienne liste arabe figée
+(`Wilayas.php`, `dzCommunes.json`, `carrierMatch.js`) obligeait à deviner la correspondance à l'envoi : elle est
+SUPPRIMÉE. Il n'existe plus qu'une liste, la sienne.
+
+- **La copie** — `carrier_wilayas` (migration `2026_12_02_000001`, modèle `CarrierWilaya`, `id` = le numéro de la
+  wilaya chez le transporteur) : `name` (son libellé français), `home` / `desk` (les modes qu'il y sert),
+  `fee_home` / `fee_desk` (son tarif ; `NULL` pour un mode non servi), `communes` (JSON `[{ name, deliverable }]`),
+  `stopdesks` (JSON `[{ code, name, commune, address, phone, map }]` — `map` = son lien Google Maps, sinon la
+  recherche Google Maps de l'adresse, construite à la copie : 17 bureaux sur 112 le 2026-12-02), `places_synced_at`.
+  Écrite par `Domain\Books\Carrier\CarrierPlaces` SEUL, jamais à la main :
+  - au premier besoin (table vide → `/wilayas` + `/tarifs` ; wilaya jamais lue → `/communes` + `/stopdesks`) ;
+  - chaque nuit en entier — `books:carrier-places` (03:10 ; 118 appels espacés de 2,6 s par wilaya pour rester sous
+    son quota de 50 par minute, ≈ 3 minutes) ; `books:carrier-places --fees` toutes les heures (2 appels : wilayas,
+    modes servis, tarif) ;
+  - une lecture qui échoue garde ce qui était là. **Le formulaire public lit la copie, jamais l'API** : une panne du
+    transporteur n'arrête pas les commandes. Sans identifiants (`ECOM_DELIVERY_*`) ET sans copie, la liste des
+    wilayas est vide et le formulaire ne peut pas commander — la production a les deux.
+- **La commande** — `book_orders.wilaya_id` (le numéro : la vérité ; `wilaya` en est le libellé, au nom du
+  transporteur — `CarrierPlaces::syncWilayas` renomme les commandes anciennes « الجزائر - Alger » en « Alger », leur
+  `wilaya_id` ayant été retrouvé une fois par la migration), `commune` (le nom du transporteur, validé contre sa
+  liste quand le formulaire envoie `wilayaId`), `stopdesk_code` / `stopdesk_name` (le bureau du retrait).
+  **Les commandes d'avant gardent leur commune en arabe** : rien ne permet plus de la traduire ; à l'envoi
+  l'administrateur la rechoisit dans la liste (elle est alors écrite sur la commande, événement `commune`).
+- **Le bureau est OBLIGATOIRE au retrait** : `POST /books/{slug}/orders` avec `deliveryMode: desk` et `wilayaId`
+  refuse (422 `stopdeskCode`) une commande sans bureau de CETTE wilaya, dès que la wilaya en a. Un navigateur qui
+  garde l'ancien formulaire en cache (il envoie `wilaya`, un libellé, sans `wilayaId`) commande encore : sa wilaya
+  est retrouvée par son nom (`CarrierPlaces::byLabel`, accents et casse ignorés), sans bureau ni contrôle de commune.
+- **L'administration** (`PATCH /admin/book-orders/{id}`) : `wilayaId` (ou `wilaya`, un libellé), `stopdeskCode`.
+  Changer la wilaya prend son prix pour le mode en vigueur et efface le bureau ; passer « à domicile » efface le
+  bureau ; au mode « bureau », le SEUL bureau d'une wilaya est pris d'office ; un bureau d'une autre wilaya est
+  refusé (422 `stopdeskCode`) ; événement `stopdesk`. Le prix suit `DeliveryFees::whenModeBecomes` (§2bis).
+- **L'envoi** (§2septies) : `GET …/carrier` rend les communes et les bureaux de la copie (plus aucun appel au
+  transporteur pour ouvrir la fenêtre) ; la commune et le bureau de la commande y sont déjà les siens, l'écran les
+  présélectionne. `CarrierParcels::send` écrit sur la commande le bureau (ou la commune rechoisie) du colis parti.
+- **« أسعار التوصيل »** (`/admin/livres/tarifs`, `can:books`) : le prix du transporteur par wilaya, à domicile et au
+  bureau. **Un prix qui CHANGE chez lui** (jamais la première copie) est noté dans `carrier_fee_changes`
+  (`wilaya_id`, `mode`, `old_fee`, `new_fee`, `seen_at`) par `syncWilayas`, et ANNONCÉ tant qu'il n'est pas lu : en
+  tête de la page (wilaya, mode, ancien → nouveau prix, date, bouton « تم الاطّلاع ») et par une ligne en tête de la
+  liste des commandes (`POST /admin/book-orders/carrier/sync` rend `feeChanges`). Le nouveau prix s'applique
+  AUSSITÔT aux nouvelles commandes et aux changements de mode ; les commandes déjà reçues gardent leur frais figé.
+  Routes : `GET /admin/book-delivery-fees`, `POST …/refresh` (relit maintenant), `POST …/seen`.
+- **Pas fait** : une notification poussée (Web Push) quand un prix change — l'alerte est à l'écran ; la traduction
+  arabe des noms (le transporteur ne donne que le français) ; les 69 wilayas du découpage de 2025 (le transporteur
+  en a 58 — la librairie suit SA liste).
 
 ## 3. API (`/api/v1`)
 
 Public (`BookStoreController`) : `GET /books`, `GET /books/{slug}`,
-`GET /books/wilayas`, `POST /books/{slug}/orders` (limiteur nommé `book-orders` : 8 / 10 min / IP),
+`GET /books/wilayas`, `GET /books/wilayas/{id}/places` (communes et bureaux du transporteur, §2octies),
+`POST /books/{slug}/orders` (limiteur nommé `book-orders` : 8 / 10 min / IP),
 `POST /books/{slug}/orders/draft` (commande incomplète, `book-order-drafts` : 30 / 10 min / IP, §2quater),
 `POST /books/messages` (`book-messages` : 5 / 10 min / IP). Limiteurs NOMMÉS
 (`AppServiceProvider`) : un `throttle:8,10` en ligne partagerait sa clé « domaine|IP »
 avec les autres routes publiques et la navigation l'épuiserait. Un livre en brouillon répond 404.
 Les deux POST ont un **pot de miel** (champ caché `website`) : rempli → faux
 succès, rien d'enregistré. Le téléphone est validé (format algérien) et la
-wilaya doit appartenir à `App\Domain\Books\Wilayas`. `GET /books/wilayas` donne pour chaque
-wilaya `delivery: { home, desk } | null` ; la commande accepte `deliveryMode` (`home` | `desk`,
-facultatif) et répond `deliveryFee` et `total` (§2bis). L'adresse n'est plus
-demandée par le formulaire (`address` : `nullable`) ; la commune reste une chaîne
-libre côté serveur (le client la choisit dans la liste officielle).
+wilaya (`wilayaId`) doit être une wilaya du transporteur (§2octies). `GET /books/wilayas` donne pour chaque
+wilaya `{ id, name, home, desk, delivery: { home, desk } }` (un prix `null` = mode non servi) ; la commande accepte
+`deliveryMode` (`home` | `desk`, facultatif), `stopdeskCode` (obligatoire au retrait, §2octies) et répond
+`deliveryFee` et `total` (§2bis). L'adresse n'est plus demandée par le formulaire (`address` : `nullable`) ; la
+commune doit être une commune du transporteur dans cette wilaya.
 
 Admin (`can:books` — l'administrateur ET le gestionnaire `book_manager`, §6ter — `/admin/…`) : `books` (liste, création, mise à jour ;
 `GET …/{id}/prices`, `POST …/{id}/price` — §2ter),
@@ -397,8 +458,10 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
   - **le formulaire du client est TÉLÉPHONE D'ABORD (owner, 2026-12-02 : « easy and mobile first »)** — le même pour
     la carte et la feuille : une colonne sous `sm` (deux au-delà), champs de 50 px et texte de 16 px (iOS ne zoome
     pas), clavier téléphonique pour le numéro, **wilaya et commune par les listes à chercher du formulaire public**
-    (`SearchSelect` : numéro, nom, ou le nom d'une commune qui trouve sa wilaya ; changer de wilaya fait rechoisir la
-    commune ; une valeur déjà enregistrée hors de la liste reste choisie), quantité au pouce (− / +, 1–10), l'erreur
+    (`SearchSelect` : numéro ou nom, listes du transporteur — §2octies ; changer de wilaya fait rechoisir la
+    commune et le bureau ; une valeur déjà enregistrée hors de la liste, comme la commune arabe d'une commande
+    ancienne, reste choisie ; au mode « bureau », le choix du bureau du retrait avec son adresse et son lien de
+    carte), quantité au pouce (− / +, 1–10), l'erreur
     en arabe SOUS son champ avant d'enregistrer, et « سعر التوصيل الجديد » / « المجموع الجديد » dès que la wilaya ou
     la quantité change. Sous `sm` la feuille est PLEIN ÉCRAN, en-tête et « حفظ التعديلات » fixes
     (`components/admin/ui/Modal.jsx › sheet`, réutilisable : un formulaire d'administration rempli au pouce) ; à
@@ -490,14 +553,26 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
   - champs : nom → téléphone → wilaya → commune → **mode de livraison** → nombre de copies ; courriel et note repliés
     derrière le lien « + ملاحظة أو بريد » de la dernière ligne ; **plus d'adresse** (la dernière ligne :
     « نتصل بك لتأكيد الطلب والعنوان ») ;
-  - **wilaya** : `SearchSelect.jsx`, numérotée (« 16 الجزائر », arabe seul affiché), cherchée par
-    numéro (16, ١٦), par nom (avec/sans « ال », variantes d'écriture) ou en latin ; un nom de
-    **commune** la trouve aussi (« بوسعادة » → 28 المسيلة) et remplit les deux champs — un client
-    d'une wilaya créée en 2025 retrouve ainsi la sienne ;
-  - **commune** : inactive tant qu'aucune wilaya n'est choisie, puis la liste arabe cherchable de
-    CETTE wilaya — `data/dzCommunes.json` (1541 communes / 58 wilayas, chargé en lot séparé,
-    ≈ 18 Ko gzip), régénéré par `scripts/build-dz-communes.mjs` depuis le découpage officiel ;
-    recherche tolérante `dzSearch.js` (réutilise `normalizeSearchText`) ;
+  - **wilaya, commune, bureau : les listes DU TRANSPORTEUR, en français (owner, 2026-12-02 — §2octies)** ; plus
+    aucune liste dans le code (`dzCommunes.json`, son script et la recherche d'une wilaya par une commune ont
+    disparu). Les règles pures sont dans `features/books/places.js` (testé) :
+    - **wilaya** : `SearchSelect.jsx`, numérotée (« 16 Alger »), de `GET /books/wilayas`, cherchée par numéro
+      (16, ١٦) ou par nom (`dzSearch.js`, accents ignorés) ;
+    - **commune** : inactive tant qu'aucune wilaya n'est choisie, puis les communes de CETTE wilaya
+      (`GET /books/wilayas/{id}/places`, gardées en mémoire pour la visite ; une réponse vide n'est pas gardée).
+      À domicile, une commune que le transporteur ne livre pas est grisée, avec son motif. Si la liste revient
+      vide (transporteur injoignable à la toute première lecture), le champ devient un champ à taper : une panne
+      ne bloque pas la commande ;
+    - **mode** : un mode que le transporteur ne sert pas dans la wilaya est grisé « غير متوفر » (l'autre est pris) ;
+      aucun mode servi (wilayas 50 et 54) → `deliveryMode: null`, « التوصيل يُحدَّد بالهاتف » ;
+    - **bureau du retrait — OBLIGATOIRE au mode « bureau »** : la liste des bureaux de la wilaya, en vrais boutons
+      radio dans un cadre de 232 px qui défile DANS le formulaire (Alger en a 14) — le NOM en gras, l'ADRESSE et la
+      commune, et le lien « عرض على الخريطة » (nouvel onglet ; posé à côté du libellé, il ne coche rien). Les
+      bureaux de la commune du client d'abord ; le SEUL bureau d'une wilaya est coché d'office ; sans bureau,
+      l'erreur « اختر مكتب الاستلام من القائمة » sous la liste (et le 422 `stopdeskCode` du serveur au même
+      endroit). L'écran de succès rappelle le bureau choisi ;
+    - un brouillon de l'ancien formulaire resté en `sessionStorage` (un libellé `wilaya`) est nettoyé à la lecture
+      (`orderDraft.js › restoreForm`) ;
   - `SearchSelect` : plein écran rendu dans `<body>` sous 640 px (la barre du site ne le couvre
     pas), menu sous le champ au-delà ; ↑ ↓ Entrée Échap ; le « retour » d'Android FERME la liste
     (entrée d'historique sur la même URL) — une liste qui s'ouvre attend le `history.back()` de
@@ -549,12 +624,11 @@ n'écrase jamais une fiche existante ; aussi appelé par `DatabaseSeeder`).
 
 ## 6. Non implémenté / à venir
 
-- Frais de livraison : fait le 2026-11-22 (§2bis). Restent : un tarif pour les wilayas 50 et
-  54 ; le recalcul proposé à l'administrateur quand il change le mode ; la FAQ « كيف أدفع؟ »
+- Frais de livraison : fait le 2026-11-22 (§2bis), lus chez le transporteur depuis le 2026-12-02 (§2octies).
+  Restent : les wilayas 50 et 54, qu'il ne sert pas (frais fixé à l'appel) ; la FAQ « كيف أدفع؟ »
   de la fiche `smart-protocol` (contenu en base) dit encore « وإخبارك بتكلفة التوصيل ».
-- Les 69 wilayas du découpage de 2025 : la liste (`Wilayas.php`, `dzCommunes.json`) reste à
-  58 tant que le rattachement officiel des communes aux 11 nouvelles wilayas n'est pas
-  vérifié ; la recherche par commune couvre le cas en attendant.
+- Les 69 wilayas du découpage de 2025 : la librairie suit la liste du transporteur (58 le 2026-12-02) ;
+  la recherche d'une wilaya par le nom d'une de ses communes a disparu avec la liste figée (2026-12-02).
 - Mesure complète de l'entonnoir (vue → début → envoi → confirmée → livrée) : le Pixel couvre les
   trois premières étapes ; « confirmée » et « livrée » restent dans l'admin des commandes. API de
   conversions (côté serveur) non faite.
@@ -786,7 +860,9 @@ incomplètes à part, `all=1`, accès refusé hors `can:books`) ; `apps/web/src/
 
 `apps/api/tests/Feature/BookStoreTest.php` (vitrine, prix figé, validation,
 pot de miel, états, livraison — frais par wilaya et par mode, frais du client ignoré,
-wilaya sans tarif, table de 56 lignes, tarif du 2026-11-28 —, paiements, statistiques, interdiction élève ;
+wilaya non servie ; depuis le 2026-12-02 (`tests/Support/CarrierPlacesFixtures.php` remplit la copie du
+transporteur) : wilayas, communes et bureaux de la copie, bureau obligatoire au retrait, commune du transporteur
+exigée, mode / bureau / wilaya changés par l'administration —, paiements, statistiques, interdiction élève ;
 depuis le 2026-11-28 : commandes incomplètes — brouillon au seul téléphone, refusé sans téléphone
 valide, mise à jour par jeton puis par numéro, pot de miel, rien après une vraie commande récente,
 l'envoi convertit le brouillon en UNE commande, les portées portant les deux genres, le filtre
@@ -812,7 +888,8 @@ révoque pas le téléphone ; la déconnexion ne révoque que son jeton) ;
 clés, envoi à domicile et au bureau, commande non confirmée refusée, rattachement par numéro de suivi,
 refus de ligne en 201, un seul colis, réponse perdue reprise sans
 doublon, relecture → état et encaissement, correction à la main gardée, prêt, suppression, classement,
-élève refusé) et `pages/admin/books/carrierMatch.test.js` côté web ;
+élève refusé ; depuis le 2026-12-02 : la copie des lieux remplie par l'API au premier besoin puis plus aucun appel,
+commande ancienne renommée au nom du transporteur, lien Google Maps construit, prix changé noté / annoncé / lu) ;
 le balayage `AdminAuthorizationTest` couvre les routes `/admin/book*` et prouve que le
 gestionnaire `book_manager` n'ouvre QUE la librairie et son compte ; `BookManagerTest`
 (création, adresse prise, suspension, mot de passe réédité) ; côté web

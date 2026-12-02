@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronDown, Columns3, ExternalLink, PackageSearch, Phone, Trash2, Truck } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Columns3, ExternalLink, PackageSearch, Phone, Trash2, Truck } from 'lucide-react';
 import { AdminPage, formatDate, Num, btnSecondary } from '../adminUi';
 import DataTable from '../../../components/admin/ui/DataTable';
 import Modal, { ConfirmDialog } from '../../../components/admin/ui/Modal';
@@ -172,10 +172,13 @@ export default function AdminBookOrders({ view = 'active' }) {
   useLiveRefresh(silentRefresh);
   // Le transporteur : ses colis en cours sont relus, et la liste suit si un état a changé
   // (BOOKS_STORE.md §2septies). Une panne du transporteur ne dérange pas la liste.
+  // `feeChanges` : des prix de livraison ont changé chez le transporteur, pas encore lus (« أسعار التوصيل »).
+  const [feeChanges, setFeeChanges] = useState(0);
   const syncCarrier = useCallback(async () => {
     if (!token) return;
     try {
       const result = await syncCarrierParcels(token);
+      setFeeChanges(Number(result.feeChanges) || 0);
       if (result.changed) silentRefresh();
     } catch { /* le tour suivant réessaie */ }
   }, [token, silentRefresh]);
@@ -286,7 +289,7 @@ export default function AdminBookOrders({ view = 'active' }) {
     { key: 'call', label: A.columns.call, render: (o) => <CallStatusSelect status={o.callStatus} onChange={(value) => changeStatus(o, { callStatus: value })} /> },
     { key: 'delivery', label: A.columns.delivery, render: deliveryCell },
     ...(severalBooks ? [{ key: 'book', label: A.columns.book, render: (o) => o.book?.title ?? '—' }] : []),
-    { key: 'wilaya', label: A.columns.wilaya, render: (o) => (<div>{shown(o.wilaya)}{o.deliveryMode && <span className="block text-[11px] text-slate-400">{A.deliveryModes[o.deliveryMode]}</span>}</div>) },
+    { key: 'wilaya', label: A.columns.wilaya, render: (o) => (<div><bdi>{shown(o.wilaya)}</bdi>{o.deliveryMode && <span className="block text-[11px] text-slate-400">{A.deliveryModes[o.deliveryMode]}</span>}{o.stopdesk && <bdi className="block text-[11px] text-slate-500">{o.stopdesk.name ?? o.stopdesk.code}</bdi>}</div>) },
     { key: 'qty', label: A.columns.qty, render: (o) => <Num>{o.quantity}</Num> },
     { key: 'total', label: A.columns.total, render: (o) => (<div><Num className="whitespace-nowrap">{formatDa(o.total)}</Num>{o.deliveryFee === null && <span className="block text-[11px] text-slate-400">{A.deliveryPending}</span>}</div>) },
     { key: 'date', label: A.columns.date, render: (o) => <span className="whitespace-nowrap text-slate-500">{formatDate(o.createdAt, { withTime: true })}</span> },
@@ -319,7 +322,7 @@ export default function AdminBookOrders({ view = 'active' }) {
         <a href={`tel:${o.phone}`} onClick={(e) => e.stopPropagation()} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-50 px-3.5 py-2.5 text-sm font-semibold text-emerald-700"><Phone size={16} />{A.call}</a>
       </div>
       <div className="flex items-end justify-between gap-2 text-xs text-slate-600">
-        <span className="min-w-0">{shown(o.wilaya)}{o.deliveryMode && <span className="text-slate-400"> · {A.deliveryModes[o.deliveryMode]}</span>}</span>
+        <span className="min-w-0 truncate"><bdi>{shown(o.wilaya)}</bdi>{o.deliveryMode && <span className="text-slate-400"> · {A.deliveryModes[o.deliveryMode]}</span>}{o.stopdesk && <span className="text-slate-500"> · <bdi>{o.stopdesk.name ?? o.stopdesk.code}</bdi></span>}</span>
         <span className="shrink-0 whitespace-nowrap"><Num>{o.quantity}</Num> × · <Num className="text-sm font-bold text-slate-900">{formatDa(o.total)}</Num></span>
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5">
@@ -356,6 +359,12 @@ export default function AdminBookOrders({ view = 'active' }) {
       {scope === 'active' && user?.role === 'book_manager' && <AdminNotifications />}
       {/* Sur téléphone les commandes passent d'abord : les chiffres sont repliés (jamais retirés)
           derrière une ligne qui dit les deux nombres du jour — à appeler, confirmées. */}
+      {/* Des prix de livraison ont changé chez le transporteur : une ligne, vers « أسعار التوصيل ». */}
+      {feeChanges > 0 && (
+        <Link to="/admin/livres/tarifs" role="status" className="mb-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 font-inter text-sm font-semibold text-amber-800 hover:bg-amber-100">
+          <AlertTriangle size={16} aria-hidden="true" className="shrink-0" />{A.fees.listAlert(feeChanges)}
+        </Link>
+      )}
       {v.stats && stats && (
         <details className="group mb-4 rounded-2xl border border-slate-200 bg-white p-3 md:hidden">
           <summary dir="ltr" lang="fr" className="flex cursor-pointer list-none items-center justify-between gap-2 font-inter text-sm font-semibold text-slate-700">
