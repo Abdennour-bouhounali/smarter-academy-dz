@@ -362,6 +362,22 @@ SUPPRIMÉE. Il n'existe plus qu'une liste, la sienne.
   liste des commandes (`POST /admin/book-orders/carrier/sync` rend `feeChanges`). Le nouveau prix s'applique
   AUSSITÔT aux nouvelles commandes et aux changements de mode ; les commandes déjà reçues gardent leur frais figé.
   Routes : `GET /admin/book-delivery-fees`, `POST …/refresh` (relit maintenant), `POST …/seen`.
+- **Tout en UNE demande, dès l'ouverture de la page (owner, 2026-12-02 : « make all the best changes that increase
+  the speed of the load », après un conseil)** : `GET /books/delivery` rend chaque wilaya (`CarrierPlaces::present`)
+  avec `places: { communes, stopdesks } | null` — toute la copie, ~20 Ko compressés, lue de la base SANS jamais appeler
+  le transporteur (`places: null` = wilaya jamais relue : le formulaire retombe sur `GET /books/wilayas/{id}/places`).
+  `ETag` fort + `304`, `Cache-Control: public, max-age=300`. Côté web `bookService.js` garde UNE promesse partagée
+  (`prefetchDelivery()` lancée par `BookDetailPage` à son ouverture ; `fetchWilayas` / `fetchWilayaPlaces` y répondent
+  de mémoire, et retombent sur les deux anciennes routes si elle échoue) : choisir une wilaya, une commune ou un bureau
+  ne coûte plus aucun aller-retour (vérifié à l'écran : 1 demande à l'ouverture, 0 pour 4 changements de wilaya).
+  Écarté par le conseil : fichier statique écrit à la synchronisation, cache du téléphone avec durée, liste dans le
+  bundle. Mesuré avant : 0,4–1,0 s par demande, dont 0,14–0,30 s de connexion.
+- **Le prix vu est le prix payé** : `POST /books/{slug}/orders` accepte `deliveryFeeSeen` (le frais AFFICHÉ). S'il
+  diffère du tarif au moment de l'envoi : `409 { code: 'delivery_fee_changed', deliveryFee, total }` et RIEN n'est
+  enregistré (ni commande, ni brouillon converti, ni notification). Le formulaire garde tout ce qui est écrit, oublie sa
+  copie (`forgetDelivery()`, relecture hors cache), montre le nouveau total et demande d'appuyer de nouveau
+  (`S.order.feeChanged*`). Absent (ancien formulaire en cache) : comme avant. La page « أسعار التوصيل » oublie aussi
+  la copie après une relecture du tarif.
 - **Notification sur le téléphone (owner, 2026-12-02)** : une relecture du tarif qui note au moins un changement
   envoie UNE notification (sujet `book_delivery_fee`, §6quater) — `CarrierPlaces::syncWilayas()`, envoi direct
   (la relecture tourne dans le planificateur), une panne d'envoi est journalisée (`webpush.fee_failed`) et ne
@@ -560,6 +576,9 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
   - **wilaya, commune, bureau : les listes DU TRANSPORTEUR, en français (owner, 2026-12-02 — §2octies)** ; plus
     aucune liste dans le code (`dzCommunes.json`, son script et la recherche d'une wilaya par une commune ont
     disparu). Les règles pures sont dans `features/books/places.js` (testé) :
+    - **Alger (16) est choisie d'avance dans un formulaire NEUF** (owner, 2026-12-02 : « most orders came from there » ;
+      `DEFAULT_WILAYA_ID` dans `OrderForm.jsx`) : le client la change comme avant, un brouillon repris garde la
+      sienne, la commune reste à choisir.
     - **wilaya** : `SearchSelect.jsx`, numérotée (« 16 Alger »), de `GET /books/wilayas`, cherchée par numéro
       (16, ١٦) ou par nom (`dzSearch.js`, accents ignorés) ;
     - **commune** : inactive tant qu'aucune wilaya n'est choisie, puis les communes de CETTE wilaya
@@ -852,12 +871,162 @@ Owner : « add a new page in the book selling space that give us the analysis: p
   juger une wilaya ou un mode, 20 commandes pour les jours / heures / quantités) ; sous le seuil la page se tait ou
   dit « غير موثوقة بعد », et le tableau des prix marque « عيّنة صغيرة ». Ajouter une conclusion : une règle dans
   `buildInsights`, sa phrase dans `strings.js › admin.analysis.insights`, un cas dans le test.
-- **Limites connues** : la dépense publicitaire n'est PAS connue de la plateforme — une comparaison de prix ne vaut
-  que si l'annonce était comparable sur les deux périodes (la page le dit) ; aucun coût (impression, retours) n'est
+- **Limites connues** : cette page ne lit pas la dépense publicitaire (elle est sur « الإعلانات », §6sexies, vers
+  laquelle le tableau des prix renvoie) — une comparaison de prix ne vaut que si l'annonce était comparable sur les
+  deux périodes (la page le dit) ; aucun coût (impression, retours) n'est
   saisi, donc aucune marge n'est calculée. Regardé à 1366 × 768 et à 390 × 800 avec une API simulée (données
   synthétiques) ; **pas regardé avec les vraies commandes**.
 
+## 6sexies. « الإعلانات » — la dépense Meta à côté des commandes (2026-12-02)
+
+Owner : « connect Meta Business with my website to get all the analysis of the cost of the ads… build all the
+necessary pages, I will integrate the token later ». Trois pièces : la dépense LUE chez Meta, chaque commande
+RATTACHÉE à l'annonce qui l'a amenée, une page qui met les deux côte à côte.
+
+**Rien ne change pour le « jardin clos »** : tout se passe de serveur à serveur ; aucun script de plus dans le
+navigateur, le pixel reste limité aux pages de la librairie (`metaPixel.js`), aucune donnée d'un client n'est envoyée
+à Meta par cette fonction (elle ne fait que LIRE des statistiques d'annonces).
+
+### a. Identifiants (posés plus tard par l'owner)
+
+`.env` du SERVEUR, `config/services.php › meta_ads` — jamais dans le dépôt, jamais renvoyés au navigateur :
+
+| Variable | Rôle |
+|---|---|
+| `META_ADS_TOKEN` | jeton d'un utilisateur système du portefeuille Business qui possède le compte publicitaire, droit `ads_read` |
+| `META_ADS_ACCOUNT_ID` | le compte publicitaire, chiffres seuls (sans `act_`) |
+| `META_GRAPH_VERSION` | facultatif (`v24.0`…) ; vide = appel sans version |
+| `META_GRAPH_URL` | facultatif, l'adresse de la Graph API (`https://graph.facebook.com`) — pour un essai seulement |
+
+Absents : la fonction est désactivée, la page le dit et donne ces étapes. `php artisan books:meta-ads-check` dit quel
+compte répond (nom, devise, fuseau) sans rien écrire. Un `act_` collé devant le numéro du compte est retiré.
+**État au 2026-12-02 : le jeton n'est PAS posé** — rien n'a encore été lu chez Meta par ce code ; les noms des champs
+et des actions de la Graph API ne sont prouvés que contre un Meta simulé (`Http::fake`).
+
+### b. La dépense — `App\Domain\Books\Ads\`
+
+- `MetaAds` : le client HTTP de la Graph API, rien d'autre (`configured()`, `account()`, `insights(since, until)` —
+  `GET act_{id}/insights`, `level=ad`, `time_increment=1`, pagination suivie). `MetaAdsException` : un refus ou une
+  panne, message lisible EN ARABE (c'est l'owner qui le lit sur la page) : jeton expiré ou invalide (code 190), droit
+  `ads_read` manquant (10, 200–299), trop d'appels (4, 17, 32, 613, 80000, 80004), compte introuvable (100), sinon le
+  motif de Meta — le jeton y est remplacé par `***` ; il n'est jamais écrit dans une réponse ni dans un journal. Un
+  lien `paging.next` n'est suivi que s'il reste en `https` chez le même hôte ; 200 pages au plus.
+- `MetaAdsSync::run(days)` : relit les `days` derniers jours (28 par défaut : Meta révise ses chiffres plusieurs
+  jours après) et remplace les lignes de ces jours (comptés dans le fuseau du compte) ; au tout premier passage,
+  90 jours. Note l'heure et la dernière erreur (effacée au passage réussi suivant). Sans identifiants : la commande
+  planifiée sort sans rien dire, le bouton répond 422 et n'écrit pas d'erreur. Commande `books:meta-ads-sync {--days=}`, planifiée toutes les heures ; bouton « تحديث الآن » de la page.
+- Table `meta_ad_insights` — UNE ligne par (jour, annonce) : `date`, `account_id`, `campaign_id` / `campaign_name`,
+  `adset_id` / `adset_name`, `ad_id` / `ad_name`, `spend` (devise du compte, 2 décimales), `currency`, `impressions`,
+  `link_clicks`, `landing_page_views`, `view_content`, `initiate_checkout`, `purchases` et `purchase_value` (ce que
+  META compte, par son pixel). Le jour est celui du FUSEAU DU COMPTE publicitaire. La portée (`reach`) n'est pas
+  gardée : elle ne s'additionne ni entre jours ni entre annonces.
+- Table `meta_ad_states` — l'état du branchement (une ligne) : compte (numéro, nom, devise, fuseau, état),
+  `synced_at`, `last_error`, `last_error_at`.
+- **Le taux de change** : Meta facture dans la devise du compte (USD) ; l'owner paie ses dollars à SON taux. Table
+  `meta_ad_rates` (`rate` = دج pour 1 unité de la devise du compte, `effective_from` jour, `changed_by`) — un
+  historique, comme `book_prices` : un jour est converti au taux en vigueur ce jour-là ; les jours d'avant le premier
+  taux prennent le premier. Sans aucun taux : les montants en دج sont `null` et la page demande le taux.
+
+### c. D'où vient une commande
+
+- **Dans l'annonce** (champ « URL parameters » de Meta), une fois par annonce :
+  `utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.id}}&utm_term={{adset.id}}&utm_content={{ad.id}}`
+  (la page donne cette ligne à copier).
+- **Le navigateur** (`features/books/adSource.js`, pages de la librairie seulement) : à l'arrivée, `utm_source`,
+  `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` et la PRÉSENCE de `fbclid` (jamais sa valeur) sont gardés
+  7 jours dans `localStorage` ; un nouveau clic d'annonce remplace l'ancien (dernier clic). Ils partent avec le
+  brouillon et avec la commande : `source: { utmSource, utmMedium, utmCampaign, utmTerm, utmContent, metaClick }`.
+- **Le serveur** (migration `book_orders` : `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` —
+  100 caractères au plus, `NULL` — et `meta_click` booléen) les fige sur la ligne ; une commande née d'un brouillon
+  garde la source du brouillon si elle n'en apporte pas ; une source qui porte quelque chose remplace les six colonnes
+  (dernier clic). Une source invalide ne fait JAMAIS refuser une commande : elle est nettoyée à la main
+  (`BookStoreController::source` — caractères de contrôle et marques bidi retirés, 100 caractères, tout ce qui n'est
+  pas une chaîne est écarté : un identifiant d'annonce part donc en CHAÎNE).
+- **Le classement** (`BookOrder::adSource()`, une seule source) : `ad` — `utm_content` est un identifiant d'annonce
+  (chiffres seuls) ; `meta` — pas d'annonce connue mais `meta_click` ou `utm_source` ∈ facebook / fb / instagram /
+  ig / meta ; `other` — un autre `utm_source` ; `unknown` — rien (accès direct, ou commande d'avant cette fonction).
+  `fbclid` est posé par Facebook sur TOUT lien cliqué chez lui, annonce ou non : `meta` veut dire « venu de
+  Facebook / Instagram », pas « venu d'une annonce ».
+- La commande présentée à l'administration porte `source: { kind, adId, adName, campaignName } | null` (`null` pour
+  `unknown` ; les noms viennent de la ligne la plus récente de l'annonce dans `meta_ad_insights`, lus en UNE requête
+  pour toute une page de la liste). La fiche l'écrit sur une ligne « المصدر » ; un `utm_source` autre que Meta s'y lit
+  « مصدر آخر » (la valeur brute n'est pas présentée).
+
+### d. API (`can:books`)
+
+- `GET /admin/book-ads` — `from?` / `to?` / `all?` comme `book-analytics` (jours algériens pour les commandes, jours
+  du compte pour la dépense). Réponse :
+  - `configured`, `account { id, name, currency, timezone } | null`, `syncedAt`, `lastError`,
+    `timezoneDiffers` (fuseau du compte ≠ `Africa/Algiers`) ;
+  - `rate { rate, effectiveFrom } | null` (le taux en vigueur aujourd'hui), `rates[] { id, rate, effectiveFrom, by,
+    createdAt }` (l'historique, le plus récent d'abord) ;
+  - `urlParameters` (la ligne à copier, §c) ; `from`, `to`, `days` (jours du calendrier, bornes comprises ; `all=1`
+    part de la première commande OU de la première dépense, la plus ancienne des deux) ;
+  - `summary { spend, spendDzd, impressions, linkClicks, landingPageViews, metaPurchases, metaPurchaseValue,
+    drafts, all {…}, meta {…} }` — `all` et `meta` sont les compteurs de `SalesAnalytics::tally` (orders, copies,
+    delivered, returned, cancelled, pending, shipped, decided, successRate, deliveredBooksRevenue,
+    liveBooksRevenue…) plus `confirmed`, pour TOUTES les commandes de la période et pour celles de genre `ad` + `meta` ;
+  - `daily[] { date, spend, spendDzd, impressions, linkClicks, landingPageViews, metaPurchases, orders, metaOrders,
+    drafts }` ;
+  - `ads[] { adId, adName, adsetId, adsetName, campaignId, campaignName, spend, spendDzd, impressions, linkClicks,
+    landingPageViews, metaPurchases, + les compteurs des commandes dont `utm_content` = cette annonce }` — une
+    annonce qui a des commandes mais aucune dépense lue y figure aussi ;
+  - `sources[] { kind, + compteurs }` — toujours quatre lignes, dans l'ordre ad, meta, other, unknown.
+  Les montants en دج sont des entiers, ceux de la devise du compte ont 2 décimales. Les ratios (coût par commande,
+  par livrée, clics / affichages…) sont calculés par la page (`adsInsights.js`), pas par l'API.
+- `POST /admin/book-ads/sync` — relit maintenant (422 sous la clé `ads` si Meta refuse ou si rien n'est configuré) ;
+  répond `{ synced { days, since, until, rows }, syncedAt }`, la page recharge ensuite le `GET`.
+- `POST /admin/book-ads/rate` — `rate` (nombre > 0, 100000 au plus), `effectiveFrom?` (jour, défaut aujourd'hui) : une
+  ligne de plus (201, `{ rate, rates }`).
+
+### e. La page `/admin/livres/publicites` (`pages/admin/books/BookAds.jsx`, lien « الإعلانات »)
+
+Administrateur ET « مسيّر المكتبة ». De haut en bas : l'état du branchement (non configuré → les étapes ; erreur →
+le message ; sinon le compte, la dernière lecture, « تحديث الآن ») ; les filtres de période ; « ما الذي تقوله
+الأرقام » ; les tuiles (dépense en دج et dans la devise, coût par commande, coût par commande livrée, valeur des
+livres commandés pour 100 دج d'annonce, clics → pages chargées) ; le graphique par jour (dépense en barres, commandes
+en ligne, deux axes, une légende) ; l'entonnoir de l'affichage au livre livré — **chaque barre est la part de l'étape
+PRÉCÉDENTE** (rapportées aux affichages, les étapes suivantes seraient invisibles) ; ses trois premières étapes sont
+celles de Meta, les suivantes TOUTES les commandes du site ; le tableau des annonces (triable) ; le tableau des sources ; le taux de
+change et son historique ; la ligne « URL parameters » à copier.
+
+**Définitions (une seule source, `adsInsights.js`)** : coût par commande = dépense ÷ TOUTES les commandes de la
+période (le mélange, toujours calculable) ; par annonce = sa dépense ÷ les commandes rattachées à elle ; coût par
+commande livrée attendu = coût par commande ÷ taux de réussite (dit seulement à partir de 10 issues connues) — le
+quotient « dépense ÷ livrées à ce jour » est faux tant que des colis sont en route, la page ne le donne pas seul.
+« Valeur des livres commandés » = `liveBooksRevenue` (commandes ni annulées ni retournées, sans la livraison).
+Les conclusions ne s'écrivent que si l'échantillon les porte : les seuils `MIN` de §6quinquies (20 commandes pour le
+coût, 10 issues pour le coût livré) et `ADS_MIN` (100 clics pour « des clics ne chargent pas la page », dite au-delà
+de 25 % de perdus ; 10 commandes rattachées pour juger une annonce — sous ce seuil la ligne porte « عيّنة صغيرة ») ;
+le coût passe à l'ambre quand il atteint la moitié de la valeur des livres d'une commande. Sans taux de change, les
+tuiles, le graphique et le tableau passent dans la devise du compte et « pour 100 دج » se tait.
+
+**Les pièces partagées avec « تحليل المبيعات »** sont dans `pages/admin/books/analysisUi.jsx` (`Tile`, `BarRow`,
+`InsightList`, `usePeriod` + `PeriodFilter`, `SortTh`, les constantes de tableau et de graphique) : une troisième page
+de chiffres de la librairie les reprend, elle ne les recopie pas. Côté API, `SalesAnalytics::period()` lit `from` /
+`to` / `all` pour les deux contrôleurs et `SalesAnalytics::tally` est public.
+
+**Regardé** (2026-12-02) à 1366 × 768 et à 390 × 800 avec une API SIMULÉE : la dépense et les clics sont ceux lus
+le jour même dans le compte « protocol smart », les commandes et le taux (250) sont inventés. Les quatre états :
+données, sans taux, non configuré, erreur de jeton. **Pas regardé avec la vraie API ni les vraies commandes.** Sur
+téléphone, les tableaux défilent dans leur carte (comme la page d'analyse) : seule la première colonne se lit sans
+glisser.
+
+**Limites connues** : les commandes d'avant cette fonction n'ont pas de source (`unknown`) ; une annonce sans les
+« URL parameters » ne donne que `meta` ; le jour de Meta est celui du fuseau du compte ; aucun coût de fabrication
+ni de retour n'est saisi, donc aucune marge ; la Conversions API (l'achat renvoyé par le serveur) n'est PAS
+construite ; Meta ne sait ni les annulations ni les retours — ses « achats » sont des commandes acceptées.
+
 ## 7. Tests
+
+`apps/api/tests/Feature/BookAdsTest.php` (§6sexies, Meta SIMULÉ par `Http::fake` : sans identifiants, lecture en deux
+pages, relecture sans doublon, jeton refusé → 422 lisible sans le jeton, historique du taux et conversion avant /
+après un changement, sans taux, source d'une commande et d'un brouillon nettoyée — une source absurde crée quand même
+la commande —, source du brouillon gardée, les quatre genres, compteurs par annonce et par source, annonce avec
+commandes sans dépense, élève et anonyme refusés) ; côté web `features/books/adSource.test.js` (dernier clic, 7 jours,
+`fbclid` jamais gardé) et `pages/admin/books/adsInsights.test.js` (ratios `null` sans dénominateur, seuils).
+`AdminAuthorizationTest` : `book-ads` ET `book-delivery-fees` (oublié jusque-là, le balayage échouait) sont dans la
+liste des routes de la librairie.
 
 `apps/api/tests/Feature/BookAnalyticsTest.php` (§6quinquies : prix comparés par jour, jours et heures algériens,
 incomplètes à part, `all=1`, accès refusé hors `can:books`) ; `apps/web/src/pages/admin/books/analysisInsights.test.js`

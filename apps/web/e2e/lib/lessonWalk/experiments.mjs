@@ -4,6 +4,9 @@
 // A kind the library does not know stops the walk with the sentence to write its handler (README « An experiment kind »).
 import { inquiryFits, ownTools, tellsNothing } from './checks.mjs';
 import { calcExperiment, chaseExperiment, roundtripExperiment } from './worlds/rootCourtsExperiments.mjs';
+import { halfturnExperiment, planExperiment, scaleExperiment } from './worlds/nilePyramidsExperiments.mjs';
+import { constructExperiment } from './worlds/nilePyramidsConstruct.mjs';
+import { stakeExperiment } from './worlds/nilePyramidsStake.mjs';
 
 // ───────────────────────────── the walk's own arithmetic (never the lesson's answers) ─────────────────────────────
 export const gcd = (a, b) => (b ? gcd(b, a % b) : a);
@@ -356,6 +359,14 @@ export const EXPERIMENTS = {
   calc: calcExperiment,
   roundtrip: roundtripExperiment,
   chase: chaseExperiment,
+  // « الأهرامات » (worlds/nilePyramidsExperiments.mjs)
+  plan: planExperiment,
+  halfturn: halfturnExperiment,
+  scale: scaleExperiment,
+  // its kind `construct`, modes divide · ratio · fourth (worlds/nilePyramidsConstruct.mjs)
+  construct: constructExperiment,
+  // its kind `stake`, modes plant · extend (worlds/nilePyramidsStake.mjs)
+  stake: stakeExperiment,
 };
 
 /** Plays the experiment `spec` on the screen now open; ends on its « next » (a bench: back to its workshop). */

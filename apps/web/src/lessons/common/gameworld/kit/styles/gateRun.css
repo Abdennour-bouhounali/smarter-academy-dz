@@ -139,9 +139,101 @@
 .gr-gate.is-other {
   color: #fcd34d;
 }
+/*
+ * The figure of a round that names points (`GateRunHud.jsx › RunFigure`): a light card on the inline-start side (the
+ * RIGHT in Arabic, the left in French), 16 px from the edge, its top at 16 rem (256 px) — under the order's card, which
+ * a French order with its formula stretches over most of the width (its bottom near y 240 with a fraction in it). At
+ * most 306 × 360 px (`trainerFigure.js › RUN_FIGURE`): it ends by y 616, above the two arrows of the bottom corners
+ * (from y 662), and at most 322 px from its edge — away from the buoys in mid-river (x 600–800). While it is drawn the
+ * fact card is held to 44 rem (704 px centred: x 331–1035), so the two never meet. Under the pause's veil (z-index 6).
+ */
+.gr-figure {
+  position: absolute;
+  top: 16rem;
+  inset-inline-start: 1rem;
+  z-index: 3;
+  box-sizing: border-box;
+  border-radius: 1.1rem;
+  background: rgba(255, 255, 255, 0.96);
+  color: #10203f;
+  box-shadow: 0 12px 34px rgba(3, 10, 30, 0.4);
+  pointer-events: none;
+}
+.gr-figure figure,
+.gr-figure svg {
+  margin: 0;
+}
+.di-root .gr-run[data-gr-has-figure] .di-dash__say.gr-why strong {
+  max-width: 40rem;
+}
 /* a formula of the order: one left-to-right island inside the Arabic line (a radical drawn right-to-left loses its bar) */
 .gr-tex {
   display: inline-block;
   unicode-bidi: isolate;
   direction: ltr;
+}
+/*
+ * The river skin (`GateRun` option `skin.name = 'river'`, K-b): each number is a navy tag over its buoy — 2.4rem at the
+ * front, never under 0.65 of it far away (about 25 px at 1366×768, over the 18 px floor).
+ */
+.gr-run--river .gr-gate {
+  padding: 0.05em 0.55em;
+  border-radius: 0.6em;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: rgba(15, 33, 71, 0.88);
+  font-size: 2.4rem;
+  text-shadow: none;
+  box-shadow: 0 4px 14px rgba(5, 14, 36, 0.45);
+}
+.gr-run--river .gr-gate.is-right {
+  border-color: #6ef3a5;
+}
+.gr-run--river .gr-gate.is-other {
+  border-color: #fcd34d;
+}
+/* an obstacle touched: the hearts shake once, and the lesson's line (`text.bump`) fades under the order */
+.gr-hearts--bump {
+  animation: gr-shake 0.6s ease-out;
+}
+@keyframes gr-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+.gr-bump {
+  position: absolute;
+  top: 14.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.4rem 1.2rem;
+  border-radius: 999px;
+  background: rgba(127, 29, 29, 0.85);
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 800;
+  animation: gr-fade 1.8s ease-out forwards;
+}
+@keyframes gr-fade {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gr-hearts--bump,
+  .gr-bump {
+    animation: none;
+  }
 }

@@ -59,6 +59,20 @@ class BookOrder extends Model
 
     public const DELIVERY_STATUSES = [self::SHIPPED, self::IN_TRANSIT, self::DELIVERED, self::RETURNED];
 
+    // D'où vient la commande (adSource()).
+    public const SOURCE_AD = 'ad';
+
+    public const SOURCE_META = 'meta';
+
+    public const SOURCE_OTHER = 'other';
+
+    public const SOURCE_UNKNOWN = 'unknown';
+
+    public const SOURCES = [self::SOURCE_AD, self::SOURCE_META, self::SOURCE_OTHER, self::SOURCE_UNKNOWN];
+
+    /** Les `utm_source` qui veulent dire « venu de Facebook / Instagram ». */
+    private const META_SOURCES = ['facebook', 'fb', 'instagram', 'ig', 'meta'];
+
     protected $fillable = [
         'reference', 'legacy_reference', 'kind', 'draft_token', 'book_id', 'customer_name', 'phone', 'email', 'wilaya', 'wilaya_id', 'commune',
         // Le bureau du transporteur choisi par le client (retrait au bureau).
@@ -67,6 +81,8 @@ class BookOrder extends Model
         // Le colis chez le transporteur (Domain\Books\Carrier, BOOKS_STORE.md §2septies).
         'carrier_tracking', 'carrier_situation_id', 'carrier_situation', 'carrier_state_id', 'carrier_state',
         'carrier_ready', 'carrier_sent_at', 'carrier_synced_at',
+        // D'où vient la commande : l'annonce cliquée (BOOKS_STORE.md §6sexies c).
+        'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'meta_click',
     ];
 
     /** Le défaut de la colonne, aussi en mémoire avant le premier rechargement. */
@@ -84,6 +100,7 @@ class BookOrder extends Model
             'carrier_ready' => 'boolean',
             'carrier_sent_at' => 'datetime',
             'carrier_synced_at' => 'datetime',
+            'meta_click' => 'boolean',
         ];
     }
 
@@ -179,5 +196,24 @@ class BookOrder extends Model
     public function isDeletable(): bool
     {
         return $this->isIncomplete() || ! $this->isLive();
+    }
+
+    /**
+     * D'où vient la commande — UNE seule source pour tout le site (BOOKS_STORE.md §6sexies c) :
+     * `ad` — `utm_content` est un identifiant d'annonce (chiffres seuls) ; `meta` — pas d'annonce
+     * connue mais un clic venu de Facebook / Instagram (`meta_click`, ou `utm_source` de Meta) ;
+     * `other` — un autre `utm_source` ; `unknown` — rien (accès direct, ou commande d'avant).
+     */
+    public function adSource(): string
+    {
+        if ($this->utm_content !== null && preg_match('/^\d{1,32}\z/', $this->utm_content)) {
+            return self::SOURCE_AD;
+        }
+        $source = mb_strtolower(trim((string) $this->utm_source));
+        if ($this->meta_click || in_array($source, self::META_SOURCES, true)) {
+            return self::SOURCE_META;
+        }
+
+        return $source !== '' ? self::SOURCE_OTHER : self::SOURCE_UNKNOWN;
     }
 }

@@ -202,6 +202,36 @@ export const TOOLS = [
     range: { a: [1, 50], b: [1, 12] },
     load: () => import('./tools/FractionPlatform'),
   },
+  {
+    // a triangle of the student's own (the ropes AB = a and AC = b, knotted every metre) and a cut [MN] whose two knots
+    // his hand ties: the two ropes drawn at one length show where each knot stands on its rope, the figure (GeoFigure)
+    // what the cut does. Facts only: it names no key of its lesson, writes no ratio and runs nothing on its own
+    id: 'rope',
+    lesson: 'talis-hisab-atwal',
+    lessonTitle: 'خاصية طالس وحساب الأطوال',
+    icon: '🪢',
+    name: 'الحبل والمثلّث',
+    hint: 'اعقد طرفَي قطعٍ على حبلَي المثلّث: متى يوازي القطعُ الضلعَ الثالث؟',
+    needs: 'ab',
+    labels: { a: 'الحبل AB', b: 'الحبل AC' },
+    range: { a: [2, 30], b: [2, 30] },
+    load: () => import('./tools/RopeTriangle'),
+  },
+  {
+    // the same triangle, its two knotted ropes running on beyond A: the hand ties M and N on any knot, either side of A;
+    // the rope carried from M to N says on · short · over, and the lines prolonged say where they meet — the lesson's
+    // one law (logic.js › ropeCrossOf). Facts only: it names no key of its lesson, writes no ratio, runs nothing
+    id: 'rope-cross',
+    lesson: 'aksiya-talis',
+    lessonTitle: 'الخاصية العكسية لخاصية طالس وإثبات التوازي',
+    icon: '🧶',
+    name: 'الحبلان المتقاطعان',
+    hint: 'اعقد عقدتين على الحبلين، من أيّ جهة شئت للرأس: متى يوازي القطعُ الضلعَ الثالث؟',
+    needs: 'ab',
+    labels: { a: 'الحبل AB', b: 'الحبل AC' },
+    range: { a: [2, 20], b: [2, 20] },
+    load: () => import('./tools/RopeCross'),
+  },
 ];
 
 export const toolById = (id) => TOOLS.find((t) => t.id === id) ?? null;

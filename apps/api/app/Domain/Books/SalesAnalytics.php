@@ -27,6 +27,31 @@ class SalesAnalytics
 {
     public const TZ = 'Africa/Algiers';
 
+    /**
+     * La période demandée en jours algériens : `to` (défaut aujourd'hui), `from` (défaut 30 jours),
+     * `all` part de `$first` ; jamais à l'envers, jamais plus de `$maxDays` jours.
+     *
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
+     */
+    public static function period(?string $from, ?string $to, bool $all, ?CarbonImmutable $first, int $maxDays): array
+    {
+        $today = CarbonImmutable::now(self::TZ)->startOfDay();
+        $to = $to !== null ? CarbonImmutable::createFromFormat('Y-m-d', $to, self::TZ)->startOfDay() : $today;
+        if ($all) {
+            $from = $first ? $first->setTimezone(self::TZ)->startOfDay() : $to;
+        } else {
+            $from = $from !== null ? CarbonImmutable::createFromFormat('Y-m-d', $from, self::TZ)->startOfDay() : $to->subDays(29);
+        }
+        if ($from->greaterThan($to)) {
+            $from = $to;
+        }
+        if ($from->diffInDays($to) >= $maxDays) {
+            $from = $to->subDays($maxDays - 1);
+        }
+
+        return [$from, $to];
+    }
+
     public static function build(?int $bookId, CarbonImmutable $from, CarbonImmutable $to): array
     {
         // [from, to] en jours algériens → bornes UTC.
@@ -78,8 +103,8 @@ class SalesAnalytics
         return 'pending';
     }
 
-    /** Les compteurs communs d'un groupe de commandes. */
-    private static function tally(Collection $orders): array
+    /** Les compteurs communs d'un groupe de commandes (aussi lus par AdsAnalytics, §6sexies). */
+    public static function tally(Collection $orders): array
     {
         $t = ['orders' => $orders->count(), 'copies' => 0, 'delivered' => 0, 'returned' => 0, 'cancelled' => 0, 'pending' => 0,
             'shipped' => 0, 'deliveredCopies' => 0, 'deliveredBooksRevenue' => 0, 'deliveredRevenue' => 0, 'liveBooksRevenue' => 0];

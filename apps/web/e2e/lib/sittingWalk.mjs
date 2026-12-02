@@ -229,12 +229,56 @@ export async function checkFields(w, page, steps, where) {
 }
 
 // ───────────────────────────── moving through the world ─────────────────────────────
+/**
+ * WHERE the sitting is reached: a world of the islands' kit (its map, « فضاء الامتحان », the ladder) — the default — or
+ * the island of the missions (`world: 'mission-isle'`, a unit's last lesson: the home's exam door and its five levels;
+ * after a sitting the island comes home, and the walk opens the exam door again). Set by `sittingWalk({ world })`.
+ */
+const NAVS = {
+  islands: {
+    home: '[data-di-start]',
+    ladder: '[data-di-ladder="open"]',
+    levels: '[data-di-exam-level]',
+    level: (n) => `[data-di-exam-level="${n}"]`,
+    async toLadder(page) {
+      await page.click('[data-di-map]');
+      await page.waitForSelector('[data-di-space="exam"]');
+      await page.click('[data-di-space="exam"]');
+      await page.waitForSelector('[data-di-ladder="open"]');
+    },
+    async back(page) {
+      await page.waitForSelector('[data-di-ladder="open"]');
+    },
+    async afterCopy(page) {
+      await page.waitForSelector('[data-di-promotion]');
+      await page.click('[data-di-promo-ladder]');
+      await page.waitForSelector('[data-di-ladder="open"]');
+    },
+  },
+  'mission-isle': {
+    home: '[data-gameworld="mission-isle"] [data-mi-home]',
+    ladder: '[data-mi-exam]',
+    levels: '[data-mi-level]',
+    level: (n) => `[data-mi-level="${n}"]`,
+    async toLadder(page) {
+      await page.click('[data-mi-door="exam"]');
+      await page.waitForSelector('[data-mi-exam]');
+    },
+    async back(page) {
+      await page.waitForSelector('[data-mi-home], [data-mi-exam]', { timeout: 20000 });
+      if (!(await page.locator('[data-mi-exam]').count())) await NAVS['mission-isle'].toLadder(page);
+    },
+    async afterCopy(page) {
+      await page.waitForSelector('[data-di-promotion], [data-mi-home], [data-mi-exam]', { timeout: 20000 });
+      if (await page.locator('[data-di-promotion]').count()) await page.click('[data-di-promo-ladder]');
+      await NAVS['mission-isle'].back(page);
+    },
+  },
+};
+let NAV = NAVS.islands;
 /** From the title screen to « فضاء الامتحان ». */
 export async function toLadder(page) {
-  await page.click('[data-di-map]');
-  await page.waitForSelector('[data-di-space="exam"]');
-  await page.click('[data-di-space="exam"]');
-  await page.waitForSelector('[data-di-ladder="open"]');
+  await NAV.toLadder(page);
 }
 /**
  * Opens a sitting of `level` from the ladder, the DEV hook asking for the sheet `id` (null: the sitting draws as it does
@@ -246,7 +290,7 @@ export async function openSitting(page, level, id = null) {
     if (x) localStorage.setItem('di.dev.sheet', x);
     else localStorage.removeItem('di.dev.sheet');
   }, id);
-  await page.click(`[data-di-exam-level="${level}"]`);
+  await page.click(NAV.level(level));
   await page.waitForSelector('[data-xs="read"]', { timeout: 20000 });
   await page.waitForFunction(() => window.__sitting?.subject, null, { timeout: 10000 });
   await page.waitForTimeout(250);
@@ -257,7 +301,7 @@ export async function quitSitting(page) {
   await page.click('[data-xs-quit]');
   await page.waitForSelector('[data-xs-quit-box]');
   await page.click('[data-xs-quit-yes]');
-  await page.waitForSelector('[data-di-ladder="open"]');
+  await NAV.back(page);
 }
 // ───────────────────────────── an answer sheet in leaves (kit/ExamSittingLeaves.jsx) ─────────────────────────────
 /** The answer sheet on screen: how many leaves, the one shown, and the leaf of each step (by its sitting id). */
@@ -600,18 +644,16 @@ export async function levelFive(w, { uid, id, grade, url, keys, bank, allow, sta
       answers.length === typed.length &&
         typed.every((q, k) => {
           const b = bodyOf(answers[k]);
-          return (
-            b?.attemptUuid?.length === 36 &&
-            sameAnswer(b.answer, plan[q.id]) &&
-            b.outcome === 'correct'
-          );
+          return b?.attemptUuid?.length === 36 && sameAnswer(b.answer, plan[q.id]) && b.outcome === 'correct';
         }),
       `one answer per typed step (${answers.length} of ${typed.length}): the raw answer, its own attempt, the browser's guess only as a prediction${(() => {
         const k = typed.findIndex((q, i) => {
           const b = bodyOf(answers[i]);
           return !(b?.attemptUuid?.length === 36 && sameAnswer(b.answer, plan[q.id]) && b.outcome === 'correct');
         });
-        return k < 0 ? '' : ` — step ${typed[k].id}: sent ${JSON.stringify(bodyOf(answers[k]))?.slice(0, 200)}, planned ${JSON.stringify(plan[typed[k].id])}`;
+        return k < 0
+          ? ''
+          : ` — step ${typed[k].id}: sent ${JSON.stringify(bodyOf(answers[k]))?.slice(0, 200)}, planned ${JSON.stringify(plan[typed[k].id])}`;
       })()}`,
     );
     expect(
@@ -1054,9 +1096,7 @@ async function everyLeaf(w, page, steps, tag, allow) {
   );
   await shot(page, `${tag}-back`, { exit: ['[data-xs-close]'], allow });
   await page.click('[data-xs-close]');
-  await page.waitForSelector('[data-di-promotion]');
-  await page.click('[data-di-promo-ladder]');
-  await page.waitForSelector('[data-di-ladder="open"]');
+  await NAV.afterCopy(page);
   return true;
 }
 
@@ -1070,12 +1110,9 @@ export async function everySheet(w, { uid, id, grade, url, keys, bank, allow, st
     grade,
     seed: { [`u_${uid}_smarter_world_${id}`]: openSave(keys, stage) },
   });
-  await page.waitForSelector('[data-di-start]', { timeout: 30000 });
+  await page.waitForSelector(NAV.home, { timeout: 120000 });
   await toLadder(page);
-  expect(
-    (await page.locator('[data-di-exam-level]:not([disabled])').count()) === 5,
-    'every sheet: the five levels are open',
-  );
+  expect((await page.locator(`${NAV.levels}:not([disabled])`).count()) === 5, 'every sheet: the five levels are open');
   const t0 = Date.now();
   let first = true;
   let n = 0;
@@ -1164,7 +1201,9 @@ export async function sittingWalk({
   foreignNumbers = [],
   pilot = false,
   stage = 8,
+  world = 'islands',
 }) {
+  NAV = NAVS[world];
   const bank = bankOnDisk(grade, id);
   const allow = bankWrites(bank, { words: foreign, numbers: foreignNumbers });
   const w = createWalk(name, { foreign, foreignNumbers, pilot });

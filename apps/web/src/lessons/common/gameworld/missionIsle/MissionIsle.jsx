@@ -1,7 +1,7 @@
 /**
  * « جزيرة المهمّات » on screen — the world of a unit's last lesson (`Game.js`): its HOME over the island (the missions
  * of the lesson, the door of the exam sitting, the unit's recap), and the mission he opened (`missions/`).
- * Everything said here comes from the lesson (`lesson.text`, `lesson.missions`, `lesson.bank`, `lesson.recap`).
+ * Everything said here comes from the lesson (`lesson.text`, `lesson.missions`, `lesson.recap`).
  */
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -260,20 +260,17 @@ function Run({ s, game }) {
 /** The home of the lesson: its missions in order, the exam sitting, the recap. */
 function Home({ s, game }) {
   const lesson = useLesson();
-  const { missions, bank, text, sittings } = lesson;
+  const { missions, text, sittings } = lesson;
   const [panel, setPanel] = useState(null); // null | 'exam' | 'recap'
-  const bankDone = s.missions[bank.id];
-  const cards = [
-    ...missions.map((m) => ({
-      id: m.id,
-      title: m.title,
-      sub: m.session,
-      minutes: m.minutes,
-      done: s.missions[m.id],
-      open: () => game.startMission(m),
-    })),
-    { id: bank.id, title: bank.title, sub: bank.sub, minutes: null, done: bankDone, open: () => game.openBank() },
-  ];
+  // the lesson's missions, one card each (two per integration lesson, owner 2026-11-29); the bank is the exam door
+  const cards = missions.map((m) => ({
+    id: m.id,
+    title: m.title,
+    sub: m.session,
+    minutes: m.minutes,
+    done: s.missions[m.id],
+    open: () => game.startMission(m),
+  }));
   const next = cards.find((c) => !c.done)?.id ?? null;
   if (panel === 'recap') return <Recap lessons={lesson.recap} onClose={() => setPanel(null)} />;
   if (panel === 'exam')
@@ -310,12 +307,17 @@ function Home({ s, game }) {
       </section>
     );
   return (
-    <section className="mi-home" data-mi-home>
+    <section className="mi-home" data-mi-home data-mi-backdrop={lesson.backdrop ?? 'depot'}>
       <header>
         <h1>{text.title}</h1>
         <p>{text.subtitle}</p>
       </header>
-      <div className="mi-cards">
+      {/* as many columns as cards: more than three take narrower ones (B6) */}
+      <div
+        className={`mi-cards ${cards.length > 3 ? 'mi-cards--many' : ''}`}
+        data-mi-cards={cards.length}
+        style={{ '--mi-n': cards.length }}
+      >
         {cards.map((c, i) => (
           <article
             key={c.id}
@@ -326,11 +328,13 @@ function Home({ s, game }) {
             <h2>{c.title}</h2>
             <p>{c.sub}</p>
             <p className="mi-card__need">
-              <PenLine size={20} aria-hidden="true" /> ورقة · قلم
+              <span>
+                <PenLine size={20} aria-hidden="true" /> ورقة · قلم
+              </span>
               {c.minutes && (
-                <>
+                <span>
                   <Clock size={20} aria-hidden="true" /> {c.minutes} دقيقة
-                </>
+                </span>
               )}
             </p>
             {c.done ? (
@@ -341,7 +345,7 @@ function Home({ s, game }) {
               </span>
             )}
             <button type="button" className="mi-btn" data-mi-open={c.id} onClick={c.open}>
-              {c.done ? 'ألعبها من جديد' : 'أبدأ المهمّة'}
+              {c.done ? 'ألعبها من جديد' : s.partial[c.id] ? 'أكمل المهمّة' : 'أبدأ المهمّة'}
               <ArrowLeft size={20} aria-hidden="true" />
             </button>
           </article>
@@ -364,13 +368,52 @@ function Home({ s, game }) {
   );
 }
 
+/**
+ * For the walks (`window.__set`, in development only): READ the set's state and the lit points, and PLACE Zero at a lit
+ * point facing a direction (as if he had walked there and turned) — never an answer, never a measure.
+ */
+const devHandles = {
+  __set: {
+    state: () => window.__world?.state.sceneSet ?? null,
+    points: () => window.__world?.sceneSet?.points().map((p) => ({ id: p.id, stand: p.stand })) ?? [],
+    /** The texts of the statement's labels standing in the yard (the statement's numbers, « ؟ »). */
+    labels: () => window.__world?.sceneSet?.labels() ?? [],
+    /** The scene's labels as laid out on the screen now, and what still lies where it must not (none). */
+    boxes: () => window.__world?.declutter?.boxes ?? [],
+    clashes: () => window.__world?.declutter?.clashes() ?? [],
+    /** The letters the current step names (`review.js › stepLetters`): drawn first, at full opacity. */
+    focus: () => [...(window.__world?.sceneFocus ?? [])],
+    leaders: () => window.__world?.declutter?.leaderLines() ?? [],
+    /** The close-up the set shows now (`sets/cake.js › inset`): what it writes, or null. */
+    inset: () => {
+      const s = window.__world?.insetNow?.spec;
+      return s ? { word: s.word, value: s.value } : null;
+    },
+    place: (id, face) => {
+      const g = window.__world;
+      const st = g?.sceneSet;
+      const p = st?.points().find((x) => x.id === id);
+      if (!p) return false;
+      g.hero.pos.set(st.O.x + p.stand.x, 0, st.O.z + p.stand.z);
+      g.hero.vel.set(0, 0, 0);
+      const a = Math.atan2(face?.x ?? 0, face?.z ?? 1);
+      g.view = a;
+      g.hero.yaw = a;
+      g.keyTurn = { view: a, way: 0, held: 0 };
+      st.establish = 0;
+      return true;
+    },
+  },
+};
+
 const WORLD = {
   id: 'mission-isle',
+  devHandles,
   Game: MissionIsleGame,
   playing: () => false,
   busy: (s) => Boolean(s.mission || s.run),
   quiet: () => true,
-  paperOn: (s) => Boolean(s.mission),
+  paperOn: (s) => Boolean(s.mission) && s.phase !== 'play',
   Over: ({ s, game }) => {
     if (s.mission) {
       return (
@@ -383,7 +426,16 @@ const WORLD = {
             cheer: (big) => game.missionCheer(big),
             done: (result) => game.missionDone(result),
             keep: (snapshot) => game.missionKeep(snapshot),
+            // a BUILT mission's set (`sets.js`): the scene opened or closed, the save given back, « اترك », the rays
+            scene: (opts) => game.sceneMode(opts),
+            restoreSet: (snap) => game.sceneRestore(snap),
+            putDown: () => game.scenePutDown(),
+            rays: () => game.sceneRays(),
+            viewReset: () => game.sceneViewReset(),
+            spot: (id) => game.sceneSpot(id),
+            focus: (ids) => game.sceneFocusOn(ids),
           }}
+          set={s.sceneSet}
           resume={s.partial[s.mission.id] ?? null}
           onClose={() => game.leaveMission()}
         />
@@ -403,8 +455,8 @@ export default function MissionIsle({ lesson: content, board = null, ...props })
   const world = useMemo(
     () => ({
       ...WORLD,
-      stages: lesson.missions.length + 1,
-      maxStars: (lesson.missions.length + 1) * 3,
+      stages: lesson.missions.length,
+      maxStars: lesson.missions.length * 3,
       text: { title: lesson.text.title, subtitle: lesson.text.subtitle, turn: lesson.text.turn, end: {} },
     }),
     [lesson],

@@ -1,6 +1,10 @@
 /**
- * The walk of an integration mission (dev server on :5173): `node e2e/mission.mjs <1|2> <out dir>`
- * (`VIA_HOME=1`: opened from the lesson's home, and back to it).
+ * The walk of an integration mission (dev server on :5173):
+ *   `node e2e/mission.mjs <1|2> <out dir>` — or `node e2e/mission.mjs wadiya-idmajiya-aadad <1|2> <out dir>` — unit 1's
+ *   two missions, below, exactly as before (`VIA_HOME=1`: opened from the lesson's home, and back to it);
+ *   `node e2e/mission.mjs <lesson> <mission id | n> <out dir>` — any other lesson's mission, played from the lesson's
+ *   REAL address (`?world=1`) by its player in `e2e/lib/missions/` (`lib/missions/play.mjs`; `VIA_HOME=1`: also left
+ *   half-way and taken back), e.g. `node e2e/mission.mjs wadiya-idmajiya-talis minaret-shadow /tmp/l4-m1`.
  * Plays the mission END TO END THROUGH ITS UI at 1366×768, with a wrong answer on the way (its guidance must show and
  * no success with it), and checks on every screen it photographs: no text of the mission under 18 px, nothing of the
  * mission beyond the screen, no page error; then the big success at the end.
@@ -9,8 +13,38 @@ import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { GL_ARGS } from './lib/gpu.mjs';
 
-const which = process.argv[2] ?? '1';
-const out = process.argv[3] ?? `/tmp/mission-${which}`;
+const BASE = process.env.E2E_BASE || 'http://localhost:5173';
+
+// unit 1's « أدمج تعلّماتي » is walked by THIS file (its two missions on the QA pages); any other lesson by its player
+const UNIT_1 = 'wadiya-idmajiya-aadad';
+const lessonArg = /^[a-z][a-z0-9-]*$/.test(process.argv[2] ?? '') ? process.argv[2] : null;
+if (lessonArg && lessonArg !== UNIT_1) {
+  const { playerOf } = await import('./lib/missions/index.mjs');
+  const { loadMissionNumbers } = await import('./lib/missions/data.mjs');
+  const { walkMission } = await import('./lib/missions/play.mjs');
+  const player = playerOf(lessonArg, process.argv[3] ?? '1');
+  if (!player) {
+    console.log(
+      `mission.mjs: no player for « ${lessonArg} » mission « ${process.argv[3]} » (e2e/lib/missions/index.mjs)`,
+    );
+    process.exit(2);
+  }
+  const { N, url } = await loadMissionNumbers(lessonArg);
+  const defects = await walkMission({
+    lessonId: lessonArg,
+    mission: player.id,
+    out: process.argv[4] ?? `/tmp/mission-${lessonArg}-${player.id}`,
+    answers: player.answers(N),
+    data: player.data(N),
+    play: (api) => player.play(api),
+    N,
+    url,
+  });
+  process.exit(defects ? 1 : 0);
+}
+const args = lessonArg ? process.argv.slice(3) : process.argv.slice(2);
+const which = args[0] ?? '1';
+const out = args[1] ?? `/tmp/mission-${which}`;
 mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ args: GL_ARGS });
 const p = await b.newPage({ viewport: { width: 1366, height: 768 } });
@@ -67,7 +101,7 @@ const win = async (label, want = 1) => {
 // VIA_HOME=1: the mission is opened from the lesson's home (`/__qa/missions`), and must come back to it marked as done
 const viaHome = process.env.VIA_HOME === '1';
 const cardId = which === '1' ? 'bem-2022-lots' : 'bem-2020-trees';
-await p.goto(viaHome ? 'http://localhost:5173/__qa/missions' : `http://localhost:5173/__qa/mission-${which}`);
+await p.goto(viaHome ? `${BASE}/__qa/missions` : `${BASE}/__qa/mission-${which}`);
 if (viaHome) {
   await p.waitForSelector(`[data-mi-open="${cardId}"]`, { timeout: 60000 });
   await p.click(`[data-mi-open="${cardId}"]`);

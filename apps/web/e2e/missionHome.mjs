@@ -1,13 +1,41 @@
 /**
- * The walk of the HOME of an integration lesson (« جزيرة المهمّات », dev server on :5173): `node e2e/missionHome.mjs <out>`.
- * At 1366×768 it opens every door through the UI — the three mission cards, the exam sitting (a level, then out), the
- * bank mission (the sitting of the top level, then out), the unit's recap — and checks no text of the home under
- * 18 px, nothing beyond the screen, no page error.
+ * The walk of the HOME of an integration lesson (« جزيرة المهمّات », dev server on :5173):
+ *   `node e2e/missionHome.mjs <out>` — unit 1's home (`/__qa/missions`), below, exactly as before;
+ *   `node e2e/missionHome.mjs <lesson> <out>` — the home of a lesson that has players in `e2e/lib/missions/index.mjs`,
+ *   from its REAL address (`?world=1`): `lib/missions/home.mjs` (its cards, recap, exam door, endless door), e.g.
+ *   `node e2e/missionHome.mjs wadiya-idmajiya-talis /tmp/l4-home`.
+ * At 1366×768 it opens every door through the UI — the TWO mission cards (owner, 2026-11-29: the bank's card is gone),
+ * the exam sitting (a level, then out), the unit's recap — and checks no text of the home under 18 px, nothing beyond
+ * the screen, no page error.
  */
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { GL_ARGS } from './lib/gpu.mjs';
 
+const BASE = process.env.E2E_BASE || 'http://localhost:5173';
+import { PLAYERS } from './lib/missions/index.mjs';
+
+if (PLAYERS[process.argv[2]]) {
+  const lessonId = process.argv[2];
+  const { loadMissionNumbers } = await import('./lib/missions/data.mjs');
+  const { walkHome } = await import('./lib/missions/home.mjs');
+  const { url } = await loadMissionNumbers(lessonId);
+  // what the home must show — the lesson's own (`world/index.js`): its missions in order
+  const LESSON = {
+    'wadiya-idmajiya-talis': {
+      recap: ['talis-hisab-atwal', 'aksiya-talis', 'inshaat-talis'],
+      backdrop: 'nile',
+    },
+  }[lessonId];
+  const defects = await walkHome({
+    lessonId,
+    url,
+    out: process.argv[3] ?? `/tmp/mission-home-${lessonId}`,
+    cards: PLAYERS[lessonId].map((x) => x.id),
+    ...LESSON,
+  });
+  process.exit(defects ? 1 : 0);
+}
 const out = process.argv[2] ?? '/tmp/mission-home';
 mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ args: GL_ARGS });
@@ -39,12 +67,12 @@ const shot = async (name, scope = '.mi-home, .mi-panel') => {
 };
 const home = () => p.waitForSelector('[data-mi-home]', { timeout: 20000 });
 
-await p.goto('http://localhost:5173/__qa/missions');
+await p.goto(`${BASE}/__qa/missions`);
 await home();
 await p.waitForTimeout(1200);
 await shot('home');
 const cards = await p.locator('[data-mi-card]').count();
-if (cards !== 3) bad.push(`${cards} mission cards, 3 expected`);
+if (cards !== 2) bad.push(`${cards} mission cards, 2 expected`);
 
 // a depot mission opens on its card and « ليس الآن » brings him back
 for (const id of ['bem-2022-lots', 'bem-2020-trees']) {
@@ -87,9 +115,6 @@ const sitting = async (name) => {
 await p.click('[data-mi-level="1"]');
 await sitting('sitting-level-1');
 
-// mission 3: a sheet of the bank's last level, in exam form, whatever the ladder
-await p.click('[data-mi-open="bank-sheet"]');
-await sitting('mission-3-bank-sheet');
 await shot('home-again');
 
 console.log('page errors:', errors.length, errors);

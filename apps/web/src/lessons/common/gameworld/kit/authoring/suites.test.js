@@ -159,8 +159,8 @@ describe('the shared suites’ helpers', () => {
     expect(out.at(-1)).toBe(null);
   });
 
-  it('the proven limits are the walks’ numbers (trusted.md: 2 to 4 columns of tiles)', () => {
-    expect(PROVEN_LIMITS.slots).toEqual([2, 4]);
+  it('the proven limits are the walks’ numbers (trusted.md: 1 to 4 columns of tiles — ONE walked 2026-11-29)', () => {
+    expect(PROVEN_LIMITS.slots).toEqual([1, 4]);
     expect(PROVEN_LIMITS.useBoxes).toBe(4);
   });
 });

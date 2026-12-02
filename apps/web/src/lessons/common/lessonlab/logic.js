@@ -1,6 +1,9 @@
 /**
  * « مختبري » — PURE mathematics of the instruments and their « جرّب » quests. No DOM here: every drawing READS these values.
  */
+// « الحبلان المتقاطعان » stands on the lesson's ONE law (UNIT9_L2 design): the experiment kind's pure exact law, no screen
+import { stakeLaw } from '../gameworld/nilePyramids/stake';
+
 export const divide = (a, b) => ({ q: Math.floor(a / b), r: a % b });
 export const divisorsOf = (a) => {
   const out = [];
@@ -333,6 +336,38 @@ export function bracketOf(a, b, n) {
 }
 
 /**
+ * « الحبل والمثلّث » — a triangle ABC whose two sides from A are knotted ropes, AB = a and AC = b whole metres, and a cut
+ * [MN] whose two ends the hand ties on a knot: M at AM = m on [AB], N at AN = n on [AC] (0 < m < a, 0 < n < b). Each rope
+ * drawn at one common length, M stands at m/a of it and N at n/b: the two knots stand on one line exactly when
+ * m × b = n × a — and then, and only then, (MN) ∥ (BC). Integers only: `aligned` and the pieces `mb`, `nc`. (When a and b
+ * share nothing but 1, no whole pair of knots is aligned: the instrument says what it sees, never why.)
+ */
+export function ropeOf(a, b, m, n) {
+  return { am: m, mb: a - m, an: n, nc: b - n, aligned: m * b === n * a };
+}
+
+/**
+ * « الحبلان المتقاطعان » (UNIT9_L2 design §7.4) — the same triangle, its two ropes now running on BEYOND the vertex A: M at the
+ * SIGNED knot m of the line (AB) (B at +a, behind A negative), N at the signed knot n of (AC) (C at +b). The verdict is
+ * the ONE law of the lesson (`gameworld/nilePyramids/stake.js › stakeLaw` on `core/arithmetic/thales.js`): `parallel`
+ * (two equal ratios AND the same order), the carried rope `fact` (on · short · over), and where (MN) meets (BC) — `at`
+ * on the two lines' unit vectors, `OI` its distance from A in whole metres. The angle at A is fixed (cos 4/5): it moves
+ * no verdict, only the drawing.
+ */
+export const CROSS_COS = '4/5';
+export function ropeCrossOf(a, b, m, n) {
+  return stakeLaw({
+    cos: CROSS_COS,
+    OA: String(a),
+    OB: String(b),
+    OC: String(Math.abs(m)),
+    beyondC: m < 0,
+    OD: String(Math.abs(n)),
+    beyondD: n < 0,
+  });
+}
+
+/**
  * « جرّب »: the small missions of each instrument. `seen` is the instrument's memory of what the student has already made
  * (a Set of facts written by `observe`); a quest is done when its fact is in it. Nothing here states a rule: a quest only
  * names something to MAKE; the instrument shows what happens.
@@ -404,6 +439,17 @@ export const QUESTS = {
     { id: 'exact', text: 'جد ساحة أكبر من 100 بلاطة يملؤها مربّع كامل، فلا يبقى منها شيء.' },
     { id: 'bracket', text: 'احصر ضلع ساحة أكبر من 150 بلاطة بين ضلعَي مربّعين جرّبتهما.' },
     { id: 'most', text: 'اجعل ما يبقى خارج أكبر مربّع كامل 20 بلاطة على الأقلّ.' },
+  ],
+  // « الحبلان المتقاطعان » (UNIT9_L2 design): things to MAKE, never its rule — no ratio, no order, no product named
+  'rope-cross': [
+    { id: 'behind', text: 'اجعل القطع يوازي الضلع الثالث، وطرفاه كلاهما وراء الرأس.' },
+    { id: 'two', text: 'جد قطعين يوازيان الضلع الثالث في المثلّث نفسه، أحدهما من كلّ جهة للرأس.' },
+    { id: 'far', text: 'اجعل القطع يلتقي بالضلع الثالث على بعد أكثر من 100 م من الرأس.' },
+  ],
+  rope: [
+    { id: 'align', text: 'اعقد طرفَي القطع بحيث يوازي الضلعَ الثالث، والحبلان مختلفان طولًا.' },
+    { id: 'two', text: 'جد في المثلّث نفسه قطعين مختلفين، كلاهما يوازي الضلع الثالث.' },
+    { id: 'big', text: 'اجعل القطع يوازي الضلع الثالث في مثلّث كلّ حبل فيه أطول من 20 م.' },
   ],
   piece: [
     { id: 'exact', text: 'اجعل منصّة مقامُ مقياسها أكبر من 1 تغطّي ساحة أكبر من 10 بلاطات بالضبط.' },
@@ -524,6 +570,24 @@ export function observe(tool, st, seen) {
       if (!C.perfect && a > 150 && courtSettled(a, tried)) put('bracket');
       if (C.left >= 20 && tried.includes(C.k)) put('most');
     }
+  } else if (tool === 'rope') {
+    // reported only after the hand moved a knot (`moved`), with the two knots `m`, `n` and the parallel cuts it made on
+    // this triangle (`found`: the values of m)
+    if (st.moved && Number.isInteger(st.m) && Number.isInteger(st.n) && ropeOf(a, b, st.m, st.n).aligned) {
+      if (a !== b) put('align');
+      if (new Set(st.found ?? []).size >= 2) put('two');
+      if (a > 20 && b > 20) put('big');
+    }
+  } else if (tool === 'rope-cross') {
+    // reported only after the hand moved a knot (`moved`), with the two SIGNED knots `m`, `n` and the parallel cuts it
+    // made on this triangle (`found`: « m:n »); the verdict is the core law's (`ropeCrossOf`)
+    if (st.moved && Number.isInteger(st.m) && Number.isInteger(st.n) && st.m !== 0 && st.n !== 0) {
+      const X = ropeCrossOf(a, b, st.m, st.n);
+      if (X.parallel && st.m < 0 && st.n < 0) put('behind');
+      const signs = new Set((st.found ?? []).map((f) => Math.sign(Number(String(f).split(':')[0]))));
+      if (X.parallel && signs.has(1) && signs.has(-1)) put('two');
+      if (X.meets && X.OI > 100) put('far');
+    }
   } else if (tool === 'piece') {
     // reported only after the hand moved the rod (`moved`), with the numerator `p` it holds; b is the denominator
     if (st.moved && Number.isInteger(st.p) && st.p > 0) {
@@ -574,6 +638,16 @@ export function luckyPair(tool, rand = Math.random) {
       return { a: k * k, b: 1 };
     }
     return { a: int(12, ah), b: 1 };
+  }
+  if (tool.id === 'rope-cross') {
+    // two ropes that share a divisor bigger than 1: a parallel cut exists on whole knots, on each side of A
+    const g = int(2, 5);
+    return { a: g * int(2, 4), b: g * int(2, 4) };
+  }
+  if (tool.id === 'rope') {
+    // two ropes that share a divisor bigger than 1: a parallel cut exists on whole knots
+    const g = int(2, 6);
+    return { a: g * int(2, 5), b: g * int(2, 5) };
   }
   if (tool.id === 'piece') {
     // a court of more than one tile — a perfect square once in four draws — and a denominator from 2

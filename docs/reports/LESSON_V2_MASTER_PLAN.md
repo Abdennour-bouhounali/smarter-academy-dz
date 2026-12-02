@@ -657,6 +657,34 @@ and its look (`NAVIGATION_REBUILD_PLAN.md`).
      the board cannot draw a lit stretch or a fraction card; the corrected copy of a sitting is not paged; lessons
      1–7's stories were not re-walked after the world changes of this lesson (one reference is owed).
 
+  27. [x] **4AM unit 9 « خاصية طالس » COMPLETE — lessons 2, 3 and 4 are v2 (2026-11-28 → 29, branch `feat/thales-pyramids`).**
+     `aksiya-talis` (the converse: keys 🔁 « two equal ratios AND the same order » and 🧭 « compare exactly »; new kind
+     `stake`, modes `plant`/`extend`; design `UNIT9_L2_AKSIYA_TALIS_DESIGN.md`), `inshaat-talis` (constructions: keys 🪢
+     equal parts, ⚖️ a ratio point inside/outside on two parallel graduated lines, 📏 a fourth proportional and a
+     hypotenuse; new kind `construct`; design `UNIT9_L3_INSHAAT_TALIS_DESIGN.md`), on a SHARED ground contract of the
+     world (a stage played from the story's data: `GAME_WORLD.md` §2ter-4), and the integration lesson
+     `wadiya-idmajiya-talis` rebuilt on the owner's absolute rule (`CLAUDE.md`: every exercise BUILT — the complete exam
+     statement beside a free 3D sandbox of its world; TWO missions: « ظلّ المئذنة » and « الكعكة تحت الغطاء »; design
+     `UNIT9_L4_WADIYA_IDMAJIYA_TALIS_DESIGN.md` v9.1). Unit 1's integration lesson lost its third mission (owner).
+     Gate A twice or more on each design, gate B twice on lessons 2–3 (`docs/reports/gates/`); walks at 1366×768:
+     every part of lessons 2 and 3 green, both missions green on paper only and in the world, lesson 1 re-walked.
+     Lesson 2's bank sheet `l3-009` (a system answered by a point, off-topic, the sitting could not draw it): the owner
+     said « remove it » (2026-11-29); the exam format's 10 sheets per level being a hard rule (`validate-exercises.mjs
+     --strict`, `EXAM_PER_LEVEL`), the id was kept and the sheet REPLACED by one on the lesson's subject (ABC, AM = 50,
+     MB = 40, AN = 63, NC = 54 mm: « not parallel », then the AN that makes them parallel — rational and choice steps
+     only), its oracle entry recomputed; the sitting walk is to be re-run on it. The integration lesson's two missions await the owner's play; weak points listed in each walk report.
+  26. [~] **4AM unit 9, lesson 1 `talis-hisab-atwal` on the world « الأهرامات » (`nile-pyramids`, branch
+     `feat/thales-pyramids`, 2026-11-24) — wave 2, the pack and the satellites; the old version deleted.** Its
+     `lesson.pack.js` (world, knowledge, coach P1 🔑 · P2 📐 · P3 🔍, board, `phone: false`), its new `lesson.config.js`
+     (modules 1–4 = the four docks and keys, ids and numbers kept), `routes.jsx` with `retiredModules`; the launch family
+     `3am.m2.r03` « النسب في المثلث » (`LAUNCH_KIT.md` §4); the instrument `rope` « الحبل والمثلّث » (`LESSON_LAB.md` §3);
+     the walk DESCRIPTOR `e2e/lessons/talis-hisab-atwal.walk.mjs` — not runnable until the world's walk handlers exist
+     (`worlds/nilePyramids.mjs`, its experiments, `gateRun.mjs`; its header lists them). Old version deleted (module
+     pages, `content/`, root knowledge, the mission scene `night-cinema`): `OLD_VERSION_TRACE_2026-11-18.md` §18.
+     `status:lesson-v2 -- --lesson talis-hisab-atwal` prints ✅ (its « walk » line counts the descriptor, NOT a walk run).
+     OPEN: no walk run, no screenshot looked at; `check:textbook` red on « know-1 » (shared with `aksiya-talis`,
+     defects D40); the world agents' `world/evidence.test.js` still reads its own stand-in config (to point at the new
+     `LESSON_CONFIG`).
   25. [x] **4AM unit 2, lesson 2 `natiqa-ghayr-natiqa` is v2 (2026-11-21)** — three keys built on what is NEW for him
      (design: `ROOTS_WORLD_PLAN.md` §12; the skill's §0ter): a terrace of courts he sorts by trying, a pursuit in
      fractions on the court of 2 (experiment kind `chase`), the middle mark that decides the rounded value. The world

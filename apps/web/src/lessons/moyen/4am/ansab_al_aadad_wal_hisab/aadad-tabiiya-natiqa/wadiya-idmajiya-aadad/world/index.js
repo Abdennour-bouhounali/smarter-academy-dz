@@ -1,10 +1,9 @@
 /**
  * THE CONTENT of « أدمج تعلّماتي » (unit 1) for its world « جزيرة المهمّات » (`gameworld/missionIsle`,
- * `docs/reports/INTEGRATION_LESSON_PLAN.md` §4): NOT a lesson of keys — three missions on the BEM's integration
- * situation, the unit's recap, and its bank as training exams. Named in the lesson's pack (`lesson.pack.js`).
+ * `docs/reports/INTEGRATION_LESSON_PLAN.md` §4): NOT a lesson of keys — TWO missions on the BEM's integration
+ * situation (owner, 2026-11-29: two missions per integration lesson; the bank's card, mission 3, is deleted), the unit's
+ * recap, and its bank as training exams. Named in the lesson's pack (`lesson.pack.js`).
  *   missions   the two situations played in the depot (data: `../missions/`), in order
- *   bank       mission 3: a sheet of the lesson's bank the world serves in exam form (the kit's sitting, its level 5:
- *              « الوضعيّة الإدماجيّة ») — its first try is evidence, re-judged by the server
  *   endless    the unit's endless game (`./endless.js`): rounds from 1AM content up to the unit's last lesson
  *   recap      the unit's lessons, in order: the island shows the rules of each (their worlds' tablets) — a rule the
  *              student has not forged keeps its name hidden
@@ -26,12 +25,6 @@ export const lesson = {
   rules: {},
   keysFromModules: () => [],
   missions: [BEM_2022, BEM_2020],
-  bank: {
-    id: 'bank-sheet',
-    level: 5,
-    title: 'المهمّة 3',
-    sub: 'وضعية إدماجية من تمارين الوحدة، في ورقة امتحان: وحدك.',
-  },
   recap: [
     { id: 'qasim-adad-tabii', title: 'قاسم لعدد طبيعي' },
     { id: 'qawasim-adad-tabii', title: 'قواسم عدد طبيعي' },
@@ -45,7 +38,7 @@ export const lesson = {
   /** « سباق الأعداد »: the endless game of the unit, a door of the home — a game, never evidence. */
   endless,
   sittings,
-  journey: createJourney({ keys: [], ladder, levels: LEVELS, stages: 3, cards: 0 }),
+  journey: createJourney({ keys: [], ladder, levels: LEVELS, stages: 2, cards: 0 }),
   /** Missions 1 and 2 are never evidence (plan §5); the sitting sends its own (`sittings.sheetOf`). */
   evidence: { payloadOf: () => null, verify: () => false },
   cards: { ofKey: {}, ofExercise: {}, fallback: null },

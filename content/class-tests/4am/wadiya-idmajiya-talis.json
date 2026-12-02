@@ -1,0 +1,329 @@
+{
+  "_comment": "« حصّة القسم » — the DEFAULT class tests of « أدمج تعلّماتي », the last lesson of 4AM unit « خاصية طالس » (docs/architecture/CLASS_SESSION.md; design docs/reports/UNIT9_L4_WADIYA_IDMAJIYA_TALIS_DESIGN.md §6). Not a lesson of keys: the hour is ONE mission solved by the class on paper. `start` asks what the missions need (a length with a piece of a side given, the fourth proportional of a stick and a tree, the square of a hypotenuse, the butterfly, the three equal ratios, the piece's trap, an enlargement), then two questions of the unit's tools inside the missions (`teaser`: the height of a cylinder in a cone from its radius — mission 2; the unknown part of a side — the unit's equation, SI = SO − h in mission 2; asked again at the end with other numbers and the same answer). `end` closes on the unit's tools inside situations: the piece, the fourth proportional, the cylinder's radius from its height (the line of `thalesOf` that takes a length from the vertex as the side less its piece, s = b − p), the coefficient turned back, the butterfly's ratios. The converse has no check type: it stays in the memo. The cylinder in a cone is a nested `thales` configuration of its axial section: vertex S, s = [SI, SM, IM], b = [SO, SA, OA], p = [IO, MA]. Items: 4am.m2.r01 (Thalès), 3am.m1.r08 (the fourth proportional), 3am.m4.r03 (Pythagoras). A number answer is a whole number (the board's keypad has digits only): a decimal answer is asked as a choice. The numbers are the platform's own: no pair of the lesson's exercise bank, none of another lesson's story (scripts/lesson-bank-numbers.mjs). Every question carries a `check` from which its answer is RE-COMPUTED by a test (defaultTests.test.js). A class test never changes a student's progress.",
+  "lesson": "wadiya-idmajiya-talis",
+  "grade": "4am",
+  "version": 1,
+  "start": [
+    {
+      "id": "s1",
+      "item": "4am.m2.r01",
+      "kind": "choice",
+      "text": "في المثلث $ABC$ ، النقطة $M$ من $[AB]$ والنقطة $N$ من $[AC]$ ، و $(MN) \\parallel (BC)$ . $AM = 14$ و $MB = 6$ و $BC = 45$ . ما طول $MN$ ؟",
+      "options": ["$13{,}5$", "$31{,}5$", "$39$"],
+      "answer": 1,
+      "check": {
+        "type": "thales",
+        "s": ["14", null, null],
+        "p": ["6", null],
+        "b": [null, null, "45"],
+        "ask": "s3"
+      }
+    },
+    {
+      "id": "s2",
+      "item": "3am.m1.r08",
+      "kind": "number",
+      "text": "عصا شاقولية طولها $1{,}4\\,\\mathrm{m}$ وظلّها $2{,}1\\,\\mathrm{m}$ ، وظلّ شجرة في اللحظة نفسها $9\\,\\mathrm{m}$ . ارتفاع الشجرة $x$ يحقّق $\\dfrac{1{,}4}{2{,}1} = \\dfrac{x}{9}$ . احسب $x$ .",
+      "answer": 6,
+      "check": {
+        "type": "fourth",
+        "a": "1,4",
+        "b": "2,1",
+        "c": "9",
+        "at": "num"
+      }
+    },
+    {
+      "id": "s3",
+      "item": "3am.m4.r03",
+      "kind": "number",
+      "text": "$ABC$ مثلث قائم في $A$ ، حيث $AB = 20$ و $AC = 21$ . احسب $BC^2$ .",
+      "answer": 841,
+      "check": {
+        "type": "pythagoras",
+        "a": 20,
+        "b": 21
+      }
+    },
+    {
+      "id": "s4",
+      "item": "4am.m2.r01",
+      "kind": "number",
+      "text": "النقط $A$ و $O$ و $C$ على استقامة واحدة، والنقط $B$ و $O$ و $D$ على استقامة واحدة، و $(AB) \\parallel (CD)$ . $OA = 16$ و $AB = 20$ و $OC = 28$ . احسب $CD$ .",
+      "answer": 35,
+      "check": {
+        "type": "thales",
+        "butterfly": true,
+        "s": ["16", null, "20"],
+        "b": ["28", null, null],
+        "ask": "b3"
+      }
+    },
+    {
+      "id": "s5",
+      "item": "4am.m2.r01",
+      "kind": "choice",
+      "text": "في المثلث $SKW$ ، النقطة $L$ من $[SK]$ والنقطة $E$ من $[SW]$ ، و $(LE) \\parallel (KW)$ . أيّ كتابة صحيحة؟",
+      "options": [
+        "$\\dfrac{SL}{LK} = \\dfrac{SE}{EW} = \\dfrac{LE}{KW}$",
+        "$\\dfrac{SL}{SK} = \\dfrac{SW}{SE} = \\dfrac{LE}{KW}$",
+        "$\\dfrac{SL}{SK} = \\dfrac{SE}{SW} = \\dfrac{LE}{KW}$"
+      ],
+      "answer": 2,
+      "check": {
+        "type": "thalesRatios",
+        "vertex": "S",
+        "lines": [
+          ["L", "K"],
+          ["E", "W"]
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "item": "4am.m2.r01",
+      "kind": "truefalse",
+      "text": "في المثلث $ABC$ ، النقطة $M$ من $[AB]$ والنقطة $N$ من $[AC]$ ، و $(MN) \\parallel (BC)$ . $AM = 12$ و $AB = 30$ و $AC = 35$ ، إذن $AN = 21$ .",
+      "answer": false,
+      "check": {
+        "type": "thales",
+        "s": ["12", null, null],
+        "b": ["30", "35", null],
+        "ask": "s2",
+        "claim": "21"
+      }
+    },
+    {
+      "id": "s7",
+      "item": "4am.m2.r01",
+      "kind": "truefalse",
+      "text": "المثلثان $ABC$ و $AEF$ في وضعية طالس، $E$ على $(AB)$ و $F$ على $(AC)$ ، مع $AB = 14$ و $AE = 21$ . المثلث $AEF$ تكبير للمثلث $ABC$ .",
+      "answer": true,
+      "check": {
+        "type": "scale",
+        "from": ["14"],
+        "to": ["21"],
+        "ask": "kind",
+        "says": "تكبير"
+      }
+    },
+    {
+      "id": "s8",
+      "item": "4am.m2.r01",
+      "kind": "number",
+      "teaser": true,
+      "text": "أسطوانة دوران داخل مخروط دوران رأسه $S$ ، قاعدتها على قاعدته. في المقطع المحوري: $O$ مركز قاعدة المخروط و $A$ على دائرتها، و $I$ مركز القاعدة العليا للأسطوانة و $M$ على دائرتها، $M$ من $[SA]$ و $(IM) \\parallel (OA)$ . $SO = 24$ و $OA = 8$ و $IM = 5$ . احسب ارتفاع الأسطوانة $IO$ .",
+      "answer": 9,
+      "check": {
+        "type": "thales",
+        "s": [null, null, "5"],
+        "b": ["24", null, "8"],
+        "ask": "p1"
+      }
+    },
+    {
+      "id": "s9",
+      "item": "4am.m2.r01",
+      "kind": "number",
+      "teaser": true,
+      "text": "النقطة $E$ من $[SM]$ والنقطة $F$ من $[SN]$ ، و $(EF) \\parallel (MN)$ . $SE = 10$ و $EF = 4$ و $MN = 14$ . احسب $EM$ .",
+      "answer": 25,
+      "check": {
+        "type": "thales",
+        "s": ["10", null, "4"],
+        "b": [null, null, "14"],
+        "ask": "p1"
+      }
+    }
+  ],
+  "end": [
+    {
+      "id": "e1",
+      "item": "4am.m2.r01",
+      "kind": "number",
+      "text": "في المثلث $ABC$ ، النقطة $M$ من $[AB]$ والنقطة $N$ من $[AC]$ ، و $(MN) \\parallel (BC)$ . $AM = 15$ و $MB = 6$ و $BC = 42$ . احسب $MN$ .",
+      "answer": 30,
+      "check": {
+        "type": "thales",
+        "s": ["15", null, null],
+        "p": ["6", null],
+        "b": [null, null, "42"],
+        "ask": "s3"
+      }
+    },
+    {
+      "id": "e2",
+      "item": "3am.m1.r08",
+      "kind": "choice",
+      "text": "ما قيمة $x$ في المساواة $\\dfrac{1{,}5}{2{,}5} = \\dfrac{x}{14}$ ؟",
+      "options": ["$8{,}4$", "$13$", "$5{,}6$"],
+      "answer": 0,
+      "check": {
+        "type": "fourth",
+        "a": "1,5",
+        "b": "2,5",
+        "c": "14",
+        "at": "num"
+      }
+    },
+    {
+      "id": "e3",
+      "item": "4am.m2.r01",
+      "kind": "number",
+      "pairOf": "s8",
+      "text": "أسطوانة دوران داخل مخروط دوران رأسه $S$ ، قاعدتها على قاعدته. في المقطع المحوري: $O$ مركز قاعدة المخروط و $A$ على دائرتها، و $I$ مركز القاعدة العليا للأسطوانة و $M$ على دائرتها، $M$ من $[SA]$ و $(IM) \\parallel (OA)$ . $SO = 15$ و $OA = 10$ و $IM = 4$ . احسب ارتفاع الأسطوانة $IO$ .",
+      "answer": 9,
+      "check": {
+        "type": "thales",
+        "s": [null, null, "4"],
+        "b": ["15", null, "10"],
+        "ask": "p1"
+      }
+    },
+    {
+      "id": "e4",
+      "item": "4am.m2.r01",
+      "kind": "number",
+      "text": "أسطوانة دوران داخل مخروط دوران رأسه $S$ ، قاعدتها على قاعدته. في المقطع المحوري: $O$ مركز قاعدة المخروط و $A$ على دائرتها، و $I$ مركز القاعدة العليا للأسطوانة و $M$ على دائرتها، $M$ من $[SA]$ و $(IM) \\parallel (OA)$ . $SO = 21$ و $OA = 9$ و $IO = 14$ . احسب نصف قطر الأسطوانة $IM$ .",
+      "answer": 3,
+      "check": {
+        "type": "thales",
+        "b": ["21", null, "9"],
+        "p": ["14", null],
+        "s": [null, null, null],
+        "ask": "s3"
+      }
+    },
+    {
+      "id": "e5",
+      "item": "4am.m2.r01",
+      "kind": "truefalse",
+      "text": "أسطوانة دوران داخل مخروط دوران رأسه $S$ ، قاعدتها على قاعدته. في المقطع المحوري: $O$ مركز قاعدة المخروط و $A$ على دائرتها، و $I$ مركز القاعدة العليا للأسطوانة و $M$ على دائرتها، $M$ من $[SA]$ و $(IM) \\parallel (OA)$ . $SO = 16$ و $OA = 6$ و $IO = 4$ ، إذن نصف قطر الأسطوانة $IM = 8$ .",
+      "answer": false,
+      "check": {
+        "type": "thales",
+        "b": ["16", null, "6"],
+        "p": ["4", null],
+        "s": [null, null, null],
+        "ask": "s3",
+        "claim": "8"
+      }
+    },
+    {
+      "id": "e6",
+      "item": "4am.m2.r01",
+      "kind": "number",
+      "pairOf": "s9",
+      "text": "النقطة $E$ من $[SM]$ والنقطة $F$ من $[SN]$ ، و $(EF) \\parallel (MN)$ . $SE = 5$ و $EF = 2$ و $MN = 12$ . احسب $EM$ .",
+      "answer": 25,
+      "check": {
+        "type": "thales",
+        "s": ["5", null, "2"],
+        "b": [null, null, "12"],
+        "ask": "p1"
+      }
+    },
+    {
+      "id": "e7",
+      "item": "4am.m2.r01",
+      "kind": "truefalse",
+      "text": "معامل التناسبية الذي يحوّل المثلث $ABC$ إلى المثلث $AMN$ هو $\\dfrac{4}{9}$ ، إذن المعامل الذي يحوّل المثلث $AMN$ إلى المثلث $ABC$ هو $\\dfrac{9}{4}$ .",
+      "answer": true,
+      "check": {
+        "type": "scale",
+        "k": "4/9",
+        "ask": "back",
+        "claim": "9/4"
+      }
+    },
+    {
+      "id": "e8",
+      "item": "4am.m2.r01",
+      "kind": "choice",
+      "text": "النقط $B$ و $O$ و $D$ على استقامة واحدة، والنقط $C$ و $O$ و $E$ على استقامة واحدة، و $(BC) \\parallel (DE)$ . أيّ كتابة صحيحة؟",
+      "options": [
+        "$\\dfrac{OD}{OC} = \\dfrac{OE}{OB} = \\dfrac{DE}{BC}$",
+        "$\\dfrac{OD}{OB} = \\dfrac{OE}{OC} = \\dfrac{DE}{BC}$",
+        "$\\dfrac{OD}{BD} = \\dfrac{OE}{CE} = \\dfrac{DE}{BC}$"
+      ],
+      "answer": 1,
+      "check": {
+        "type": "thalesRatios",
+        "vertex": "O",
+        "lines": [
+          ["B", "D"],
+          ["C", "E"]
+        ]
+      }
+    }
+  ],
+  "pool": [
+    {
+      "id": "p1",
+      "item": "4am.m2.r01",
+      "kind": "number",
+      "text": "في المثلث $ABC$ ، النقطة $M$ من $[AB]$ والنقطة $N$ من $[AC]$ ، و $(MN) \\parallel (BC)$ . $AM = 8$ و $MB = 12$ و $BC = 25$ . احسب $MN$ .",
+      "answer": 10,
+      "check": {
+        "type": "thales",
+        "s": ["8", null, null],
+        "p": ["12", null],
+        "b": [null, null, "25"],
+        "ask": "s3"
+      }
+    },
+    {
+      "id": "p2",
+      "item": "3am.m1.r08",
+      "kind": "number",
+      "text": "ما قيمة $x$ في المساواة $\\dfrac{2{,}4}{3} = \\dfrac{x}{15}$ ؟",
+      "answer": 12,
+      "check": {
+        "type": "fourth",
+        "a": "2,4",
+        "b": "3",
+        "c": "15",
+        "at": "num"
+      }
+    },
+    {
+      "id": "p3",
+      "item": "4am.m2.r01",
+      "kind": "number",
+      "text": "أسطوانة دوران داخل مخروط دوران رأسه $S$ ، قاعدتها على قاعدته. في المقطع المحوري: $O$ مركز قاعدة المخروط و $A$ على دائرتها، و $I$ مركز القاعدة العليا للأسطوانة و $M$ على دائرتها، $M$ من $[SA]$ و $(IM) \\parallel (OA)$ . $SO = 30$ و $OA = 12$ و $IM = 8$ . احسب ارتفاع الأسطوانة $IO$ .",
+      "answer": 10,
+      "check": {
+        "type": "thales",
+        "s": [null, null, "8"],
+        "b": ["30", null, "12"],
+        "ask": "p1"
+      }
+    },
+    {
+      "id": "p4",
+      "item": "4am.m2.r01",
+      "kind": "number",
+      "text": "النقط $A$ و $O$ و $C$ على استقامة واحدة، والنقط $B$ و $O$ و $D$ على استقامة واحدة، و $(AB) \\parallel (CD)$ . $OA = 9$ و $AB = 12$ و $OC = 33$ . احسب $CD$ .",
+      "answer": 44,
+      "check": {
+        "type": "thales",
+        "butterfly": true,
+        "s": ["9", null, "12"],
+        "b": ["33", null, null],
+        "ask": "b3"
+      }
+    },
+    {
+      "id": "p5",
+      "item": "3am.m4.r03",
+      "kind": "number",
+      "text": "$EFG$ مثلث قائم في $E$ ، حيث $EF = 8$ و $EG = 15$ . ما قيمة $FG^2$ ؟",
+      "answer": 289,
+      "check": {
+        "type": "pythagoras",
+        "a": 8,
+        "b": 15
+      }
+    }
+  ]
+}

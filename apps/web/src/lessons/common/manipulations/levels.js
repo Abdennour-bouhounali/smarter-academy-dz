@@ -284,14 +284,6 @@ export const LEVELS = Object.freeze({
     beginner: { numbers: { AB: 4, AC: 5, BC: 3, mode: 'projector' }, ...P },
     advanced: { numbers: { AB: 6, AC: 7, BC: 6.1, ABp: 3.2, mode: 'projector|butterfly' }, ...T('act-1') },
   },
-  // Le niveau à bulle. مبتدئ : l'échelle double aux montants inégaux (AB = 6, AC = 9, une encoche par unité) — deux
-  // planches de niveau (1/3 et 2/3, aucune au milieu, pour que « les milieux » soit réfutable) ; متقدم (نشاط 2) : le
-  // tréteau en X, deux droites sécantes graduées des DEUX côtés de A (AB = 9, AC = 12 : l'élève calcule le tiers,
-  // 3 et 4, aucune position proposée), le rapport 1/3 imposé, les trois figures des élèves dont l'ordre inversé.
-  'parallel-level': {
-    beginner: { numbers: { AB: 6, AC: 9, mode: 'ladder' }, ...P },
-    advanced: { numbers: { AB: 9, AC: 12, ratio: '1/3', mode: 'crossing' }, ...T('act-2') },
-  },
   // L'éventail. مبتدئ : [AB] en 3 parts égales ; متقدم (طرائق ص 109) : le point M de [AB] tel que MA/MB = 3/2.
   'segment-divider': {
     beginner: { numbers: { parts: 3, mode: 'equal' }, ...P },

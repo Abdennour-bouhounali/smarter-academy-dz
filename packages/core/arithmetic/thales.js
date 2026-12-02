@@ -164,3 +164,43 @@ export function rounded(p, digits = 1) {
   const s = (Math.round(x * 10 ** digits) / 10 ** digits).toFixed(digits);
   return s.replace('.', ',');
 }
+
+/**
+ * Où se coupent (BC) et (B′C′) — la même convention d'abscisses signées que `converse` (B, B′ sur (d) ; C, C′ sur
+ * (d′)). Un point du plan s'écrit x·u + y·v (u, v : les vecteurs unitaires de (d) et (d′), l'angle n'y entre pas) ;
+ * (BC) a pour équation x/b + y/c = 1 et (B′C′) x/b′ + y/c′ = 1. Renvoie le point { x, y } EXACT, ou null quand les
+ * deux droites sont parallèles (b′/b = c′/c signés — confondues comprises) : jamais d'arrondi, jamais d'infini.
+ *   meet({ b: 22, bp: 36, c: 33, cp: 42 }) → { x: −27, y: 147/2 }   (I = −27 u + 73,5 v)
+ * Sa distance au sommet dépend de l'angle : AI² = x² + y² + 2xy·cos Â (`meetDistance2`).
+ */
+export function meet({ b, bp, c, cp }) {
+  [b, bp, c, cp].forEach((p, i) => { if (isZero(F(p))) throw new Error(`meet: ${['b', 'bp', 'c', 'cp'][i]} doit différer de A`); });
+  const det = sub(mul(F(c), F(bp)), mul(F(b), F(cp)));
+  if (isZero(det)) return null;
+  return Object.freeze({
+    x: div(mul(mul(F(b), F(bp)), sub(F(c), F(cp))), det),
+    y: div(mul(mul(F(c), F(cp)), sub(F(bp), F(b))), det),
+  });
+}
+
+/** Le carré de la distance du sommet A au point x·u + y·v, l'angle (u, v) donné par son cosinus (exact). */
+export const meetDistance2 = ({ x, y }, cos) => add(add(mul(F(x), F(x)), mul(F(y), F(y))), mul(mul(frac(2), mul(F(x), F(y))), F(cos)));
+
+/**
+ * LE VERDICT DU CORDEAU PORTÉ (la réciproque montrée, jamais décrétée) : le cordeau tendu d'équerre de B′ jusqu'à la
+ * droite (BC), porté parallèlement à lui-même jusqu'en C′. `first` et `second` sont les écarts SIGNÉS de B′ et de C′ à
+ * (BC), en fraction de l'écart du sommet A (1 − b′/b et 1 − c′/c) : même signe et même grandeur → 'on' (le bout tombe
+ * sur la droite : (B′C′) // (BC), exactement quand `converse(...).parallel`) ; même signe et C′ plus loin → 'short' (le
+ * bout s'arrête avant la droite) ; C′ plus près, sur la droite ou de l'autre côté → 'over' (le bout la dépasse).
+ *   carry({ b: 55, bp: 30, c: 88, cp: 48 }) → 'on' ;  cp: 19 → 'short' ;  cp: 63 → 'over' ;  cp: −48 → 'short'
+ */
+export function carry({ b, bp, c, cp }) {
+  if (isZero(F(b)) || isZero(F(c))) throw new Error('carry: B et C doivent différer de A');
+  const first = sub(frac(1), div(F(bp), F(b)));
+  const second = sub(frac(1), div(F(cp), F(c)));
+  const s1 = sign(first);
+  const s2 = sign(second);
+  const far = cmp(abs(second), abs(first));
+  const fact = s1 !== 0 && s1 === s2 ? (far === 0 ? 'on' : far > 0 ? 'short' : 'over') : eq(first, second) ? 'on' : 'over';
+  return Object.freeze({ fact, first, second });
+}

@@ -77,6 +77,8 @@ const SPACE = '[ \\u00a0\\u202f]';
 const LATEX_GAP = String.raw`(?:\s|\\[,;:! ]|~)*`;
 const MATH_END_TEXT = new RegExp(String.raw`${LATEX_GAP}\\(?:text|mathrm)\{\s*DA\s*\}${LATEX_GAP}$`);
 const MATH_END_NUM = new RegExp(String.raw`(\d)${LATEX_GAP}DA${LATEX_GAP}$`);
+/** DA set off by an explicit LaTeX space at the END of a formula is a UNIT, whatever stands before it (`\times x\,DA`, bank of « أدمج تعلّماتي » unit 9): a name is never spaced off. */
+const MATH_END_GAP = /(?:\\[,;:!]|~)\s*DA\s*$/;
 const MATH_TEXT = /\\(?:text|mathrm)\{\s*DA\s*\}/g;
 const MATH_NUM = new RegExp(String.raw`(\d)${LATEX_GAP}DA(?![A-Za-z])`, 'g');
 const WORDS_AMOUNT = new RegExp(`(?<![\\d])(\\d{1,3}(?:${SPACE}\\d{3})+|\\d+)${SPACE}*DA(?![A-Za-z])`, 'g');
@@ -99,6 +101,9 @@ export function cashDj(text) {
           unit = ` ${DJ}`;
         } else if (MATH_END_NUM.test(body)) {
           body = body.replace(MATH_END_NUM, '$1');
+          unit = ` ${DJ}`;
+        } else if (MATH_END_GAP.test(body)) {
+          body = body.replace(MATH_END_GAP, '');
           unit = ` ${DJ}`;
         }
         body = body.replace(MATH_TEXT, `\\text{ ${DJ}}`).replace(MATH_NUM, `$1\\text{ ${DJ}}`);
@@ -179,6 +184,8 @@ function fromBank(ex, i, keyOf = {}) {
     minutes: ex.metadata?.estimatedMinutes ?? 5,
     statement: shown(ex.statement?.content ?? ''),
     formulas: (ex.statement?.formulas ?? []).map(shown),
+    // the figure as the bank draws it (the practice space's StatementFigure): its letters and lengths are never rewritten
+    figure: ex.statement?.figure ?? null,
     table: ex.statement?.table
       ? {
           ...ex.statement.table,
@@ -440,8 +447,18 @@ export function createBankSittings({ lesson, levels = BANK_LEVELS, load = loadFr
   };
 }
 
-/** The rule key of each الكفاءة code of a lesson, from its pack (`keys` and `evidence.learningPointOf`). */
-export const keysOfPoints = (lessonCode, { keys = [], evidence } = {}) =>
-  Object.fromEntries(
-    keys.map((k) => [evidence?.learningPointOf?.(lessonCode, k), k]).filter(([code]) => Boolean(code)),
-  );
+/**
+ * The rule key of each الكفاءة code of a lesson, from its pack (`keys` and `evidence.learningPointOf`). When several keys
+ * prove the same الكفاءة, the code names the FIRST of them in the order of the story — the key that forges it (2026-11-24,
+ * lesson 1 of unit 9: 📐 and 🦋 both prove P2, a P2 sheet's review card is 📐's); until then the last one won
+ * (the 1AM Euclidean division, the only other lesson with two keys on one الكفاءة, now reviews P1 on `majmuaat-kamila` and P2
+ * on `baqi-asghar`). The question's key decides the card a missed sheet opens (`weakKinds` → `lesson.cards.ofKey`).
+ */
+export function keysOfPoints(lessonCode, { keys = [], evidence } = {}) {
+  const out = {};
+  for (const k of keys) {
+    const code = evidence?.learningPointOf?.(lessonCode, k);
+    if (code && !(code in out)) out[code] = k;
+  }
+  return out;
+}

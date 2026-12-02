@@ -49,19 +49,20 @@ export const LESSON_PACK = {
 | `knowledge` | the lesson's knowledge sheets (`LESSON_KNOWLEDGE`) and its map (`KNOWLEDGE_GRAPH`, same file) — the lesson's ONLY knowledge source (§2). A rebuilt lesson writes it in `world/knowledge.js`; the two pilots keep it in their root `knowledge.jsx` (imported by their `world/knowledge.js`) | « بطاقة المعارف » on the board, the exam coach, the world's « خريطة المعارف » (through `world.content`) |
 | `coach` | `{ <الكفاءة>: <knowledge item id> }` — the sheet « مدرّب الامتحان » reminds; needs `knowledge` | `features/practice/exam/examCoach.js` |
 | `board` | « حصّة القسم »: the lesson on the board (`script`) and its written memo (`memo`) — both or none. The teacher's card shows « في القسم » only for a lesson that has it; a class session with the tests alone, without a script, cannot be declared (the old `classSession: true` of the config is gone) | `boardLessons.js`, `ClassSessionPage`, `LessonMemoPage`, the teacher's card |
+| `revision` | « صفحة المراجعة », the lesson on one scrolling page (`REVISION_PAGE.md`) | `features/revision`, the world's title screen, the teacher's tools |
 
 Rules:
 
 - **A data module without a static import** — Node reads it. Everything heavy is behind `() => import()` that resolves to
   the thing itself (the script, not its module).
 - **The flags are generated.** `node scripts/generate-lesson-index.mjs` (`npm run generate:lesson-index`) reads every
-  pack and writes `pack: { phone?, world?, knowledge?, coach?, board? }` on the lesson's line of
+  pack and writes `pack: { phone?, world?, knowledge?, coach?, board?, revision? }` on the lesson's line of
   `lessons/lessonIndex.generated.json`. The entry bundle asks the flags (`registry.js › lessonPackFlags(id)`,
   `lessonsWithPack(flag)`) and loads nothing. `check:lesson-index` (in `check:lessons` and CI) fails when a pack changed
   and the index did not; the generator refuses an unknown key, a wrong shape, an id that is not the folder's.
 - **A page asks for ONE part**: `lessons/lessonPack.js › loadPackPart(lessonId, part)` or, in a component,
   `usePackPart(lessonId, part)` — `undefined` while it loads, `null` when the lesson has none. Parts: `world`,
-  `knowledge`, `coach`, `script`, `memo`. Never import a lesson's file by its path from shared code.
+  `knowledge`, `coach`, `script`, `memo`, `revision`. Never import a lesson's file by its path from shared code.
 - **Tests**: `lessons/lessonPack.test.js` loads every pack of the index and every part it names, and FAILS when shared
   code (`lessons/common`, `features`, `components`, `services`, `utils`, `hooks`, `contexts`) names a lesson that has a
   pack — the one exception is the instrument tags of `lessonlab/registry.js`. A lesson's own tests import its files
@@ -95,14 +96,21 @@ The server holds no code of a lesson's game. An answer that counts toward a ال
 the question and what the student wrote) to `POST /lessons/{code}/game-evidence`, and `Domain/GameWorld/ClaimVerifier.php`
 re-computes its verdict from the numbers alone. The kinds of claim (`division`, `product`, `phrase`, `sure`,
 `containers`, `pair`, `divisors`, `stop`, `divisible`, `bracket`, `fullNeeded`, `pgcd`, `coprime`, `commonDivisor`,
-`fraction`) are statements about natural numbers — they belong to no lesson. Each states the WHOLE answer (e.g. `bracket`:
+`fraction`, `scale`) are statements about natural numbers — they belong to no lesson. Each states the WHOLE answer (e.g. `bracket`:
 b × lo ≤ a < b × hi with hi = lo + 1; `fullNeeded`: full = ⌊a ÷ b⌋ and need = ⌈a ÷ b⌉; `pgcd`: g = PGCD(a ; b), a and b
 not both 0; `coprime`: `says` = (PGCD = 1); `commonDivisor`: d ≥ 1 divides a and b — with the option `notOne: true` (2026-11-20, for `awwaliyan-fima-baynahuma`'s
 witness ❌), d ≥ 2: a common divisor OTHER THAN 1, so the answer d = 1 is a false claim; `fraction` (a/b given, p/q written):
 a × q = p × b, b and q > 0, and PGCD(p ; q) = 1 unless `reduced: false` — with the option `op` (2026-11-20, for
 `ikhtizal-kasr`'s « result of a calculation in irreducible form »), the claim also carries the calculation `x/y op z/w`
 (`op` ∈ `'+'`, `'-'`, `'*'`; x, y, z, w naturals ≤ 10^6, y and w > 0) and a/b must EQUAL its result, computed on each side
-(the irreducible forms compared; a negative result is false) — the server then trusts neither the browser's a/b nor p/q). The kinds from `bracket` on admit only naturals ≤ 10^6 on both sides.
+(the irreducible forms compared; a negative result is false) — the server then trusts neither the browser's a/b nor p/q);
+`scale` (2026-11-24, K-c of `PYRAMIDS_WORLD_PLAN.md`, the geometry keys): the lengths of triangle (1) `from` and their
+partners in (2) `to` (1 to 6 pairs, naturals ≥ 1 in ONE unit for the claim — a decimal length is sent in a smaller unit,
+42,5 and 68 as 85 and 136 halves: `kit/claims.js › scaleClaim` reads « 42,5 » exactly and does it), and the student's
+k = p/q (p, q > 0, any equal writing): from[i] × p = to[i] × q for EVERY pair; with `says` (`'enlargement'` |
+`'reduction'`) his word must be the one k gives (k > 1 an enlargement, k < 1 a reduction, k = 1 neither — a present
+`says` that is null or another string is false). A ratio or a fourth proportional is the `fraction` kind, not a new one.
+The kinds from `bracket` on admit only naturals ≤ 10^6 on both sides.
 
 - A lesson says, in its `world/evidence.js`, WHICH claim each of its answers makes and which الكفاءة each key proves
   (`createEvidence({ grade, points })`); the verdict is the kit's `kit/claims.js › verifyClaim`.
@@ -223,7 +231,7 @@ for a lesson whose pack has a world (`LessonModuleChips`), and « واصل » / 
 **The old version is deleted when the lesson becomes v2** (owner, 2026-11-18: « for each lesson that is updated to the
 gaming version, delete the old version »; decision D3). Done for `qasim-adad-tabii`, `qawasim-adad-tabii`,
 `khawass-qawasim`, then (same day) the 1AM `qisma-iqlidiya-baqi`, `qawaid-qabiliyat-qisma` and the 2AM
-`qisma-iqlidiya-hasr`, then (2026-11-19) the 4AM `qasim-mushtarak-akbar` (lesson 4, with its mission scene `flower-shop`) `tayin-pgcd` (lesson 5, with its mission scene `school-bags`) and `bahth-pgcd` (lesson 6, with its mission scene `sewing-workshop`), then (2026-11-20) `awwaliyan-fima-baynahuma` (lesson 7, with its mission scene `math-club`) and `ikhtizal-kasr` (lesson 8, with its mission scene `bakery`; the unit's last ordinary lesson on the mission player — only the synthesis `wadiya-idmajiya-aadad` stays on it), then (2026-11-21) the first lesson of unit 2 `jidhr-tarbii` (world `root-courts`, with its mission scene `garden-bed`) and its lesson 2 `natiqa-ghayr-natiqa` (same world, with its mission scene `carpet-loom`) — with the unit's `_unit/prepDiagnostic.jsx` and `_unit/moduleContext.js` when no lesson of the unit
+`qisma-iqlidiya-hasr`, then (2026-11-19) the 4AM `qasim-mushtarak-akbar` (lesson 4, with its mission scene `flower-shop`) `tayin-pgcd` (lesson 5, with its mission scene `school-bags`) and `bahth-pgcd` (lesson 6, with its mission scene `sewing-workshop`), then (2026-11-20) `awwaliyan-fima-baynahuma` (lesson 7, with its mission scene `math-club`) and `ikhtizal-kasr` (lesson 8, with its mission scene `bakery`; the unit's last ordinary lesson on the mission player — only the synthesis `wadiya-idmajiya-aadad` stays on it), then (2026-11-21) the first lesson of unit 2 `jidhr-tarbii` (world `root-courts`, with its mission scene `garden-bed`) and its lesson 2 `natiqa-ghayr-natiqa` (same world, with its mission scene `carpet-loom`), then (2026-11-24) the first lesson of unit 9 `talis-hisab-atwal` (world `nile-pyramids`, with its mission scene `night-cinema` and the four pieces of `thalesSceneKit.jsx` only it drew) — with the unit's `_unit/prepDiagnostic.jsx` and `_unit/moduleContext.js` when no lesson of the unit
 still has a module page (1AM `darb-qisma-ashriya`); the trace of every reader: `docs/reports/OLD_VERSION_TRACE_2026-11-18.md`. What goes, in the same
 commit as the conversion:
 
@@ -246,6 +254,34 @@ its الكفاءات coverage from `world/evidence.js › POINTS` (the final tes
 gone. At the next deploy the content registry retires (`retired_at`, never deleted) the final-test items of the deleted
 « إختبار أولي » — follow-up 1 of the trace.
 
+## 2bis. Where a student lands (owner, 2026-11-26 on the French platform; ported 2026-11-28)
+
+- **The lesson's address is the STUDENT'S HOME of the lesson** (`features/lessonHome/LessonHome.jsx`, drawn by
+  `LessonIndex` for a student of a lesson whose pack has a world): one plain page, right to left, in the look of the
+  teacher's lesson page — the way into the world in huge (« ادخل عالم الدرس » / « واصل المغامرة »), a status line read
+  with no world loaded, then « وفي هذا الدرس أيضًا »: « فضاء التدريب », « خريطة المعارف » (when the pack has
+  `knowledge`), « صفحة المراجعة » (an account whose lesson has the page), « مختبري » (`lessonlab › hasLab`), « ملخّص
+  الوحدة » (once the unit has its summary), then « ما ستُحسن فعله ». Dev builds: `/__qa/lesson-home/:lessonId`.
+- **The world is one step further, at `?world=1`** (`lessons/lessonEntry.js` says it, for the home, the loading screen
+  `LessonWaiting`, the route boundary and the walks — `e2e/lib/lessonWalk/load.mjs`). The query words are ASCII (France:
+  `?monde=1`). Leaving the world (`exitTo`) comes back to this home, no longer to the catalogue. A teacher's preview
+  (`?apercu=eleve`) still opens the world directly, and leaves it for his page.
+- **The lesson's tools open WITH NO WORLD**: « فضاء التدريب », « خريطة المعارف » and « مختبري » are on the home AND on
+  the world's title screen. From the home they are at `?tool=practice|knowledge|lab`: `gameworld/LessonToolsLoader`
+  loads the lesson's CONTENT only (the route boundary does not preload the world for them), `kit/LessonTools.jsx` mounts
+  the SAME screens on `kit/ToolsRuntime.js` — the same state, the same flows (`kit/lessonFlows.js`, mixed into
+  `WorldRuntime` too), the same save and the same evidence (`kit/runtimeWiring.js`) — and no three.js. Only a GAME LEVEL
+  needs the world: it is loaded then, straight on that run (`?world=1&play=<node>:<level>`, no title screen), and the
+  end of the run comes back to the home. A paper of « فضاء الامتحان » is sat with no world. « تقدّمي », « عُدّتي » and
+  « من البداية » stay on the world's title screen only.
+- **« صفحة المراجعة » is a door of the home only**: it left the world's title screen, and the student's unit page
+  (`pages/unit/UnitMissionView.jsx`) no longer shows it. The teacher keeps it in his `LessonToolsBar`.
+- **Everything of the training space is open from the start**: « فضاء الامتحان » (first in the hub, the space it opens
+  on), every rule's games (`ladder.js › nodeOpen`) and every card of « خريطة المعارف » (`KnowledgePage.jsx`), with or
+  without the keys of the story (GAME_WORLD.md « فضاء اللعب / فضاء الامتحان »). Inside a rule the levels still open one
+  after the other; the summary node still waits for the first level of every rule; « ما التالي؟ » still advises the
+  story, then the game, then the papers (`journey.js › nextStep`, its own `played`).
+
 ## 3. Is a lesson done? — the status script and the definition of done
 
 ```bash
@@ -255,12 +291,14 @@ npm run status:lesson-v2 -- --lesson <id>     # one lesson, part by part; exit 1
 
 **A unit's LAST lesson (« أدمج تعلّماتي ») is a v2 lesson of another kind** (2026-11-20, `INTEGRATION_LESSON_PLAN.md`):
 its pack names the world `mission-isle` and nothing else is asked of the pack yet. Its `world/` holds `index.js`
-(`keys: []`, `missions`, `bank`, `recap`, `sittings`, `journey`, `text`), `sitting.js` (the bank, as it is) and
+(`keys: []`, `missions` — TWO since 2026-11-29 (owner), no `bank` card any more —, `recap`, `sittings`, `journey`, `text`), `sitting.js` (the bank, as it is) and
 `text.js`; its situations are data files of `missions/`, each with its test. No forge, no trainer, no knowledge map,
 no instrument: the status script prints those parts ➖ and judges M1 (two situations with their tests), M2 (the
-island's content and its test), M3 (the bank mission and the recap declared), the bank, the walks
+island's content and its test), M3 (the recap declared; « finished » = the lesson's missions), the bank (served by the exam door), the walks
 (`e2e/missionHome.mjs`, `e2e/mission.mjs`), the board, the class test, the deletion of the old version.
 `scripts/validate-lessons.mjs` reads its الكفاءات coverage from its bank.
+
+**ABSOLUTE RULE (owner, 2026-11-29): in « أدمج تعلّماتي » every exercise is BUILT.** The things its statement names — « الشمس، الظلّ، المئذنة، أمينة… » — are objects of the scene, built so that the student MANIPULATES them to solve the exercise (he moves the sun and the shadows follow, plants the stick, stretches the tape, raises the cake under its cover, opens the board's legs): a statement on paper with a figure drawn beside it is NOT a mission. The mathematics is then written from what he did and saw. A design of an integration lesson says, for each exercise, which objects exist, what he can do to each, and what the world shows — and no brief leaves before that is written. **The statement stays complete, exactly as an exam gives it (owner, 2026-11-29: « the student sees the exercise exactly like the exam, with all the numbers, and support that with the world of the exercise »)**: every number of the exercise is written in its statement, readable at any moment; the world builds those same things WITH those same numbers and supports the solving — he acts to see and understand, never to fetch a datum the statement withholds. Each number of the statement is also SHOWN in the scene, as a label on the thing it measures (« the numbers he sees in the exercise appear also in the world »); the unknown shows « ؟ » until he computes it. At ANY moment — above all while the answer box is open — he can turn around the scene with the MOUSE (no need to walk the robot) to see every letter and number, which stay readable from every angle. The world is a FREE sandbox beside the exercise: it never blocks him, never asks or guides, never judges — he practises in it whatever he wants (change the hour, watch the shadows…), and he may answer every question without touching it. **Two missions per integration lesson** (owner, 2026-11-29: « each mission takes a long time → keep only 2 missions for each أدمج تعلّماتي »). The unit-1 lesson is the model (its crates and lots are handled on the isle); the unit-9 lesson was first built as paper with a figure panel and is being rebuilt on this rule.
 
 **The teacher of a v2 lesson that has no board yet** (`features/classSession/boardLessons.js`, 2026-11-20): his page is
 his card alone (no list of the deleted modules, no site footer, no floating « كرّاسي »); `hasTeacherBank` gives him the
@@ -283,6 +321,7 @@ teacher's own bank; `toolHasContent` keeps in the common header only the tools t
 | T1–T3 the board | `pack.board`, `board/script.js`, `board/memo.js`; a board test that computes every number (`board/board.test.js`) and a board walk (reference: `qawasim-adad-tabii`, CLASS_SESSION.md §5ter) |
 | T2 the class test | `content/class-tests/<grade>/<id>.json` |
 | the phone | **PAUSED (owner, 2026-11-18)**: `pack.phone` stays `false`; not part of « done ». Set only after its home was designed and walked on a phone, when phones resume |
+| the revision page (owner, 2026-11-26) | `pack.revision` and `revision.js`, checked by `features/revision/revision.test.js` (`REVISION_PAGE.md` §2); not asked of a unit's last lesson |
 | a walk | a walk of `apps/web/e2e/` that names the lesson and plays its world |
 | published | status `available` in the catalogue |
 | the old version is deleted | no `modules/`, `retiredModules: true` in `routes.jsx`, no `studentView: 'mission'` / `mission` in the config (§2) |

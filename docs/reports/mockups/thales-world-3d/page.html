@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عالم وحدة خاصية طالس — ثلاثة مقترحات</title>
+<!-- Source of ../thales-world.html — built by build.mjs (do not edit the built page: edit this file and rebuild). -->
+<style>
+  :root { --blue:#3B5BDB; --blue2:#748FFC; --blue-bg:#eef2ff; --amber:#F59E0B; --green:#12A36B; --violet:#7C3AED;
+          --ink:#16213e; --muted:#4a5672; --card:#ffffff; --page:#f3f5fb; --line:#dfe4f2; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); color:var(--ink); font-family:Cairo, "Noto Kufi Arabic", system-ui, sans-serif; }
+  header { background:var(--blue); color:#fff; padding:26px 16px 22px; }
+  .wrap { max-width:1240px; margin:0 auto; padding:0 16px; }
+  header h1 { margin:0 0 8px; font-size:1.9rem; }
+  header p { margin:0 0 6px; line-height:1.85; font-size:1.08rem; color:#e6ebff; max-width:68rem; }
+  header ol { margin:8px 0 6px; padding-inline-start:1.4rem; line-height:1.9; color:#fff; }
+  header .how { font-size:.98rem; color:#cdd6ff; }
+  main { display:grid; gap:26px; padding:22px 0 40px; }
+  section { background:var(--card); border-radius:18px; padding:18px 20px 20px; box-shadow:0 2px 14px rgba(30,45,110,.08); border:1px solid var(--line); }
+  .head { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:6px; }
+  .letter { width:46px; height:46px; border-radius:12px; background:var(--blue); color:#fff; font-weight:900; font-size:1.6rem;
+            display:grid; place-items:center; font-family:system-ui, sans-serif; }
+  h2 { margin:0; font-size:1.6rem; }
+  h2 .fr { font-size:.95rem; color:var(--muted); font-weight:600; margin-inline-start:8px; }
+  .tag { background:var(--amber); color:#1c1300; border-radius:99px; padding:3px 12px; font-weight:800; font-size:.95rem; }
+  h3 { margin:18px 0 8px; font-size:1.18rem; color:var(--blue); }
+  p, li, td, th { line-height:1.85; font-size:1.03rem; }
+  p { margin:0 0 8px; }
+  .law { background:var(--blue-bg); border-inline-start:6px solid var(--blue); border-radius:10px; padding:10px 14px; font-size:1.12rem; margin:8px 0 10px; }
+  .law b { color:var(--blue); }
+  .ctx { color:var(--muted); }
+  .v2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .v3 { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  figure { margin:0; }
+  canvas { width:100%; display:block; border-radius:12px; background:#bfe3ff; }
+  .v2 canvas { height:340px; }
+  .v3 canvas { height:230px; }
+  figcaption { font-size:.97rem; line-height:1.7; margin-top:6px; color:var(--ink); }
+  figcaption .n { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--blue); color:#fff;
+                  font-weight:800; font-size:.85rem; margin-inline-end:6px; }
+  .ok { color:var(--green); font-weight:800; } .fact { color:var(--violet); font-weight:800; } .lit { color:#b86e00; font-weight:800; }
+  .hv { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:6px; }
+  .box { border:1px solid var(--line); border-radius:12px; padding:10px 14px; background:#fbfcff; }
+  .box h3 { margin:0 0 4px; }
+  .dg { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .dg figure { border:1px solid var(--line); border-radius:12px; padding:8px; background:#fbfcff; }
+  .dg svg { width:100%; height:auto; display:block; border-radius:8px; }
+  .dg svg text { font-family:Cairo, "Noto Kufi Arabic", system-ui, sans-serif; }
+  table { width:100%; border-collapse:collapse; margin-top:4px; }
+  th, td { border:1px solid var(--line); padding:7px 10px; text-align:start; vertical-align:top; }
+  th { background:var(--blue-bg); color:var(--blue); font-weight:800; }
+  td.k { white-space:nowrap; font-weight:800; width:15rem; }
+  tr.fr td { background:#fafafa; color:var(--muted); }
+  .weak { background:#fff7e6; border-radius:12px; padding:8px 14px 4px; margin-top:14px; }
+  .weak h3 { color:#9a5b00; margin-top:4px; }
+  .weak ul { margin:0; padding-inline-start:1.2rem; }
+  .nouns { margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .nouns h3 { margin:0 8px 0 0; margin-inline:0 6px; }
+  .chip { border:2px solid var(--blue); color:var(--blue); border-radius:99px; padding:2px 12px; font-weight:800; }
+  .ltr { direction:ltr; unicode-bidi:isolate; display:inline-block; }
+  .cmp td { font-size:.98rem; }
+  .cmp td.best { background:#e9f8f1; }
+  .rec { background:var(--blue-bg); border-radius:12px; padding:12px 16px; margin-top:14px; }
+  .ask ol { line-height:2; font-size:1.08rem; }
+  .err { color:var(--violet); }
+  .hint { font-size:.92rem; color:var(--muted); margin:4px 0 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>عالم جديد لوحدة خاصية طالس — ثلاثة مقترحات</h1>
+    <p>هذه ثلاث أفكار لعالم واحد، لتقارن بينها. الصور رسوم أوّلية مصنوعة بمحرّك اللعبة نفسه (الروبوت والسماء والمواد)، وليست اللعبة.
+       لن يُبنى شيء قبل أن تختار.</p>
+    <p>الدرس الأوّل «خاصية طالس وحساب الأطوال» يجب أن يعلّم ثلاث كفاءات:</p>
+    <ol>
+      <li><b>الكفاءة 1:</b> أن يتعرّف التلميذ على وضعية طالس ويكتب النسب الثلاث المتساوية، في الشكلين: المثلثان المتداخلان، ووضعية الفراشة.</li>
+      <li><b>الكفاءة 2:</b> أن يحسب طولًا مجهولًا.</li>
+      <li><b>الكفاءة 3:</b> معامل التكبير أو التصغير <span class="ltr">k</span>: أحد المثلثين تكبير للآخر أو تصغير له.</li>
+    </ol>
+    <p class="how">كلّ مشهد ثلاثيّ الأبعاد حيّ: اسحبه بالفأرة لتديره، والعجلة تقرّبه، والنقر المزدوج يعيده إلى مكانه. كلّ طول مرسوم بمقياسه الحقيقي (1 وحدة = 1 م).</p>
+  </div>
+</header>
+
+<div class="wrap"><main>
+
+<!-- ============================================================ A -->
+<section id="A">
+  <div class="head"><span class="letter">A</span><h2>جسر العوارض <span class="fr" lang="fr" dir="ltr">Le pont des traverses</span></h2><span class="tag">توصيتي</span></div>
+  <p class="law"><b>قانون العالم:</b> «بين سكّتين تنطلقان من عمود واحد، عارضة موازية للضفّة تقطع السكّتين بالنسبة نفسها، وطولها يتبع النسبة نفسها».</p>
+  <p class="ctx">نهر بين ضفّتين. على الضفّة القريبة عمود هو النقطة A. سكّتان مستقيمتان تنطلقان منه، تتباعدان فوق الماء، وتصلان إلى الضفّة البعيدة في B و C.
+     يعبر التلميذ على عوارض يضعها بين السكّتين، كلّها موازية للضفّة. <span class="ltr">AB = 20</span> م، <span class="ltr">AC = 24</span> م، <span class="ltr">BC = 16</span> م.
+     السكّتان مدرّجتان بالأمتار. أمّا العارضة فمعلّقة فوق الماء: لا يمكن قياسها، بل تُطلب مسبقًا من الورشة.</p>
+  <div class="v2">
+    <figure><canvas data-view="a1"></canvas>
+      <figcaption><span class="n">1</span>الوصول: عارضتان في مكانهما (<span class="ltr">AM = 5</span> ← 4 م، <span class="ltr">AM = 10</span> ← 8 م). المكان التالي <span class="ltr">AM = 15</span> <span class="lit">مضاء</span> وعليه «؟» (الجواب 12 م). عمود من الضوء على الضفّة البعيدة، والورشة على اليسار.</figcaption></figure>
+    <figure><canvas data-view="a2"></canvas>
+      <figcaption><span class="n">2</span>اليد: يدفع العربة على السكّة [AB] حتّى M. ذراعها تبقى في اتّجاه الضفّة، وتضيء النقطة N حيث تلتقي بالسكّة الأخرى. يقرأ <span class="ltr">AM = 15</span> و <span class="ltr">AN = 18</span>.</figcaption></figure>
+  </div>
+  <h3><span class="ltr">③</span> الحُكم عند <span class="ltr">AM = 5</span> — العارضة الصحيحة 4 م</h3>
+  <div class="v3">
+    <figure><canvas data-view="a3ok"></canvas>
+      <figcaption><span class="ok">4 م:</span> تنغلق في مكانها وتخضرّ، ويمشي عليها. <span class="ltr">5/20 = 6/24 = 4/16</span></figcaption></figure>
+    <figure><canvas data-view="a3short"></canvas>
+      <figcaption><span class="fact">1 م</span> (الخطأ الجمعيّ <span class="ltr">16 − 15 = 1</span>): تسقط بين السكّتين وتطفو مع الماء. العالم يكتب: <b>«ينقصها 3 م»</b>.</figcaption></figure>
+    <figure><canvas data-view="a3long"></canvas>
+      <figcaption><span class="fact">5,33 م</span> (نسبة القطعتين <span class="ltr">AM/MB</span>: <span class="ltr">16 × 5/15</span>): لا تدخل بين السكّتين، فتبقى عالقة فوقهما. <b>«تزيد 1,33 م»</b>.</figcaption></figure>
+  </div>
+  <div class="hv">
+    <div class="box"><h3>اليد</h3><p>يدفع العربة على [AB] فيختار M ويقرأ AM، ويرى N تُضاء على السكّة الأخرى. يحسب طول العارضة ويطلبها من الورشة. لا يقيس العارضة أبدًا: هي فوق الماء.</p></div>
+    <div class="box"><h3>الحُكم</h3><p>العارضة تجيب بما تفعله: تنغلق وتخضرّ ويمشي عليها، أو تسقط وتطفو (ينقصها كذا)، أو تعلق فوق السكّتين (تزيد كذا). لا كلمة «خطأ».</p></div>
+  </div>
+  <h3>رسوم صغيرة</h3>
+  <div class="dg">
+    <figure><div data-svg="butterfly"></div>
+      <figcaption><b>وضعية الفراشة:</b> السكّتان مستقيمان يتقاطعان عند العمود O ويستمرّان خلفه. العوارض في الجهة الأخرى تطيع القانون نفسه، مع تبادل اليمين واليسار.
+        <span class="ltr">6/12 = 9/18 = 8/16</span></figcaption></figure>
+    <figure><div data-svg="converse"></div>
+      <figcaption><b>الدرس 2 — الخاصية العكسية:</b> عارضة معلّقة بين M و N. قبل أن تمرّ العربة المحمّلة يقول التلميذ: هل هي موازية للضفّة؟
+        على اليسار <span class="ltr">AM/AB = AN/AC = 3/5</span>: <span class="ok">مستوية، العربة تعبر</span>. على اليمين <span class="ltr">3/5</span> مقابل <span class="ltr">7/12</span>:
+        <span class="fact">العارضة مائلة، والعربة تنزلق إلى جهة</span>. الفرق لا تراه العين، والنسبتان تقولانه.</figcaption></figure>
+    <figure><div data-svg="knots"></div>
+      <figcaption><b>الدرس 3 — التقسيم دون قياس:</b> سكّة [AB] بلا تدريج. يمدّ من A حبلًا ذا عُقد متساوية في أيّ اتّجاه، ويصل العقدة الأخيرة بـ B.
+        الموازيات المارّة بالعُقد تقسم [AB] إلى أجزاء متساوية.</figcaption></figure>
+  </div>
+  <h3>كيف يعيش كلّ درس من الوحدة في هذا العالم</h3>
+  <table>
+    <tr><th>الدرس</th><th>في جسر العوارض</th></tr>
+    <tr><td class="k">1. خاصية طالس وحساب الأطوال</td><td>طلب العوارض: المثلثان المتداخلان أوّلًا، ثمّ الفراشة، ثمّ <span class="ltr">k</span>: كلّ طول في المثلث الصغير × <span class="ltr">k</span> يعطي الطول المقابل في الكبير.</td></tr>
+    <tr><td class="k">2. الخاصية العكسية وإثبات التوازي</td><td>شهادة العارضة قبل مرور العربة: نسبتان متساويتان ← موازية؛ نسبتان مختلفتان ← غير موازية؛ مع ترتيب النقط على السكّتين.</td></tr>
+    <tr><td class="k">3. إنشاءات هندسية (تقسيم قطعة)</td><td>الحبل ذو العُقد: أجزاء متساوية، نقطة تقسم [AB] بنسبة معطاة من الداخل ومن الخارج، الرابع المتناسب.</td></tr>
+    <tr><td class="k">4. أدمج تعلّماتي</td><td>مهامّ خارج الجسر بالقانون نفسه: ارتفاع مئذنة بظلّها، عرض وادٍ، المقطع المحوري لمخروط.</td></tr>
+    <tr class="fr"><td class="k">فرنسا (لاحقًا)</td><td><span lang="fr" dir="ltr">« triangles semblables »</span> تحتاج مثلثات مُدارة أو مقلوبة، والعوارض المتداخلة لا تعطي إلّا وضعًا واحدًا: يجب أن نضيف قوالب توضع على الأرض. الفراشة والخاصية العكسية تنتقلان كما هما.</td></tr>
+  </table>
+  <div class="weak"><h3>أين يضعف</h3><ul>
+    <li>الزاوية القائمة و«المستوي» يجب ألّا يختلطا عند التلميذ بالتوازي.</li>
+    <li>العارضة «الطويلة» لا تُفهم إلّا إذا كانت السكّتان دليلين تدخل العارضة <b>بينهما</b> (هكذا رُسمتا).</li>
+    <li>الوضعيات الحقيقية للدرس 4 تحدث بعيدًا عن الجسر.</li>
+    <li>هو بناء من حديد، أقلّ شاعرية من الضوء.</li>
+  </ul></div>
+  <div class="nouns"><h3>أسماء العالم</h3><span class="chip">العمود</span><span class="chip">السكّتان</span><span class="chip">العارضة</span><span class="chip">العربة وذراعها</span><span class="chip">الضفّة</span><span class="chip">الورشة</span><span class="chip">الحبل ذو العُقد</span></div>
+</section>
+
+<!-- ============================================================ B -->
+<section id="B">
+  <div class="head"><span class="letter">B</span><h2>بيت الضوء <span class="fr" lang="fr" dir="ltr">La maison de lumière</span></h2></div>
+  <p class="law"><b>قانون العالم:</b> «الضوء يسير مستقيمًا من الشعلة: الظلّ هو القالب مكبَّرًا بنسبة بُعد الجدار إلى بُعد القالب».</p>
+  <p class="ctx">ليل. فانوس على سكّة أرضية مدرّجة بالأمتار. قالب (لوح مقصوص، عرضه 1 م وارتفاعه 2 م) قائم على السكّة. جدار رُسم عليه باب عرضه 3 م وارتفاعه 6 م.
+     الفانوس يرمي ظلّ القالب على الجدار. الشعلة عند 0، والجدار عند 9 م. للتبسيط الشعلة في مستوى الحافّة السفلى للقالب:
+     لذلك يقوم القالب على قدم صغيرة، والباب مرسوم فوق عتبة بالارتفاع نفسه.</p>
+  <div class="v2">
+    <figure><canvas data-view="b1"></canvas>
+      <figcaption><span class="n">1</span>الوصول: القالب عند 6 م، فظلّه <span class="ltr">1,5 × 3</span> م، أصغر من الباب المرسوم. الخطوط العنبرية أشعّة تمرّ بأركان القالب.</figcaption></figure>
+    <figure><canvas data-view="b2"></canvas>
+      <figcaption><span class="n">2</span>اليد: يزلق القالب على السكّة إلى 3 م، ويقرأ المسافتين 3 م و 9 م على السكّة.</figcaption></figure>
+  </div>
+  <h3><span class="ltr">③</span> الحُكم — أين يضع القالب؟</h3>
+  <div class="v3">
+    <figure><canvas data-view="b3spill"></canvas>
+      <figcaption><span class="fact">عند 2 م:</span> الظلّ <span class="ltr">4,5 × 9</span> م، يفيض خارج إطار الباب.</figcaption></figure>
+    <figure><canvas data-view="b3fit"></canvas>
+      <figcaption><span class="ok">عند 3 م:</span> الظلّ <span class="ltr">3 × 6</span> م يملأ الباب تمامًا، فينفتح.</figcaption></figure>
+    <figure><canvas data-view="b3small"></canvas>
+      <figcaption><span class="fact">عند 4,5 م:</span> الظلّ <span class="ltr">2 × 4</span> م، ويبقى حوله هامش مضاء داخل الباب.</figcaption></figure>
+  </div>
+  <div class="hv">
+    <div class="box"><h3>اليد</h3><p>يزلق القالب (أو الفانوس) على السكّة ويقرأ المسافات.</p></div>
+    <div class="box"><h3>الحُكم</h3><p>الظلّ يملأ الباب ← الباب ينفتح. ظلّ أكبر ← يفيض على الإطار. ظلّ أصغر ← يبقى هامش مضاء.</p></div>
+  </div>
+  <h3>رسوم صغيرة</h3>
+  <div class="dg">
+    <figure><div data-svg="darkRoom"></div>
+      <figcaption><b>الفراشة = البيت المظلم (ابن الهيثم):</b> ثقب صغير في جدار. نخلة ارتفاعها 6 م على بعد 12 م من الثقب. صورتها مقلوبة على الجدار الخلفي، على بعد 2 م خلف الثقب: ارتفاعها 1 م (تصغير، <span class="ltr">k = 1/6</span>).</figcaption></figure>
+    <figure><div data-svg="minaret"></div>
+      <figcaption><b>الدرس 4 — الشمس:</b> عصا طولها 2 م وظلّها 3 م. مئذنة ظلّها 36 م ← ارتفاعها 24 م. أشعّة الشمس متوازية.</figcaption></figure>
+    <figure><div data-svg="cone"></div>
+      <figcaption><b>مخروط الضوء</b> تقطعه شاشتان متوازيتان (أسئلة المخروط في الوحدة): نصف القطر 0,8 م على بعد 2 م من الشعلة، و 2 م على بعد 5 م.</figcaption></figure>
+  </div>
+  <h3>كيف يعيش كلّ درس من الوحدة في هذا العالم</h3>
+  <table>
+    <tr><th>الدرس</th><th>في بيت الضوء</th></tr>
+    <tr><td class="k">1. خاصية طالس وحساب الأطوال</td><td><b>قويّ:</b> <span class="ltr">k</span> هو التكبير نفسه، والنسبة الثالثة (طولا المتوازيين) هي البطل. البيت المظلم هو الفراشة.</td></tr>
+    <tr><td class="k">2. الخاصية العكسية وإثبات التوازي</td><td><b>ضعيف:</b> «هل هذا اللوح موازٍ للجدار؟» ليست لها حركة طبيعية.</td></tr>
+    <tr><td class="k">3. إنشاءات هندسية (تقسيم قطعة)</td><td><b>ضعيف:</b> تقسيم قطعة يحتاج أشعّة الشمس المتوازية، وهي نظام آخر غير الفانوس.</td></tr>
+    <tr><td class="k">4. أدمج تعلّماتي</td><td><b>قويّ:</b> الظلال والمخاريط.</td></tr>
+    <tr class="fr"><td class="k">فرنسا (لاحقًا)</td><td>التكبير والتصغير والأشكال المتشابهة طبيعية هنا؛ الزوايا ليست كذلك.</td></tr>
+  </table>
+  <div class="weak"><h3>أين يضعف</h3><ul>
+    <li>الشعاع ليس شيئًا يمسكه بيده.</li>
+    <li>النسب على الأشعّة المائلة (<span class="ltr">AM/AB</span>) غير طبيعية هنا: سيفكّر في المسافات على الأرض فقط.</li>
+    <li>درسان من أربعة بلا مكان حقيقي في هذا العالم.</li>
+    <li>البصريات يجب أن تكون دقيقة في كلّ موضع.</li>
+  </ul></div>
+  <div class="nouns"><h3>أسماء العالم</h3><span class="chip">الفانوس</span><span class="chip">القالب</span><span class="chip">الظلّ</span><span class="chip">الباب المرسوم</span><span class="chip">البيت المظلم</span><span class="chip">الثقب</span></div>
+</section>
+
+<!-- ============================================================ C -->
+<section id="C">
+  <div class="head"><span class="letter">C</span><h2>أرض المسّاح <span class="fr" lang="fr" dir="ltr">Le pays de l’arpenteur</span></h2></div>
+  <p class="law"><b>قانون العالم:</b> «ما لا تصله قدماك تحسبه: خطّ التسديد وحبلان متوازيان يعطيان نسبًا متساوية».</p>
+  <p class="ctx">نهار. وادٍ يقطع المشهد، ونخلة T على حافّة الضفّة البعيدة. على الضفّة القريبة الروبوت مسّاح معه أوتاد وحبال.
+     الوتد B مقابل النخلة (TB هو عرض الوادي، عموديّ على الضفّة). يمشي على الضفّة <span class="ltr">BO = 30</span> م إلى الوتد O، ثمّ <span class="ltr">OC = 10</span> م إلى الوتد C.
+     من C يبتعد عن الماء عموديًّا حتّى يرى O و T على خطّ واحد: الوتد D، و <span class="ltr">CD = 8</span> م. إذن <span class="ltr">TB = 8 × 30 ÷ 10 = 24</span> م.</p>
+  <div class="v2">
+    <figure><canvas data-view="c1"></canvas>
+      <figcaption><span class="n">1</span>الوصول: الوادي والنخلة T، والأوتاد B و O و C و D، والحبلان على الضفّة، وخطّ التسديد T–O–D <span class="lit">متقطّعًا بالعنبري</span>.</figcaption></figure>
+    <figure><canvas data-view="c2"></canvas>
+      <figcaption><span class="n">2</span>اليد: من الوتد D يسدّد على الوتد O نحو النخلة T.</figcaption></figure>
+  </div>
+  <h3><span class="ltr">③</span> الحُكم — يطلب جسرًا بالطول الذي حسبه</h3>
+  <div class="v3">
+    <figure><canvas data-view="c3short"></canvas>
+      <figcaption><span class="fact">20 م:</span> قصير، فيغطس طرفه في الماء. <b>«ينقصه 4 م»</b>.</figcaption></figure>
+    <figure><canvas data-view="c3ok"></canvas>
+      <figcaption><span class="ok">24 م:</span> ينزل تمامًا على الضفّة البعيدة.</figcaption></figure>
+    <figure><canvas data-view="c3long"></canvas>
+      <figcaption><span class="fact">28 م</span> (الخطأ الجمعيّ <span class="ltr">8 + 20</span>): يتجاوز الضفّة إلى بستان النخيل. <b>«يزيد 4 م»</b>.</figcaption></figure>
+  </div>
+  <div class="hv">
+    <div class="box"><h3>اليد</h3><p>يغرس الأوتاد، يمدّ الحبال، يمشي ليقيس (خطواته تُعدّ)، ويسدّد على وتدين.</p></div>
+    <div class="box"><h3>الحُكم</h3><p>الجسر بالطول المحسوب: ينزل على الضفّة تمامًا، أو يغطس في الماء، أو يتجاوز إلى النخيل.</p></div>
+  </div>
+  <h3>رسوم صغيرة</h3>
+  <div class="dg">
+    <figure><div data-svg="minaret"></div>
+      <figcaption><b>الشكل المتداخل:</b> ارتفاع المئذنة بعصا وظلّين (أرقام المقترح B نفسها): <span class="ltr">2/3 = ?/36</span>.</figcaption></figure>
+    <figure><div data-svg="canal"></div>
+      <figcaption><b>الدرس 2 — ضفّتا ساقية، هل هما متوازيتان؟</b> وتد S وخطّا تسديد: <span class="ltr">SM/SB = 6/15</span> و <span class="ltr">SN/SC = 8/20</span>. النسبتان متساويتان ← الضفّتان متوازيتان.</figcaption></figure>
+    <figure><div data-svg="knots:field"></div>
+      <figcaption><b>الدرس 3:</b> الحبل ذو العُقد يقسم حافّة حقل إلى قطع متساوية.</figcaption></figure>
+  </div>
+  <h3>كيف يعيش كلّ درس من الوحدة في هذا العالم</h3>
+  <table>
+    <tr><th>الدرس</th><th>في أرض المسّاح</th></tr>
+    <tr><td class="k">1. خاصية طالس وحساب الأطوال</td><td>الوادي في شكل الفراشة، والبرج في الشكل المتداخل. <span class="ltr">k</span> هو مقياس الرسم.</td></tr>
+    <tr><td class="k">2. الخاصية العكسية وإثبات التوازي</td><td>إثبات أنّ ضفّتين أو جدارين متوازيان.</td></tr>
+    <tr><td class="k">3. إنشاءات هندسية (تقسيم قطعة)</td><td>الحبل ذو العُقد.</td></tr>
+    <tr><td class="k">4. أدمج تعلّماتي</td><td><b>قويّ:</b> هذه هي وضعيات الامتحان نفسها (تمارين المستوى 5 في الوحدة: عرض وادٍ، كابل، سلّم مسنود إلى جدار).</td></tr>
+    <tr class="fr"><td class="k">فرنسا (لاحقًا)</td><td>مخطّط المسّاح المرسوم بمقياس هو مثلث مشابه: جيّد لـ <span lang="fr" dir="ltr">« triangles semblables »</span>.</td></tr>
+  </table>
+  <div class="weak"><h3>أين يضعف</h3><ul>
+    <li>سياق أكثر منه قانون: حركات كثيرة (غرس، تسديد، مدّ، مشي) قبل أيّ رياضيات، فكلّ اكتشاف بطيء.</li>
+    <li>كيف يصنع موازيًا في أرض مفتوحة دون أن يعرف الخاصية مسبقًا؟</li>
+    <li>قد يصير مسألة لفظية بثلاثة أبعاد.</li>
+    <li>الأوتاد والحبال هي الآلية التي لم تخترها لعالم الجذور.</li>
+  </ul></div>
+  <div class="nouns"><h3>أسماء العالم</h3><span class="chip">المسّاح</span><span class="chip">الوتد</span><span class="chip">الحبل</span><span class="chip">خطّ التسديد</span><span class="chip">الحبل ذو العُقد</span><span class="chip">الوادي</span><span class="chip">الجسر</span></div>
+</section>
+
+<!-- ============================================================ comparison -->
+<section id="cmp">
+  <h2>المقارنة</h2>
+  <table class="cmp">
+    <tr><th></th><th>A — جسر العوارض</th><th>B — بيت الضوء</th><th>C — أرض المسّاح</th></tr>
+    <tr><td class="k">ما يجعل النسبة ضرورية</td><td class="best">العارضة فوق الماء لا تُقاس: يجب أن تُطلب بطولها.</td><td>الباب مرسوم بمقاسه: يجب أن يملأه الظلّ.</td><td>عرض الوادي لا تصله القدم.</td></tr>
+    <tr><td class="k">اليد تسير كما يسير المفهوم</td><td class="best">نعم: العربة تمشي على السكّة والذراع موازية دائمًا، فيرى N تتحرّك مع M.</td><td>جزئيًّا: يحرّك مسافات على الأرض، لا على الأشعّة.</td><td>لا: حركات كثيرة قبل أن تظهر النسبة.</td></tr>
+    <tr><td class="k">النسب الثلاث، ومنها الثالثة</td><td class="best">العارضة نفسها هي النسبة الثالثة (<span class="ltr">MN/BC</span>)، وهي التي يخطئ فيها التلاميذ.</td><td>الثالثة هي البطل (الظلّ والقالب)، لكنّ <span class="ltr">AM/AB</span> على الأشعّة غير طبيعية.</td><td>موجودة، لكنّها على الورق أكثر منها في اليد.</td></tr>
+    <tr><td class="k">الفراشة</td><td>السكّتان تتقاطعان عند العمود وتستمرّان.</td><td class="best">البيت المظلم: قويّ وجميل.</td><td>الوادي نفسه فراشة.</td></tr>
+    <tr><td class="k">الدرس 2</td><td class="best">شهادة العارضة قبل العربة.</td><td>ضعيف.</td><td>ضفّتا الساقية.</td></tr>
+    <tr><td class="k">الدرس 3</td><td class="best">الحبل ذو العُقد على سكّة بلا تدريج.</td><td>ضعيف (يحتاج الشمس).</td><td class="best">الحبل ذو العُقد في الحقل.</td></tr>
+    <tr><td class="k">الدرس 4</td><td>مهامّ خارج الجسر.</td><td>قويّ: ظلال ومخاريط.</td><td class="best">قويّ جدًّا: هي وضعيات الامتحان.</td></tr>
+    <tr><td class="k">كلفة البناء</td><td class="best">متوسّطة: سكّتان، عربة، عوارض بثلاث نهايات (تنغلق، تسقط، تعلق).</td><td>متوسّطة إلى عالية: ضوء وظلال يجب أن تكون دقيقة في كلّ موضع.</td><td>عالية: أرض واسعة، أوتاد وحبال ومشي وتسديد.</td></tr>
+  </table>
+  <div class="rec">
+    <h3 style="margin-top:0">توصيتي</h3>
+    <p>A هو المقترح الوحيد الذي يكون فيه شيء واحد — العارضة — هو النسبة الثالثة التي يخطئ فيها التلاميذ دائمًا، ويكون فيه للخطأ مصير ماديّ (تسقط أو تعلق)،
+       ويكون فيه لكلّ من الدروس 1 و 2 و 3 حركته الخاصّة على البناء نفسه.</p>
+    <p><b>أوصي بـ A آليةً للعالم، مع وضعيات C مهامَّ أخيرة</b> (الوادي، المئذنة: صور الامتحان)، <b>والبيت المظلم من B محطّةً واحدة</b> للفراشة.</p>
+    <p>هذه توصية فقط: يمكن مزج المقترحات الثلاثة بطريقة أخرى.</p>
+  </div>
+</section>
+
+<section id="ask" class="ask">
+  <h2>ما أنتظره منك</h2>
+  <ol>
+    <li>اختر <b>A</b> أو <b>B</b> أو <b>C</b>، أو مزيجًا منها (قل ما تأخذه من كلّ مقترح).</li>
+    <li>اقبل <b>أسماء العالم</b> التي تختارها، أو غيّرها.</li>
+  </ol>
+</section>
+
+</main></div>
+<!-- 3D:js -->
+</body>
+</html>

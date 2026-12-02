@@ -42,6 +42,8 @@ Every lesson is being rebuilt like the pilot `qasim-adad-tabii` — FROM SCRATCH
   (`world/`, `board/`, `knowledge.jsx`) and is declared in ITS **`lesson.pack.js`** — no list anywhere else names a
   lesson. After writing or changing a pack: `npm run generate:lesson-index`. Shared code reads a part with
   `lessons/lessonPack.js › loadPackPart` / `usePackPart`, never by the lesson's path (a test fails otherwise).
+- **Every v2 lesson with a world also has its revision page** (`revision.js`, owner 2026-11-26): `docs/architecture/REVISION_PAGE.md` §2.
+  A unit gets its summary by itself once all its lessons are complete. « No rule is told » does NOT apply to these two.
 - **No rule is told**: each key of a lesson is FORGED by the student (predict → write his rule with tiles → the mirror
   tests it on his own evidence → attacks it → seal → use → only then its name). Exactly one rule holds; every other is
   refuted in front of him. The verdict is what the world does, never « wrong ».
@@ -49,9 +51,10 @@ Every lesson is being rebuilt like the pilot `qasim-adad-tabii` — FROM SCRATCH
   rule. A rule that is a search, a pattern or a procedure is FOUND FIRST by an experiment made for it (`forge.inquiry` —
   « استكشف »: he tries, predicts, claims, and the world answers with facts), starting from what he has just done; a help
   never narrows to a choice between written rules. `GAME_WORLD.md` « استكشف »; reference: `qawasim-adad-tabii`.
-- **The LAST lesson of each unit** (« أدمج تعلّماتي ») is not a lesson of keys: it is three missions on the BEM's
+- **The LAST lesson of each unit** (« أدمج تعلّماتي ») is not a lesson of keys: it is TWO missions (owner, 2026-11-29) on the BEM's
   integration situation, a recap of the unit and the bank as training exams. It is built after the unit's other lessons,
   by `docs/reports/INTEGRATION_LESSON_PLAN.md` (owner, 2026-11-19; BUILT for 4AM unit 1 on 2026-11-20: world « جزيرة المهمّات » `gameworld/missionIsle/`, missions as data played by `gameworld/missions/MissionRunner.jsx`; its board and class test are not), and it is designed and coded by Fable.
+- **ABSOLUTE RULE (owner, 2026-11-29): in « أدمج تعلّماتي » every exercise is BUILT.** The things its statement names — « الشمس، الظلّ، المئذنة، أمينة… » — are objects of the scene, built so that the student MANIPULATES them to solve the exercise (he moves the sun and the shadows follow, plants the stick, stretches the tape, raises the cake under its cover, opens the board's legs): a statement on paper with a figure drawn beside it is NOT a mission. The mathematics is then written from what he did and saw. A design of an integration lesson says, for each exercise, which objects exist, what he can do to each, and what the world shows — and no brief leaves before that is written. **The statement stays complete, exactly as an exam gives it (owner, 2026-11-29: « the student sees the exercise exactly like the exam, with all the numbers, and support that with the world of the exercise »)**: every number of the exercise is written in its statement, readable at any moment; the world builds those same things WITH those same numbers and supports the solving — he acts to see and understand, never to fetch a datum the statement withholds. Each number of the statement is also SHOWN in the scene, as a label on the thing it measures (« the numbers he sees in the exercise appear also in the world »); the unknown shows « ؟ » until he computes it. At ANY moment — above all while the answer box is open — he can turn around the scene with the MOUSE (no need to walk the robot) to see every letter and number, which stay readable from every angle. The world is a FREE sandbox beside the exercise: it never blocks him, never asks or guides, never judges — he practises in it whatever he wants (change the hour, watch the shadows…), and he may answer every question without touching it. **Two missions per integration lesson** (owner, 2026-11-29: « each mission takes a long time → keep only 2 missions for each أدمج تعلّماتي »).
 - A lesson is done when `npm run status:lesson-v2 -- --lesson <id>` prints ✅ AND its tests, its walks at 1366×768 pass AND its screenshots were looked at with the eyes.
 - Contracts: `LESSON_V2.md` (the pack, the folder, the definition of done), `GAME_WORLD.md` (the kit, a world, the
   forge, the phone rules), `LAUNCH_KIT.md`, `LESSON_LAB.md`, `CLASS_SESSION.md`.
@@ -78,6 +81,7 @@ onboarding `LabCoach`, the questions over the lab after each step, one screen, a
 | Parents: « رابط الوليّ », no account | `PARENT_SPACE.md` |
 | A school and its director « فضاء الإدارة » | `SCHOOL_ADMIN_SPACE.md` |
 | The printed-books store | `BOOKS_STORE.md` |
+| « صفحة المراجعة », a lesson on one scrolling page (the exception to « nothing scrolls ») | `REVISION_PAGE.md` |
 | The Math Lab `/espace/atelier` (NOT « مختبري ») | `MATH_LAB.md` |
 | The entry bundle and lazy boundaries | `BUNDLE_BOUNDARIES.md` |
 | Lint, unused code, dead files, formatting | `CODE_HEALTH.md` |
@@ -117,8 +121,8 @@ onboarding `LabCoach`, the questions over the lab after each step, one screen, a
 - **Respect Islam in every string, icon and emoji**: never the pig (a money box is 💰), alcohol, gambling (cards, dice as
   a game, casino, lottery), usury or interest, pork, non-Islamic festivals or religious symbols. Neutral Algerian
   everyday contexts (guide § « Cultural and religious respect »).
-- **People are ONE shared character, `primitives/KidFigure.jsx`**: boys in a hoodie, girls ALWAYS in Islamic dress.
-  Never draw a person locally.
+- **People are ONE shared character** — in 2D `primitives/KidFigure.jsx`, in 3D its counterpart `gameworld/engine/kidFigure3d.js`
+  (the same cast, the same palette): boys in a hoodie, girls ALWAYS in Islamic dress. Never draw a person locally, in 2D or 3D.
 - **Lesson content is drawn in code, never a generated image** (§ « Images » below).
 
 **Screens and writing**

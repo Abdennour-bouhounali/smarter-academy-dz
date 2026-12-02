@@ -52,10 +52,6 @@ describe('unit 9 « خاصية طالس » — the challenge never writes its an
   it.each(['7,25', '7.25', '10 m', ' 10 ', '4/29'])('« %s » is not on the unit page', (s) => {
     expect(text.includes(s)).toBe(false);
   });
-  it('the five keys are the five tools of the synthesis mission', async () => {
-    const { LESSON_CONFIG } = await import('../../lessons/moyen/4am/handasa/khassiyat-talis/wadiya-idmajiya-talis/lesson.config.js');
-    expect(m.keys.map((k) => k.icon)).toEqual(LESSON_CONFIG.mission.tools.map((tl) => tl.icon));
-  });
 });
 
 describe('unit 3 « الحساب الحرفي » — the challenge never writes its answer nor a lesson\'s climax', () => {

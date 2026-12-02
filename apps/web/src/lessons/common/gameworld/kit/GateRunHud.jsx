@@ -8,14 +8,38 @@
  *
  * `game` answers `startRun()`, `leaveRun()`, `pauseRun(on)`, `runLane(d)` and holds the engine as `game.gateRun`.
  * A gate's `why` is drawn by MathText: a fraction in it is written `$\\dfrac{p}{q}$`, never « p/q ».
+ * A world that sails with a `skin` (`GateRun` options) gets `gr-run--<skin>` and `data-gr-skin`: on the river the numbers
+ * are tags over the buoys. With `hazards`: `data-gr-hazard` is the lane of the obstacle ahead ('' once passed) and
+ * `data-gr-bumps` the obstacles touched; a touch shakes the hearts (and shows `text.bump` when the lesson gives one).
+ * A round that names points carries `figure` (a GeoFigure spec, `state.run.figure`): it is drawn by the practice space's
+ * own `components/StatementFigure.jsx` in its light panel `data-gr-figure`, on the inline-start side under the order (the
+ * RIGHT in Arabic, the left in French; `data-gr-has-figure` holds the fact card narrower beside it), while the order is up (`go`, `paused`) and beside the fact (`hit`) — at its
+ * 12 px floor (`trainerFigure.js › runFigure`).
  * `content.text` is the lesson's: { title, say, rule, start, again, leave, order, gate, of, pause, resume, quit, won: { title, text }, lost: { title, text } }.
  */
 import { ArrowLeft, ArrowRight, Flame, Heart, Pause, Play, Star, Trophy, X, Zap } from 'lucide-react';
 import MathText from '../../components/MathText';
+import StatementFigure from '../../components/StatementFigure';
 import { M } from './parts';
+import { RUN_FIGURE, runFigure } from './trainerFigure';
 import './styles/gateRun.css';
 
 const Option = ({ o }) => (o.tex ? <M>{o.tex}</M> : <span dir="ltr">{o.t}</span>);
+
+/** The figure of the round, in its own panel: its width from `runFigure` (never under its 12 px floor), plus its padding. */
+function RunFigure({ fig }) {
+  const f = runFigure(fig);
+  if (!f) return null;
+  return (
+    <div
+      className="gr-figure"
+      data-gr-figure
+      style={{ width: `${f.width + 2 * RUN_FIGURE.pad}px`, padding: `${RUN_FIGURE.pad}px` }}
+    >
+      <StatementFigure {...fig} maxWidth="100%" />
+    </div>
+  );
+}
 
 export default function GateRunHud({ run: r, game, content }) {
   const T = content.text;
@@ -24,9 +48,12 @@ export default function GateRunHud({ run: r, game, content }) {
       {T.leave}
     </button>
   );
+  // the world's skin also on its two cards: a world dresses them in its own colours (the Nile: light sheets — gate B)
+  const skin = game.gateRun?.o?.skin?.name;
+  const cardClass = skin ? `gr-run gr-run--card gr-run--${skin}` : 'gr-run gr-run--card';
   if (r.stage === 'ready')
     return (
-      <section className="gr-run gr-run--card" data-gr-run="ready">
+      <section className={cardClass} data-gr-run="ready" data-gr-skin={skin}>
         <div className="gr-card">
           <Zap size={56} aria-hidden="true" />
           <h2>{T.title}</h2>
@@ -42,7 +69,7 @@ export default function GateRunHud({ run: r, game, content }) {
   if (r.stage === 'over') {
     const end = r.won ? T.won : T.lost;
     return (
-      <section className="gr-run gr-run--card" data-gr-run="over" data-gr-won={r.won ? '1' : '0'}>
+      <section className={cardClass} data-gr-run="over" data-gr-won={r.won ? '1' : '0'} data-gr-skin={skin}>
         <div className="gr-card">
           <Trophy size={64} aria-hidden="true" />
           <h2>{end.title}</h2>
@@ -67,11 +94,25 @@ export default function GateRunHud({ run: r, game, content }) {
     );
   }
   const paused = r.stage === 'paused';
+  const hazards = r.bumps != null;
   return (
-    <section className="gr-run" data-gr-run={r.stage} data-gr-round={r.n} data-gr-lane={r.lane}>
+    <section
+      className={skin ? `gr-run gr-run--${skin}` : 'gr-run'}
+      data-gr-run={r.stage}
+      data-gr-round={r.n}
+      data-gr-lane={r.lane}
+      data-gr-skin={skin}
+      data-gr-hazard={hazards ? (r.hazard ?? '') : undefined}
+      data-gr-bumps={hazards ? r.bumps : undefined}
+      data-gr-has-figure={r.figure ? '' : undefined}
+    >
       <div className="di-dash" data-di-dash="gate-run">
         <div className="di-dash__meta">
-          <span className="di-dash__hearts" data-gr-hearts={r.hearts}>
+          <span
+            className={r.bumps ? 'di-dash__hearts gr-hearts--bump' : 'di-dash__hearts'}
+            data-gr-hearts={r.hearts}
+            key={`h${r.bumps ?? 0}`}
+          >
             {[0, 1, 2].map((k) => (
               <Heart key={k} size={22} className={k < r.hearts ? 'is-on' : ''} fill="currentColor" aria-hidden="true" />
             ))}
@@ -129,6 +170,7 @@ export default function GateRunHud({ run: r, game, content }) {
           </div>
         )}
       </div>
+      {r.figure && (r.stage === 'go' || paused || r.stage === 'hit') && <RunFigure fig={r.figure} />}
       {r.options.map((o, lane) => (
         <b
           key={`${r.n}-${lane}`}
@@ -142,6 +184,11 @@ export default function GateRunHud({ run: r, game, content }) {
           <Option o={o} />
         </b>
       ))}
+      {r.bumps > 0 && T.bump && r.stage === 'go' && (
+        <div className="gr-bump" key={`b${r.bumps}`} data-gr-bump={r.bumps}>
+          {T.bump}
+        </div>
+      )}
       {paused && (
         <div className="gr-paused" data-gr-paused>
           <div className="gr-card">

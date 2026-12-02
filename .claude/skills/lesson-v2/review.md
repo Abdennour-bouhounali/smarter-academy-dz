@@ -6,6 +6,8 @@ any commit (§B). Each question below was learned from a defect that passed ever
 
 ## A. The design, before the first brief
 
+**An integration lesson (« أدمج تعلّماتي ») — first question, before any other (owner, 2026-11-29, absolute):** for EACH exercise, are the things its statement names (the sun, the shadow, the minaret, the girl with her stick…) BUILT as objects he manipulates to solve it? List them: object → what he can do to it → what the world shows. A situation told on paper with a drawn figure fails this gate, whatever else is right. And the reverse: the statement keeps EVERY number, exactly as an exam sheet (owner, 2026-11-29) — a design that takes data out of the statement for him to measure fails too; the world is built with the statement's numbers and SUPPORTS it.
+
 Before the keys (owner, 2026-11-21 — `SKILL.md` §0ter):
 
 - Is this plan the student's path, or the book's list? If it has one key per listed learning point in the list's order,

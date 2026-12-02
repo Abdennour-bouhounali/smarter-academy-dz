@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { lessonPackFlags, lessonsWithPack, loadLessonPack, getBuiltLessons } from './registry';
 import { hasPackPart, loadPackPart } from './lessonPack';
 
-const FLAGS = ['phone', 'world', 'knowledge', 'coach', 'board'];
+const FLAGS = ['phone', 'world', 'knowledge', 'coach', 'board', 'revision'];
 const WITH_PACK = getBuiltLessons()
   .map((l) => l.id)
   .filter((id) => Object.keys(lessonPackFlags(id)).length > 0);
@@ -29,12 +29,12 @@ describe('the pack of a lesson — the ONE place where it says what it gives the
       if (flags.world) {
         expect(flags.world, id).toBe(pack.world.id);
         const lesson = await loadPackPart(id, 'world');
-        // a unit's last lesson is not a lesson of keys: its island asks missions and a bank, no ladder and no trainer
+        // a unit's last lesson is not a lesson of keys: its island asks missions (no bank card since 2026-11-29), no ladder and no trainer
         // a lesson BEING BUILT says which doors of the kit it has not got yet (`notYet`): until that list is empty it owes
         // only its story and its forges — every part it does not name there is owed in full
         const parts =
           flags.world === 'mission-isle'
-            ? ['keys', 'missions', 'bank', 'recap', 'sittings', 'journey', 'evidence', 'text']
+            ? ['keys', 'missions', 'recap', 'sittings', 'journey', 'evidence', 'text']
             : lesson.notYet?.length
               ? ['keys', 'rules', 'story', 'forges']
               : ['keys', 'ladder', 'trainer', 'sittings', 'journey', 'evidence', 'knowledge', 'text'];

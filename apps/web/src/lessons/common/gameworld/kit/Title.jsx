@@ -3,6 +3,9 @@
  * doors that open without replaying the story — the knowledge map, the practice space, « تقدّمي », « مختبري », « عُدّتي ».
  * A door whose part the lesson has not got yet (`lesson.notYet`, while a lesson is being built) is not shown: a door never
  * opens on nothing.
+ * « صفحة المراجعة » is NOT a door here any more (owner and council, 2026-11-26 on the French platform, ported 2026-11-28):
+ * it is outside the world, so its door is on the student's home of the lesson (`features/lessonHome`), where leaving the
+ * world comes back.
  */
 import { RotateCcw, Map as MapIcon, BookOpen, Trophy, FlaskConical, Backpack } from 'lucide-react';
 import { KT, TX } from './text';

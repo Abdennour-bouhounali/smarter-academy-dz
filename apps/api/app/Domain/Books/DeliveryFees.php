@@ -16,7 +16,8 @@ use App\Models\CarrierWilaya;
  * Les commandes déjà reçues gardent le frais figé à leur commande.
  *
  * Un frais par COMMANDE (un seul colis), quelle que soit la quantité. Le serveur calcule et fige
- * ce frais à la commande : un frais envoyé par le client n'est jamais lu.
+ * ce frais à la commande : un frais envoyé par le client ne FIXE jamais le prix
+ * (`deliveryFeeSeen` est seulement comparé : s'il diffère, la commande n'est pas enregistrée — 409).
  *
  * Une wilaya ou un mode que le transporteur ne sert pas (aujourd'hui les wilayas 50 et 54) n'a
  * pas de prix : le frais reste NULL et se fixe à l'appel de confirmation.

@@ -6,13 +6,26 @@
  *                                the screen with the tiles (the robot's experiment while he builds) — draw it in less height
  *   Line({ c })                  the case as one line of the evidence
  *   beats(c)                     how many strokes the mirror needs to build it (the sound and the wait follow)
+ *   UseFigure({ c })             OPTIONAL: the last step's figure, drawn beside its lines (`data-rf-use-figure`); `c` is
+ *                                `forge.use.figure(case)` when the lesson gives it, else the case `use.make()` gave.
+ *                                Without it the last step is its lines alone, as before
  * The student does not receive the rule on a tablet: he predicts, writes HIS rule with tiles, and the MIRROR tests it —
  * first on his own evidence, then on a new case chosen to break it. A rule that survives becomes his key. The verdict is
  * always what the world does in front of him, never « wrong ».
  * One screen, nothing scrolls (designed 1280 × 720, zoomed to the window).
+ *
+ * THE ARCHITECTURE (owner, 2026-11-27 — studied and prototyped on the French platform, then ported here):
+ *   - a SHEET on the world's table, the world in sight behind it; its colours are the world's (`parts.skin`:
+ *     'nile' | 'isles' | 'courts' → `data-rf-skin`, ruleForge.css « THE SHEET »);
+ *   - THREE BEATS, shown as the key being made: « جرّب » (his experiment or his predictions), « انقش قاعدتك » (the
+ *     tiles, the mirror on his own lines, then the mirror's attacks — he says what his rule announces and the mirror
+ *     computes at once: no « ليكن! », no « fire », at most ATTACKS_MAX attacks on the rule that holds), « اختم مفتاحك »
+ *     (the last step — no screen in between);
+ *   - THE LAST STEP IS WRITTEN ONE LINE AT A TIME (`UseLines step`): the line being written is whole, the next ones
+ *     wait folded, the written ones fold to what he chose; after a first « تحقّق » every line is open.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Check, Hammer, Sparkles, Bot } from 'lucide-react';
+import { Hammer, Sparkles, Bot } from 'lucide-react';
 import MathText from '../../components/MathText';
 import { isShortScreen } from '../engine/phoneScreen';
 import { ExitLink, SoundToggle } from './parts';
@@ -25,15 +38,22 @@ import {
   ruleKey,
   runOn,
   testsOf,
+  tileOrder,
   streak,
   sealRecord,
+  boxName,
+  typedDecimal,
 } from './forge';
 import { boxesOf } from './authoring/forgeBlocks';
+import ChoiceToken from './ChoiceToken';
 import './ruleForge.css';
 
 /** The words of the forge itself — the same in every lesson. What speaks of a case is the forge's own `text`. */
 const L = {
-  steps: { inquiry: 'استكشف', predict: 'تنبّأ', build: 'اكتب قاعدتك', test: 'المرآة تختبرها', seal: 'اختم مفتاحك' },
+  /** The three beats of a forge — the key being made. */
+  beats: { try: 'جرّب', write: 'انقش قاعدتك', seal: 'اختم مفتاحك' },
+  /** One short line over the mirror's first attack: his rule agreed with all he did. */
+  agreedThenAttack: 'قاعدتك توافق كلّ تجاربك. المرآة تردّ.',
   right: 'توقّعك صحيح!',
   miss: 'توقّعك لم يصب هذه المرّة.',
   toBuild: 'أكتب قاعدتي',
@@ -41,13 +61,10 @@ const L = {
   timeToWrite: 'حان وقت كتابة قاعدتك: المرآة ستختبرها.',
   test: 'اختبر قاعدتي',
   fix: 'أصلح قاعدتي',
-  dare: 'ليكن!',
   notThat: 'قاعدتك تقول غير ذلك.',
   another: 'تحدٍّ آخر',
   toSeal: 'قاعدتي صمدت!',
   sealed: 'قاعدتك صمدت أمام المرآة: صارت مفتاحك.',
-  words: 'قلها بكلماتك (اختياري)',
-  sealIt: 'أختم مفتاحي',
   check: 'تحقّق',
   help: 'ساعدني يا زيرو',
   choice: 'إحدى هاتين القاعدتين تصمد أمام المرآة. اختبرهما:',
@@ -55,38 +72,52 @@ const L = {
   ruleB: 'القاعدة الثانية',
 };
 const FAST = () => import.meta.env.DEV && typeof window !== 'undefined' && window.__forgeFast;
-const PHASES = ['predict', 'build', 'test', 'seal'];
-const stepOf = (phase) => (phase === 'attack' ? 'test' : phase === 'use' ? 'seal' : phase);
+/** The three beats of a forge, and the beat a phase belongs to. */
+const BEATS = ['try', 'write', 'seal'];
+const beatOf = (phase) =>
+  phase === 'inquiry' || phase === 'predict' ? 'try' : phase === 'use' || phase === 'seal' ? 'seal' : 'write';
+/** The mirror throws at most this many new cases at the rule that holds (a rule that does not hold meets them all). */
+const ATTACKS_MAX = 2;
 const digits = (v, w) => v.replace(/[^0-9]/g, '').slice(0, w);
 
 export default function RuleForge({ forge, parts, game, log, onSeal }) {
   const { Mirror, Line } = parts;
   const T = forge.text;
   const idOf = forge.caseId;
-  const [rows, setRows] = useState(() => forge.evidence(log));
-  const cases = useMemo(() => forge.predictCases(forge.evidence(log)), []); // eslint-disable-line react-hooks/exhaustive-deps
   // a forge that declares an investigation opens on it: the student acts BEFORE any prediction is asked or tile offered
   const inquiry = forge.inquiry && parts.Inquiry ? forge.inquiry : null;
+  // …unless he played it already and left the forge (its ✕, a reload): the world kept what he did (`game.inquiryKept`,
+  // optional) and the forge reopens where he was, on his tiles — leaving keeps what he did (defects B15). An experiment
+  // that WRITES the rule is played again (its rule is attacked at once, there is no tile to come back to).
+  const [kept] = useState(() => {
+    if (!inquiry || inquiry.writes || !forge.fromInquiry) return null;
+    const result = game.inquiryKept?.(forge.key);
+    if (!result) return null;
+    try {
+      return forge.fromInquiry(result)?.rows ?? null;
+    } catch {
+      return null; // a result kept by an older version of the experiment: he plays it again
+    }
+  });
+  const [rows, setRows] = useState(() => kept ?? forge.evidence(log));
+  const cases = useMemo(() => forge.predictCases(forge.evidence(log)), []); // eslint-disable-line react-hooks/exhaustive-deps
   // …and the investigation takes the place of the predictions; when it also WRITES the rule (`inquiry.writes`: what the
   // student claimed and the world accepted is his rule), no tile is offered either: the mirror attacks that rule at once
   // …and a forge with no investigation and no case to predict (its evidence is what he did in the WORLD, which held the
   // predictions) opens directly on its tiles: no « تنبّأ » step is shown, since none is played
-  const phases = inquiry
-    ? ['inquiry', ...(inquiry.writes ? [] : ['build']), 'test', 'seal']
-    : cases.length
-      ? PHASES
-      : PHASES.filter((p) => p !== 'predict');
-  const [phase, setPhase] = useState(inquiry ? 'inquiry' : cases.length ? 'predict' : 'build');
+  const beats = inquiry || cases.length ? BEATS : BEATS.slice(1);
+  const [phase, setPhase] = useState(kept ? 'build' : inquiry ? 'inquiry' : cases.length ? 'predict' : 'build');
   const [pi, setPi] = useState(0);
   const [results, setResults] = useState([]);
   const [show, setShow] = useState(() => ({ c: cases[0], stage: 'ask', guess: null }));
   const [rule, setRule] = useState(() => emptyRule(forge));
+  // the tiles in a stable order of their own, never the order the lesson wrote them (forge.js › tileOrder)
+  const tiles = useMemo(() => tileOrder(forge), [forge]);
   const [tries, setTries] = useState(0);
   const [run, setRun] = useState(null); // test: { marks, bad, upto }
   const [atk, setAtk] = useState(null); // attack: { list, i, said }
   const [nudges, setNudges] = useState(0);
   const [help, setHelp] = useState(null);
-  const [words, setWords] = useState('');
   const [use, setUse] = useState(null); // the last step: { c, vals, verdict, fb }
   const [z, setZ] = useState(1);
   const [win, setWin] = useState('');
@@ -179,6 +210,8 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
         },
         420 * (i + 1),
       );
+    // it agrees with all he did: the mirror attacks at once (no « ليكن! » to press)
+    if (res.bad < 0) later(() => attackWith(rule, rows, true), 420 * (last + 1) + 1300);
   };
   const backToBuild = () => {
     play('ui');
@@ -188,38 +221,42 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
   };
 
   // ── 4. attack ──
-  const startAttack = () => attackWith(rule, rows);
-  const attackWith = (r, rs) => {
-    const list = forge.attacks(r, rs);
+  const attackWith = (r, rs, fromTest = false) => {
+    const every = forge.attacks(r, rs);
+    const list = forge.isTheRule(r) ? every.slice(0, ATTACKS_MAX) : every;
     if (!list.length) {
-      if (forge.isTheRule(r)) setPhase('seal');
+      if (forge.isTheRule(r)) toUse();
       else backToBuild();
       return;
     }
     play('wind');
-    setAtk({ list, i: 0, said: null });
+    setAtk({ list, i: 0, said: null, fromTest });
     setShow({ c: list[0], stage: 'ask' });
     setPhase('attack');
   };
+  /** He says what his rule announces — and the mirror computes at once (the parry: no second button). */
   const sayRule = (v) => {
     play('ui');
+    const target = atk.list[atk.i];
     setAtk((s) => ({ ...s, said: v }));
+    // (never instantaneous, even in a walk's fast mode: the reply is heard after the answer, not with it)
+    timers.current.push(setTimeout(() => buildIt(target, {}), FAST() ? 350 : 1100));
   };
-  const fireAttack = () => buildIt(atk.list[atk.i], {});
   const nextAttack = () => {
     play('ui');
     if (atk.i + 1 < atk.list.length) {
-      setAtk({ ...atk, i: atk.i + 1, said: null });
+      setAtk({ ...atk, i: atk.i + 1, said: null, fromTest: false });
       setShow({ c: atk.list[atk.i + 1], stage: 'ask' });
     } else {
       play('key');
-      setPhase('seal');
+      toUse();
     }
   };
 
   // ── 0. the investigation is over: what he did becomes his evidence — and, when it wrote the rule, his rule ──
   const afterInquiry = (result) => {
     const out = forge.fromInquiry?.(result) ?? {};
+    if (!inquiry.writes) game.keepInquiry?.(forge.key, result);
     if (out.rows) setRows(out.rows);
     if (out.rule) {
       setRule(out.rule);
@@ -231,26 +268,86 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
   };
 
   // ── 5. seal, 6. use ──
-  const toUse = () => {
-    play('ui');
-    setUse({ c: forge.use.make(), vals: {}, verdict: null, fb: null });
+  function toUse() {
+    setUse({ c: forge.use.make(), vals: {}, verdict: null, fb: null, tried: false });
     setPhase('use');
-  };
+  }
   const useLines = use ? forge.use.lines(use.c) : [];
   const useSlots = useLines.flatMap((line) => boxesOf(line.tokens));
   const useFilled =
-    use && useSlots.every((t) => (use.vals[t.slot] ?? '') !== '') && (!forge.use.verdict || use.verdict !== null);
+    use && useSlots.every((t) => (use.vals[boxName(t)] ?? '') !== '') && (!forge.use.verdict || use.verdict !== null);
   const checkUse = () => {
     const fb = forge.use.check(use.c, use.vals, use.verdict);
     if (fb === 'ok') {
       play('success');
       setUse({ ...use, fb });
-      later(() => onSeal(sealRecord(forge, { rule, words, tries, nudges, results })), 1100);
+      later(() => onSeal(sealRecord(forge, { rule, words: '', tries, nudges, results })), 1100);
       return;
     }
     play('ui');
-    setUse({ ...use, fb });
+    setUse({ ...use, fb, tried: true });
   };
+  /** The last step's question, lines, buttons and feedback (one column beside the world's figure when it draws one). */
+  const useBody = use && (
+    <>
+      <p className="rf-q">
+        <MathText>{T.tryKey(use.c)}</MathText>
+      </p>
+      <UseLines
+        lines={useLines}
+        step={!use.tried}
+        open={use.open ?? null}
+        onOpen={(i) => setUse({ ...use, open: i })}
+        vals={use.vals}
+        onType={(name, value) => setUse({ ...use, vals: { ...use.vals, [name]: value }, fb: null })}
+      />
+      <div className="rf-row">
+        {forge.use.verdict && (
+          <>
+            <button
+              type="button"
+              className={`rf-btn rf-btn--hold ${use.verdict === true ? 'is-on' : ''}`}
+              onClick={() => setUse({ ...use, verdict: true, fb: null })}
+              aria-pressed={use.verdict === true}
+              data-rf-use-verdict="yes"
+            >
+              {T.yes}
+            </button>
+            <button
+              type="button"
+              className={`rf-btn rf-btn--fall ${use.verdict === false ? 'is-on' : ''}`}
+              onClick={() => setUse({ ...use, verdict: false, fb: null })}
+              aria-pressed={use.verdict === false}
+              data-rf-use-verdict="no"
+            >
+              {T.no}
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          className="rf-btn rf-btn--main"
+          onClick={checkUse}
+          disabled={!useFilled || use.fb === 'ok'}
+          data-rf-use-check
+        >
+          {L.check}
+        </button>
+      </div>
+      {use.fb && (
+        <p className={`rf-fb ${use.fb === 'ok' ? 'is-right' : ''}`} data-rf-use-fb={use.fb}>
+          {use.fb === 'ok' ? (
+            `✓ ${T.useOk}`
+          ) : (
+            // in its own inline box: `.rf-fb > span` is the verdict's fact, a block (MathText's runs would stack)
+            <i className="rf-fb__use">
+              <MathText>{T.use[use.fb]}</MathText>
+            </i>
+          )}
+        </p>
+      )}
+    </>
+  );
 
   // ── the robot: never the rule ──
   const askHelp = () => {
@@ -274,7 +371,10 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
   const a = atk ? atk.list[atk.i] : null;
   const says = a ? forge.says(rule, a) : null;
   const brokeIt = a && done && says !== a.held;
-  const testing = phase === 'test' && run;
+  // …and the marks stay on his lines while the mirror opens its FIRST attack (the rule has just agreed with them all:
+  // the attack comes at once, the proof of the agreement is still there to read)
+  const opening = phase === 'attack' && atk?.fromTest && atk.i === 0 && atk.said === null && show?.stage === 'ask';
+  const testing = (phase === 'test' || opening) && run;
   // the lines on the left: his evidence — or, while a rule that builds its own cases is tested, those cases. While the
   // mirror tests his rule it runs on EVERY line he made (`startTest`), so every line is offered to the window below: the
   // line it is marking, or the one that refuted his rule, stays on screen even when it is older than the last
@@ -288,6 +388,8 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
   const room = logRoom.sig === logSig ? logRoom.n : all.length;
   const from = Math.max(0, (fi >= 0 ? fi : all.length - 1) - room + 1);
   const lines = all.slice(from, from + room);
+  // how many older lines are out of the column (the evidence's last EVIDENCE_MAX, then the room)
+  const older = from + (testing ? 0 : Math.max(0, rows.length - all.length));
   const markOf = (row) => (testing ? run.marks.slice(0, run.upto).find((m) => idOf(m) === idOf(row)) : null);
   const inMirror = phase === 'predict' || phase === 'attack' || (phase === 'build' && help?.kind === 'experiment');
   const eq = done && c ? T.eq?.(c) : null;
@@ -306,6 +408,7 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
       data-rf={phase}
       data-rf-key={forge.key}
       data-rf-tries={tries}
+      data-rf-skin={parts.skin ?? 'paper'}
       data-rf-nudges={nudges}
     >
       {/* --di-min-font: the 12 px floor in the units of this zoom (GAME_WORLD.md « 12 px floor »): 15 px drawn at 0.8 */}
@@ -318,13 +421,13 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
               <p>{T.sub}</p>
             </div>
           </div>
-          <ol className="rf-steps">
-            {phases.map((p, i) => {
-              const at = phases.indexOf(stepOf(phase));
+          <ol className="rf-steps" data-rf-beat={beatOf(phase)}>
+            {beats.map((b, i) => {
+              const at = beats.indexOf(beatOf(phase));
               return (
-                <li key={p} className={i === at ? 'is-now' : i < at ? 'is-done' : ''}>
+                <li key={b} className={i === at ? 'is-now' : i < at ? 'is-done' : ''}>
                   <b>{i < at ? '✓' : i + 1}</b>
-                  <span>{L.steps[p]}</span>
+                  <span>{L.beats[b]}</span>
                 </li>
               );
             })}
@@ -350,7 +453,16 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
         {phase === 'inquiry' && <parts.Inquiry spec={inquiry} game={game} onDone={afterInquiry} />}
 
         <aside className="rf-log" data-rf-log hidden={phase === 'inquiry'}>
-          <h3>📖 {T.log}</h3>
+          <h3>
+            📖 {T.log}
+            {/* older lines left the column to make room: say how many (gate B of unit 9 — « five of his eight rows and
+                nothing says the others exist ») */}
+            {older > 0 && (
+              <small className="rf-log__more" data-rf-log-more={older}>
+                ↑ {older}
+              </small>
+            )}
+          </h3>
           <ul ref={listRef}>
             {lines.map((row) => {
               const m = markOf(row);
@@ -391,7 +503,10 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
             )}
             {!inMirror && (
               <div className="rf-rule" data-rf-rule={ruleKey(forge, rule)} data-rf-slots={forge.slots.length}>
-                <span>{T.frame}</span>
+                {/* a ratio in a frame is a real fraction (`$\dfrac{MA}{MB}$`), never letters with « / » */}
+                <span>
+                  <MathText>{T.frame}</MathText>
+                </span>
                 {forge.slots.map((s) => {
                   const o = optionOf(forge, s.id, rule[s.id]);
                   return (
@@ -400,7 +515,12 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
                     </b>
                   );
                 })}
-                {(phase === 'seal' || phase === 'use') && <i className="rf-keymark">🔑</i>}
+                {phase === 'use' && <i className="rf-keymark">🔑</i>}
+                {phase === 'use' && (
+                  <small className="rf-sealedline" data-rf-sealed>
+                    {L.sealed}
+                  </small>
+                )}
               </div>
             )}
           </section>
@@ -498,7 +618,7 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
                   {forge.slots.map((s) => (
                     <div key={s.id}>
                       <h4>{s.label}</h4>
-                      {s.options.map((o) => (
+                      {(tiles[s.id] ?? s.options).map((o) => (
                         <button
                           key={o.id}
                           type="button"
@@ -546,9 +666,6 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
                     <p className="rf-fb is-right" data-rf-agreed>
                       {T.agreed}
                     </p>
-                    <button type="button" className="rf-btn rf-btn--main" onClick={startAttack} autoFocus data-rf-dare>
-                      {L.dare}
-                    </button>
                   </>
                 )}
               </>
@@ -556,6 +673,11 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
 
             {phase === 'attack' && a && (
               <>
+                {atk.fromTest && atk.i === 0 && show.stage === 'ask' && atk.said === null && (
+                  <p className="rf-agreedline" data-rf-agreed>
+                    {L.agreedThenAttack}
+                  </p>
+                )}
                 <p className="rf-q">
                   <MathText>{T.attack(a)}</MathText>
                 </p>
@@ -579,18 +701,12 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
                     </button>
                   </div>
                 )}
-                {show.stage === 'ask' && atk.said !== null && (
-                  <>
-                    <p className="rf-note" data-rf-rule-says={says ? 'yes' : 'no'}>
-                      {atk.said !== says && <b>{L.notThat} </b>}
-                      <MathText>{forge.explain(rule, a)}</MathText>
-                    </p>
-                    <button type="button" className="rf-btn rf-btn--main" onClick={fireAttack} autoFocus data-rf-fire>
-                      <Hammer size={18} /> {T.fire}
-                    </button>
-                  </>
+                {(show.stage === 'ask' || building) && atk.said !== null && (
+                  <p className="rf-note" data-rf-rule-says={says ? 'yes' : 'no'}>
+                    {atk.said !== says && <b>{L.notThat} </b>}
+                    <MathText>{forge.explain(rule, a)}</MathText>
+                  </p>
                 )}
-                {building && <p className="rf-note">{T.says(says)}</p>}
                 {done && !brokeIt && (
                   <>
                     <p className="rf-fb is-right" data-rf-survived>
@@ -620,73 +736,19 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
               </>
             )}
 
-            {phase === 'seal' && (
-              <>
-                <p className="rf-fb is-right" data-rf-sealed>
-                  🔑 {L.sealed}
-                </p>
-                <label className="rf-words">
-                  <span>{L.words}</span>
-                  <input
-                    value={words}
-                    onChange={(e) => setWords(e.target.value.slice(0, 140))}
-                    placeholder={T.wordsHint}
-                    data-rf-words
-                  />
-                </label>
-                <button type="button" className="rf-btn rf-btn--main" onClick={toUse} data-rf-seal>
-                  <Check size={18} strokeWidth={3} /> {L.sealIt}
-                </button>
-              </>
-            )}
-
             {phase === 'use' && use && (
               <>
-                <p className="rf-q">
-                  <MathText>{T.tryKey(use.c)}</MathText>
-                </p>
-                <UseLines
-                  lines={useLines}
-                  vals={use.vals}
-                  onType={(name, value) => setUse({ ...use, vals: { ...use.vals, [name]: value }, fb: null })}
-                />
-                <div className="rf-row">
-                  {forge.use.verdict && (
-                    <>
-                      <button
-                        type="button"
-                        className={`rf-btn rf-btn--hold ${use.verdict === true ? 'is-on' : ''}`}
-                        onClick={() => setUse({ ...use, verdict: true, fb: null })}
-                        aria-pressed={use.verdict === true}
-                        data-rf-use-verdict="yes"
-                      >
-                        {T.yes}
-                      </button>
-                      <button
-                        type="button"
-                        className={`rf-btn rf-btn--fall ${use.verdict === false ? 'is-on' : ''}`}
-                        onClick={() => setUse({ ...use, verdict: false, fb: null })}
-                        aria-pressed={use.verdict === false}
-                        data-rf-use-verdict="no"
-                      >
-                        {T.no}
-                      </button>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    className="rf-btn rf-btn--main"
-                    onClick={checkUse}
-                    disabled={!useFilled || use.fb === 'ok'}
-                    data-rf-use-check
-                  >
-                    {L.check}
-                  </button>
-                </div>
-                {use.fb && (
-                  <p className={`rf-fb ${use.fb === 'ok' ? 'is-right' : ''}`} data-rf-use-fb={use.fb}>
-                    {use.fb === 'ok' ? `✓ ${T.useOk}` : T.use[use.fb]}
-                  </p>
+                {/* an OPTIONAL part of the world: the last step's figure beside its question, lines, buttons and
+                    feedback (none: unchanged) */}
+                {parts.UseFigure ? (
+                  <div className="rf-usewith">
+                    <div className="rf-usecol">{useBody}</div>
+                    <div className="rf-usefig" data-rf-use-figure>
+                      <parts.UseFigure c={forge.use.figure?.(use.c) ?? use.c} />
+                    </div>
+                  </div>
+                ) : (
+                  useBody
                 )}
               </>
             )}
@@ -699,39 +761,80 @@ export default function RuleForge({ forge, parts, game, log, onSeal }) {
 
 /**
  * The lines of the last step: tokens read left to right — a printed string, a box `slot(name, label, w)` (its label under
- * it when the step is one line), or a FRACTION `{ frac: { n, d } }` drawn in its own shape: numerator, a real bar,
- * denominator, each printed or typed (forgeBlocks.js › fractionBox / givenFraction; the look `di-frac`,
- * styles/trainer.css). `onType(name, digits)` receives what a box now holds.
+ * it when the step is one line; digits only), a DECIMAL box `slot(name, label, w, { decimal: true })` (digits and one
+ * comma, `inputMode="decimal"`, `data-rf-decimal`), a CHOICE `{ choice, label, options }` (ChoiceToken.jsx — its hooks
+ * `data-kit-choice` / `data-kit-option`), or a FRACTION `{ frac: { n, d } }` drawn in its own shape: numerator, a real bar,
+ * denominator, each printed, typed or chosen (forgeBlocks.js › fractionBox / givenFraction / ratioChoice; the look
+ * `di-frac`, styles/trainer.css). `onType(name, value)` receives what a box now holds, or the id a choice picked.
  */
-export function UseLines({ lines, vals, onType }) {
+export function UseLines({ lines, vals, onType, column = false, step = false, open = null, onOpen }) {
   const named = lines.length === 1;
+  // ONE LINE AT A TIME (`step`): the first line with an empty box is the one being written; the lines after it wait
+  // (their boxes closed), the lines before it are written — a click on one opens it again (`open`, `onOpen`: the
+  // caller keeps which one; this function holds no state)
+  const filled = (line) => boxesOf(line.tokens).every((t) => (vals[boxName(t)] ?? '') !== '');
+  const firstOpen = lines.findIndex((line) => !filled(line));
+  const live = step && lines.length > 1 ? (firstOpen < 0 ? lines.length : firstOpen) : null;
+  const stateOf = (i) => (live == null || i === live || i === open ? '' : i > live ? 'is-later' : 'is-written');
+  const input = (t) =>
+    t.choice != null ? (
+      <ChoiceToken
+        name={t.choice}
+        label={t.label}
+        options={t.options}
+        value={vals[t.choice] ?? null}
+        onPick={(id) => onType(t.choice, id)}
+        dir={t.dir ?? 'rtl'}
+      />
+    ) : (
+      <input
+        inputMode={t.decimal ? 'decimal' : 'numeric'}
+        style={{ width: `${(t.w ?? 3) * 0.7 + 0.9}em` }}
+        value={vals[t.slot] ?? ''}
+        onChange={(e) =>
+          onType(t.slot, t.decimal ? typedDecimal(e.target.value, t.w ?? 5) : digits(e.target.value, t.w ?? 3))
+        }
+        aria-label={t.label}
+        data-rf-use={t.slot}
+        data-rf-decimal={t.decimal ? '' : undefined}
+      />
+    );
+  // a choice is never inside a <label>: a click on its words would pick its first option
   const token = (t, key, label) =>
-    typeof t === 'object' ? (
+    typeof t !== 'object' ? (
+      <b key={key}>{t}</b>
+    ) : t.choice != null ? (
+      <span key={key} className="rf-use__choice">
+        {input(t)}
+        {label && <small>{t.label}</small>}
+      </span>
+    ) : (
       <label key={key}>
-        <input
-          inputMode="numeric"
-          style={{ width: `${(t.w ?? 3) * 0.7 + 0.9}em` }}
-          value={vals[t.slot] ?? ''}
-          onChange={(e) => onType(t.slot, digits(e.target.value, t.w ?? 3))}
-          aria-label={t.label}
-          data-rf-use={t.slot}
-        />
+        {input(t)}
         {label && <small>{t.label}</small>}
       </label>
-    ) : (
-      <b key={key}>{t}</b>
     );
   return (
-    <div className="rf-uselines" data-rf-lines={lines.length}>
+    <div
+      className="rf-uselines"
+      data-rf-lines={lines.length}
+      {...(column ? { 'data-rf-column': '' } : {})}
+      {...(live != null ? { 'data-rf-step': live } : {})}
+    >
       {lines.map((line, i) => (
-        <div key={i} className="rf-use" dir={line.dir ?? 'ltr'}>
+        <div
+          key={i}
+          className={`rf-use ${stateOf(i)}`}
+          dir={line.dir ?? 'ltr'}
+          onClick={stateOf(i) === 'is-written' ? () => onOpen?.(i) : undefined}
+        >
           {line.tokens.map((t, k) =>
             t?.frac ? (
               <span
                 key={k}
                 className={`di-frac rf-frac${boxesOf([t]).length ? ' di-frac--typed' : ''}`}
                 dir="ltr"
-                data-rf-frac={[t.frac.n, t.frac.d].map((x) => x.slot ?? x).join('/')}
+                data-rf-frac={[t.frac.n, t.frac.d].map((x) => (typeof x === 'object' ? boxName(x) : x)).join('/')}
               >
                 {token(t.frac.n, 'n', false)}
                 <span className="di-frac__bar" aria-hidden="true" />

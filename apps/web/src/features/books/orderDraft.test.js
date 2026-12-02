@@ -29,6 +29,12 @@ describe('draftPayload', () => {
     expect(draftPayload({ ...form, phone: '0555123456', email: ' samir@mail.dz ' }, 't').email).toBe('samir@mail.dz');
   });
 
+  it('porte la source du dernier clic d’annonce seulement quand elle existe', () => {
+    const source = { utmSource: 'facebook', utmMedium: 'paid', utmCampaign: '1', utmTerm: '2', utmContent: '3', metaClick: true };
+    expect(draftPayload({ ...form, phone: '0555123456' }, 't', source).source).toEqual(source);
+    expect(draftPayload({ ...form, phone: '0555123456' }, 't', null)).not.toHaveProperty('source');
+  });
+
   it('envoie le numéro de la wilaya, la commune du transporteur, et le bureau seulement au bureau', () => {
     const filled = { ...form, phone: '0555123456', wilayaId: 16, commune: 'Bab Ezzouar', stopdeskCode: '16L' };
     expect(draftPayload(filled, 't')).toMatchObject({ wilayaId: 16, commune: 'Bab Ezzouar', stopdeskCode: null, deliveryMode: 'home' });

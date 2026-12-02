@@ -16,6 +16,8 @@
  *     rightAngles: [['B', 'H', 'A']],                    angles: [{ at: 'P', from: 'N', to: 'O', label: '40°' }],
  *     labels: { A: 'n' },  hidden: ['x'],  ariaLabel: 'مثلث ABC و (MN) يوازي (BC)'
  *   }
+ *   `labelGaps: { C: 6 }` (px): that point's name stands so much further from it than the 15 px of every name — a point
+ *   where many lines meet (unit 9 gate B 2, 2026-11-29; with `clearLabelDir`).
  *
  * Unités 11–12 « الأشعة » (2026-10-04) : `vectors: [{ from: 'A', to: 'B', label: 'u', tone: 'rose' }]` — une flèche
  * (pointe en `to`), son nom surmonté d'une petite flèche (le \vec du manuel) ; `grid: true` (ou `{ step: 0.5 }`) — le
@@ -29,7 +31,7 @@
  */
 export const GEO_FIGURE_KEYS = Object.freeze([
   'points', 'segments', 'lines', 'rays', 'polygons', 'rightAngles', 'angles', 'labels', 'hidden',
-  'ariaLabel', 'maxWidth', 'caption', 'vectors', 'grid', 'axes', 'arcs', 'circles',
+  'ariaLabel', 'maxWidth', 'caption', 'vectors', 'grid', 'axes', 'arcs', 'circles', 'labelGaps',
 ]);
 export const GEO_TONES = Object.freeze(['slate', 'indigo', 'rose', 'emerald', 'amber', 'sky', 'violet']);
 const DIRS = { n: [0, 1], s: [0, -1], e: [1, 0], w: [-1, 0], ne: [0.71, 0.71], nw: [-0.71, 0.71], se: [0.71, -0.71], sw: [-0.71, -0.71] };
@@ -128,13 +130,16 @@ export function layoutGeoFigure(fig, { size = 300, pad = 34 } = {}) {
     let dir;
     if (forced) dir = [DIRS[forced][0], -DIRS[forced][1]];
     else { const v = sub(P[n], [cx, cy]); dir = len(v) < 1e-6 ? [0, -1] : unit(v); }
-    return [n, [P[n][0] + dir[0] * 15, P[n][1] + dir[1] * 15 + 5]];
+    const r = 15 + (Number(fig.labelGaps?.[n]) || 0);
+    return [n, [P[n][0] + dir[0] * r, P[n][1] + dir[1] * r + 5]];
   }));
 
   // Étiquettes de longueur : au milieu, décalées du côté opposé au centre de gravité. Le décalage tient compte de la
   // TAILLE du texte (2026-10-08) : centré à 13 px d'un segment vertical, « 3,06 m » (≈ 40 px de large) retombait à
   // moitié sur le trait. On écarte le CENTRE du texte de sa demi-largeur (ou demi-hauteur) projetée sur la normale.
-  const segmentLabel = (from, to2, side, text = '') => {
+  // `gap` (`segment.labelGap`, px): the label stands that much FURTHER from its line — a whole side written outside the
+  // labels of its pieces, clear of every line (unit 9 gate B, 2026-11-29)
+  const segmentLabel = (from, to2, side, text = '', gap = 0) => {
     const a = P[from]; const b = P[to2];
     const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     let nrm = unit([-(b[1] - a[1]), b[0] - a[0]]);
@@ -142,7 +147,7 @@ export function layoutGeoFigure(fig, { size = 300, pad = 34 } = {}) {
     const halfW = (String(text).length * 7.4) / 2; // police 13, chiffres et lettres latines ≈ 0,57 em
     const halfH = 7;
     // Jamais moins que l'ancien 13 px : les étiquettes courtes (« x », « 3 ») ne bougent pas.
-    const off = Math.max(13, 7 + Math.abs(nrm[0]) * halfW + Math.abs(nrm[1]) * halfH);
+    const off = Math.max(13, 7 + Math.abs(nrm[0]) * halfW + Math.abs(nrm[1]) * halfH) + (Number(gap) || 0);
     // (x, y) = centre du texte ; +4,5 : la ligne de base sous le centre (text-anchor="middle").
     return [m[0] + nrm[0] * off, m[1] + nrm[1] * off + 4.5];
   };
@@ -190,13 +195,51 @@ export function layoutGeoFigure(fig, { size = 300, pad = 34 } = {}) {
   for (const s0 of fig.segments ?? []) {
     const sg = asSegment(s0);
     if (sg.label == null || !P[sg.from] || !P[sg.to]) continue;
-    const [lx, ly] = segmentLabel(sg.from, sg.to, sg.labelSide, sg.label);
+    const [lx, ly] = segmentLabel(sg.from, sg.to, sg.labelSide, sg.label, sg.labelGap);
     const halfW = (String(sg.label).length * 7.4) / 2;
     vx0 = Math.min(vx0, lx - halfW - 4); vx1 = Math.max(vx1, lx + halfW + 4);
     vy0 = Math.min(vy0, ly - 4.5 - 9); vy1 = Math.max(vy1, ly - 4.5 + 9);
   }
   const viewBox = [vx0, vy0, vx1 - vx0, vy1 - vy0];
   return { P, width, height, viewBox, scale: s, pointLabels, segmentLabel, lineEnds, rayEnd, center: [cx, cy], gridLines, axes };
+}
+
+/**
+ * The direction (`labels` key) where the name of point `name` stands clearest of every line drawn — its segments, its
+ * lines, its rays — and of the other names: of the eight, the one whose label box is farthest from them (ties: the
+ * first in `prefer`). For a figure built from what a student did, where no fixed direction is always free (unit 9 gate
+ * B 2, 2026-11-29: « C » struck through by the dashed (BC) and a line of marks on the verdict of a wrong answer).
+ */
+export function clearLabelDir(fig, name, prefer = ['se', 's', 'sw', 'e', 'ne', 'n', 'nw', 'w']) {
+  const strokes = [];
+  const helpers = new Set(fig.hidden ?? []);
+  const probe = (dir) => {
+    const L = layoutGeoFigure({ ...fig, labels: { ...(fig.labels ?? {}), [name]: dir } });
+    if (!strokes.length) {
+      for (const s0 of fig.segments ?? []) { const sg = asSegment(s0); strokes.push([L.P[sg.from], L.P[sg.to]]); }
+      for (const l of fig.lines ?? []) strokes.push(L.lineEnds(l));
+      for (const r of fig.rays ?? []) strokes.push([L.P[r.from], L.rayEnd(r)]);
+    }
+    // the label's box: a letter about 12 × 16 px, its baseline 5 px under its centre
+    const [x, y] = L.pointLabels[name];
+    const box = [x, y - 5];
+    const toSeg = ([a, b]) => {
+      const d = sub(b, a); const l2 = d[0] * d[0] + d[1] * d[1] || 1;
+      const t = Math.max(0, Math.min(1, ((box[0] - a[0]) * d[0] + (box[1] - a[1]) * d[1]) / l2));
+      return len(sub(box, [a[0] + t * d[0], a[1] + t * d[1]]));
+    };
+    const others = Object.keys(fig.points)
+      .filter((n) => n !== name && !helpers.has(n))
+      .map((n) => len(sub(box, [L.pointLabels[n][0], L.pointLabels[n][1] - 5])) - 8);
+    return Math.min(...strokes.map(toSeg), ...others);
+  };
+  let best = prefer[0];
+  let room = -Infinity;
+  for (const dir of prefer) {
+    const r = probe(dir);
+    if (r > room + 0.5) [best, room] = [dir, r];
+  }
+  return best;
 }
 
 /**

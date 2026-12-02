@@ -3,7 +3,8 @@ import MathText from '../../components/MathText';
 import { playSfx } from '../../utils/playEffect';
 
 /**
- * Aides communes des quatre labos de l'unité 9 « خاصية طالس » (parallel-level, segment-divider, shadow-world, cone-cylinder)
+ * Aides communes des labos de l'unité 9 « خاصية طالس » (segment-divider, shadow-world, cone-cylinder ; parallel-level est
+ * supprimé avec l'ancienne version de sa leçon, 2026-11-29)
  * pour les QUESTIONS PENDANT LE LABO (rollout lot 4, 2026-10-28) : écriture TeX, nœud de texte i18n et son du geste.
  * Aucun texte arabe ici : les textes sont dans `lesson.manipulation.json › <labo>.cp.*`.
  */

@@ -4,12 +4,16 @@ import { BookOpen } from 'lucide-react';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta';
 import { loadBooks, peekBooks, prefetchBookPage } from './bookCache';
 import { S, formatDa } from './strings';
+import { captureAdSource } from './adSource';
 
 /** `/books` — le catalogue public. Le premier livre y est déjà ; les suivants s'y ajoutent seuls. */
 export default function BooksPage() {
   useDocumentMeta(S.list.metaTitle, S.list.metaDescription);
   const [books, setBooks] = useState(() => peekBooks()?.books ?? null);
   const [error, setError] = useState(null);
+
+  // L'arrivée d'une annonce (utm, fbclid) : gardée pour la commande (adSource.js, BOOKS_STORE.md §6sexies).
+  useEffect(() => { captureAdSource(window.location.search); }, []);
 
   useEffect(() => {
     let alive = true;

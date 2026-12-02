@@ -2,8 +2,10 @@
  * THE WORLD RUNTIME — everything a lesson's game world has whatever its mechanic is (it names no lesson and no world).
  *
  * It owns the three.js scene, the loop, the robot the student steers, the camera, the sky, the things he can use (`addInteract`),
- * the gems, the game state React reads (`subscribe` / `getState`) and the flows every lesson has around its story: the hub,
- * « خريطة المعارف », « الامتحان الأبيض », the paper mode, the evidence, the save.
+ * the gems, the game state React reads (`subscribe` / `getState`) and the save. The flows every lesson has around its
+ * story that touch no 3D — the hub, « خريطة المعارف », « الامتحان الأبيض », the paper mode, the evidence — are
+ * `lessonFlows.js`, mixed in at the end of this file (the lesson's tools opened with no world run the same code:
+ * `ToolsRuntime.js`).
  *
  * A WORLD extends it and gives the mechanic through these hooks (the ONLY way the runtime reaches a world):
  *   initWorld(save)        its own fields, before the state exists (layout, what is built)
@@ -21,12 +23,23 @@
  *   lanesLive(phase)       does this phase read « left » / « right » as gestures?
  *   freeLook(), steers()   a view that follows him in EVERY direction: his keys are the hours of a clock (12 = `heading()`);
  *                          `steers()` false while the world reads ← → itself; `lookTo(angle)` turns him at once
+ *   turnKeys()             in a free view: null (the keys are the hours of the world's clock), or { step, rate, delay }:
+ *                          ← → TURN him (one press = `step` degrees) and ↑ ↓ walk along his facing (`kit/steer.js`)
+ *                          (`kit/steer.js`; default false — « قصر الساحات » keeps the world's clock)
  *   stepWorld(dt, phase)   its animations of each step
+ *   beforeDraw(), afterDraw()   once a frame, the camera placed: just before the scene is drawn (labels placed on the
+ *                          screen) and just after (a second view in a corner, a 2D layer) — default nothing
  *   robotPose(phase)       { lift, speed, sad }: how the robot holds itself now
  *   heading()              the angle the camera should look along — it reads `this.facing` (1 forward, -1 when the
  *                          student has turned ROUND with « back »: the camera then looks back along the road)
  *   cameraShot(phase)      { pos, look, k } when the camera is not following the robot (a cinematic `this.cine` by default)
  *   followsHero(phase), fov(), skyTarget()
+ *   sunDir()               the unit vector towards the sun (default: the fixed sun of every world before 2026-11-24)
+ *   shadowBox()            { half, near, far, distance, at? }: the box the sun's shadow map covers, how far the sun stands
+ *                          from its target, and that target (default: ±26 around the robot)
+ *   fogRange()             [near, far] of the fog (default [70, 300]); the camera's far plane follows it (never under 1200)
+ *                          — a shadow that carries mathematics is never the shadow map: a slow machine drops the map
+ *                          (`adaptQuality`), so a world DRAWS such a shadow as a mesh of its own
  *   busy()                 is the student in the middle of something the hub must not interrupt?
  *   pausesWorld(page)      does this full-screen page hide the world (nothing is simulated or drawn behind it)?
  */
@@ -35,11 +48,20 @@ import { seeded, makeCloud, makeGem, makeSky, Particles, disposeScene } from '..
 import { makeRobot } from '../engine/robot';
 import { GameAudio } from '../engine/audio';
 import { GameInput } from '../engine/input';
-import { examLevelOpen, emptyExam } from './journey';
+import { emptyExam } from './journey';
+import { LESSON_FLOWS } from './lessonFlows';
+import { steerAngle, turnStep } from './steer';
+import { clearOfBoxes } from './promptClear';
 
 const SPEED = 6.2;
 const JUMP = 7.4;
 const GRAVITY = 21;
+// THE LIGHT OF A WORLD THAT SAYS NOTHING (PYRAMIDS_WORLD_PLAN K-f): the values every world had before the hooks existed
+const SUN_OFFSET = new THREE.Vector3(22, 38, 16);
+const SUN_DIR = SUN_OFFSET.clone().normalize();
+const SHADOW_BOX = Object.freeze({ half: 26, near: 1, far: 120, distance: SUN_OFFSET.length(), at: null });
+const FOG_RANGE = Object.freeze([70, 300]);
+const FAR_MIN = 1200;
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 export const easeOut = (t) => 1 - (1 - t) ** 3;
 export const damp = (k, dt) => 1 - Math.exp(-k * dt);
@@ -146,11 +168,20 @@ export class WorldRuntime {
   steers() {
     return true;
   }
+  /**
+   * In a free view: null — his keys are the hours of the world's clock (twelve = `heading()`) — or { step, rate, delay }:
+   * ← → turn him by `step` degrees a press (`rate` °/s held past `delay` s), ↑ ↓ walk along his facing (`kit/steer.js`).
+   */
+  turnKeys() {
+    return null;
+  }
   /** In a free view: turn him (and the lens) to this angle — on arriving somewhere, after a fall. */
   lookTo(angle) {
     this.view = angle;
   }
   stepWorld() {}
+  beforeDraw() {}
+  afterDraw() {}
   robotPose() {
     return { lift: 0, speed: null, sad: false };
   }
@@ -162,6 +193,18 @@ export class WorldRuntime {
   }
   fov() {
     return 55;
+  }
+  /** The unit vector from the ground towards the sun (K-f). */
+  sunDir() {
+    return SUN_DIR;
+  }
+  /** The box of the sun's shadow map: `half` its half side, `near` / `far` its depth, `distance` from the sun to its target, `at` that target ({ x, z }; default: the robot). */
+  shadowBox() {
+    return SHADOW_BOX;
+  }
+  /** [near, far] of the fog; the camera sees twice as far (never under 1200). */
+  fogRange() {
+    return FOG_RANGE;
   }
   busy() {
     return false;
@@ -177,10 +220,6 @@ export class WorldRuntime {
     return () => this.listeners.delete(fn);
   };
   getState = () => this.state;
-  set(patch) {
-    this.state = { ...this.state, ...patch };
-    this.listeners.forEach((fn) => fn());
-  }
   say(text, hold = 6) {
     this.sayId += 1;
     this.set({ say: { text, id: this.sayId, hold } });
@@ -231,8 +270,9 @@ export class WorldRuntime {
     r.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer = r;
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.Fog(0xcfeeff, 70, 300);
-    this.camera = new THREE.PerspectiveCamera(55, 1, 0.1, 1200);
+    const [fogNear, fogFar] = this.fogRange();
+    this.scene.fog = new THREE.Fog(0xcfeeff, fogNear, fogFar);
+    this.camera = new THREE.PerspectiveCamera(55, 1, 0.1, Math.max(FAR_MIN, fogFar * 2));
     this.camPos = new THREE.Vector3(0, 9, 14);
     this.camLook = new THREE.Vector3();
     this.camDir = new THREE.Vector2(0, -1);
@@ -255,13 +295,7 @@ export class WorldRuntime {
     this.sun = new THREE.DirectionalLight(0xfff4dc, 2.5);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
-    const sc = this.sun.shadow.camera;
-    sc.left = -26;
-    sc.right = 26;
-    sc.top = 26;
-    sc.bottom = -26;
-    sc.near = 1;
-    sc.far = 120;
+    this.fitShadow(this.shadowBox());
     this.sun.shadow.bias = -0.0006;
     this.sun.shadow.normalBias = 0.04;
     this.scene.add(this.sun);
@@ -333,53 +367,6 @@ export class WorldRuntime {
   }
 
   // ───────────────────────────── the hub: the map, « تقدّمي », « مختبري », the launch ─────────────────────────────
-  /** The map opens from the title screen or from the world; it remembers where to return. */
-  openMap(sel = null, space = null) {
-    this.openHub({ type: 'map', sel, space });
-  }
-  /** « تقدّمي »: the student's progress in this lesson. « مختبري »: the lab of the lesson. */
-  openProgress() {
-    this.openHub({ type: 'progress' });
-  }
-  openLab() {
-    this.openHub({ type: 'lab' });
-  }
-  /** « عُدّة الانطلاق »: the launch of the lesson (`lessons/common/launchkit`). `then: 'start'` enters the world when it ends. */
-  openLaunch(thenStart = false) {
-    this.openHub({ type: 'launch', then: thenStart ? 'start' : null });
-  }
-  launched(then) {
-    this.closeMap();
-    if (then === 'start') this.start();
-  }
-
-  /** « خريطة المعارف »: the full page of every rule, example and common mistake of the lesson. */
-  openKnow(sel = null) {
-    this.openHub({ type: 'know', sel });
-  }
-  /** « الامتحان الأبيض »: the exam sitting (ExamSitting.jsx) — open once the four keys are owned. */
-  openSitting(level = 1) {
-    if (!this.lesson.journey.examOpen([...this.keysEver], this.practice) || !examLevelOpen(this.exam, level)) return;
-    this.openHub({ type: 'sitting', level, weak: this.exam.weak?.[level] ?? [], n: (this.exam.sittings ?? 0) + 1 });
-  }
-
-  /** « خروج » from a sitting, confirmed: nothing was marked or sent, the ladder has not moved — back to it. */
-  quitSitting() {
-    if (this.state.overlay?.type === 'sitting') this.openMap(null, 'exam');
-  }
-
-  /** A sitting was handed in and its copy read: the ladder moves, and the GAME comes back for the moment between two levels. */
-  finishSitting(level, mark, total, weak) {
-    const { exam, result } = this.lesson.journey.applySitting(this.exam, level, mark, total, weak);
-    this.exam = exam;
-    this.save();
-    if (result.passed) {
-      this.audio.play('finale');
-      for (let k = 0; k < result.stars; k += 1) setTimeout(() => this.audio.play('star', k + 1), 500 + k * 260);
-    } else this.audio.play('ui');
-    this.set({ exam, overlay: { type: 'promotion', result } });
-  }
-
   /** « قواعدي »: the rules he owns, readable from anywhere he plays (the button of the top bar). */
   openRules(key = null) {
     if (!this.state.keys.length) return;
@@ -391,98 +378,6 @@ export class WorldRuntime {
     this.set({ overlay: null, phase: from === 'title' ? 'title' : 'play' });
     this.input.clear();
   }
-  openHub(overlay) {
-    if (this.busy()) return;
-    const ph = this.state.phase;
-    if (!this.mapFrom) this.mapFrom = ph === 'title' ? 'title' : 'play';
-    this.audio.play('ui');
-    this.set({ overlay, phase: this.mapFrom === 'title' ? 'title' : 'dialog', prompt: null });
-  }
-
-  /**
-   * « وضع الورقة »: a screen that asks for written work (`source`) turns it on — the music stops, as in an exam — and off when
-   * it leaves. Several screens may ask at once; the music comes back when none does.
-   */
-  paperMode(source, on) {
-    if (!this.paperSources) this.paperSources = new Set();
-    const was = this.paperSources.size > 0;
-    if (on) this.paperSources.add(source);
-    else this.paperSources.delete(source);
-    const now = this.paperSources.size > 0;
-    if (was === now) return;
-    this.audio.setMusic(!now);
-    if (now) this.audio.play('paper');
-    this.set({ paper: now });
-  }
-
-  /** An answer that counts toward الكفاءات (evidence.js decides which): handed to the shell, which sends it to the server. */
-  evidence(context, ev) {
-    if (!ev) return;
-    const t = this.tally[ev.key] ?? { ok: 0, n: 0 };
-    this.tally = {
-      ...this.tally,
-      [ev.key]: { ok: t.ok + (this.lesson.evidence.verify(ev.claim) ? 1 : 0), n: t.n + 1 },
-    };
-    this.set({ tally: this.tally });
-    this.save();
-    this.onEvidence(context, ev);
-  }
-
-  /**
-   * A copy of « الامتحان الأبيض » was handed in: each answered step that counts adds to the tally of its key (« تقدّمي »), and the
-   * copy goes to the shell, which sends it to the practice engine — the SERVER re-computes every verdict (kit/bankEvidence.js).
-   */
-  handInSitting(subject, answers) {
-    const rows = this.lesson.sittings.tallyOf(subject, answers);
-    for (const r of rows) {
-      const t = this.tally[r.key] ?? { ok: 0, n: 0 };
-      this.tally = { ...this.tally, [r.key]: { ok: t.ok + (r.ok ? 1 : 0), n: t.n + 1 } };
-    }
-    if (rows.length) {
-      this.set({ tally: this.tally });
-      this.save();
-    }
-    this.onSitting(subject, answers);
-  }
-
-  /** A card of the knowledge page was opened / a rule passed its memory test. */
-  markRead(id) {
-    if (this.know.read.includes(id)) return;
-    this.know = { ...this.know, read: [...this.know.read, id] };
-    this.set({ know: this.know });
-    this.save();
-  }
-  /** DISCOVERY MODE of the knowledge page: these cards are now revealed (a card reveals the ones that follow it). */
-  discover(ids) {
-    const add = ids.filter((id) => !this.know.found.includes(id));
-    if (!add.length) return;
-    this.know = { ...this.know, found: [...this.know.found, ...add] };
-    this.audio.play('crystal');
-    this.set({ know: this.know });
-    this.save();
-  }
-  resetDiscovery(rootId) {
-    this.know = { ...this.know, found: [rootId] };
-    this.set({ know: this.know });
-    this.save();
-  }
-
-  /** A training session on a card of the knowledge page ended with `stars` (the best is kept). */
-  trained(id, stars) {
-    if ((this.know.trained[id] ?? 0) >= stars) return;
-    this.know = { ...this.know, trained: { ...this.know.trained, [id]: stars } };
-    if (stars) this.audio.play('success');
-    this.set({ know: this.know });
-    this.save();
-  }
-  seal(id) {
-    if (this.know.sealed.includes(id)) return;
-    this.know = { ...this.know, sealed: [...this.know.sealed, id] };
-    this.audio.play('key');
-    this.set({ know: this.know });
-    this.save();
-  }
-
   // ───────────────────────────── public: shell commands ─────────────────────────────
   start() {
     this.audio.unlock();
@@ -516,12 +411,23 @@ export class WorldRuntime {
       // keys together the hour between them (forward + right: half past one). He walks that way and the lens swings
       // to look along it. The clock does not turn with the lens: a key held keeps ONE direction.
       if (this.view == null) this.view = this.heading();
-      const mag = Math.hypot(ax.x, ax.y);
-      const live = mag > 0.3 && this.steers();
-      if (live) this.view = this.heading() - Math.atan2(ax.x, ax.y);
-      const along = live ? Math.min(1, mag) : 0;
-      mx = Math.sin(this.view) * along;
-      mz = Math.cos(this.view) * along;
+      const turn = this.turnKeys();
+      if (turn) {
+        // HIS OWN FACING (« الأهرامات », owner 2026-11-24): ← → turn him step by step, ↑ ↓ walk along where he faces
+        const live = this.steers();
+        this.keyTurn = turnStep({ way: 0, held: 0, ...this.keyTurn, view: this.view }, live ? ax.x : 0, dt, turn);
+        this.view = this.keyTurn.view;
+        const along = live ? Math.max(-1, Math.min(1, ax.y)) * (ax.y < 0 ? 0.6 : 1) : 0;
+        mx = Math.sin(this.view) * along;
+        mz = Math.cos(this.view) * along;
+      } else {
+        const mag = Math.hypot(ax.x, ax.y);
+        const live = mag > 0.3 && this.steers();
+        if (live) this.view = steerAngle(this.heading(), ax);
+        const along = live ? Math.min(1, mag) : 0;
+        mx = Math.sin(this.view) * along;
+        mz = Math.cos(this.view) * along;
+      }
     } else {
       // each PRESS of « back » (a key, or the stick pulled down) turns him round; it is read once, on its way down
       const back = ax.y < -0.5;
@@ -629,7 +535,19 @@ export class WorldRuntime {
           }
         }
       }
+    // a world that names its next place (`guideAt()`, opt-in) keeps the « E » bubble over it from any distance — the
+    // world is big, and he must see where the next round is without walking about (owner, 2026-11-25); E acts only near
+    let shown = best;
+    if (!best && h.grounded && this.guideAt) {
+      const g = this.guideAt();
+      const p = g?.prompt();
+      if (p) {
+        shown = g;
+        label = p;
+      }
+    }
     this.activeIt = best;
+    this.promptIt = shown;
     if (label !== this.state.prompt) this.set({ prompt: label });
     if (this.input.take('act') && best) best.act();
   }
@@ -734,9 +652,35 @@ export class WorldRuntime {
     this.hemi.intensity = this.skyNow[4];
     this.hemi.color.set(this.skyNow[1]).lerp(cB.set(0xffffff), 0.55);
     this.sky.position.copy(this.camera.position);
-    const h = this.hero.pos;
-    this.sun.position.set(h.x + 22, 38, h.z + 16);
-    this.sun.target.position.set(h.x, 0, h.z);
+    this.applyLight();
+  }
+
+  /** The sun, its shadow box and the fog, from the world's hooks (K-f) — every frame; a change re-fits the cameras. */
+  applyLight() {
+    const box = this.shadowBox();
+    const at = box.at ?? this.hero.pos;
+    this.sun.target.position.set(at.x, 0, at.z);
+    this.sun.position.copy(this.sun.target.position).addScaledVector(this.sunDir(), box.distance);
+    this.fitShadow(box);
+    const [near, far] = this.fogRange();
+    this.scene.fog.near = near;
+    this.scene.fog.far = far;
+    const see = Math.max(FAR_MIN, far * 2);
+    if (this.camera.far !== see) {
+      this.camera.far = see;
+      this.camera.updateProjectionMatrix();
+    }
+  }
+  fitShadow({ half, near, far }) {
+    const sc = this.sun.shadow.camera;
+    if (sc.right === half && sc.near === near && sc.far === far) return;
+    sc.left = -half;
+    sc.right = half;
+    sc.top = half;
+    sc.bottom = -half;
+    sc.near = near;
+    sc.far = far;
+    sc.updateProjectionMatrix();
   }
 
   loop(now) {
@@ -751,45 +695,135 @@ export class WorldRuntime {
     const dt = Math.min(0.05, raw);
     this.adaptQuality(raw);
     this.step(dt);
+    this.beforeDraw();
     this.renderer.render(this.scene, this.camera);
+    this.afterDraw();
     this.placePrompt();
+    this.dodgeHero();
+  }
+
+  /** The robot on the screen, in the page's pixels — or null when he is not in front of the lens. */
+  heroRect() {
+    const box = (this.tmpBox ??= new THREE.Box3()).setFromObject(this.robot.group);
+    if (box.isEmpty()) return null;
+    const v = (this.tmpH ??= new THREE.Vector3());
+    const base = this.canvas.getBoundingClientRect();
+    let [l, t, r, b] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const x of [box.min.x, box.max.x])
+      for (const y of [box.min.y, box.max.y])
+        for (const z of [box.min.z, box.max.z]) {
+          v.set(x, y, z).project(this.camera);
+          if (v.z >= 1) return null;
+          const px = base.left + (v.x * 0.5 + 0.5) * base.width;
+          const py = base.top + (-v.y * 0.5 + 0.5) * base.height;
+          l = Math.min(l, px);
+          r = Math.max(r, px);
+          t = Math.min(t, py);
+          b = Math.max(b, py);
+        }
+    return { left: l, right: r, top: t, bottom: b };
+  }
+
+  /**
+   * NOTHING WRITTEN COVERS THE ROBOT (owner, 2026-11-27 on the French platform, ported 2026-11-28): the « E » prompt of
+   * the bottom centre steps to his side when he stands there (`--dodge`), and his own sentence rises above his head
+   * (`--lift`). In steps of 8 px, so that his bob does not make them tremble. The same button says whether the place is
+   * still far (`data-far`: no key to press yet). Physical pixels (`left`), the same in a page read right to left.
+   */
+  dodgeHero() {
+    const doc = this.canvas.ownerDocument;
+    const act = doc.querySelector('[data-di-act]');
+    const say = doc.querySelector('.di-say');
+    if (!act && !say) return;
+    const h = this.state.phase === 'play' || this.state.phase === 'dialog' ? this.heroRect() : null;
+    const step = (px) => `${Math.round(px / 8) * 8}px`;
+    if (act) {
+      act.toggleAttribute('data-far', Boolean(this.promptIt && this.promptIt !== this.activeIt));
+      const r = act.getBoundingClientRect();
+      const base = this.canvas.getBoundingClientRect();
+      const mid = base.left + base.width / 2;
+      let dodge = 0;
+      if (
+        h &&
+        r.bottom > h.top - 8 &&
+        r.top < h.bottom + 8 &&
+        mid + r.width / 2 > h.left - 12 &&
+        mid - r.width / 2 < h.right + 12
+      ) {
+        const right = h.right + 12 + r.width / 2 - mid;
+        const left = h.left - 12 - r.width / 2 - mid;
+        // to the side that asks the shorter step — and stays on the screen
+        dodge = Math.abs(left) < right && mid + left - r.width / 2 > base.left + 8 ? left : right;
+      }
+      act.style.setProperty('--dodge', step(dodge));
+    }
+    if (say) {
+      const lift0 = parseFloat(say.style.getPropertyValue('--lift')) || 0;
+      const r = say.getBoundingClientRect();
+      // where it would stand with no lift
+      const bottom = r.bottom + lift0;
+      const top = r.top + lift0;
+      let lift = 0;
+      if (h && bottom > h.top - 8 && top < h.bottom && r.right > h.left && r.left < h.right)
+        lift = bottom - (h.top - 12);
+      // never up into the instruction: the top bar and one line are kept
+      lift = Math.max(0, Math.min(lift, top - 130));
+      say.style.setProperty('--lift', step(lift));
+    }
   }
 
   /** Anchors the HUD's « E » bubble (an element handed over by the shell) above the thing the robot can use now. */
   placePrompt() {
     const el = this.promptEl;
     if (!el) return;
-    const it = this.state.phase === 'play' ? this.activeIt : null;
+    const it = this.state.phase === 'play' ? (this.promptIt ?? this.activeIt) : null;
     if (!it || !this.state.prompt) {
       el.style.visibility = 'hidden';
       return;
     }
     const v = this.tmpV ?? (this.tmpV = new THREE.Vector3());
     v.set(it.x, it.y, it.z).project(this.camera);
+    // the guided place behind him: the bubble waits at the bottom edge, on the side he must turn to
+    const behind = v.z >= 1 && it !== this.activeIt;
+    if (behind) v.set(-v.x, -1, 0);
+    el.toggleAttribute('data-far', it !== this.activeIt);
     const w = this.canvas.clientWidth;
     const hgt = this.canvas.clientHeight;
-    const x = Math.max(150, Math.min(w - 150, (v.x * 0.5 + 0.5) * w));
+    // never cut by the window's edge: the bubble's own half-width, not a fixed margin (a far place's bubble is wide)
+    const edge = Math.max(150, el.offsetWidth / 2 + 12);
+    let x = Math.max(edge, Math.min(w - edge, (v.x * 0.5 + 0.5) * w));
     let y = Math.max(150, Math.min(hgt - 150, (-v.y * 0.5 + 0.5) * hgt));
     // the bubble never covers THE INSTRUCTION (it stays on screen, GAME_WORLD.md §2ter-1): when the thing to use stands
     // behind it — a tall instruction at 1024×768 — the bubble drops just under it
     // — and never what the world has just answered either: the purse, the sign of a bridge, the equation and its verdict
     // (2026-11-20: after a refusal, at the light platform, the bubble sat on « 85 = 3 × 28 + 1 »)
     // — a world marks anything else it shows in the middle `data-di-clear` (the rod in his hand, in « قصر الساحات »)
+    // — nor the card « من المرسى السابق » and a world's register (gate B of unit 9: « E » hid the card's title). When they
+    // compete for the same place the BUBBLE moves — under, beside or above the box, never onto another one
+    // (`promptClear.js`)
     const base = this.canvas.getBoundingClientRect();
-    const half = el.offsetWidth / 2;
+    const boxes = [];
     for (const box of el.ownerDocument.querySelectorAll(
-      '[data-di-instruction], [data-di-clear], .di-purse, .di-sign, .di-eq, .di-verdict',
+      '[data-di-instruction], [data-di-clear], [data-di-recall], .np-register, .di-purse, .di-sign, .di-eq, .di-verdict',
     )) {
       const r = box.getBoundingClientRect();
       if (!r.width) continue;
-      const under = r.bottom - base.top + 8 + el.offsetHeight;
-      if (x + half > r.left - base.left && x - half < r.right - base.left && y < under) y = under;
+      boxes.push({
+        left: r.left - base.left,
+        right: r.right - base.left,
+        top: r.top - base.top,
+        bottom: r.bottom - base.top,
+      });
     }
-    el.style.visibility = v.z < 1 ? 'visible' : 'hidden';
+    ({ x, y } = clearOfBoxes({ x, y, w: el.offsetWidth, h: el.offsetHeight, boxes, width: w, height: hgt }));
+    el.style.visibility = v.z < 1 || behind ? 'visible' : 'hidden';
     el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
   }
 
-  /** A slow machine first loses the retina resolution, then the shadows — the game stays playable on a school laptop. */
+  /**
+   * A slow machine first loses the retina resolution, then the shadows — the game stays playable on a school laptop.
+   * It drops the shadow MAP only: a shadow a world draws as a mesh (one that carries mathematics, K-f) stays.
+   */
   adaptQuality(raw) {
     if (this.quality === 0 || raw > 0.5) return;
     this.frameAvg = this.frameAvg == null ? raw : this.frameAvg * 0.95 + raw * 0.05;
@@ -874,3 +908,7 @@ export class WorldRuntime {
     this.listeners.clear();
   }
 }
+
+// The flows that touch no 3D — the hub, « خريطة المعارف », « الامتحان الأبيض », the evidence — live in `lessonFlows.js`:
+// the world's runtime and the runtime of the lesson's tools opened WITHOUT a world (`ToolsRuntime.js`) run the same code.
+Object.assign(WorldRuntime.prototype, LESSON_FLOWS);

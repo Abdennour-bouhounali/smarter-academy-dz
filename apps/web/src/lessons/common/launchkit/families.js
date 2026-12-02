@@ -71,6 +71,8 @@ export const MISTAKES = {
   'odd-sign': 'انتبه: جداء ثلاثة أعداد سالبة سالب — الأُسّ الفردي يُبقي الإشارة.',
   'decimal-places': 'انتبه: في جداء عددين عشريين، عدد الأرقام بعد الفاصلة هو مجموع أرقامهما بعد الفاصلة.',
   'fraction-one-term': 'انتبه: في مربّع كسر نضرب البسط في نفسه والمقام في نفسه — كليهما.',
+  'add-not-times': 'انتبه: الأطوال متناسبة — نضربها في العدد نفسه، ولا نضيف إليها الفرق نفسه.',
+  'ratio-flipped': 'انتبه: اكتب الكسرين في الترتيب نفسه، ثمّ استعمل الجداء المتصالب — لا تقلب أحدهما.',
 };
 
 // ───────────────────────── 1am.m1.r01 — الجمع والطرح والضرب ─────────────────────────
@@ -87,6 +89,8 @@ const CALC = {
   frac: (c) => (c.side === 'bottom' ? (c.d * c.m) / c.n : (c.n * c.m) / c.d),
   // « 3am.m3.r06 »: xᵉ = ▢ for a whole base (a fraction base is judged by `gradePower`, term by term)
   pow: (c) => c.x ** c.e,
+  // « 3am.m2.r03 »: a/b = c/▢ — the fourth proportional, the term v with a × v = b × c
+  fourth: (c) => (c.b * c.c) / c.a,
 };
 const calcValue = (c) => CALC[c.op](c);
 /** The difference written digit by digit, the small digit taken from the big one (the borrow forgotten). */
@@ -281,6 +285,7 @@ function gradeCalc(q, answer) {
   if (!Number.isFinite(v)) return { correct: false, mistake: null };
   if (c.op === 'pgcd') return { correct: false, mistake: pgcdSlip(c.x, c.y, v) };
   if (c.op === 'frac') return { correct: false, mistake: fracSlip(c, v) };
+  if (c.op === 'fourth') return { correct: false, mistake: fourthSlip(c, v) };
   const p = c.x * c.y;
   const slip = (w) => [c.x * (c.y - 1), c.x * (c.y + 1), (c.x - 1) * c.y, (c.x + 1) * c.y].includes(w) && w !== p;
   if (c.op === 'times') return { correct: false, mistake: slip(v) ? 'table-slip' : null };
@@ -1431,6 +1436,181 @@ function powerExample(rand, level, { mistake = null } = {}) {
   };
 }
 
+// ───────────────────────── 3am.m2.r03 — النسب في المثلث (and the fourth proportional of 3am.m1.r08) ─────────────────────────
+// What « خاصية طالس وحساب الأطوال » stands on (PYRAMIDS_WORLD_PLAN.md §3.1): in a triangle ABC cut by (MN) ∥ (BC), M on
+// [AB] and N on [AC] — the NESTED position of 3AM only —, the lengths of AMN are proportional to those of ABC; and the
+// fourth proportional found by the cross product. Every length is a whole number of centimetres: the triangles are
+// similar by p/q (p < q, nothing shared), AM = p·s, AB = q·s, AN = p·t, AC = q·t, MN = p·w, BC = q·w. Nothing here names
+// the lesson's keys (the configuration, a butterfly, k, an enlargement), nor writes a word of its world.
+/**
+ * The figures of the lesson's world « الأهرامات » (its story's cases, `world/math.js › NUMBERS`, its practice figures
+ * `FIGURES`, and the plan's groups, PYRAMIDS_WORLD_PLAN.md §3.8), their lengths from 10 up, one figure a line: a
+ * triangle of the kit never shows TWO numbers that stand together in one of them — a figure met first in the lesson is
+ * not one the kit has just shown. `launchkit.test.js` reads the lesson's files and checks every pair.
+ */
+const TRI_AVOID = [
+  '63 72 81 14 16 18 49 56',
+  '63 72 81 39 28 41 24 44',
+  '19 38 16 32',
+  '48 66 56 77 64 88',
+  '42 54 56 72 63 81 12 16',
+  '45 10 66 77 55 54 63 12',
+  '35 50 49 70 63 90',
+  '35 60 49 64 63 92',
+  '24 54 32 72 40 90',
+  '18 48 21 88 56 33',
+  '20 40 55 24 48 66 115 138',
+  '68 92 42 57',
+  '104 115 219 146 73 177 292 584',
+  '90 99 10 80 88 20 70 77 55 50 40 11 89 36 279 3564',
+  '72 52 416 133',
+  '35 42 55 66 65 78',
+  '18 21 66 77 78 91',
+  '16 36 28 63 40 90',
+  '42 48 77 88 84 96',
+  '65 78 70 84 80 96',
+  '21 33 39',
+  '20 32 35 56 45 72',
+  '48 56 78 91 84 98',
+  '65 78 75 90 15 18',
+  '32 44 20',
+  '48 64 42 56',
+  '63 77 54 66',
+  '78 96 65 80',
+  '36 90 16 40',
+].map((line) => line.split(' ').map(Number));
+const triPairKey = (x, y) => (x < y ? `${x};${y}` : `${y};${x}`);
+const TRI_PAIRS = new Set(TRI_AVOID.flatMap((g) => g.flatMap((x, i) => g.slice(i + 1).map((y) => triPairKey(x, y)))));
+/** Do the numbers shown hold no pair of a figure of the world (numbers below 10 stand in every sheet: never a pair)? */
+const triFree = (xs) => {
+  const big = [...new Set(xs.filter((x) => x >= 10))];
+  return big.every((x, i) => big.slice(i + 1).every((y) => !TRI_PAIRS.has(triPairKey(x, y))));
+};
+/** Where a level draws its triangle: the ratio's denominator q, the multipliers s, t, w and the longest side. */
+const TRI_FROM = {
+  first: { q: [2, 2], m: [1, 4], top: 8 },
+  1: { q: [2, 5], m: [1, 4], top: 30 },
+  2: { q: [2, 6], m: [2, 9], top: 60 },
+};
+const TRI_CACHE = {};
+/** Every triangle a level may show, filtered once: s ≠ t ≠ w (the additive slip never equals the truth), a true triangle. */
+function triPool(level) {
+  if (TRI_CACHE[level]) return TRI_CACHE[level];
+  const R = TRI_FROM[level];
+  const list = [];
+  for (let q = R.q[0]; q <= R.q[1]; q += 1)
+    for (let p = 1; p < q; p += 1) {
+      if (gcdOf(p, q) !== 1) continue;
+      for (let s = R.m[0]; s <= R.m[1]; s += 1)
+        for (let t = R.m[0]; t <= R.m[1]; t += 1)
+          for (let w = R.m[0]; w <= R.m[1]; w += 1) {
+            if (s === t || s === w || t === w || s + t <= w || s + w <= t || t + w <= s) continue;
+            const T = { AM: p * s, AB: q * s, AN: p * t, AC: q * t, MN: p * w, BC: q * w };
+            if (Math.max(T.AB, T.AC, T.BC) > R.top) continue;
+            // level 2 writes two-digit lengths; the additive slips stay positive and apart from the truth
+            if (level === 2 && Math.max(T.AB, T.AC, T.BC) < 13) continue;
+            if (T.BC - (T.AB - T.AM) <= 0) continue;
+            // every number a question of the level may show: the six lengths and, at level 2, the slips of the sort
+            const slips = level === 2 ? [T.AN + (T.AB - T.AM), T.BC - (T.AB - T.AM), (T.AB * T.BC) / T.AM] : [];
+            if (!triFree([...Object.values(T), ...slips])) continue;
+            list.push(T);
+          }
+    }
+  TRI_CACHE[level] = list;
+  return list;
+}
+const triangleOf = (rand, level, first = false) => pick(rand, triPool(first ? 'first' : level));
+const triData = (T, keys) => keys.map((k) => `$${k} = ${T[k]}$`).join(' ، ');
+const TRI_INTRO =
+  'في المثلث $ABC$ ، النقطة $M$ من $[AB]$ والنقطة $N$ من $[AC]$ ، و $(MN) \\parallel (BC)$ . الأطوال بالسنتيمتر:';
+/** The slip an answer v to « a/b = c/▢ » shows: the difference added (additive), or one fraction turned upside down. */
+function fourthSlip(c, v) {
+  if (v === c.c + (c.b - c.a)) return 'add-not-times';
+  if (v * c.b === c.a * c.c) return 'ratio-flipped';
+  return null;
+}
+const cmBox = (v) => S('v', 'الطول', String(v).length);
+
+/** « a/b = c/▢ » (level 1): the fourth proportional, two real fraction bars. */
+function fourthWrite(rand, level, first) {
+  const T = triangleOf(rand, 1, first);
+  const c = { op: 'fourth', a: T.AM, b: T.AB, c: T.AN };
+  return {
+    gesture: 'write',
+    calc: c,
+    prompt: 'أكمل لتكون المساواة صحيحة.',
+    tokens: [{ frac: [String(c.a), String(c.b)] }, '=', { frac: [String(c.c), S('v', 'المقام', String(T.AC).length)] }],
+  };
+}
+
+/** A length of the triangle from three others: AC (level 1, from AM, AB, AN) or MN (level 2, from AM, AB, BC). */
+function triWrite(rand, level, first) {
+  const T = triangleOf(rand, level, first);
+  const ask = level === 1 ? 'AC' : 'MN';
+  // AM/AB = AN/AC → AM × AC = AB × AN; AB/AM = BC/MN → AB × MN = AM × BC
+  const c = ask === 'AC' ? { op: 'fourth', a: T.AM, b: T.AB, c: T.AN } : { op: 'fourth', a: T.AB, b: T.AM, c: T.BC };
+  return {
+    gesture: 'write',
+    calc: c,
+    prompt: `${TRI_INTRO} ${triData(T, ask === 'AC' ? ['AM', 'AB', 'AN'] : ['AM', 'AB', 'BC'])}. احسب $${ask}$ .`,
+    tokens: [ask, '=', cmBox(T[ask]), 'cm'],
+  };
+}
+
+/** Three claims « AC = v », « MN = v » about one triangle: true, the difference added, a fraction turned upside down. */
+function triSort(rand) {
+  const T = triangleOf(rand, 2);
+  const flipMN = (T.AB * T.BC) % T.AM === 0 ? (T.AB * T.BC) / T.AM : null;
+  const CARDS = {
+    ac: ['AC', T.AC, null],
+    acAdd: ['AC', T.AN + (T.AB - T.AM), 'add-not-times'],
+    mn: ['MN', T.MN, null],
+    mnAdd: ['MN', T.BC - (T.AB - T.AM), 'add-not-times'],
+    mnFlip: ['MN', flipMN, 'ratio-flipped'],
+  };
+  const shapes = [
+    ['ac', 'mnAdd', 'mn'],
+    ['acAdd', 'mn', 'ac'],
+    ['ac', 'mnFlip', 'acAdd'],
+    ['mn', 'acAdd', 'mnFlip'],
+    ['mnAdd', 'ac', 'mnFlip'],
+  ].filter((k) => flipMN != null || !k.includes('mnFlip'));
+  const kinds = shuffle(rand, pick(rand, shapes));
+  return {
+    gesture: 'sort',
+    tri: T,
+    prompt: `${TRI_INTRO} ${triData(T, ['AM', 'AB', 'AN', 'BC'])}. هل كلّ طول صحيح؟ أرسله إلى صندوقه.`,
+    bins: [
+      { id: 'yes', label: 'صحيح' },
+      { id: 'no', label: 'خاطئ' },
+    ],
+    cards: kinds.map((kind, i) => {
+      const [ask, v, trap] = CARDS[kind];
+      return { id: `c${i + 1}`, text: `$${ask} = ${v}$`, ask, v, bin: trap ? 'no' : 'yes', trap };
+    }),
+  };
+}
+
+/** The worked example: the two equal fractions of the triangle, the cross product, the length. Its first step answers the mistake shown. */
+function triExample(rand, level, { mistake = null } = {}) {
+  const T = triangleOf(rand, level === 2 ? 2 : 1);
+  let first;
+  if (mistake === 'add-not-times')
+    first = `لو أضفنا الفرق $${T.AB - T.AM}$ بين $AB$ و $AM$ إلى $AN$ لوجدنا $${T.AN + (T.AB - T.AM)}$: خطأ، فأطوال المثلثين متناسبة — نضرب ولا نضيف.`;
+  else if (mistake === 'ratio-flipped')
+    first = `نكتب الكسرين في الترتيب نفسه: طول من المثلث الصغير على الطول الذي يقابله في المثلث الكبير، في الكسرين معًا.`;
+  else first = 'المستقيم $(MN)$ يوازي $(BC)$: أطوال المثلث $AMN$ متناسبة مع أطوال المثلث $ABC$.';
+  return {
+    title: `حساب الطول AC في مثلث`,
+    steps: [
+      first,
+      `$\\frac{AM}{AB} = \\frac{AN}{AC}$ ، أي $\\frac{${T.AM}}{${T.AB}} = \\frac{${T.AN}}{AC}$.`,
+      `الجداء المتصالب: $${T.AM} \\times AC = ${T.AB} \\times ${T.AN} = ${T.AB * T.AN}$.`,
+      `إذن $AC = ${T.AB * T.AN} \\div ${T.AM} = ${T.AC}$ cm.`,
+    ],
+  };
+}
+
 export const FAMILIES = {
   '1am.m1.r01': {
     item: '1am.m1.r01',
@@ -1782,6 +1962,45 @@ export const FAMILIES = {
       'قوى العدد 10: $10^{3} = 1000$ و $10^{5} = 100000$.',
     ],
   },
+  '3am.m2.r03': {
+    item: '3am.m2.r03',
+    name: 'النسب في المثلث',
+    icon: '🔺',
+    // NO instrument: the 3AM lesson of this item (« تناسبية الأطوال في المثلث ») is not built, and the instrument of the
+    // lesson whose kit shows the family is that lesson's own (`earlierOnly`, LESSON_LAB.md §2)
+    labTool: null,
+    mistakes: ['add-not-times', 'ratio-flipped'],
+    forms: { 1: ['fourth', 'triangle'], 2: ['sort', 'side'] },
+    make: (rand, level, form, { first = false } = {}) =>
+      form === 'fourth'
+        ? fourthWrite(rand, level, first)
+        : form === 'sort'
+          ? triSort(rand)
+          : triWrite(rand, level, first),
+    example: triExample,
+    rules: [
+      {
+        id: 'fourth',
+        title: 'الرابع المتناسب',
+        text: 'إذا كان $\\frac{a}{b} = \\frac{c}{d}$ فإنّ $a \\times d = b \\times c$: نجد العدد الرابع بالجداء المتصالب.',
+        example: '$\\frac{2}{6} = \\frac{3}{d}$ : $2 \\times d = 6 \\times 3 = 18$، إذن $d = 9$.',
+        check: { m: 2, w: 6, t: 3, v: 9 },
+      },
+      {
+        id: 'triangle',
+        title: 'أطوال مثلثين متناسبة',
+        text: 'في المثلث $ABC$ ، إذا كانت $M$ من $[AB]$ و $N$ من $[AC]$ و $(MN) \\parallel (BC)$ فإنّ أطوال المثلث $AMN$ متناسبة مع أطوال المثلث $ABC$.',
+        example: '$AM = 2$ و $AB = 6$ و $AN = 3$ : $\\frac{2}{6} = \\frac{3}{AC}$ ، إذن $AC = 9$.',
+        check: { m: 2, w: 6, t: 3, v: 9 },
+      },
+    ],
+    memo: [
+      'في المثلث $ABC$ مع $(MN) \\parallel (BC)$ ، $M$ من $[AB]$ و $N$ من $[AC]$: أطوال المثلث $AMN$ متناسبة مع أطوال المثلث $ABC$.',
+      'نكتب كسرين متساويين في الترتيب نفسه، ثمّ الجداء المتصالب: $\\frac{a}{b} = \\frac{c}{d}$ يعني $a \\times d = b \\times c$.',
+      'نضرب ولا نضيف: الفرق بين طولين لا يبقى نفسه في المثلث الآخر.',
+      'مثال: $\\frac{2}{6} = \\frac{3}{AC}$ ، إذن $2 \\times AC = 18$ و $AC = 9$.',
+    ],
+  },
 };
 
 export const familyFor = (item) => FAMILIES[item] ?? null;
@@ -1879,3 +2098,203 @@ export function grade(q, answer) {
   if (x > q.a) return { correct: false, mistake: 'overshoot' };
   return { correct: false, mistake: x % q.b === 0 ? 'not-greatest' : 'not-multiple' };
 }
+
+// ───────────────────────── 3am.m1.r08 — كسران متساويان (for « الخاصية العكسية لخاصية طالس ») ─────────────────────────
+// The block of unit 9 lesson 2 (design UNIT9_L2 §7.3, gate condition C5): it measures what the student HOLDS — two fractions
+// that REDUCE to one fraction are equal, and the missing term of an equal fraction — and never the lesson's second key:
+// no rounded value, no product named as the way to decide, no word of the lesson's keys (tested). Every fraction is
+// built from an irreducible p/q (p < q) times two different numbers s, t: a/b = (p·s)/(q·s), c/d = (p·t)/(q·t). Its only
+// slip is the same number added to both terms (`add-not-times`). One self-contained block (other lessons append theirs):
+// it registers itself in FAMILIES at its end.
+/**
+ * The numbers of the lesson's world (its cases and its practice figures, the lesson's `world/math.js`, 2026-11-29), from
+ * 10 up, one group a line: a question of this family never shows TWO numbers of one group (`launchkit.test.js` reads the
+ * world and checks it).
+ */
+const EQ_AVOID = [
+  '39 42 45',
+  '21 42 45',
+  '26 36 40',
+  '34 36 40',
+  '18 27 34 51',
+  '16 24 38 45',
+  '16 24 38 57',
+  '13 16 19 24',
+  '14 16 21 24',
+  '41 46',
+  '11 12 16 24',
+  '16 24 26 39',
+  '18 23 32 41',
+  '35 41 49 65 91',
+  '12 20 39 65',
+  '15 21 35 49',
+  '14 22 35 55',
+  '10 14 45 63',
+  '15 20 39 52',
+  '12 24 28 56',
+  '15 25 39 65',
+  '21 33 35 55',
+  '24 44',
+  '14 16 28',
+  '35 44 56',
+  '11 16 19 28',
+  '11 18 19 31',
+  '13 21 23 37',
+  '12 17 29 43',
+  '15 30 55 88',
+].map((line) => line.split(' ').map(Number));
+const eqPairKey = (x, y) => (x < y ? `${x};${y}` : `${y};${x}`);
+const EQ_PAIRS = new Set(EQ_AVOID.flatMap((g) => g.flatMap((x, i) => g.slice(i + 1).map((y) => eqPairKey(x, y)))));
+/** Do the numbers shown hold no pair of the world (numbers below 10 stand everywhere: never a pair)? */
+const eqFree = (xs) => {
+  const big = [...new Set(xs.filter((x) => x >= 10))];
+  return big.every((x, i) => big.slice(i + 1).every((y) => !EQ_PAIRS.has(eqPairKey(x, y))));
+};
+/** Where a level draws: the denominator q of the reduced fraction, the two multipliers, the largest term. */
+const EQ_FROM = {
+  first: { q: [2, 4], m: [2, 3], top: 8 },
+  1: { q: [2, 7], m: [2, 6], top: 45 },
+  2: { q: [3, 9], m: [3, 11], top: 99 },
+};
+const EQ_CACHE = {};
+/** Every pair of equal fractions a level may show, each fraction reducible, the additive slip never equal to the truth. */
+function eqPool(level) {
+  if (EQ_CACHE[level]) return EQ_CACHE[level];
+  const R = EQ_FROM[level];
+  const list = [];
+  for (let q = R.q[0]; q <= R.q[1]; q += 1)
+    for (let p = 1; p < q; p += 1) {
+      if (gcdOf(p, q) !== 1) continue;
+      for (let s = R.m[0]; s <= R.m[1]; s += 1)
+        for (let t = R.m[0]; t <= R.m[1]; t += 1) {
+          if (s === t) continue;
+          const E = { p, q, s, t, a: p * s, b: q * s, c: p * t, d: q * t };
+          if (Math.max(E.b, E.d) > R.top) continue;
+          if (level === 2 && Math.max(E.b, E.d) < 20) continue;
+          // the slip « the difference added »: c + (b − a) — never the truth (C17), never on the world's pairs
+          const slip = E.c + (E.b - E.a);
+          if (slip === E.d) continue;
+          // a fraction turned upside down never gives a whole term: the family names one slip only
+          if ((E.a * E.c) % E.b === 0) continue;
+          if (!eqFree([E.a, E.b, E.c, E.d, slip, E.d + 1])) continue;
+          list.push(E);
+        }
+    }
+  EQ_CACHE[level] = list;
+  return list;
+}
+const eqOf = (rand, level, first = false) => pick(rand, eqPool(first ? 'first' : level));
+const eqTex = (n, d) => `\\frac{${n}}{${d}}`;
+
+/** « a/b = c/▢ » — the term that keeps the value (the fourth proportional of 3AM): two real fraction bars, one box. */
+function eqComplete(rand, level, first) {
+  const E = eqOf(rand, level, first);
+  const c = { op: 'fourth', a: E.a, b: E.b, c: E.c };
+  return {
+    gesture: 'write',
+    calc: c,
+    prompt: 'أكمل لتكون المساواة صحيحة.',
+    tokens: [{ frac: [String(E.a), String(E.b)] }, '=', { frac: [String(E.c), S('v', 'المقام', String(E.d).length)] }],
+  };
+}
+
+/**
+ * Three equalities « a/b = c/d » on three different reduced fractions: true (both reduce to p/q), the same number added
+ * to both terms (`add-not-times`, a trap), or a neighbour (the second denominator moved by 1: unequal, no slip named).
+ */
+function eqSort(rand, level) {
+  const make = (kind, id, E) => {
+    const card = (c, d, trap = null) => ({
+      id,
+      text: `$${eqTex(E.a, E.b)} = ${eqTex(c, d)}$`,
+      n: E.a,
+      d: E.b,
+      x: c,
+      y: d,
+      bin: E.a * d === E.b * c ? 'yes' : 'no',
+      trap,
+    });
+    if (kind === 'yes') return card(E.c, E.d);
+    if (kind === 'add') return card(E.c, E.c + (E.b - E.a), 'add-not-times');
+    return card(E.c, E.d + 1);
+  };
+  const kinds = shuffle(
+    rand,
+    pick(rand, [
+      ['yes', 'add', 'near'],
+      ['yes', 'yes', 'add'],
+      ['add', 'near', 'yes'],
+      ['yes', 'near', 'near'],
+    ]),
+  );
+  const cards = [];
+  const used = new Set();
+  for (const kind of kinds) {
+    let E = eqOf(rand, level);
+    for (let i = 0; i < 60 && used.has(`${E.p}/${E.q}`); i += 1) E = eqOf(rand, level);
+    used.add(`${E.p}/${E.q}`);
+    cards.push(make(kind, `c${cards.length + 1}`, E));
+  }
+  return {
+    gesture: 'sort',
+    prompt: 'هل الكسران متساويان في كلّ مساواة؟ أرسلها إلى صندوقها.',
+    bins: [
+      { id: 'yes', label: 'صحيحة' },
+      { id: 'no', label: 'خاطئة' },
+    ],
+    cards,
+  };
+}
+
+/** The worked example: each fraction reduced, then compared; its first step answers the slip shown. */
+function eqExample(rand, level, { mistake = null } = {}) {
+  const E = eqOf(rand, level === 2 ? 2 : 1);
+  const first =
+    mistake === 'add-not-times'
+      ? `$${eqTex(E.a + (E.d - E.b), E.d)}$ لا يساوي $${eqTex(E.a, E.b)}$: أضفنا العدد نفسه إلى الحدّين. نقسم الحدّين على العدد نفسه أو نضربهما فيه، ولا نضيف إليهما.`
+      : 'كسران متساويان حين يعطيان الكسر نفسه بعد الاختزال.';
+  return {
+    title: 'كسران متساويان',
+    steps: [
+      first,
+      `$${eqTex(E.a, E.b)} = ${eqTex(`${E.a} \\div ${E.s}`, `${E.b} \\div ${E.s}`)} = ${eqTex(E.p, E.q)}$.`,
+      `$${eqTex(E.c, E.d)} = ${eqTex(`${E.c} \\div ${E.t}`, `${E.d} \\div ${E.t}`)} = ${eqTex(E.p, E.q)}$.`,
+      `الكسران يعطيان $${eqTex(E.p, E.q)}$، إذن $${eqTex(E.a, E.b)} = ${eqTex(E.c, E.d)}$.`,
+    ],
+  };
+}
+
+FAMILIES['3am.m1.r08'] = {
+  item: '3am.m1.r08',
+  name: 'كسران متساويان',
+  icon: '🟰',
+  // NO instrument: the 3AM lesson of this item is not built in « مختبري »
+  labTool: null,
+  mistakes: ['add-not-times'],
+  forms: { 1: ['complete', 'equal'], 2: ['sort', 'complete'] },
+  make: (rand, level, form, { first = false } = {}) =>
+    form === 'complete' ? eqComplete(rand, level, first) : eqSort(rand, form === 'equal' ? 1 : 2),
+  example: eqExample,
+  rules: [
+    {
+      id: 'equal-fractions',
+      title: 'كسران متساويان',
+      text: 'كسران متساويان إذا أعطيا الكسر نفسه بعد الاختزال: نقسم حدَّي كلّ كسر على العدد نفسه.',
+      example: '$\\frac{6}{15} = \\frac{2}{5}$ و $\\frac{8}{20} = \\frac{2}{5}$ ، إذن $\\frac{6}{15} = \\frac{8}{20}$.',
+      check: { x: 6, y: 15, u: 8, z: 20 },
+    },
+    {
+      id: 'complete-fraction',
+      title: 'نكمل كسرًا مساويًا',
+      text: 'لنكمل $\\frac{a}{b} = \\frac{c}{\\dots}$ نختزل الكسر الأوّل، ثمّ نضرب حدَّيه في العدد نفسه حتى يصير بسطه $c$.',
+      example:
+        '$\\frac{6}{15} = \\frac{2}{5}$ ، و $\\frac{2 \\times 4}{5 \\times 4} = \\frac{8}{20}$ ، إذن $\\frac{6}{15} = \\frac{8}{20}$.',
+      check: { x: 6, y: 15, u: 8, z: 20 },
+    },
+  ],
+  memo: [
+    'كسران متساويان إذا أعطيا الكسر نفسه بعد الاختزال: $\\frac{12}{18} = \\frac{2}{3}$ و $\\frac{10}{15} = \\frac{2}{3}$.',
+    'نضرب حدَّي الكسر في العدد نفسه أو نقسمهما عليه، ولا نضيف إليهما العدد نفسه: $\\frac{2 + 2}{3 + 2}$ لا يساوي $\\frac{2}{3}$.',
+    'لنكمل $\\frac{12}{18} = \\frac{10}{\\dots}$: الكسر الأوّل $\\frac{2}{3}$ ، و $\\frac{2 \\times 5}{3 \\times 5} = \\frac{10}{15}$.',
+  ],
+};

@@ -1,8 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, Info } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { AdminCard, AdminPage, AdminSection, Num, btnPrimary, btnSecondary, input, label } from '../adminUi';
+import { AdminCard, AdminPage, Num, btnSecondary, input, label } from '../adminUi';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/admin/ui/states';
 import { useAdminResource } from '../../../hooks/useAdminResource';
 import { useDocumentMeta } from '../../../hooks/useDocumentMeta';
@@ -10,63 +9,18 @@ import { fetchAdminBooks, fetchBookAnalytics } from '../../../features/books/boo
 import { S, formatDa } from '../../../features/books/strings';
 import { Pill } from './orderUi';
 import { bestPrices, buildInsights, pct, priceIsReliable, wilayaName } from './analysisInsights';
+import { AXIS, BLUE, BarRow, InsightList, LIGHT_BLUE, PeriodFilter, SortTh, TOOLTIP, Tile, dayLabel, td, th, usePeriod } from './analysisUi';
 
 const A = S.admin;
 const T = A.analysis;
-// Une seule teinte pour toutes les barres (une seule série par graphique) : le bleu de la marque.
-const BLUE = '#2563EB';
-// La courbe : chaque jour en bleu clair, sa moyenne sur 7 jours en bleu plein (la tendance).
-const LIGHT_BLUE = '#93C5FD';
 const toggle = (on) => `rounded-lg px-2.5 py-1 font-inter text-xs font-semibold ${on ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
-const AXIS = { fontSize: 11, fill: '#94A3B8' };
-const TOOLTIP = { fontSize: 12, borderRadius: 8, border: '1px solid #E2E8F0' };
 const TOP_WILAYAS = 12;
-
-const iso = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
-const dayLabel = (value) => new Date(`${value}T12:00:00`).toLocaleDateString('ar-DZ', { weekday: 'long', day: 'numeric', month: 'long', numberingSystem: 'latn' });
-
-const TONES = {
-  good: { icon: CheckCircle2, box: 'border-emerald-200 bg-emerald-50', ink: 'text-emerald-700' },
-  warn: { icon: AlertTriangle, box: 'border-amber-200 bg-amber-50', ink: 'text-amber-700' },
-  info: { icon: Info, box: 'border-slate-200 bg-white', ink: 'text-blue-600' },
-};
-
-/** Une tuile : le chiffre, son nom, une précision. */
-function Tile({ name, value, hint }) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <p className="font-inter text-xs font-semibold text-slate-500">{name}</p>
-      <Num className="mt-1 font-space text-2xl font-bold text-slate-900">{value}</Num>
-      {hint && <p className="mt-0.5 font-inter text-xs text-slate-500">{hint}</p>}
-    </div>
-  );
-}
-
-/**
- * Une barre horizontale en HTML : elle suit le sens de la page (RTL), contrairement à un axe.
- * Sans `name` (dans une cellule de tableau), la barre et sa valeur seules.
- */
-function BarRow({ name, value, max, text }) {
-  return (
-    <div className="flex items-center gap-3 font-inter text-sm">
-      {name && <span className="w-28 shrink-0 text-slate-700">{name}</span>}
-      <span className={`h-3 flex-1 rounded-full bg-slate-100 ${name ? '' : 'min-w-10'}`}>
-        <span className="block h-3 rounded-full bg-blue-600" style={{ width: `${max > 0 ? Math.max(value > 0 ? 2 : 0, (value / max) * 100) : 0}%` }} />
-      </span>
-      <Num className={`shrink-0 text-end font-semibold text-slate-900 ${name ? 'w-24' : ''}`}>{text ?? value}</Num>
-    </div>
-  );
-}
-
-const th = 'px-2.5 py-2 text-start font-inter text-xs font-semibold text-slate-500 whitespace-nowrap';
-const td = 'px-2.5 py-2.5 font-inter text-sm text-slate-800 whitespace-nowrap';
 
 /** « تحليل المبيعات » : par jour, par prix, par wilaya — et ce que ces chiffres permettent de décider. */
 export default function AdminBookAnalysis() {
   useDocumentMeta(T.title);
   const [bookId, setBookId] = useState('');
-  const [range, setRange] = useState({ preset: '30', from: daysAgo(29), to: daysAgo(0) });
+  const period = usePeriod();
   const [metric, setMetric] = useState('orders');
   const [shape, setShape] = useState('bars');
   const [sort, setSort] = useState({ key: 'orders', desc: true });
@@ -74,7 +28,7 @@ export default function AdminBookAnalysis() {
 
   const booksLoader = useCallback((t) => fetchAdminBooks(t), []);
   const { data: bookList } = useAdminResource(booksLoader, [booksLoader]);
-  const filters = range.preset === 'all' ? { bookId, all: 1 } : { bookId, from: range.from, to: range.to };
+  const filters = { bookId, ...period.query };
   const key = JSON.stringify(filters);
   const loader = useCallback((t) => fetchBookAnalytics(t, JSON.parse(key)), [key]);
   const { data, loading, error, reload } = useAdminResource(loader, [loader]);
@@ -95,11 +49,6 @@ export default function AdminBookAnalysis() {
     const window = all.slice(Math.max(0, index - 6), index + 1);
     return { ...day, average: Math.round((window.reduce((sum, d) => sum + d[metric], 0) / window.length) * 10) / 10 };
   }), [data, metric]);
-
-  const preset = (value) => () => setRange(value === 'all'
-    ? { ...range, preset: 'all' }
-    : { preset: value, from: daysAgo(Number(value) - 1), to: daysAgo(0) });
-  const custom = (field) => (event) => event.target.value && setRange({ ...range, preset: 'custom', [field]: event.target.value });
 
   // Ce que les deux formes du graphique par jour partagent : grille, axes, infobulle, repères de prix.
   const money = (value) => (metric === 'booksRevenue' ? formatDa(value) : value);
@@ -126,17 +75,13 @@ export default function AdminBookAnalysis() {
   const maxPriceRevenue = Math.max(0, ...(data?.prices ?? []).map((p) => p.expectedBooksRevenuePerDay));
   const maxWilaya = Math.max(0, ...wilayas.map((w) => w.orders));
   const funnelTop = data?.funnel?.[0]?.count ?? 0;
-  const sortBy = (k) => () => setSort((cur) => ({ key: k, desc: cur.key === k ? !cur.desc : true }));
-  const sortable = (k, text) => (
-    <th className={th} aria-sort={sort.key === k ? (sort.desc ? 'descending' : 'ascending') : undefined}>
-      <button type="button" onClick={sortBy(k)} className={`font-semibold hover:text-slate-900 ${sort.key === k ? 'text-slate-900' : ''}`}>{text}{sort.key === k ? (sort.desc ? ' ↓' : ' ↑') : ''}</button>
-    </th>
-  );
+  const sortBy = (k) => setSort((cur) => ({ key: k, desc: cur.key === k ? !cur.desc : true }));
+  const sortable = (k, text) => <SortTh sortKey={k} sort={sort} onSort={sortBy}>{text}</SortTh>;
 
   return (
     <AdminPage title={T.title} subtitle={T.subtitle}>
       {/* Les filtres : une ligne, au-dessus de tout. */}
-      <div className="mb-6 flex flex-wrap items-end gap-3">
+      <PeriodFilter period={period} shown={data} idPrefix="an">
         <div className="w-full sm:w-56">
           <label className={label} htmlFor="an-book">{T.book}</label>
           <select id="an-book" className={input} value={bookId} onChange={(e) => setBookId(e.target.value)}>
@@ -144,23 +89,7 @@ export default function AdminBookAnalysis() {
             {(bookList?.books ?? []).map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
           </select>
         </div>
-        <div>
-          <span className={label}>{T.period}</span>
-          <div className="flex flex-wrap gap-2">
-            {Object.entries(T.presets).map(([value, text]) => (
-              <button key={value} type="button" aria-pressed={range.preset === value} onClick={preset(value)} className={range.preset === value ? btnPrimary : btnSecondary}>{text}</button>
-            ))}
-          </div>
-        </div>
-        <div>
-          <label className={label} htmlFor="an-from">{T.from}</label>
-          <input id="an-from" type="date" dir="ltr" className={input} value={data?.from ?? range.from} max={range.to} onChange={custom('from')} />
-        </div>
-        <div>
-          <label className={label} htmlFor="an-to">{T.to}</label>
-          <input id="an-to" type="date" dir="ltr" className={input} value={data?.to ?? range.to} min={range.from} max={daysAgo(0)} onChange={custom('to')} />
-        </div>
-      </div>
+      </PeriodFilter>
 
       {loading && !data && <LoadingState rows={6} />}
       {error && <ErrorState message={error} onRetry={reload} />}
@@ -169,24 +98,12 @@ export default function AdminBookAnalysis() {
       {data && (s.orders > 0 || s.drafts > 0) && (
         <div className={`space-y-8 ${loading ? 'opacity-60' : ''}`}>
           {/* 1. Les conclusions d'abord : ce qui mérite une décision. */}
-          <AdminSection title={T.insights.title}>
-            {insights.length === 0 ? <p className="font-inter text-sm text-slate-500">{T.insights.none}</p> : (
-              <ul className="grid gap-3 lg:grid-cols-2">
-                {insights.map((item) => {
-                  const tone = TONES[item.tone];
-                  return (
-                    <li key={item.id} className={`flex items-start gap-3 rounded-xl border p-3 ${tone.box}`}>
-                      <tone.icon size={18} className={`mt-0.5 shrink-0 ${tone.ink}`} aria-hidden="true" />
-                      <p className="font-inter text-sm leading-relaxed text-slate-800">
-                        {item.text}
-                        {item.id === 'drafts' && <> <Link to="/admin/livres/incompletes" className="font-semibold text-blue-700 hover:underline">{A.incomplete.filterOnly}</Link></>}
-                      </p>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </AdminSection>
+          <InsightList
+            title={T.insights.title}
+            none={T.insights.none}
+            insights={insights}
+            extra={(item) => item.id === 'drafts' && <> <Link to="/admin/livres/incompletes" className="font-semibold text-blue-700 hover:underline">{A.incomplete.filterOnly}</Link></>}
+          />
 
           {/* 2. Les chiffres de la période. */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -245,7 +162,9 @@ export default function AdminBookAnalysis() {
 
           {/* 4. Le prix : ce que chaque prix vend PAR JOUR. */}
           <AdminCard title={T.prices.title}>
-            <p className="mb-3 font-inter text-xs text-slate-500">{T.prices.hint}</p>
+            <p className="mb-3 font-inter text-xs text-slate-500">
+              {T.prices.hint} <Link to="/admin/livres/publicites" className="font-semibold text-blue-700 hover:underline">{T.prices.adsLink}</Link>
+            </p>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[700px]">
                 <thead>

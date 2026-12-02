@@ -37,8 +37,9 @@ export function restoreForm(saved, empty) {
 /**
  * Le corps de `POST /books/:slug/orders/draft`, ou `null` tant que le téléphone n'est pas valide.
  * Pot de miel `website` rempli (un robot) : rien ne part (le serveur l'arrêterait aussi).
+ * `source` : le dernier clic d'annonce (`adSource.js › readAdSource`), envoyé seulement s'il existe.
  */
-export function draftPayload(form, token) {
+export function draftPayload(form, token, source = null) {
   if (!token || form.website || !isValidPhone(form.phone)) return null;
   const text = (value) => (String(value ?? '').trim() || null);
   const quantity = Math.min(10, Math.max(1, Number(form.quantity) || 1));
@@ -56,5 +57,6 @@ export function draftPayload(form, token) {
     customerNote: text(form.customerNote),
     quantity,
     deliveryMode: form.deliveryMode || null,
+    ...(source ? { source } : {}),
   };
 }

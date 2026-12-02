@@ -73,6 +73,7 @@ const AdminBookOrders = lazy(() => import('./pages/admin/books/BookOrders'));
 const AdminBookOrderDetail = lazy(() => import('./pages/admin/books/BookOrderDetail'));
 const AdminBookCatalog = lazy(() => import('./pages/admin/books/BookCatalog'));
 const AdminBookAnalysis = lazy(() => import('./pages/admin/books/BookAnalysis'));
+const AdminBookAds = lazy(() => import('./pages/admin/books/BookAds'));
 const AdminBookDeliveryFees = lazy(() => import('./pages/admin/books/BookDeliveryFees'));
 const AdminBookMessages = lazy(() => import('./pages/admin/books/BookMessages'));
 const AdminBookManagers = lazy(() => import('./pages/admin/books/BookManagers'));
@@ -163,6 +164,9 @@ const DiagnosticResult = lazy(() => import('./pages/student/diagnostic/Diagnosti
 // Moteur d'exercices. Trois routes paramétrées, pas une par leçon : la
 // pratique est indépendante de l'arbre des leçons, et `lessonCode` suffit
 // puisque les codes de leçon sont globalement uniques.
+// « صفحة المراجعة » (REVISION_PAGE.md): one lazy page for both spaces.
+const RevisionPage = lazy(() => import('./features/revision/RevisionPage'));
+const UnitSummaryPage = lazy(() => import('./features/revision/UnitSummaryPage'));
 const PracticeHub = lazy(() => import('./pages/student/practice/PracticeHub'));
 const PracticeSession = lazy(() => import('./pages/student/practice/PracticeSession'));
 const PracticeSummary = lazy(() => import('./pages/student/practice/PracticeSummary'));
@@ -237,6 +241,14 @@ const RtlLessonFixture = QA_FIXTURES_ENABLED
   : null;
 // The prototype of an integration mission (dev builds only, like the fixture above).
 const MissionPrototype = QA_FIXTURES_ENABLED ? lazy(() => import('./qa/missionPrototype/MissionPrototype.jsx')) : null;
+// « الأهرامات », phase 1: the world without a lesson (PYRAMIDS_WORLD_PLAN §6 row 1) — development only
+const NilePyramidsPreview = QA_FIXTURES_ENABLED
+  ? lazy(() => import('./qa/nilePyramids/NilePyramidsPreview.jsx'))
+  : null;
+// the kit's gate run with the felucca's river and its crocodiles, alone (PYRAMIDS_WORLD_PLAN §2.4 K-b) — development only
+const GateRiverPreview = QA_FIXTURES_ENABLED ? lazy(() => import('./qa/gateRiver/GateRiverPreview.jsx')) : null;
+// the student's home of a lesson with no account (LESSON_V2.md §2bis) — development only
+const LessonHomeQa = QA_FIXTURES_ENABLED ? lazy(() => import('./features/lessonHome/LessonHomeQa.jsx')) : null;
 const MissionsHome = QA_FIXTURES_ENABLED
   ? lazy(() => import('./qa/missionPrototype/MissionPrototype.jsx').then((m) => ({ default: m.MissionsHome })))
   : null;
@@ -395,6 +407,8 @@ function AppRoutes() {
           <Route path="livres/retours" element={<Navigate to="/admin/livres/terminees?deliveryStatus=returned" replace />} />
           <Route path="livres/messages" element={<AdminBookMessages />} />
           <Route path="livres/analyse" element={<AdminBookAnalysis />} />
+          {/* « الإعلانات » : la dépense Meta à côté des commandes (BOOKS_STORE.md §6sexies). */}
+          <Route path="livres/publicites" element={<AdminBookAds />} />
           {/* « أسعار التوصيل » : le tarif du transporteur et ses changements (BOOKS_STORE.md §2octies). */}
           <Route path="livres/tarifs" element={<AdminBookDeliveryFees />} />
         </Route>
@@ -443,6 +457,8 @@ function AppRoutes() {
               directement. */}
           {/* Exercices : tablette et ordinateur seulement (RequireLargeScreen). */}
           <Route element={<RequireLargeScreen />}>
+            <Route path="muraja/:lessonId" element={<RevisionPage />} />
+            <Route path="muraja/wahda/:unitId" element={<UnitSummaryPage />} />
             <Route path="pratique/:lessonCode" element={<PracticeHub />} />
             <Route path="pratique/:lessonCode/session/:sessionId" element={<PracticeSession />} />
             <Route path="pratique/:lessonCode/bilan/:sessionId" element={<PracticeSummary />} />
@@ -543,6 +559,8 @@ function AppRoutes() {
             {/* « متابعة القسم » et « بطاقة المعارف » d'une leçon : dans l'espace enseignant, sous l'en-tête commun des outils */}
             <Route path="mutabaa/:lessonId" element={<TeacherLessonTracking />} />
             <Route path="bitaqa/:lessonId" element={<TeacherLessonCard />} />
+            <Route path="muraja/:lessonId" element={<RevisionPage teacher />} />
+            <Route path="muraja/wahda/:unitId" element={<UnitSummaryPage teacher />} />
             <Route path="pratique/:lessonCode" element={<TeacherBankGate />} />
             <Route path="pratique/:lessonCode/:level/:exerciseId" element={<TeacherBankGate player />} />
           </Route>
@@ -687,6 +705,9 @@ function AppRoutes() {
         {QA_FIXTURES_ENABLED && <Route path="/__qa/mission-1" element={<MissionPrototype />} />}
         {QA_FIXTURES_ENABLED && <Route path="/__qa/mission-2" element={<MissionPrototype n={2} />} />}
         {QA_FIXTURES_ENABLED && <Route path="/__qa/missions" element={<MissionsHome />} />}
+        {QA_FIXTURES_ENABLED && <Route path="/__qa/nile-pyramids" element={<NilePyramidsPreview />} />}
+        {QA_FIXTURES_ENABLED && <Route path="/__qa/gate-river" element={<GateRiverPreview />} />}
+        {QA_FIXTURES_ENABLED && <Route path="/__qa/lesson-home/:lessonId" element={<LessonHomeQa />} />}
       </Route>
     </Routes>
   );

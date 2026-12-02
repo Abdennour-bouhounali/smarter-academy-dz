@@ -17,7 +17,8 @@
  * Usage and a skeleton of every test file: `authoring/README.md`. Proved on two real lessons: `authoring/proof.*.test.js`.
  */
 import { describe, it, expect } from 'vitest';
-import { complete, ruleKey, runOn, testsOf } from '../../forge';
+import { boxName, complete, ruleKey, runOn, testsOf } from '../../forge';
+import { plus, tryRead, write } from '../../exact';
 import { verifyClaim } from '../../claims';
 import { guardEvidence } from '../../evidence';
 import { rng } from '../../random';
@@ -482,6 +483,12 @@ export function describeStory(opts) {
  *   draw        { max: 90, laid: 40, tag: 12 } — what a mirror can draw: the longer gap, planks on one bridge, a log tag
  *   pairOf      (case) => [x, y] | null — the pair a case names (default [c.A, c.B])
  */
+/** The length of a short text as it is SEEN (a MathText tag: « القرص $\\tfrac{6}{5}$ » reads « القرص 6 »). */
+const seenLength = (t) =>
+  String(t)
+    .replace(/\\[dt]?frac\{([^}]*)\}\{([^}]*)\}/g, (_, a, b) => (a.length >= b.length ? a : b))
+    .replace(/\$/g, '').length;
+
 export function describeForges(opts) {
   const { forges, keys, roads, before = {}, inquiry = {}, solve, forbidden = {} } = opts;
   const draw = { max: 90, laid: 40, tag: 12, ...opts.draw };
@@ -592,7 +599,8 @@ export function describeForges(opts) {
             expect([c.pair.a, c.pair.b, c.pair.d], idc).toEqual([c.A, c.B, c.d]);
             expect(c.fits, idc).toBe(c.A % c.d === 0 && c.B % c.d === 0);
           }
-          if (c.tag != null) expect(String(c.tag).length, c.tag).toBeLessThanOrEqual(draw.tag);
+          // a tag's length as SEEN: a formula's dollars are not drawn, a fraction is as wide as its wider term
+          if (c.tag != null) expect(seenLength(c.tag), c.tag).toBeLessThanOrEqual(draw.tag);
           const p = pairOf(c);
           if (p) expect(bankSet.has(pairKey(...p)), `${key} ${idc}: a pair of the bank`).toBe(false);
         }
@@ -659,8 +667,10 @@ export function describeForges(opts) {
         it('says every rule and applies it in words; every moment of the forge is worded', () => {
           const rows = rowsOf(key, firstRoad);
           const Tx = F.text;
+          // the rule he sealed, the frame and the last step's facts are written through MathText (RuleForge.jsx,
+          // Tablet.jsx): a ratio there is a real fraction; tiles, chips and headings stay plain
           for (const rule of allRules(F)) {
-            plain(F.ruleText(rule));
+            said(F.ruleText(rule));
             for (const c of [...rows, ...F.attacks(rule, rows)]) said(F.explain(rule, c));
             for (const s of F.slots)
               plain(
@@ -675,14 +685,15 @@ export function describeForges(opts) {
             plain(s.label);
             for (const o of s.options) plain(o.label);
           }
-          for (const k of ['title', 'log', 'yes', 'no', 'frame', 'buildLead', 'testing', 'agreed', 'fire', 'survived'])
+          for (const k of ['title', 'log', 'yes', 'no', 'buildLead', 'testing', 'agreed', 'fire', 'survived'])
             plain(Tx[k]);
+          said(Tx.frame);
           for (const k of ['wordsHint', 'experiment', 'useOk']) if (Tx[k] != null) plain(Tx[k]);
           for (const yes of [true, false]) {
             plain(Tx.says(yes));
             plain(Tx.broken(yes));
           }
-          for (const x of Object.values(Tx.use ?? {})) plain(x);
+          for (const x of Object.values(Tx.use ?? {})) said(x);
         });
 
         it('the robot helps without ever giving the rule: three more pairs of cases, never a choice of rules', () => {
@@ -709,21 +720,46 @@ export function describeForges(opts) {
             const lines = F.use.lines(c);
             expect(lines.length).toBeGreaterThanOrEqual(1);
             expect(lines.length).toBeLessThanOrEqual(4);
-            // a typed fraction (`fractionBox`) gives its numerator's box, then its denominator's (lesson 8)
+            // a typed fraction (`fractionBox`) gives its numerator's box, then its denominator's (lesson 8); a box is
+            // answered under its `slot`, a choice (`choiceBox`) under its `choice` (forge.js › boxName)
             const boxes = lines.flatMap((l) => boxesOf(l.tokens));
-            expect(boxes.map((t) => t.slot).sort()).toEqual(Object.keys(vals).sort());
-            for (const t of boxes) expect(String(vals[t.slot]).length, t.slot).toBeLessThanOrEqual(t.w);
+            expect(boxes.map(boxName).sort()).toEqual(Object.keys(vals).sort());
+            for (const t of boxes)
+              if (t.choice != null)
+                expect(
+                  t.options.map((o) => o.id),
+                  t.choice,
+                ).toContain(vals[t.choice]);
+              else if (t.decimal) {
+                // a decimal box: what the student types — digits and one comma, never a point
+                expect(String(vals[t.slot]), t.slot).toMatch(/^\d+(,\d+)?$/);
+                expect(String(vals[t.slot]).length, t.slot).toBeLessThanOrEqual(t.w);
+              } else expect(String(vals[t.slot]).length, t.slot).toBeLessThanOrEqual(t.w);
+            const words = (t) =>
+              typeof t === 'string' ? [t] : [t.label, ...(t.choice != null ? t.options.map((o) => o.text) : [])];
             for (const l of lines)
               for (const t of l.tokens)
-                if (t?.frac) for (const x of [t.frac.n, t.frac.d]) plain(typeof x === 'string' ? x : x.label);
-                else plain(typeof t === 'string' ? t : t.label);
+                if (t?.frac) for (const x of [t.frac.n, t.frac.d]) words(x).forEach(plain);
+                else words(t).forEach(plain);
             const asText = Object.fromEntries(Object.entries(vals).map(([k, v]) => [k, String(v)]));
             expect(F.use.check(c, asText, verdict)).toBe('ok');
             said(F.text.tryKey(c));
+            // each answer wrong in turn: a number off by 100 (a decimal stays a decimal: « 157,5 »), every OTHER option
+            // of a choice — each must be refused, with a sentence of `text.use`
+            const box = Object.fromEntries(boxes.map((t) => [boxName(t), t]));
             for (const name of Object.keys(vals)) {
-              const fb = F.use.check(c, { ...asText, [name]: String(Number(vals[name]) + 100) }, verdict);
-              expect(fb, `${key} ${name}`).not.toBe('ok');
-              expect(typeof F.text.use[fb], `${key} text.use.${fb}`).toBe('string');
+              const t = box[name];
+              const wrong =
+                t?.choice != null
+                  ? t.options.map((o) => o.id).filter((id) => id !== vals[name])
+                  : t?.decimal && tryRead(vals[name])
+                    ? [write(plus(tryRead(vals[name]), 100))]
+                    : [String(Number(vals[name]) + 100)];
+              for (const w of wrong) {
+                const fb = F.use.check(c, { ...asText, [name]: w }, verdict);
+                expect(fb, `${key} ${name} = ${w}`).not.toBe('ok');
+                expect(typeof F.text.use[fb], `${key} text.use.${fb}`).toBe('string');
+              }
             }
             const p = pairOf(c);
             if (p) expect(bankSet.has(pairKey(...p)), `${key} last step ${p}: a pair of the bank`).toBe(false);
@@ -1035,7 +1071,7 @@ export const PROVEN_LIMITS = {
   tile: 32, // the longest tile of a forge
   slotHeading: 35, // a column's heading
   chip: 54, // the chip of a picked tile
-  slots: [2, 4], // columns of tiles (trusted.md: 2 to 4)
+  slots: [1, 4], // columns of tiles (trusted.md: 2 to 4; ONE walked 2026-11-29 — a one-slot frame of « الأهرامات », its tiles)
   tilesPerSlot: 4,
   buildLead: 135, // the lead above the tiles
   ruleText: 145, // his rule as one sentence
@@ -1053,7 +1089,13 @@ export const PROVEN_LIMITS = {
   boardOptions: 6, // cards on an « ask »
   boardCue: 70,
 };
-const len = (s) => [...String(s).replace(/[\u2066\u2069]/g, '')].length;
+// what the screen shows: a formula counts its letters and digits, not its LaTeX (`$\\dfrac{MA}{MB}$` is « MAMB »)
+const len = (s) =>
+  [
+    ...String(s)
+      .replace(/[\u2066\u2069]/g, '')
+      .replace(/\$([^$]*)\$/g, (_, m) => m.replace(/\\[a-zA-Z]+/g, '').replace(/[{}]/g, '')),
+  ].length;
 
 /**
  * THE LIMITS — a lesson's data against what the walks proved (`trusted.md`, SKILL.md §6).
@@ -1127,6 +1169,8 @@ const bankAnswer = (q) =>
       : { value: String(q.bank.expectedAnswer) };
 /** « DA » left as MONEY: glued to a number or after one (« 900DA », `$1500$ DA`, `11225\,DA`), `\text{ DA}`, « (DA) ». */
 const MONEY_DA = /(?:\d\$?|\\,|\\text\{)\s*DA(?![A-Za-z])|\(\s*DA\s*\)|بال(?:ـ|دينار)\s*DA(?![A-Za-z])/;
+/** A LINE named by its points D and A — « $(DA)$ », « $(DA) \\parallel (BC)$ » — is geometry, not money: inside mathematics « (DA) » is set aside (first met in the bank of unit 9 lesson 2 (UNIT9_L2), 2026-11-29). */
+const noLineDA = (l) => l.replace(/\$[^$]*\$/g, (m) => m.replace(/\(\s*DA\s*\)/g, '(··)'));
 
 /**
  * « الامتحان الأبيض » — `world/sitting.js` (one call to `createBankSittings`): the REAL bank, every sheet whole, every
@@ -1178,7 +1222,7 @@ export function describeSitting({ id, lesson, sittings, levels }) {
             expect(sittings.model(q).length, q.id).toBeGreaterThan(0);
             if (q.key) expect(lesson.keys).toContain(q.key);
             for (const l of shown(q).filter(Boolean)) {
-              expect(l).not.toMatch(MONEY_DA);
+              expect(noLineDA(l)).not.toMatch(MONEY_DA);
               expect(l).not.toMatch(/undefined|NaN/);
             }
           }

@@ -18,7 +18,10 @@ full window with a small hovering robot, « زيرو ». The teacher and Classro
 - Switch: `world: { id: 'divisor-isles', content }` in the lesson's PACK (`lesson.pack.js`, `LESSON_V2.md` §1). The config
   has no `studentView` / `mission` any more (deleted with the old version, 2026-11-18).
 - Mount: `LessonIndex.jsx` renders the world for a STUDENT (not a teacher, not Classroom Mode) of any lesson whose pack
-  names a world, and for the teacher's preview (`?apercu=eleve`).
+  names a world, at `?world=1` — the lesson's address alone is his HOME of the lesson, and leaving the world (`exitTo`)
+  comes back there (2026-11-28, `LESSON_V2.md` §2bis) — and for the teacher's preview (`?apercu=eleve`). The training
+  space and the knowledge map also open from that home with NO world (`kit/LessonTools.jsx` on `kit/ToolsRuntime.js`;
+  the non-3D flows of the runtime are `kit/lessonFlows.js`, mixed into `WorldRuntime` and `ToolsRuntime`).
   `gameworld/LessonGameWorld.jsx` loads the WORLD (`gameworld/worlds.js › WORLDS`: one entry per world, never per
   lesson) and the lesson's content (its pack) together, lazily — three.js never enters the entry bundle. A world names
   no lesson. Both are usually on their way before it mounts (`lessons/worldPreload.js`, §1bis).
@@ -156,6 +159,26 @@ questions on the point of that card, in TWO FORMATS that alternate and drift tow
   « بيّن أنّ b قاسم للعدد a، ثمّ استنتج قاسمًا آخر », « أكمل بالعبارة المناسبة », « صحيح أم خطأ؟ علّل », « دون أيّ حساب، اذكر قاسمين » —
   paper numbers, the answer typed in its own shape (`a = b × [ ] + [ ]`, then « إذن b [قاسم / ليس قاسمًا] للعدد a »).
 
+**A question may carry a FIGURE** (2026-11-24, for `talis-hisab-atwal`): a kind of the lesson's `trainer.js` sets
+`q.figure` on the question it returns — the SAME data as a bank sheet's `statement.figure` (a plane figure: `points`,
+`segments` with `label` / `arrows` / `tone`, `ariaLabel`…; or `kind: 'space' | 'chart' | 'tape'`), on any of the three
+shapes (tap, tf, form) and either format. `Trainer.jsx › QuestionFigure` draws it ABOVE the question (and above the recap
+of a final exam answer) by `components/StatementFigure.jsx` — never a second renderer — in a white box
+(`data-di-tr-figure=<kind>`). Its width (`kit/trainerFigure.js`, the sitting's rule of `sheetFigure.js`): never narrower
+than `k × --di-min-font` (its smallest label ≥ 12 px whatever the panel's `Fit` zoom), else its natural width, no
+taller than 220 px; the CSS floor adds the box's padding (0.8rem) outside the drawing. `trainerFigure(fig).fits` says it
+stays within the room of a figure BESIDE its question (a column of 315 × 350 px at its floor: the question keeps about
+250 px of the ~570 px panel), `fitsAbove` within the room ABOVE a question whose form writes three fractions
+(560 × 260) — a lesson's trainer test asserts the one its question uses (2026-11-24: a landscape figure of 340 px beside
+its question squeezed it into 220 px, the panel zoomed and its words fell under 12 px; a lesson turns its figure to the
+NARROWEST turn that fits beside, the LOWEST above). A question without `figure` draws exactly
+as before (`kit/trainerFigure.render.test.jsx`: jidhr-tarbii's and bahth-pgcd's sessions carry none and draw none).
+Not yet measured in a browser. First user: `talis-hisab-atwal/world/trainer.js › figureOf` — every kind that is about a
+configuration (tf, nisba, nisab, tul, tulJuz, farasha, farashaNisab, muamil) carries the world's Thalès figure
+(`nilePyramids/figure.js › figureSpec`), its given lengths written and « ? » on what it asks, turned by 15° when it would
+stand too high; the words keep the parallel and the lengths only; `trainer.test.js` asserts `fits` (and a label ≥ 12 px)
+for every question of every kind over 60 seeds per card.
+
 A wrong answer gets a HINT first — what the answer gives, never the answer — then, after a second one, the written correction
 « التصحيح » (`check` → `hint`, `fix`). Stars = questions right at the first try, kept per card (`know.trained`). The 13 cards map
 to five plans (`PLAN_OF`): by remainder, by product, the four sentences, 1 and the number itself, and a mix for the idea and the summary.
@@ -183,18 +206,21 @@ bridge (the only place of the story that needs paper). The game formats stay pla
 Five nodes in the order of the mind map; 16 levels, 48 ★, easiest first. Each key: two runs of the gate dash, then a field mission
 at the depot. The summary node « 🏆 تحدّي الامتحان »: one mixed run, then three full cases. « واصل التدريب » always proposes the next level.
 
-- **What opens what** (`nodeOpen / levelOpen / nextLevel`): a node opens with its key — earned in the story on this device, or proven
-  by the lesson's synced progress (`keysFromModules`), so a new device can revise; a level opens after the one before; the exam node
-  opens once level 1 of the four keys is passed. « من البداية » restarts the STORY only (`keysEver`, `practice`, `know` stay).
-- **A key's name comes after him** (2026-11-19, « no rule is told … only then its name »): a node whose key he does not hold
-  shows the lock and `KT.hidden` (« ؟ ؟ ؟ ») — never the tablet's title (`rules[key].title`), in the node or in its side panel,
-  and its levels are listed by number only, without the lesson's level names (`text.levels`). Once the key is held, the name
-  appears. The summary node « تحدّي الامتحان » is not a rule and keeps its name. The same guard holds on « تقدّمي » (a row not
-  earned), on the end card's key tooltips and in the knowledge journey's trail (a card turned over whose key is not held).
-  Enforced in `kit/PracticeHub.jsx`, `kit/Spaces.jsx › ProgressPage`, `kit/End.jsx`, `kit/KnowledgePage.jsx`; tested by
-  `kit/lockedNames.render.test.jsx` and asserted on a new student by each `e2e/gameworld-*-hub.mjs`. Not covered: the map's
-  ROOT (`practiceMap.root`, the lesson's title) and its edge labels are lesson data shown from the first screen — they must
-  name places of the story, never a rule.
+- **What opens what** (`nodeOpen / levelOpen / nextLevel`): **every rule's node is open from the start**, even for a student who
+  never played the story (owner, 2026-11-26 on the French platform, ported 2026-11-28 — it used to open with its key); a level
+  opens after the one before; the exam node opens once level 1 of the four keys is passed. « من البداية » restarts the STORY only (`keysEver`, `practice`, `know` stay).
+- **Every rule is named from the start** (owner, 2026-11-26 on the French platform: « fiche de connaissances and the
+  training games must be open even if the student did not start yet the lesson game »; ported 2026-11-28 — the rule of
+  2026-11-19, « ؟ ؟ ؟ » until the key is held, is withdrawn): the practice hub names every node and its levels, « تقدّمي »
+  names a row not earned (it still says « لم يُكسب بعد »), and every card of « خريطة المعارف » is open
+  (`KnowledgePage.jsx › isOpen`). Tested by `kit/lockedNames.render.test.jsx` and asserted on a new student by
+  `e2e/lib/lessonWalk/hub.mjs`. NOT updated: the older standalone walks `e2e/gameworld-*-hub.mjs` still assert the old rule.
+  The end card's key tooltips (`kit/End.jsx`) were not changed.
+- **The map never scrolls for a long name** (2026-11-28, from the French platform): a node's ICON sits on its point and its
+  name hangs below, wrapped at 17rem (`styles/practice.css › .di-node`); `kit/mapNudge.js › nodeNudge` moves a node whose
+  name is wider than the room by its point into the map (`--di-node-dx`, set by `PracticeHub.jsx` after each render and
+  once the fonts are in), its icon and pips back onto the point. The map is laid out left to right (`dir="ltr"`), each
+  name right to left. Tested in `kit/kit.test.js`.
 - **The gate dash is MENTAL ARITHMETIC** (owner, 2026-11-15, after questions no teacher could answer in the time of a gate): every
   number to work with stays inside the multiplication tables — `MENTAL`: a ≤ 100, a divisor or a factor ≤ 10 — and the slowest
   gate leaves 5 seconds. A test enforces it on every generated wave. Bigger numbers belong to the cases of the depot and to the
@@ -273,16 +299,91 @@ The world of a unit's LAST lesson (`docs/reports/INTEGRATION_LESSON_PLAN.md`). I
 (`kit/WorldRuntime.js`) and the same shell (`kit/LessonWorld.jsx`), and is registered in `worlds.js › WORLDS`
 as `mission-isle`. What differs from « أرخبيل القواسم »: one island (the oasis depot, `divisorIsles/Depot.js`, the
 only file it takes from the other world), no road, no key, no title screen, the robot does not walk — the phase is
-`home` (the lesson's missions, the exam door, the recap, drawn by `MissionIsle.jsx › Home`) or `mission`. The kit's
+`home` (the lesson's missions — one card each, TWO per lesson since 2026-11-29, no bank card: « finished » = the missions, `Game.js › allDone` —, the exam door, the recap, drawn by `MissionIsle.jsx › Home`) or `mission`. The kit's
 doors it has no use for lead home (`openMap`, `closeMap`, `roam`, `quitSitting`). A mission is DATA of the lesson and
 is played by `gameworld/missions/MissionRunner.jsx`, ONE engine for every mission (step kinds `data`, `goal`, `tries`,
 `connect`, `plan`, `work`, `review`; `resume` for a mission left half-way); the
 scenes are the depot's (`runLots`, `runPairing`, `setPlot` / `runRing`). A new SCENE is added to the depot only when a
 family of situations needs it (the plan's §6 table). Text on this world's screens is never under 18 px.
+**Opt-in by data since 2026-11-28 (4AM unit 9, `wadiya-idmajiya-talis`; a mission without these fields plays as before —
+the exact shapes: `docs/reports/gates/UNIT9_L4_ENGINE_NOTES.md`):** a decimal box `{ box, dec: true }` (digits and one
+comma, 7 characters; `check` receives the exact string `write(read(typed))`, « 2,5 ») and a fraction `{ frac: { n, d } }`
+over a real bar (each term a box or a printed LaTeX string; boxes found by `forgeBlocks › boxesOf`) — `missions/shape.js`;
+THE FIGURE PANEL `parts.jsx › FigurePanel` (`sit.figure`, `step.figure` drawn when a step opens — a `review` step's once
+its fault is found —, the `figure` a `check` or a `try` returns, drawn whatever he typed; a list = a drawing and its
+insets; `schematic` prints « الشكل تخطيطيّ »; at the top of the middle column in the room the step leaves (≤ 540 × 300,
+≥ 150 high), the drawing LAID OUT for that room and drawn at one to one — `shape.js › fitFigure`, GeoFigure's optional
+`size` — so its letters keep 12–14 px; kept in the half-way save; `data-ms-figure`, `data-ms-built`); choices
+`{ id, text?, tex?, figure? }` (a drawing scaled whole into a 180 × 120 light panel); « ورقتي » longer than its sheet
+shows its last lines, the earlier ones one tap away (`data-ms-earlier`); every sentence holding `$…$` drawn by MathText (`parts.jsx › Tx` — a string without
+`$` is untouched); `bem: false` gives the finale « حللتَ وضعية إدماجية: {session} ». The world is called only for a
+`scene` (`shape.js › playScene`); `scene: { kind: 'figure' }` builds no crate and no plot. `lesson.backdrop: 'nile'`: no
+depot is built (every use is `this.depot?.`), a static Nile from `nilePyramids/scenery.js`'s exports (ground and river,
+palms, three stepped pyramids, the physical sky; fog 600–5000 m) stands behind, and the robot and camera take its spot
+(`Game.js › spot`). The home lays more than three cards in as many columns of 14,5rem (`data-mi-cards`). The new pieces
+are LIGHT, in the palette `--w-*` (given on `.ms-root`); the runner's older panels are still the night ones.
+`GeoFigure`'s ellipses (B8) were deleted on 2026-11-29 with the figure missions that drew them; the figure panel (B3) and figure choices (B4) stay in the runner, read by no mission today.
 Its home has a third door when the lesson gives `lesson.endless` (`{ title, say, levels, gates, round(level, rand) }`):
 the unit's ENDLESS GAME — lesson 1's gate run design for design (rail of light, arches, board, camera, `di-dash`
 screen), with no end and faster — the phase is `run`; the lesson gives
 the rounds (an order, three options, one right, a fact per wrong option), the world runs them and keeps the best score.
+
+**A BUILT mission (2026-11-29, the owner's rules: « every exercise of « أدمج تعلّماتي » is BUILT »; « the student sees the
+exercise exactly like the exam, with all the numbers, and support that with the world »; « the world never blocks the
+student … he could absolutely not use the world »; « at any moment … turn around the world … just with the mouse ».
+Unit 9's two missions — design `UNIT9_L4_WADIYA_IDMAJIYA_TALIS_DESIGN.md` §3.1 v6–v7 and v9.1, as built
+`docs/reports/gates/UNIT9_L4_PROTOTYPE.md` and the design's « As built — mission 2 »).** A mission whose data say `set: { id, law }` gets a 3D SET on the near bank
+(`missionIsle/sets.js › SETS`, one class per set — `sets/minaret.js` (the yard), `sets/cake.js` (the bakery stall: a counter in metres, the transparent cone as ONE transparent mesh drawn after the opaque ones, the glass's cut as a `THREE.Plane` in the materials' `clippingPlanes` with `renderer.localClippingEnabled`, the cut FACE drawn as exact geometry from the law — never a stencil; Zero scaled to the set's `STALL.zero`, walking at its `pace`, the sun's box its `shadowBox()`)), built by `Game.openSet` when it opens, disposed when
+it closes. The set names no lesson: it DRAWS what the mission's LAW decides (a pure module of the lesson's folder:
+positions, the sun at each hour, every shadow as exact polygons, the lit points and the lines a tape can take, the marks,
+the refusals, the statement's labels, where his built answer lands). **Two independent things side by side**: the PAPER
+is the exam (the runner's steps, in order, never waiting for the world), and the WORLD is a free sandbox of the same
+situation — the live scene in the middle of the screen, turned with the MOUSE at any moment (drag, wheel; the pointer
+never takes the answer box's focus; « المشهد من البداية »; a hint the first time — `SceneHud.jsx › OrbitHint`), opened
+whole with « إلى الساحة » (`world.scene({ scene: true, act: 'free' })`: phase `play`, Zero walks with the pyramids' keys,
+the kit's « E » prompt) and left with « إلى الورقة » or E at the table. The statement's numbers and letters are sprites on
+their things, drawn over everything. A check's `scene` is SHOWN by the set (`set.run`, not awaited: the paper is never
+held); the verdict is the check's. The runner keeps `skip(ctx)` and a check's `back: stepId`; `needs` and the `scene` step
+of the first build were removed by the owner's rule. The scene's HUD is LIGHT (`.ms-root--light`). Hooks:
+`data-ms-scene`, `data-ms-tape`, `data-ms-tape-read`, `data-ms-hour`, `data-ms-ghost`, `data-ms-string`, `data-ms-ray`,
+`data-ms-orbit`, `data-ms-orbit-hint`, `data-ms-to-scene`, `data-ms-to-paper`; `window.__set` (dev: read the state and the
+labels, PLACE Zero at a lit point facing a way — never an answer). The half-way save keeps `snapshot.set` (the yard: the hour, the string, the ghost; a set that publishes `sceneSet.snap` — the stall — keeps that) and `world.restoreSet` rebuilds the set. A mission may give `sandbox: { ask, tour }` (the scene's instruction and the first-time bubble); the scene HUD shows the sun's arc only when the set has a sun (`sceneSet.sun !== false`), « الأشعّة » only when it has rays, « اترك … » as `sceneSet.holdSay`, the tape's unit `tape.unit`.
+**The way into the yard, shown once (owner, 2026-11-29: « the student may not know the ability to move inside the world »;
+`missions/tour.js`, generic: every mission with `set`).** At the mission's start a gold ring (the warm accent of the light
+palette, pulsing; still under reduced motion) stands on « إلى الساحة » with a bubble under it (« ادخل ساحة التمرين: غيّر ساعة
+المسجد فتتحرّك الشمس والظلال، ودُر حول المشهد بالفأرة. »); once the yard is open the ring moves to « إلى الورقة » (« جرّب
+ما شئت هنا، ثمّ عُد إلى ورقتك وابدأ الحلّ. »); back on the paper it is over. It blocks nothing: the bubbles take no click
+and stand under the header's left end; an answer on the paper (the robot's first gesture excepted), or 4 s of typing,
+makes the ring fade. Its end is kept in the half-way save (`snapshot.tour: 'done'`): a reload or a resume never shows it
+again (a mission FINISHED loses its half-way save, so a replay shows it once more). Hooks: `data-ms-tour` on the root
+(`scene` → `paper` → `done`, or `fade` → `done`), `data-ms-beacon="on"`, `data-ms-tour-bubble`.
+**Looking back and around, at any moment (owner, 2026-11-29: « the student must be able at any time to review the previous
+questions' answers »; `missions/review.js`, `missions/Look.jsx`, generic: every mission).** Beside « الخطوة n من N » a chip
+per passed stage (`data-ms-steps`, `data-ms-peek`) opens that stage READ-ONLY over the middle column (`data-ms-past`): each
+step's question as asked, what he wrote (his data, his questions, his plan, or his lines of « ورقتي »), what was said at its
+success (`snapshot.past`). « عُد إلى الخطوة n » (`data-ms-peek-back`) closes it: the current step was never unmounted, so
+its half-typed boxes are intact, and the box he typed in last takes the focus back (the chips never take the focus). A
+mission's NAMED POINTS (`sit.points: [{ id, text, from? }]`, one line each from the statement and the steps' sentences,
+never a number; `from`: listed from that step on) get the legend « النقاط » at the head of the paper (`data-ms-legend-open`,
+`data-ms-legend`, `data-ms-point`); pointing at a letter calls `world.spot(id)` → `Game.sceneSpot` → the set's
+`spotPoint(id)`: a gold ring pulses on its place for 3 s and the orbit turns, centred on it (`sceneSet.spot`). « ورقتي »
+stays the left column of every step, its sections unfolded on demand. People of a statement are the 3D child
+`engine/kidFigure3d.js` (KidFigure's palette). Shared parts: `missionIsle/setParts.js` (drawn shadows on a wall or a roof,
+lit rings, tie marks, the tape and its reading, the level string, the table, the clock, a plaque, a bar oriented by a
+quaternion). **Shared helpers moved to the kit the same day:** `kit/slide.js` (the slide with a `step` in metres a mark,
+`ROPE`, `knotRate`) and `kit/sun.js` (`shadowLength`, `shadowTip`, `sunVector`); `nilePyramids/gestures.js` and
+`logic.js` RE-EXPORT them (lessons 1–3 unchanged: their tests ran before and after the move).
+**The scene on screen, every frame (the polish, 2026-11-29):** a set names its labels with a priority (`sceneLabels()` →
+`[{ sprite, prio, own?, through? }]`) and its people (`people()` → `[{ id, obj, box }]`); `missionIsle/labelDeclutter.js`
+(driven by `Game.js › beforeDraw`, the layout pure in `labelLayout.js`) keeps every shown label off another, off Zero, off
+a person (but her own name) and off any page box marked `data-scene-avoid` (the answer box, the instruction, the paper,
+the HUD, the « E » bubble), by moving its sprite's `center` to the nearest free place with a leader line on a 2D layer, or
+fading it when nothing is free; a label behind a mesh the set marks `userData.solid` fades to 0,6 (`through`: a dimension
+on an axis inside a solid never fades). A set may also give `inset()` → `{ at, from, fov, word, value, keep, hide, only }`:
+`Game.js › renderInset` draws a close-up of the SAME 3D by a second camera in a scissored corner (only `keep`'s subtree
+shown, on a plain ground; `only`: marks drawn there alone), its frame, a line to the point and its caption (the true size)
+on the 2D layer — the cake's top edge at M (`cakeCover.law.js › edgeRoom`). The walks read `window.__set.boxes()`,
+`clashes()` (empty at five orbit angles, `e2e/lib/missions/clash.mjs`) and `inset()`.
 
 ## 2ter-3. A third world: « قصر الساحات » (`gameworld/rootCourts/`, 2026-11-21 — BEING BUILT, not validated)
 
@@ -418,9 +519,48 @@ The rail of light (the robot on its board seen from behind, three arches, ← �
 is a kit part since 2026-11-21: it names no world and no lesson. A world owns one `GateRun`, passes it its runtime hooks
 (`stepWorld`, `lanesLive`, `robotPose`, `cameraShot`, `dispose` — listed at the top of the file) and draws
 `<GateRunHud run={s.run} game={game} content={…} />` over everything while `state.run` is set. The lesson gives the
-content: `{ levels, gates, round(level, random, n) → { ask, tex?, options × 3, right, why × 3 }, total?, text }`.
-Without `total` the run ends with the last heart; with `total` it is a COURSE that ends after that many gates
-(`won`). A gate that was not the right one shows a FACT (`why`), never « wrong ».
+content: `{ levels, gates, round(level, random, n) → { ask, tex?, options × 3, right, why × 3, seconds?, figure? }, total?, text }`.
+**Where the messages stand while he walks** (owner, 2026-11-27 on the French platform: « they hide the way of the
+robot », « it must not hide the robot itself »; ported 2026-11-28). The middle of the screen stays free. The instruction
+keeps the top. With a mouse and keys the « E » prompt is written at the bottom centre (`.di-act`: « اضغط E » then what
+it does) and steps to the robot's side when he stands there (`WorldRuntime.dodgeHero`, `--dodge`, physical pixels; a
+place still far shows only where to go, `data-far`); over the thing to use only a small « E » key floats (the words
+stay for a screen reader); the robot's sentence rises above his head (`--lift`). A world gives what it has just answered
+in its `Fact` slot (`LessonWorld.jsx`, `.di-answer`): it stands on the RIGHT edge, where an Arabic line starts (France:
+the left). No world of this tree fills `Fact` yet. On a touch screen the bubble over the thing and the thumb's button are
+unchanged. Styles: `styles/world.css` « WHERE THE MESSAGES STAND ».
+
+**The river asks speed calculations only** (owner, 2026-11-27, both platforms; it replaces the rule of 2026-11-25, « a
+round that names points carries `figure` »). A buoy is ONE bare calculation drawn from the lesson's own computations:
+the order alone (« أكمل », « احسب »), the formula, the box `\square`. No letter of a point, no figure. Its wrong buoys
+are the real mistakes of that calculation. The kit still accepts `figure?` (published as `state.run.figure`, drawn by
+the HUD in `data-gr-figure`); the Nile lessons hand none.
+
+**Two options of the run (K-b, 2026-11-24; `PYRAMIDS_WORLD_PLAN.md` §1.3).** A world that passes neither keeps the rail
+of light and its rules unchanged (`kit/gateRun.test.js` pins the scene and two scripted runs by fingerprints taken before
+the options; root-courts passes none, divisor-isles has its own rail):
+
+- `skin: { name, track(), rider(), gate(lane), lanes?, labelY?, bob?, lead?, camera?: { back, up, ahead, look } }` — the
+  WORLD's meshes in place of the rail, the hoverboard and the arches. `track().userData.flow(step, dt)` scrolls what
+  passes by and `tick(dt, t)` animates; `rider()` is built along +z, its origin where the hero stands, `userData.deck`
+  the height of his feet; `gate(lane).userData.dress(state)` gets `'idle' | 'taken' | 'picked' | 'right' | 'other'`.
+  `lanes` is the spacing (2.5 on the rail), `labelY` the height of the page numbers (4.3), `lead` how far ahead a gate
+  and an obstacle are DRAWN when they reach him (a prow meets its buoy; the judging does not move). The HUD gets
+  `gr-run--<name>` and `data-gr-skin`; on `river` the numbers are navy tags, ≥ 25 px at 1366×768. The « ready » and
+  « over » cards carry the skin too (2026-11-29): the pyramids world dresses them, and the pause, as its light Nile sheets
+  (`nilePyramids.css`), never the kit's night-blue card.
+- `hazards: { mesh(), every?: 1, cost?: 1, react?: 0.9 }` — one obstacle in one lane, HALFWAY between two gates
+  (`hazardPlan`): any lane, the right one included (where it sits says nothing of the answer), never closer than `react`
+  seconds to a gate, none if the speed forbids it. In his lane it costs `cost` hearts and shakes the rider
+  (`game.shake`, a jolt, a sad pose); the gate and its question never change; the last heart ends the run as lost, and
+  « again » restarts the leg. `state.run` carries `hazard` (its lane, null once passed) and `bumps`; the HUD shows them as
+  `data-gr-hazard` / `data-gr-bumps`, shakes the hearts and shows `text.bump` if the lesson gives it.
+- For a walk, in development: `window.__gateRun` → `{ skin, lane, hearts, bumps, speed, gate: { n, dx, s }, hazard:
+  { lane, dx, s } }` (metres and seconds ahead of him — never the right gate).
+
+The felucca of « الأهرامات » is `nilePyramids/riverMeshes.js › riverRun()` (`riverTrack`, `felucca`, `crocodile`, `buoy`,
+ported from the owner's mock-up, built without a renderer in `riverMeshes.test.js`); it can be looked at alone on
+`/__qa/gate-river` (development only).
 **Not yet migrated:** « سباق الأعداد » in `missionIsle/Game.js` still carries its own copy of this engine (the kit's was
 extracted from it, line for line); it moves to the kit when the owner says so. `divisorIsles/Game.js` has the first run.
 
@@ -506,12 +646,236 @@ as `chase`).
 has not got yet (`map`, `know`, `progress`, `lab`, `launch`, `sitting`, `test`): `kit/Title.jsx` and `kit/End.jsx` do
 not show them (a door never opens on nothing) and the world's `openHub` ignores them; and `data-di-clear` — anything a
 world's HUD shows in the middle and marks so is never covered by the « E » bubble (`WorldRuntime › placePrompt`).
+Nor are the instruction, the recall card (`data-di-recall`), a world's register (`.np-register`) and what the world has
+just answered: when the bubble and one of them compete for a place, the BUBBLE moves — under, beside or above the box,
+to the nearest place that covers none of them and stays in the window (`kit/promptClear.js › clearOfBoxes`, unit 9
+gate B 2).
 `kit/Instruction.jsx › Recall` takes the world's own `title` (« من الساحة السابقة »).
 
 **Known, not done**: no unit test plays `Game.js` (the 3D mechanic is played by a browser only: the walk
 `e2e/lessons/jidhr-tarbii.walk.mjs`, through `e2e/lib/lessonWalk/worlds/rootCourts.mjs`; the free view's clock controls
 are not walked — the walk places the robot); the typed radical sign the last steps need does not exist in the kit (the forges spell
 « ضلع الساحة [ ] »); no test renders `RootCourts.jsx` (a wrong import path in it reached the browser on 2026-11-21 — see `defects.md`).
+
+## 2ter-4. A fourth world: « الأهرامات » (`gameworld/nilePyramids/`, 2026-11-24 — BEING BUILT, not validated)
+
+The world of 4AM unit 9 « خاصية طالس » (design: `docs/reports/PYRAMIDS_WORLD_PLAN.md`; the numbers there are final).
+Registered last in `worlds.js` as `nile-pyramids`. No lesson plays it yet; `/__qa/nile-pyramids` (development only) mounts
+it with a stub host (placeholder legs, mission and box), and `/__qa/nile-pyramids?kind=plan|halfturn|scale|mirror` shows
+one experiment (or a case in the forge's mirror) alone in the forge's experiment panel.
+
+- **ONE code for two countries (2026-11-24, W1 of `smarter-academy-fr-next/docs/reports/UNIT_3E_THALES_DESIGN.md`).**
+  France copies every file of the folder unchanged except its words. `strings.js` re-exports the country's file —
+  `export * from './strings.ar'` here, `./strings.fr` in France (the same keys) — and keeps `withStory` (code, not words);
+  every other file imports `./strings`. No other file of the folder holds an Arabic character (comments and tests
+  included): a stage is named by its id (field, workshop, river, summit, plateau), every visible or spoken word is a key
+  of `strings.ar.js` (`WORLD_TEXT`, `KIND_TEXT`, `THALES_TEXT` — re-exported by `ruleForge.js` for its importers —,
+  `FIGURE_TEXT` the screen-reader labels of a figure). **The direction is a word too: `DIR`** (`'rtl'`; France `'ltr'`),
+  read by `Inquiry.jsx` and `InquiryHalfturn.jsx`; a formula or a number keeps its own `dir="ltr"`. The HUD's `left` of
+  the register and the top-view button stays PHYSICAL: it answers the kit's recall card, placed by `right`. A test whose
+  point is the Arabic wording (no experiment names a rule, the words of a rope from the vertex) is `strings.ar.test.js`,
+  which France does not copy; the walk players (`e2e/lib/lessonWalk/worlds/nilePyramids*.mjs`, `gateRun.mjs`) read their
+  words from the country's `lessonWalk/checks.mjs` (`WRONG_WORD`, `OTHER_WORLD_NOUNS['nile-pyramids']`). Check:
+  `grep -rlP "[\x{0600}-\x{06FF}]" apps/web/src/lessons/common/gameworld/nilePyramids` lists `strings.ar.js` and
+  `strings.ar.test.js` only.
+- **A story plays only its docks: `story.stages`** (ids of `logic.js › STAGE_IDS`; none given: the five) — sailed
+  downstream whatever the order written, an unknown id refused (`logic.js › stageRoute`); a dock off the route keeps its
+  scenery and has no jetty, no step and no table.
+- **One unit is one metre.** Zero (the kit's robot) is scaled to about 1,2 m (`Game.js › ZERO`) and the follow camera is
+  brought closer for him. Labels are sprites of a fixed screen size (≥ 18 px at 1366×768, `logic.js › labelScale`);
+  far ones are hidden, a stage's framing shows that stage's only.
+- **Zero's keys are HIS (owner, 2026-11-24 — « when I press right he goes left »; « one click turns him by 5° »).**
+  ← → TURN him: one press (a key, or the on-screen stick pushed aside) turns him by exactly `TURN.step` = 5°
+  (`logic.js › TURN`), a key held keeps turning at 90°/s after 0,3 s and, let go, he rests on the nearest 5° step (a tap
+  never overshoots); ↑ walks him forward along where he faces, ↓ back. The lens stands behind him and turns with him, so
+  right on screen is always his right — every stage, after every framing. It is the kit's world hook
+  `WorldRuntime.turnKeys()` → `{ step, rate, delay }` (pure: `kit/steer.js › turnStep`, tested in `kit/steer.test.js`);
+  its default `null` keeps the world's clock of « قصر الساحات » (the keys are the hours of `heading()`), unchanged.
+  Why it was mirrored: that clock's twelve was the WORLD's heading — once the lens had swung round behind him (he had
+  walked back, or a stage's framing turned it), → still meant the world's three o'clock, which was then his left.
+- **The top view « منظر من الأعلى »** (owner, 2026-11-24 — « to see all the distances and the shape »): a button bottom
+  left (`NilePyramids.jsx › TopButton`, `data-np-top=<on|off>`, `aria-pressed`, `data-np-top-back` while on; in the
+  shell's `Under` slot, so it is never shown on the river run, in a forge or over a card) raises the camera over the
+  stage he stands on, looking straight down (`topView.js › topFrame`: every point of the stage framed, the top of the
+  screen the way the lens looked). Every length he was GIVEN (the field's record, the workshop's SB, SC, BC, the summit's
+  base and top platform, the stick) is written on its segment for this view only (`Game.js › buildGivenLabels`), every
+  length he MEASURED by the rope he laid, with the stakes' letters; a length the stage asks him to find is never written.
+  A TRUE view from above (2026-11-24, after the plateau's oblique view hid its figure): a lens of `TOP_FOV` = 15° from
+  high up (`Game.js › fov`, the fog pushed beyond the ground, the near plane following the height), a hair off the
+  vertical; what stands tall (`userData.tall`: the pyramids are ghosts at a quarter, the palms are not drawn —
+  `ghostTall`); the labels — sprites of a fixed size, drawn in the units of the lens — re-scaled while the lens narrows
+  (`scenery.js › makeLabel › zoom`); Zero's bubble quiet (`WORLD.quiet`). No label prints over another, over a point's
+  letter or under the page's cards (`topView.js › declutter`: the letters placed first, a length moved to the nearest free
+  place up, sideways or down, `keepOut` = the HUD's rectangles; the walk measures the rectangles,
+  `window.__np.labelRects()`, the lens and the HUD). A stage's labels are those of its bounds (`Game.js › stageOf`). Zero stays where he is: his keys walk nothing while it is open (`steers()`),
+  the rope in his hand still answers ← →. Pressed again — or any phase other than play or a card — it closes.
+- **The experiment `halfturn` shows FACTS only** (review gate A, 2026-11-24): where M′ and N′ landed and the gauge
+  WITHOUT its ratios' names (`Gauge names={false}`) — never the chain in the turned letters. **`chainOwn`** (W3,
+  2026-11-24; default `false`): nothing prints the chain — the student writes it himself with the forge's tiles (on the
+  river it WAS the right tiles of 🦋's forge; ledger A1). Only **`chainOwn: true`** shows one line that rewrites the
+  chain in the butterfly's OWN letters after the turn (`KIND_TEXT.halfturn.chainOwn`, `data-iq-chain-own`), for a
+  lesson whose forge is not about that chain. The DZ lesson's `inquiries.test.js` renders every landed round and
+  refuses a ratio of two segment names.
+- **The mirror lays a tall case low** (`figure.js › mirrorFigure`): a figure taller than 1,05 × its width is turned (by
+  15°) to lie lowest at the width its 12 px labels need (≤ 360 px) — a tall right triangle pushed the attack's question
+  and its button out of the window. The line under the mirror (`text.eq`) is a MathText formula at text size (`\tfrac`).
+- **A step's id is unique in the whole story** (`done` is ONE map): the plateau's stick shadow is `shadowAM` — as `AM`
+  it read the field's 14 and was skipped (tested in `nilePyramids.render.test.jsx`). A forge left unfinished opens again
+  when the story resumes (`Game.onStart`).
+- **The summit's record** (2026-11-24): the register of stage 4 gives `BC = 99` and `MN = 2,75` (the platform left at
+  the top) — the stone-cutter's k is computed from them; before, no screen gave the 2,75.
+- **ONE gesture, ONE order.** Every measure is `gestures.js › slide` (since 2026-11-29 it lives in `kit/slide.js`,
+  re-exported here; the sun's law in `kit/sun.js`, re-exported by `logic.js`) (E at a stake, ← → move the knot: a tap is a knot,
+  held it goes faster; the rope ties when he lets go on the stake's knot; E or the HUD button puts it down). Every
+  computed thing is `orders.js › order(kind, typed, truth)` → one of three FACTS, never « wrong », never a size in the
+  world: `canal` (as · longer · shorter), `course` / `mark` (fits · gap · overhang), `ferry` (ties · short · slack),
+  `capstone` (sits · small · big; a block over 20 m is written as the quarry's order), `flight` (apex · below · above).
+- **The stages are DATA** (`Game.js › stageData`): 1 the field and its two canals (the prediction typed before the rope
+  reads); 2 the workshop's edge, two courses, then the row already cut placed by HIS mark; 3 the bank AS, SE, then ER
+  inland until, in Zero's eye, S hides F (`cameraShot` « sight », `data-np-sight`), and the ferry rope; 4 up the ramp,
+  the capstone ordered by « كلّ طول × [k] » and framed close; 5 the stick in the sun, the shadows HA and the base DG,
+  the stick's drawn triangle slid along the axis until the tips meet (B5), the mission card, Zero's flight to his h,
+  noon and the box of Ibn al-Haytham. Each of stages 1–4 ends at the masons' table where the lesson's forge opens.
+- **Shadows that carry mathematics are DRAWN** (`logic.js › shadowTip`, `scenery.js › makeGroundShadow`); the sun, its
+  shadow box and the fog come from the runtime's K-f hooks (`sunDir`, `shadowBox`, `fogRange`).
+- **Between two docks** the felucca sails on the kit's run with the river skin and crocodiles (`riverMeshes.js ›
+  riverRun()`, K-b); without a leg in the story it simply sails.
+- **A level of « فضاء التدريب » is a trip on the same river** (`Game.startPractice(node, level)`, pure part
+  `nilePyramids/practice.js`; plan §1.3, §3.9): the lesson's ladder (`lesson.ladder`, `kit/ladder.js`) makes the waves —
+  the felucca legs' shape, `say`, `tex?`, `gates` × 3 (« p/q » over a real bar), `good`, `why: { right, wrong }` — one
+  buoy each (`total` = the waves, never a level up), at the level's own `speed` (rising 0,05 m/s a buoy; a level without
+  one sails at the legs' pace, `kit/GateRun.js › railSpeed`), crocodiles in the lanes, three hearts. The stars are the
+  hearts left, a level lost gives none and never lowers a best; the result is the kit's `result` card (`endPractice`),
+  « أعيد الرحلة » replays the level with new waves (`startRun`), « خروج » / « الرجوع إلى الخريطة » goes back to the hub on
+  that node (`quitPractice`), Zero stands again where he was. « ذكّرني بالقاعدة » is the kit's `rule` overlay
+  (`showRule` / `closeRule`). The words are `strings.js › practice` (overridable by `story.text.practice`). A level that is
+  a real-world case (`levels[l].game`) is refused: this world has none. A won leg does NOT credit level 1 of its node
+  (the plan's « the trip is the first level » is read as the same waves, `practice.test.js` of the lesson). Tests:
+  `nilePyramids/practice.test.js` (the pure part, and the hooks played on a stand-in of the runtime). Not walked.
+
+**What the lesson's story gives** (`lesson.story`, every field optional): `text`; `legs[i]` (the run from dock i);
+`forges: { field?, workshop?, river?, summit? }` → a key of `lesson.forges`, played at that stage's table;
+`mission: { title, lead, figure?, lines(), check(vals) → 'ok' | fact, height(vals) → h }`;
+`box: { title, lead, figure?, lines(), check(vals) }`; `recall`, `onArrive`, `afterKey[key]`, `complete`.
+A card's figure is the lesson's `GeoFigure` spec; the card prints « الشكل تخطيطيّ » under it (gate F4).
+
+**A stage on the story's ground — the shared contract of lessons 2 and 3** (built 2026-11-28 from
+`docs/reports/gates/UNIT9_L3_GATE_A_2.md` « The shared contract »; unit-tested, NOT yet walked nor seen in a browser).
+Everything is opt-in by story data: a story without `ground` plays lesson 1's stages exactly as before.
+
+- `story.ground[stageId] = { points: { name: [u, v] }, stakes: [name], given: [{ seg, len }], lines: [{ from, to, kind }],
+  area: [names], table: name, steps: [step] }`. Metres, exact strings or numbers; `u` downstream along the bank (−z), `v`
+  inland (+x), from the dock's ANCHOR, `logic.js › GROUND_AREAS` (each dock's free rectangle; `groundFit(stageId, ground)`
+  lists what stands outside — every point and every slide's reach, `max` and `back`). `lines.kind`: `tape`, `road`,
+  `canal`, or `right` (`{ from, to, at, kind: 'right' }`: the 3-4-5 rope's mark at `at`, along `at→from` and `at→to`).
+  `given` fills the register (« record » rows) and the top view's labels; the masons' table stands on the point `table`.
+- A ground switches off, for its stage only, lesson 1's props, stakes, letters, register rows, top-view labels and
+  `forgeLog` cases there (`Game.js › onGroundAt`); the scenery stays (the pyramids, the ramp, the docks). Lesson 1's
+  points are kept in `this.L1` for that scenery; `this.pts[key]` / `this.P[i]` hold the ground's (the walks read them).
+- Steps: `{ kind: 'slide', id, from, toward, seg?, target?, stake?, max, back?, judge?, plants?, between?, until?,
+  segment? }`, `{ kind: 'forge', key }` (at the table, when `lesson.forges[key]` exists), `{ kind: 'mission', at, id? }`.
+  A MEASURING slide (`target`) ties by itself as before, and is done on its tie even when it is judged (its judge is
+  a fact shown and logged; `until` is read on planting slides only). A PLANTING slide (no `target`) never ties: while
+  he holds the rope the chip shows « اغرس الوتد هنا » (button `data-np-plant`, Enter or Space — `Game.plant`) and
+  « ضع الحبل » (E, nothing judged); a plant at knot 0 does nothing. `back`: the knot goes past `from`, SIGNED (positive
+  towards `toward`; `gestures.js › slide({ min })`). `plants`: the point his plant creates — a stake, a point of the
+  ground later steps may name, saved; a new try moves it. `segment: { from, to, kind }` (an addition to the contract):
+  drawn with each try (lesson 2's canal), replaced by the next try. `between: true`: the rope ties on the last knot
+  before `toward` (`logic.js › betweenKnot`), lays the whole line and reads « بين العقدتين m و m+1 »; done.
+- `judge`: `{ kind: 'lots', n, truth }` (his lot laid n times, two tones) or `{ kind: 'carry', from, ref: [X, Y] }` (the
+  rope laid square from `from` to (XY), carried to the planted or tied point, laid square again; `logic.js ›
+  carryFact`: exact cross products, no root). Facts: ONE vocabulary `under · on · over`; the words are
+  `story.text.fact[stepId]` (an object of facts, or a function of the fact), else `story.text.fact.on|under|over`, else
+  the world's `WORLD_TEXT.ground.fact[judge]`. The side is LOGGED (`side: true` when the signed knot is not on the
+  truth's side) and never said. Every try is logged `{ stage, step, kind: 'judge', judge, knot, fact, side }`.
+  `until`: `'on'` (default) or `{ tries: n }` (done after n tries, or on « on »). After each miss
+  `story.onMiss(game, stepId, n)` (n = the misses so far); `game.lightRows(ids)` lights register rows. A first try « on »
+  gives the stage's star. The fact stands in the kit's `world.Fact` slot (the right edge, `world.css` « WHERE THE
+  MESSAGES STAND »); lesson 1's facts stay in its HUD as before.
+- `game.buildOn(stageId, { id?, marks, segments, ropes, shot? })`: `marks: [{ name, on: [P, Q], at } | { name, at: [u, v] }]`
+  (named stones, points of the ground), `segments: [{ from, to, kind }]`, `ropes: [{ from, to, reads? } | { kind: 'carry',
+  from, ref: [X, Y], to } | { kind: 'lots', from, toward, knot, n }]`; a place is a point's name or `[u, v]`. A spec with
+  an `id` replaces the one before it (a judged try is the build of id = its step's id, so the LAST try — lesson 3's
+  seven lots, lesson 2's canal — stays drawn and comes back after a reload). The close shot: the camera on the rope's
+  first end 0,6 s, cut to its far end 1,5 s (`data-np-carry-shot`), then it stays over it until he walks.
+- `story.mission`: `step: true` (the kit's `UseLines step`, one line at a time); `height` absent → no flight; `build(vals)`
+  → a build spec carried out BEFORE the card's fact, right or wrong (id `mission`); `verdict(vals)` → a GeoFigure the card
+  draws in place of its figure (`data-np-verdict`), the fact under it, « واصل » (`data-np-card-continue`,
+  `Game.closeVerdict`) closes it. On « ok »: noon only with `story.box`, else `finale()` — and with `build`, Zero first
+  SAYS the carried rope's fact of what was built (`story.text.fact[stepId][on|under|over]`), never the try before's
+  sentence (2026-11-29). `row: n` lays the card's first n lines side by side on one row (short ratio lines; lesson 2's
+  plateau card: three ratios, then the road and the two stakes, each on its own line — five lines one under the other
+  zoomed the card under 12 px). The typed numbers of the card read dark on their white boxes (`.np-card .rf-use input`).
+- `story.evidence(game, stageId) → rows` replaces lesson 1's cases in `forgeLog` (then the mirror's cases).
+- Saved: `done` (a judged step: `{ knot, fact, side }`; a `between`: `{ between: m }`), the log, `planted` (stage →
+  name → `{ step, knot }`) and `builds` (stage → specs) — the last two only for a story with `ground`.
+- Words: `WORLD_TEXT.ground` (`objective.plant | between | card`, `fact`, `hud.planted`), `prompt.plant`, `prompt.drop`,
+  `stage.card.continue | trueScale`; a ground step's instruction is `story.text.objective[stepId]` (a string or
+  `(game) => string`), else the world's default. France's `strings.fr.js` needs the same keys (not in this repository).
+- Hooks: `data-np-step`, `data-np-rope` (signed), `data-np-plant`, `data-np-judge`, `data-np-carry|lots=<fact>`,
+  `data-np-planted`, `data-np-between`, `data-np-carry-shot`, `data-np-lit`, `data-np-verdict`,
+  `data-np-card-continue`; `window.__np.ground(stageId)` (the points as written, planted ones included). The walk
+  players: `e2e/lib/lessonWalk/worlds/nilePyramids.mjs › slideToKnot`, `plantNow`, and in the story walk
+  `playPlanting` (`D.plants[stepId](ctx)` → the signed knots) and `playGroundMission` (`D.mission`, `D.missionWrong`).
+- Tests: `nilePyramids/ground.test.js` (the judges, the areas, `resolveSpec`), `groundGame.test.js` (the step machine on a
+  stand-in: one stage of lesson 2, one of lesson 3, from `test/grounds.js`), `groundRender.test.jsx`.
+
+**The forge in this world** (`ruleForge.js`, `forgeParts.jsx`, `Gauge.jsx`, `figure.js`, `surd.js`): a CASE is a Thalès
+figure `thalesCase({ kind: 'nested' | 'butterfly', names: { V, M, B, N, C }, len: { VM, VB, VN, VC, MN, BC }, held?, head?,
+tag?, show?, parallel?, tested?, draw? })` — `held` defaults to « the three ratios are equal » (exact); 
+`caseId`, `segName`, `THALES_TEXT`.
+- **A length may be a root** (`surd.js`, 2026-11-24): « √2785 », « 8√2785 » — a rational times the root of a whole number
+  with no square factor; `lenOver`, `lenTimes`, `lenPlus` (same root), `lenCompare` (by the squares), `lenTex`,
+  `lenRoot`. `figure.js` (ratios, chain, gauge, drawing) reads it; nothing compares floats.
+- **The river is whole** (`logic.js › riverFigure(RIVER)`): S the vertex, E and R on this bank, A and F across;
+  SE 9, SA 72, ER 52, AF 416 and, both lines square to the bank, SR = √2785, SF = 8√2785 — SR/SF = SE/SA = ER/AF = 1/8.
+  `show` writes the measured lengths and the width only; `draw` (lengths for the DRAWING only, a schematic: the same
+  right angles at k = 1/3, legs 72 and 120) keeps S and E apart — at scale 9 stands beside 416. `game.forgeLog('river')`
+  gives that case, with `typed` (his ferry) and `ferry` (the rope's fact); its `held` is the world's (the chain holds).
+- **The gauge shows what the case was TESTED with**: by default the three ratios from the vertex; a case carrying
+  `tested: { values: [a, b, c], to?, names? }` shows those values (`names` their LaTeX labels; `to` a target the three
+  must reach, drawn dashed, `data-rf-gauge-target`) — aligned = the three equal (and equal to `to`). So the gauge always
+  agrees with `held`: a 🔑 canal run through a wrong chain, a 🔍 copy against its target 1. `runCase(c).aligned` is the
+  gauge's.
+- **A whole side given** (`show` a list holding VB or VC, on a nested figure) is written on the inner side of its line,
+  named: « AB = 54 » (« AB = ? » when asked) — never with `show: 'all'`. On a BUTTERFLY the same holds for a length
+  ACROSS the vertex (`VMB` from M through V to B, `VNC`): « AE = 31,5 » along its line.
+- **Pieces and across lengths** (`figure.js › withPieces`, W4): a nested figure gets its pieces `MB = VB − VM`,
+  `NC = VC − VN`; a butterfly its lengths across the vertex under their OWN keys, `VMB = VM + VB`, `VNC = VN + VC` —
+  never `MB`, which would mean two things (null when a rational meets a root). `segName(c, 'VMB')` names it by its two
+  ends (« AE »).
+- `Mirror` draws the figure through `components/GeoFigure.jsx` (never a second renderer) and, once built, THE RATIO GAUGE
+  (`data-rf-gauge`, `data-rf-aligned`); `Line` a thumbnail and the gauge in small; `beats()` = 3; `UseFigure({ c })` the
+  last step's figure (`figure.js › lastStepFigure`: `show`, `ask` written « ? », `parallel`, `turn` in degrees; never
+  below its 12 px label floor — `kit/sheetFigure.js › k`; without `turn` it is turned by 15° steps to lie lowest when it
+  does not fit LAST_STEP_FIGURE.room, 380 × 250 at 1280 × 720; `data-np-use-figure=<fits|over>`).
+`game.forgeLog(stageId)` gives the world's own cases (the canals, the courses, the river's butterfly, the capstones)
+and what the mirror showed. The parts object is `forgeParts.jsx › FORGE_PARTS` (`{ Mirror, Line, beats, Inquiry,
+UseFigure }`).
+
+**Spec shapes of the three kinds** (examples: `nilePyramids/test/specs.js`; words: `strings.js › KIND_TEXT`, the
+lesson's `spec.text` over them):
+`{ kind: 'plan', rounds: [{ fig: { kind: 'nested' | 'butterfly', names, len }, given: [keys], unknown: key }], writes? }`
+→ result `{ rows: [{ unknown, typed, fact, diff, picked, joins }], plan: { cards, joins } }`. **`plan` on butterflies**
+(W4): the joins and cuts are per figure kind (`plan.js › SIDES`) — nested `VM+MB → VB`, `VB-VM → MB` along a side;
+butterfly `VM+VB → VMB`, `VMB-VM → VB` across the vertex (`given` and `unknown` may be `VMB` / `VNC`); the state carries
+the round's `kind`. The three cards stay the chain FROM THE VERTEX. How the world lays his number is `plan.js › laidOn`:
+MN or BC (a side facing the vertex) is a course (`KIND_TEXT.plan.fact`), a length on a line through a butterfly's
+vertex is a rope stretched from the vertex (`KIND_TEXT.plan.line`: reaches · stops short · passes, the size written;
+`data-iq-laid-on=<course|line>`); a nested figure's pieces stay courses (the DZ lesson's round 4 unchanged). Example:
+`test/specs.js › BUTTERFLY_PLAN_SPEC` (France's K2: 416 ; 5,5 ; 12,5);
+`{ kind: 'halfturn', rounds: [{ fig: { kind: 'butterfly', names, len } }], chainOwn? }` → `{ rows: [{ predicted,
+landed, right, parallel }] }`;
+`{ kind: 'scale', tri: { small: { V, P, Q, sides }, big: { … } }, rounds: [{ fact: { k, lines } } | { k, feed } |
+{ k: null, feed } | { k, feed, perimeter: true }] }` → `{ rows: [{ feed, k, image, said, right, perimeter }] }`.
+
+**Hooks for walks:** in practice, the kit's — the hub (`PracticeHub.jsx`: `data-di-node`, `data-di-level`, `data-di-next`), the run's `data-gr-*`
+(`data-gr-start`, `data-gr-skin="river"`, `data-gr-round`, `data-gr-lane`, `data-gr-hazard`, `data-gr-bumps`,
+`data-gr-hearts`, `data-gr-why`, `data-gr-leave`), `window.__gateRun`, then `data-di-result="win|lose"`;
+in the story `data-np-stage`, `-rope`, `-drop`, `-sight`, `-register`, `-row`, `-order=<canal|course|mark|ferry|
+capstone>`, `-predict`, `-order-in` (`-order-n` / `-order-d` for k), `-order-send`, `-order-later`, `-refused`, `-fact`,
+`-quarry`, `-mission`, `-box`, `-card-check`, `-card-later`, `-card-fact`; the kinds' `data-iq-*` (listed at the top of
+each `Inquiry*.jsx`) and `window.__inquiry`; `window.__world` and `window.__np` (development).
 
 ## 2quater. « الامتحان الأبيض » — the exam sitting (PROTOTYPE, 2026-11-16)
 
@@ -524,7 +888,7 @@ subject, blue for what the student writes, RED for the corrector and never befor
 
 | Phase | What the student has | What he does NOT have |
 |---|---|---|
-| `read` — reading time | the whole subject (the bank's sheets, each with its statement, formulas, table and numbered steps « 2) ب) »); a tap underlines a word or a number in pencil | any answer box |
+| `read` — reading time | the whole subject (the bank's sheets, each with its statement, formulas, table, FIGURE and numbered steps « 2) ب) »); a tap underlines a word or a number in pencil | any answer box |
 | `sit` — the sitting | the subject on one side, the answer sheet on the other (one sheet per page, never a screen back; every page stays mounted, hidden when not on screen, so a box keeps what he typed); each step answered in the practice space's OWN widget for its `answerType` — `choice` → `ChoiceInput`, `rational` → `TemplateInput` (« قوالب الإجابة », `templateFor`), `integerSet` → `IntegerSetInput`; a `selfCheck` step (« بيّن أن ») has no box: « تُحرَّر على ورقتك فقط »; a flag « أعود إليه »; a quiet pace line; one notice at the last minute; « أسلّم ورقتي » asks once; **« خروج »** in the header (reading time and sitting; owner, 2026-11-17) leaves after ONE confirmation (« تخرج من الامتحان؟ » — « أواصل » / « نعم، أخرج »): nothing is marked, no evidence is sent, the ladder does not move, and the same level opens again on a new sheet (`Game.js › quitSitting`); **a forgotten exercise is shown first** (owner, 2026-11-16): if an exercise that is not on screen has NO box filled at all, the first « أسلّم ورقتي » turns the answer sheet to it and names it (« انتبه: لم تكتب شيئًا في التمرين الثاني. ها هو أمامك. » + « أواصل ») — once per sitting; the next « أسلّم ورقتي » is accepted, exercises empty or not (`sitting.js › forgotten`, `answered`). It says only « empty », never right or wrong; the time-out hand-in is not delayed by it | any verdict: no tick, no mark, no red, no hint, no sound |
 | `back` — the copy handed back | the total in a red circle and an appreciation; a red mark per question (✓ ½ ✗, « لم تُجب », ✎ for a step written on paper); for a question: the scheme to tick against his own paper, then « أرشدني » (the bank's HINTS — never the answer — and back to the paper) or « اشرح لي » (the bank's model solution, its lines and its boxed result); « دفتر أخطائي »: one line to write by hand per rule that lost points | — |
 
@@ -562,6 +926,15 @@ subject, blue for what the student writes, RED for the corrector and never befor
   count evidence whatever happen »): a sheet sat again — after a blank copy, after reading its model solution — is drawn and
   sent like the first time (the draw only leaves out the sheets of the last miss while the level has others, as before);
   opening a sitting and quitting costs nothing (nothing is recorded, marked or sent). `kit/sittingSat.test.js` checks both.
+- **A sheet's figure is drawn** (2026-11-24, kit K-a): `statement.figure` is drawn by the practice space's own renderer,
+  `components/StatementFigure.jsx` (the switch on `kind` that `ExerciseStatement` and `ExamSheet` use — never a second
+  drawing), on the paper of `read` and `sit` (`ExamSitting.jsx › SheetFigure`): at the paper's inline end with the statement
+  and its steps beside it — at reading time too, two sheets side by side; ONE sheet with a figure takes the whole paper
+  (its column of 46rem, capped in CSS px, lost to the figure floored in screen px as the paper zoomed: cut, 2026-11-24). Its width is its practice width
+  (`maxWidth`), never less than the width at which its smallest label reads 12 px however far the paper is zoomed to fit
+  (`kit/sheetFigure.js`: a plane figure's viewBox width ÷ its smallest label size, × the 12 px floor `--di-min-font`; the
+  other kinds keep their practice width). `kit/bankDisplay.test.js` draws the 38 figures of the 50 sheets of
+  `talis-hisab-atwal` (all plane, GeoFigure) and checks each against `validateStatementFigure` and the 12 px floor.
 - **An answer sheet too long for its box is shown in LEAVES, never cut, never scrolled** (2026-11-20; `kit/ExamSittingLeaves.jsx`,
   logic `kit/sheetLeaves.js`). The answer sheet is a `Fit` with the 12 px floor; when it reaches Fit's smallest scale
   (`min`) and is STILL taller than its box, Fit says so (`onShort`) and the answers are measured and split into leaves at a
@@ -637,9 +1010,13 @@ subject, blue for what the student writes, RED for the corrector and never befor
 Owner request: the student practises in the GAME first, then in the REAL format; the exercises follow his level; the game is
 felt BETWEEN two levels of the exam, never inside a sitting.
 
-- **« فضاء اللعب » / « فضاء الامتحان »** — a switch at the top of the practice hub (`KnowledgeMap`, `data-di-space`). The game
-  space is the 16 levels of §2bis. The exam space opens once the student has PLAYED: the four keys and the first run of each
-  (`journey.js › examOpen`). The title screen no longer opens a sitting directly.
+- **« فضاء الامتحان » / « فضاء اللعب »** — a switch at the top of the practice hub (`KnowledgeMap`, `data-di-space`). The game
+  space is the 16 levels of §2bis. **« فضاء الامتحان » is the FIRST of the two, the one the hub opens on (unless the world sends
+  him to one node), and it is OPEN FROM THE START, even for a student who never played** (owner, 2026-11-26 on the French
+  platform, ported 2026-11-28 — it used to wait for the four keys and the first run of each; `journey.js › examOpen`). Its
+  levels still open one after the other; « ما التالي؟ » still advises the game first (`journey.js › played`). The title
+  screen no longer opens a sitting directly, and « صفحة المراجعة » is no longer one of its doors (it is on the student's home
+  of the lesson, `LESSON_V2.md` §2bis).
 - **The ladder** (`Spaces.jsx › ExamLadder`, `bankSitting.js › BANK_LEVELS`): five rising steps — the five levels of the
   lesson's bank, with the names the practice space gives them.
 
@@ -654,7 +1031,9 @@ felt BETWEEN two levels of the exam, never inside a sitting.
   A level is passed at **80 %** of its points (`PASS`); stars: 1 from 80 %, 2 from 90 %, 3 for a full paper. A passed level
   opens the next. Each sitting draws its sheets at random from the bank's level (ten sheets each).
 - **Adapted to the student** (`applySitting`, `weakKinds`): after a sheet under 80 %, what lost points is remembered for that
-  level — the rule KEYS of the lost steps (a step's الكفاءة → the key, `keysOfPoints`) and the sheets themselves (`ex:<id>`);
+  level — the rule KEYS of the lost steps (a step's الكفاءة → the key, `keysOfPoints`; when several keys prove one الكفاءة
+  it names the FIRST in the story's order, the key that forges it — 2026-11-24: `talis-hisab-atwal` 📐 before 🦋 on P2,
+  `qisma-iqlidiya-baqi` `majmuaat-kamila` on P1 and `baqi-asghar` on P2) and the sheets themselves (`ex:<id>`);
   the next sheet of the level leaves out the sheets already missed while the level has others, and puts the sheets that ask
   the missed keys FIRST (`focus`). After two fails in a row the student is sent to train on the rule first (« أتدرّب أوّلًا »
   opens the card of the first missed key: `cards.ofExercise[w] ?? cards.ofKey[w]`).
@@ -791,6 +1170,48 @@ Nothing in the game world scrolls — not the page, not a card, not a panel — 
 
 ## 2sexies. « مصهر القاعدة » — the rule forge (2026-11-18; all four rules since 2026-11-17 of the rollout; NOT validated)
 
+> **THE ARCHITECTURE SINCE 2026-11-27 (owner: the navy mirror « gives the feeling of leaving the game world… a lot of
+> questions, especially the last one »; study by four specialists and a played prototype,
+> `docs/reports/mockups/forge-new-version.html` of the French platform `smarter-academy-fr-next`, where it was built first, then ported here). What this section says of the screens below is read with these changes
+> (`kit/RuleForge.jsx` header, `kit/ruleForge.css` « THE SHEET »):**
+>
+> - **A sheet on the world's table.** The forge is a sheet laid over the world, which stays in sight, blurred. Its colours
+>   are tokens; a world gives its values with `parts.skin` (`'nile'`: papyrus and sandstone, `'isles'`: wood and sky,
+>   `'courts'`: stone). The MIRROR (and an experiment a world frames, `.iq` / `.rq-iq`) is a LIGHT pane of the same world
+>   in the sheet's frame (owner, 2026-11-28: « the blue colour does not fit the world's UI » — never a night glass):
+>   sky on the islands, the river's haze on the Nile, pale stone in the courts (`--rf-glass-1/2`).
+> - **The palette `--w-*`.** What a world draws in the forge (its experiments' style files, the court's drawing) and
+>   the whole start test write NO fixed night colour: they use triplets — `rgb(var(--w-ink) / 0.3)` — of the families
+>   `ink`, `soft`, `paper`, `ground`, and `cyan`, `gold`, `green`, `violet`, `orange` each with its `-ink` twin. Rule: an
+>   INK (text, border, stroke, a tint under 50 %) is dark on a light ground; a SHAPE (an opaque fill) stays bright, and
+>   dark text on a bright shape stays dark. Night values: `.di-root` (kit/styles/world.css); light values: `.rf-root`
+>   and its skins (kit/ruleForge.css « THE SHEET »), `.lk-root--inline` (launchKit.css), `.ll-root` (the lesson lab, ONE
+>   light set for every world — lessonLab.css), `.di-mapcard` and `.di-page` (the training space and the knowledge page,
+>   sheets of the world too since 2026-11-28 — `kit/styles/sheets.css`, keyed by the shell's `data-gameworld`, which the
+>   tools opened with no world carry as well). A number coloured inside a
+>   formula (`\textcolor{#fbbf24}{…}`) is re-inked by `.rf-root .katex [style*=…]`. A new experiment uses the palette;
+>   the brand blue of shapes (`#2f7df6`, `#3b5bdb`) is written as it is. A world part drawn on the sheet (its `Line`)
+>   uses ink colours. The islands' workshop notebook (`Workshop.jsx`, a `.rf-root`) carries `data-rf-skin="isles"`.
+>   The knowledge map's cards are OPAQUE (a tint laid on the sheet's ground, `knowledge.css`): a link runs behind them.
+>   On the Nile (2026-11-29) the world's own dialogs — the mission card and the box at noon (46rem wide), the one
+>   order's card, the end of the story, a practice result — are the same papyrus sheet (`nilePyramids.css « THE WORLD'S
+>   DIALOGS »`, keyed by `data-gameworld='nile-pyramids'`); the other worlds' dialogs are still the kit's night glass.
+> - **Three beats, shown as the key being made:** « جرّب » (the experiment or the predictions), « انقش قاعدتك »
+>   (tiles, the mirror on his own lines, then its attacks), « اختم مفتاحك » (the last step). A forge with no experiment
+>   and no prediction shows two.
+> - **Fewer presses.** A rule that agrees with all his lines is attacked at once (no « ليكن! »). He says what his rule
+>   announces and the mirror computes at once (no second button). The rule that holds meets at most `ATTACKS_MAX` (2)
+>   attacks; a rule that does not hold still meets them all. The screen « قلها بكلماتك / أختم مفتاحي » is
+>   gone: a rule that held is his key and the last step opens (`data-rf-sealed` on the rule's ribbon).
+> - **The last step is written ONE LINE AT A TIME** (`UseLines step`): the line being written is whole; the lines after it
+>   wait, dimmed, their choices folded to « … »; a written line folds each choice to what he picked (a click opens it
+>   again). After a first « تحقّق » every line is open. It takes the whole sheet: the evidence column leaves.
+> - **Not done yet (content, lesson by lesson):** the rule's CONDITION as a tile (« إذا … فإنّ … »), the last step
+>   filled by pointing at the figure, the trap « هل يفتح مفتاحك هنا؟ ». The prototype shows them on one key.
+> - Walk hooks removed: `data-rf-dare`, `data-rf-fire`, `data-rf-seal`, `data-rf-words`; added: `data-rf-skin`,
+>   `data-rf-beat`, `data-rf-step`.
+
+
 Owner, 2026-11-18: the method says the student discovers, touches, observes « until concluding the maths rule » — « how are we
 giving him the chance to do that? »; the earlier answer (a space where he writes the rule after the manipulation) cannot tell
 him whether his rule is right, and « it must be integrated in the game of the lesson, inside, not as a separate lab or game ».
@@ -824,7 +1245,11 @@ predictions (§2ter-1 « A situation lived on the islands ») — opens directly
   tested, the nudges and the level they give (`alone` / `nudged` / `guided`), his predictions. Browser only for now: a teacher
   does not see it yet.
 - **It cannot be skipped**: a forge left unfinished opens again at the next « واصل » (`Game.start`). The 3D world is not drawn
-  behind it.
+  behind it. **A forge whose experiment (`inquiry`) was played reopens on its tiles, not on the experiment's first round**
+  (2026-11-29): `RuleForge` hands the result to `game.keepInquiry(key, result)` and, on mounting, rebuilds his rows from
+  `game.inquiryKept(key)` through `forge.fromInquiry` — both hooks optional; « الأهرامات » keeps the result in its save
+  (`inquiries`, dropped at the seal); a world without them replays the experiment as before; an experiment that WRITES the
+  rule is always played again.
 - Check: `divisorIsles/ruleForge.test.js` (the law of the world: exactly one of the sixteen rules agrees with every bridge;
   the evidence, the predictions, the nudges) and the lesson's `world/forges.test.js` (29 tests — for EACH of the four
   forges: sixteen rules can be written and one holds; every false rule is contradicted by the evidence or by an attack; the
@@ -860,7 +1285,11 @@ predictions (§2ter-1 « A situation lived on the islands ») — opens directly
 - **A sentence is never shown with its answer.** A case that is a sentence is asked alone; its bridge is built after the
   answer (`forgeParts › Mirror`).
 - **Formulas go through `MathText`.** An equality inside a sentence of a forge is written `$…$`; the screen renders the
-  question, the attack, the last step and the rule applied to a case with it.
+  question, the attack, the last step and the rule applied to a case with it — and, since 2026-11-29, the FRAME
+  (`text.frame`), the last step's facts (`text.use`), the rule he sealed (`ruleText`, on its tablet) and a memo's trap on
+  the knowledge page. A ratio there is a real fraction (`$\dfrac{MA}{MB}$`), never letters with « / ». Tiles, chips and
+  headings stay PLAIN text (a built fraction does not hold in a tile of two lines at the 12 px floor): there « OC/OA » is
+  the lightest correct notation; an option may carry `tex`, the fraction form the sealed rule uses.
 - **On a phone** the forge does not zoom itself (one scale): it has a compact layout in `kit/ruleForge.css`, and its list
   and its panel slide inside themselves.
 - **12 px floor at every size** (2026-11-18 — not a phone-only rule): no visible text of the kit, the forge or the class
@@ -924,6 +1353,17 @@ predictions (§2ter-1 « A situation lived on the islands ») — opens directly
 - **A typed remainder box holds the slip it exists to catch**: `slot('r', …, w)` takes as many digits as the remainder
   written one plank too few (`r + b`) — a box of 2 digits read « 126 » as « 12 » and answered « the sum is wrong » instead
   of « too big » (`qisma-iqlidiya-baqi`, 2750 ÷ 64). Tested in that lesson's `forges.test.js`.
+- **The tiles stand in an order of their own** (unit 9 gate B, 2026-11-29: the right tile was FIRST in every column —
+  « take the top one » sealed a rule without mathematics). `kit/forge.js › tileOrder(forge)` shuffles each column by a seed
+  drawn from the forge's key and the column's id (the same order on every screen and every walk; walks find a tile by its
+  `data-rf-tile` id, never by its place); when the one rule that holds still came first in EVERY column, the first column
+  of two tiles or more turns by one. Tested over every v2 lesson (`kit/tileOrder.test.js`).
+- **The last step reads one line a row** (unit 9 gate B): several lines stand one under the other, right-aligned, in
+  reading order (no two columns); a line's printed words never wrap; a choice inside a line keeps its options on one row,
+  only the line's LAST choice (the reasons) may lay its options on two rows (`ruleForge.css`, scoped to `.rf-root`). The
+  pyramids' last-step figure is drawn at 14 px labels; a whole side is written OUTSIDE its line, beyond its pieces'
+  lengths (`segment.labelGap`, GeoFigure).
+- **The log says how many older lines left it**: « ↑ n » beside its title (`data-rf-log-more`).
 - **The evidence fits its column** (2026-11-19: at 1840×900, in the last step and the sealed step of the forges whose cases
   are SENTENCES — lessons `qisma-iqlidiya-baqi`, `qisma-iqlidiya-hasr` — eight long sentences ran below the window). The log
   never scrolls and is never cut: (1) a sentence row holds two lines at most (`.rf-line--sentence > span`, line clamp; its
@@ -946,10 +1386,31 @@ predictions (§2ter-1 « A situation lived on the islands ») — opens directly
   (`khawass-qawasim › noPredictions`, its four forges) and leaves the words of that step (`text.ask`, `fact`, `next`)
   unwritten. (Other v2 lessons still return cases there; on a forge that opens on an experiment the kit has no
   « تنبّأ » phase, so they are computed and never shown.)
-- **Known limit of the kit — the last step (`use`) asks ONE verdict**: besides the typed boxes of `use.lines`, `use.verdict`
-  is a single yes / no (`data-rf-use-verdict`, `RuleForge.jsx`), and `check(case, values, verdict)` receives one boolean. A
-  last step that needs two separate judgements (or a choice among more than two) cannot be written yet: the lesson
-  folds it into boxes, or the kit must grow first.
+- **The last step (`use`) asks ONE verdict** besides its lines: `use.verdict` is a single yes / no
+  (`data-rf-use-verdict`, `RuleForge.jsx`), and `check(case, values, verdict)` receives one boolean. Since 2026-11-24
+  (K-c, `PYRAMIDS_WORLD_PLAN.md`) any other judgement is a CHOICE token of a line (below), as many as the step needs.
+- **The last step may draw its figure** (2026-11-24, optional): a world whose `parts` carry `UseFigure({ c })` gets it
+  drawn beside the step (`.rf-usewith`: one column — the question, the lines, the buttons, the feedback — and the figure,
+  `data-rf-use-figure`); `c` is `forge.use.figure(case)` when the lesson gives it, else the case `use.make()` gave. A
+  world without that part draws the step as before (jidhr-tarbii's and bahth-pgcd's forges, unchanged).
+- **The tokens of a `use` line** (2026-11-24, K-c; built by `authoring/forgeBlocks.js`, drawn by `RuleForge.jsx ›
+  UseLines`; `check` receives `{ [name]: text }`):
+
+  | Token | Built with | Drawn | Hooks |
+  |---|---|---|---|
+  | a printed string | `'='`, `'AB'` | `<b>` | — |
+  | a box, digits only | `slot(name, label, w)` | `<input inputMode="numeric">`, w digits | `data-rf-use=<name>` |
+  | a DECIMAL box | `decimalBox(name, label, w = 5)` = `slot(name, label, w, { decimal: true })` | `<input inputMode="decimal">`: digits and ONE comma, a point (or « ٫ ») typed becomes a comma, Eastern digits read as 0–9, w characters with the comma (`forge.js › typedDecimal`) | `data-rf-use=<name>` + `data-rf-decimal` |
+  | a CHOICE | `choiceBox(name, label, options, { dir })` — options strings or `{ id, text }` | `kit/ChoiceToken.jsx`: a radio group of buttons all visible, click or arrows in reading order (← forward on an RTL line), Home / End, Tab enters on the picked one; never inside a `<label>`; its value is the id picked | `data-kit-choice=<name>` (+ `data-kit-chosen=<id>`, '' while none), `data-kit-option=<id>`, `aria-checked` |
+  | a fraction | `fractionBox`, `givenFraction`, `ratioChoice(n, d, options, { dOptions })` (a ratio of segment names: a choice over a real bar over a choice) | stacked, `di-frac` | `data-rf-frac="n/d"` and its parts' hooks |
+
+  A decimal value is TEXT (« 57,5 »): the lesson reads it with `exact.js › read` / `tryRead`, never `Number` (NaN). A
+  box is answered under its `slot`, a choice under its `choice` (`forge.js › boxName`); `boxesOf(tokens)` lists both, a
+  fraction's parts in order. The look of a choice is `kit-choice` (styles/trainer.css — the one place; ruleForge.css
+  sizes it in cyan; ≥ 12 px). `describeForges` reads them: a choice's right value is one of its option ids and EVERY
+  other option must be refused with a sentence of `text.use`; a decimal answer is written `\d+(,\d+)?` and is made
+  wrong by + 100 exactly (« 157,5 »). Tests: `kit/choiceDecimal.render.test.jsx`. Walked by no walk yet (K-c was
+  closed on unit and render tests; the reference walk on `jidhr-tarbii` is plan step 6).
 - **A fraction in the last step is typed in its own shape** (2026-11-20, lesson 8 `ikhtizal-kasr` first): a token
   `{ frac: { n, d } }` of a `use` line, each part a box `slot(…)` or a printed number — built with
   `authoring/forgeBlocks.js › fractionBox(n, d, { w, nw, dw })` (typed) and `givenFraction(n, d)` (printed; never
@@ -958,10 +1419,8 @@ predictions (§2ter-1 « A situation lived on the islands ») — opens directly
   holds boxes; `span.di-frac__bar`); its boxes keep `data-rf-use=<name>` and `aria-label` (« البسط » / « المقام »),
   numerator first, no label under them. `kit/ruleForge.css` only sizes them (2.6rem one-line step, 2.1rem on a step of
   several lines) and centres a line that holds one. The boxes of a line are `forgeBlocks.js › boxesOf(tokens)` (a
-  fraction gives its numerator's box, then its denominator's) — the frame reads them so. Tests:
-  `kit/ruleForgeFrac.render.test.jsx`. NOT yet: `authoring/test/suites.js › describeForges` reads a line's boxes as its
-  object tokens — a lesson with fractions hands the suite its lines flattened (`ikhtizal-kasr/world/forges.test.js ›
-  flat`) until the suite reads `boxesOf`; `describeLimits` counts a fraction as ONE object of its line.
+  fraction gives its numerator's box, then its denominator's) — the frame and `describeForges` read them so. Tests:
+  `kit/ruleForgeFrac.render.test.jsx`. `describeLimits` counts a fraction as ONE object of its line.
 - **A case that is a FRACTION** (lesson 8): drawn as a `pair` — `{ a: the whole, b: its lit stretch, d: the plank laid
   on both }` — with its own `head` (an isolated LTR run, « 66/78 → 33/39 »): `forgeParts.jsx › Line` then names the
   pair by that head, never « 78 و 66 لوح 6 ».
@@ -1042,6 +1501,9 @@ drawing); its `inquiries.test.js` fails if two keys share a (kind, mode) — see
 | `sort` | a pair whose only common plank is 1 / a pair that shares a longer plank — for lesson 8, a fraction that can / cannot be counted again in a longer unit (a CLASSIFICATION) | a HAND of 5–8 cards, one pair of gaps `(a ; b)` each, or one fraction `a/b` with a real bar (the numerator is gap a); the card on the table lies between two BASKETS named by the lesson (never the mathematical name before the key is forged) and its two gaps are drawn as strips on one scale (up to 700 cells: a gap is one bar, a plank too thin to draw is one bar); the cards left in his hand are small cards he may tap to play another first. For each card he MAY open ONE instrument he already owns, among those the spec lists — `lists` (the planks of each gap, shortest first from the right, the planks of both outlined green), `summit` (the planks of the shorter gap from the longest down, each laid on both strips with its rest on the longer gap written under it, stopping on the first that fills), `ladder` (Euclid's rows `a = b × q + r` down to the rest 0, rest amber, 0 green); the world runs it fact by fact — numbers, divisions, planks laid, never a conclusion. Then he DRAGS the card into a basket (touch and mouse) or taps the basket. A card in its own basket stays there. A card in the OTHER basket is answered by what the world does: said « only 1 » for a pair that shares a longer plank → the longest shared plank is laid on both strips, both divisions written (rest 0); said « a longer plank » for a pair that shares none → the planks of the shorter gap are laid on both strips from the longest down, each rest written: none but 1 leaves no rest. Then « next » takes the card to the basket it belongs to (outlined amber there: the world moved it). Never the word « wrong ». At the end both baskets stay on screen with their cards — the evidence his rule is written from. |
 | `measure` | two gaps one above the other are ONE fraction; a plank that fills both is a UNIT in which both are counted again, and the fraction it writes is the same fraction; by any road the counts end on the same fraction, and one stage is enough with the longest common plank (a CHANGE OF UNIT) | two strips, the numerator above the denominator, a fraction bar drawn between them; the chain of equal fractions is written with real bars (KaTeX, one formula, never broken). He picks a plank — a chip of the lesson's candidates and/or a typed length, counted in the CURRENT unit (2 … the longer strip). One that does not fill both is laid: what is left shows in amber, both divisions are written, nothing changes (the chip is struck while that fraction stands). One that fills both: the world counts both strips again — they are re-drawn as that many planks — and the new fraction joins the chain with « = » (66/78 = 22/26 = 11/13). **Mode `stages`**: he goes on by the road HE chooses and ends a run by claiming « no plank but 1 fills both »; the world answers by trying the planks of the upper strip (shortest first) on the lower one — one that fills is laid and the run goes on, none: the run ends. Before a SECOND run (`runs`, default 2, never more than the planks that can open a road) he types where it will end (a fraction template); the second road must open with another plank (while one exists); it ends on the same fraction — a fact, his prediction beside it. **Mode `direct`**: one stage only; a plank that fills both is counted honestly (66/99 = 22/33), then the world tries the planks of the upper strip on the lower: when one still fills both, one stage was not enough and he starts again from the fraction given. |
 | `part` | a part of a whole, re-cut in a longer unit: the painted length does not move, its writing does (13/39 = 1/3) — a fraction that comes out of a calculation is written again in the longest unit (a RE-CUT) | ONE strip, the whole (up to ~130 cells), and a painted part the world paints in strokes one after the other (5 cells, then 8), each stroke's length printed over it. He writes the fraction painted in its template (two boxes over a real bar — exactly the cells: painted over whole; a miss is answered by which count differs). Then he picks a plank (chips and/or typed, 2 … the whole) that fills the painted part AND the whole: one that does not is laid along the strip, outlined so the paint stays visible, what is left amber, both divisions written; one that does RE-CUTS the strip — the new cuts are drawn over the paint, which does not move, and the two writings stand side by side with « = ». He may instead claim « no plank but 1 fills both »: the world tries the planks of the painted part on the whole (a round whose part and whole share only 1 ends there, the writing unchanged; otherwise the plank it finds is laid and he picks again). One re-cut ends the round. |
+| `plan` (« الأهرامات », key 📐) | the fourth proportional on a Thalès figure, the data given in pieces (a PROCEDURE: `writes` may take his plan as his rule) | on a figure with ONE unknown, picks two of the THREE ratio cards of the chain (a card with two « ؟ » refuses itself), joins two ropes or cuts a piece off — along a side on a nested figure (VM + MB = VB, VB − VM = MB), across the vertex on a butterfly (VM + VB = VMB, VMB − VM = VB) — types the unknown; the world lays it as a course (fits · gap · overhang) or, a length on a line through a butterfly's vertex, as a rope from the vertex; the size written (the mirror). After two misses the cards holding the unknown are lit (a fact). `nilePyramids/plan.js`, `InquiryPlan.jsx` |
+| `halfturn` (« الأهرامات », key 🦋) | the butterfly is the nested figure turned half round the vertex | BEFORE the turn, says on which line M will land, (VB) or (VC); turns the small triangle with ← → (30° steps, it stops at 180°): it lands inside the big one, the ratio gauge shows its marks together (parallel) or apart (crooked); where M′ and N′ landed is written as facts, and (unless `chainOwn: false`) one line rewrites the chain in the butterfly's own letters. `halfturn.js`, `InquiryHalfturn.jsx` |
+| `scale` (« الأهرامات », key 🔍) | k: one number for every side, its direction (k > 1 enlarges), 1/k back, the perimeter × k | a copying frame at the vertex: a round may be a FACT (the capstone), a prediction (the copy against the target: larger · exact · smaller), a k he SETS himself (a fraction) until the copy covers the target, or which perimeter the copy will have (× k · + k · × 3k); the copy is drawn from the vertex, its sides and perimeter written. `scale.js`, `InquiryScale.jsx` |
 
 **Key 3 of `qawaid-qabiliyat-qisma` (« الرقمان الأخيران », plank 4) — what the code does, and an OPEN choice.** The
 experiment is `join` / `sum` (`world/inquiries.js › HUNDREDS_INQUIRY`): it starts from the gate dash he has just ridden
@@ -1946,11 +2408,13 @@ state line under the tables):
 | `Paper.jsx` | the paper mode: the gate, the sign, the long-division model sheet | — |
 | `Spaces.jsx` | `ExamLadder`, `Promotion`, `ProgressPage` (« تقدّمي ») | `journey`, `sittings`, `rules`, `cards`, `evidence` |
 | `ExamSitting.jsx`, `examSitting.css` | the screen of « الامتحان الأبيض » (§2quater): the bank's sheets, the practice widgets | `sittings` (from `createBankSittings`), `rules`, `keys`, `evidence` |
-| `Trainer.jsx` | the screen of « تدرّب »: it draws a tap, a true / false, or a FORM the lesson describes | `trainer` |
+| `Trainer.jsx` | the screen of « تدرّب »: it draws a tap, a true / false, or a FORM the lesson describes — and a question's `figure` above it (`QuestionFigure`) | `trainer` |
+| `trainerFigure.js` (+ `trainerFigure.render.test.jsx`) | the width of a trainer question's figure: its 12 px floor, its natural width, the room at 1366 × 768 (`fits`) | `q.figure` |
 | `KnowledgePage.jsx` | the full-page « خريطة المعارف » | `knowledge`: `{ graph, modules, positions }` |
 | `LessonWorld.jsx` | **the shell**: the canvas, the top bar, the controls, the overlay switch; it mounts `<LessonProvider>` and creates the world's game | `world` (below) and the pack |
 | `Title.jsx`, `PracticeHub.jsx`, `Tablet.jsx`, `Result.jsx`, `End.jsx` | the title screen, the practice hub (the lesson's mind map as a level select), a rule tablet, the result of a level, the end | `ladder`, `journey`, `rules`, `keys`, `text`, `practiceMap` |
-| `claims.js` (+ test) | the kinds of claim a game answer can make and `verifyClaim` — the browser's copy of the server's `ClaimVerifier` (one fixture) | — |
+| `claims.js` (+ test) | the kinds of claim a game answer can make and `verifyClaim` — the browser's copy of the server's `ClaimVerifier` (one fixture; the kinds are listed in `LESSON_V2.md` §1bis, the last one `scale`); `scaleClaim` builds a `scale` claim from decimal lengths | — |
+| `ChoiceToken.jsx` | a CHOICE inside a written answer: a radio group of buttons (the forge's last step, the trainer's form) | — |
 | `forge.js`, `RuleForge.jsx`, `ruleForge.css` | « مصهر القاعدة »: the frame of a rule forge (pure) and its screen — predict, write the rule with tiles, the mirror tests and attacks it, seal, use (§2sexies) | `forges` (one description per key) and the world's `parts` |
 | `parts.jsx` | a formula, the toast, the robot's bubble, the touch stick, a card over the world, three stars, a box for a number | — |
 | `styles/` | eleven style sheets, one per screen (`world`, `practice`, `knowledge`, `cases`, `trainer`, `paper`, `steps`, `knowledgeJourney`, `fit`, `spaces`, `phone`), imported by `styles/index.js` **in the order of the cascade** — `fit.css` and `phone.css` override the others, so a new sheet takes its place in that list and is never imported from a screen. Classes `di-…` | — |
@@ -2009,6 +2473,7 @@ new world implements them and nothing else of the runtime:
 | `onStart()` | the story begins or resumes |
 | `stepPhase(phase, dt)`, `lanesLive(phase)`, `stepWorld(dt, phase)`, `robotPose(phase)` | a phase of its own (a run on a rail), its animations, how the robot holds itself |
 | `heading()`, `cameraShot(phase)`, `followsHero(phase)`, `fov()`, `skyTarget()` | the camera when it does not follow the robot, and the sky |
+| `beforeDraw()`, `afterDraw()` | once a frame, the camera placed: just before the scene is drawn (screen-space work: a set's labels placed apart) and just after (a second view in a corner, a 2D layer) — default nothing |
 | `busy()`, `pausesWorld(page)` | may the hub open now; does this full-screen page hide the world |
 
 The runtime gives a world: `this.scene`, `this.hero`, `this.robot`, `this.input`, `this.audio`, `this.particles`,
@@ -2052,6 +2517,13 @@ A lesson declares its content in ONE `lesson.pack.js` (`LESSON_V2.md` §1, 2026-
 - a trainer question is a `tap` (`options`), a true / false (`statement`, `truth`, `reasons?`), or a `form` — lines of
   tokens: a string, `{ strong }`, `{ text, rtl? }`, `{ num, label }`, `{ choice, options }`, `{ frac: { n, d } }` —
   `kit/trainer.js`, drawn by `kit/Trainer.jsx › FormLines`.
+  **A decimal box and a choice as buttons** (2026-11-24, K-c): `{ num, label, decimal: true, w? }` takes digits and ONE
+  comma (« 77,5 »; a point typed becomes a comma; w characters, default 5; hooks `data-di-tr=<num>` +
+  `data-di-tr-decimal`) — every box without `decimal` is unchanged (digits only, `Num` w = 3). `{ choice, options,
+  buttons: true }` draws the choice with `kit/ChoiceToken.jsx` (buttons all visible, keyboard and click; hooks
+  `data-kit-choice=<choice>`, `data-kit-option=<id or value>`; its options left to right inside a fraction) and sets the
+  option's `value` as the list does; without `buttons` the choice stays the `<select data-di-tr>` it always was (the
+  walks drive it with `selectOption`). Both may stand inside a `{ frac }`.
   **The fraction template** (2026-11-20, lesson 8 `ikhtizal-kasr` first): ONE token `{ frac: { n, d } }`, `n` and `d`
   each a box `{ num, label }` (typed) or a printed number / string (a fraction GIVEN by the statement — never `'66/78'`
   as text). It is drawn stacked: `span.di-frac` (`dir="ltr"`, `data-di-frac`, `di-frac--typed` when it holds boxes)
