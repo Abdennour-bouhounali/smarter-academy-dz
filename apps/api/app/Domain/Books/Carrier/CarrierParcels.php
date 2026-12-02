@@ -4,7 +4,6 @@ namespace App\Domain\Books\Carrier;
 
 use App\Domain\Books\DeliveryFees;
 use App\Domain\Books\DeliveryPayment;
-use App\Domain\Books\Wilayas;
 use App\Models\BookOrder;
 use App\Models\BookOrderEvent;
 use App\Models\User;
@@ -33,21 +32,31 @@ class CarrierParcels
     /** Au-delà, un colis jamais terminé n'est plus relu. */
     private const FOLLOW_DAYS = 90;
 
-    public function __construct(private EcomDelivery $carrier) {}
+    public function __construct(private EcomDelivery $carrier, private CarrierPlaces $places) {}
 
-    /** Ce qu'il faut pour remplir l'envoi : les communes et les bureaux du transporteur pour la wilaya de la commande. */
+    public function configured(): bool
+    {
+        return $this->carrier->configured();
+    }
+
+    /**
+     * Ce qu'il faut pour remplir l'envoi : les communes et les bureaux du transporteur pour la
+     * wilaya de la commande (la copie de CarrierPlaces). La commune et le bureau de la commande
+     * sont déjà les siens depuis le 2026-12-02 : l'écran les retrouve tels quels dans ces listes.
+     */
     public function options(BookOrder $order): array
     {
         if (! $this->carrier->configured()) {
             return ['configured' => false];
         }
-        $wilayaId = $order->wilaya ? Wilayas::idOf($order->wilaya) : null;
+        $wilaya = $this->places->find($order->wilaya_id);
+        $places = $wilaya ? $this->places->places($wilaya) : ['communes' => [], 'stopdesks' => []];
 
         return [
             'configured' => true,
-            'wilayaId' => $wilayaId,
-            'communes' => $wilayaId ? $this->carrier->communes($wilayaId) : [],
-            'stopdesks' => $wilayaId ? $this->carrier->stopdesks($wilayaId) : [],
+            'wilayaId' => $wilaya?->id,
+            'communes' => $places['communes'],
+            'stopdesks' => $places['stopdesks'],
             'article' => $this->article($order),
             'total' => $order->total(),
             // Le montant à ramasser SELON le mode choisi à l'envoi : changer de mode change le frais.
@@ -75,7 +84,7 @@ class CarrierParcels
         if ($order->carrier_tracking) {
             throw new CarrierException('Cette commande a déjà un colis chez le transporteur ('.$order->carrier_tracking.').');
         }
-        $wilayaId = $order->wilaya ? Wilayas::idOf($order->wilaya) : null;
+        $wilayaId = $order->wilaya_id;
         if (! $wilayaId) {
             throw new CarrierException('La wilaya de la commande est inconnue du transporteur.');
         }
@@ -101,6 +110,18 @@ class CarrierParcels
                 $order->delivery_mode = $mode;
             }
             $parcel ??= $this->create($order, $wilayaId, $stopdesk, $ready, $data, $by);
+            // La commande garde le bureau du colis parti (ou plus aucun, à domicile).
+            if (! $adopted) {
+                $wilaya = $this->places->find($wilayaId);
+                $desk = $stopdesk && $wilaya ? $this->places->stopdesk($wilaya, $data['stopdeskCode'] ?? null) : null;
+                $order->stopdesk_code = $stopdesk ? ($data['stopdeskCode'] ?? null) : null;
+                $order->stopdesk_name = $stopdesk ? ($desk['name'] ?? $order->stopdesk_name) : null;
+                // … et la commune du colis, quand l'administrateur a dû la rechoisir (commande ancienne).
+                if (! $stopdesk && filled($data['commune'] ?? null) && $data['commune'] !== $order->commune) {
+                    $this->event($order, 'commune', $order->commune, $data['commune'], $by);
+                    $order->commune = $data['commune'];
+                }
+            }
 
             DB::transaction(function () use ($order, $parcel, $before, $ready, $adopted, $by) {
                 $order->carrier_tracking = $parcel['tracking'];

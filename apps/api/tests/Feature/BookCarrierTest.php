@@ -8,6 +8,8 @@ use App\Domain\Books\DeliveryFees;
 use App\Models\Book;
 use App\Models\BookOrder;
 use App\Models\BookOrderEvent;
+use App\Models\CarrierFeeChange;
+use App\Models\CarrierWilaya;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
@@ -15,18 +17,20 @@ use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Tests\Support\CarrierPlacesFixtures;
 use Tests\TestCase;
 
 /** Le colis d'une commande chez le transporteur (E-com Delivery) — l'API du transporteur est simulée. */
 class BookCarrierTest extends TestCase
 {
-    use RefreshDatabase;
+    use CarrierPlacesFixtures, RefreshDatabase;
 
     private const API = 'https://ecom-dz.com/api_v2';
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seedCarrierPlaces();
         config(['services.ecom_delivery.key' => 'KEY', 'services.ecom_delivery.token' => 'TOKEN', 'services.ecom_delivery.base_url' => self::API]);
         Cache::flush();
         Http::preventStrayRequests();
@@ -43,7 +47,7 @@ class BookCarrierTest extends TestCase
 
         return BookOrder::create($over + [
             'reference' => 'A-001', 'book_id' => $book->id, 'customer_name' => 'Samir Benali', 'phone' => '0555123456',
-            'wilaya' => 'الجزائر - Alger', 'commune' => 'باب الزوار', 'quantity' => 2, 'unit_price' => 1400,
+            'wilaya' => 'Alger', 'wilaya_id' => 16, 'commune' => 'Bab Ezzouar', 'quantity' => 2, 'unit_price' => 1400,
             'delivery_fee' => 500, 'delivery_mode' => 'home', 'call_status' => 'confirmed',
         ]);
     }
@@ -60,17 +64,81 @@ class BookCarrierTest extends TestCase
 
     public function test_les_options_donnent_les_communes_et_les_bureaux_du_transporteur(): void
     {
-        Http::fake([
-            self::API.'/communes*' => Http::response([['id' => 1, 'id_wilaya' => 16, 'commune' => 'Bab Ezzouar', 'livrable' => true], ['id' => 2, 'id_wilaya' => 16, 'commune' => 'Alger Centre', 'livrable' => false]]),
-            self::API.'/stopdesks*' => Http::response([['id' => 125, 'id_wilaya' => 16, 'nom_bureau' => 'Bab Ezzouar', 'code_stopdesk' => '16B', 'adresse' => 'Devant la clinique', 'commune' => 'Bab Ezzouar']]),
-        ]);
+        // La copie est là : rien n'est demandé au transporteur pour ouvrir la fenêtre d'envoi.
+        Http::fake();
         $order = $this->order();
 
         $this->withToken($this->admin())->getJson("/api/v1/admin/book-orders/{$order->id}/carrier")->assertOk()
             ->assertJsonPath('configured', true)->assertJsonPath('wilayaId', 16)
-            ->assertJsonPath('communes.0.name', 'Alger Centre')->assertJsonPath('communes.0.deliverable', false)
+            ->assertJsonPath('communes.0.name', 'Bab Ezzouar')->assertJsonPath('communes.2.deliverable', false)
             ->assertJsonPath('stopdesks.0.code', '16B')->assertJsonPath('article', 'SMART')->assertJsonPath('total', 3300);
+        Http::assertNothingSent();
+    }
+
+    public function test_la_copie_des_lieux_vient_de_l_api_du_transporteur(): void
+    {
+        CarrierWilaya::query()->delete();
+        Http::fake([
+            self::API.'/wilayas' => Http::response([
+                ['id' => 16, 'libelle' => 'Alger', 'domicile' => true, 'stopdesk' => true],
+                ['id' => 50, 'libelle' => 'Bordj Badji Mokhtar', 'domicile' => false, 'stopdesk' => false],
+            ]),
+            self::API.'/tarifs' => Http::response(['wilayas' => [
+                ['wilaya' => 16, 'domicile' => 500, 'stopdesk' => 300, 'annuler' => 0], ['wilaya' => 50, 'domicile' => 0, 'stopdesk' => 0, 'annuler' => 0],
+            ]]),
+            self::API.'/communes*' => Http::response([['id' => 2, 'id_wilaya' => 16, 'commune' => 'Hydra', 'livrable' => true], ['id' => 1, 'id_wilaya' => 16, 'commune' => 'Alger Centre', 'livrable' => false]]),
+            self::API.'/stopdesks*' => Http::response([
+                ['id' => 125, 'id_wilaya' => 16, 'nom_bureau' => 'Alger - Bab Ezzouar', 'code_stopdesk' => '16B', 'adresse' => 'Devant la clinique', 'adresse_maps' => 'https://maps.app.goo.gl/x', 'tel_contact' => '0560', 'commune' => 'Bab Ezzouar'],
+                ['id' => 202, 'id_wilaya' => 16, 'nom_bureau' => 'Alger - Draria', 'code_stopdesk' => '16L', 'adresse' => 'Draria Boudjemaa', 'adresse_maps' => null, 'tel_contact' => '0561', 'commune' => 'Draria'],
+            ]),
+        ]);
+        // Une commande ancienne, au libellé de l'ancienne liste : elle prend le nom du transporteur.
+        $order = $this->order(['wilaya' => 'الجزائر - Alger']);
+
+        // Le formulaire public remplit la copie au premier besoin, avec nos identifiants.
+        $this->getJson('/api/v1/books/wilayas')->assertOk()->assertJsonCount(2, 'wilayas')
+            ->assertJsonPath('wilayas.0', ['id' => 16, 'name' => 'Alger', 'home' => true, 'desk' => true, 'delivery' => ['home' => 500, 'desk' => 300]])
+            ->assertJsonPath('wilayas.1.delivery', ['home' => null, 'desk' => null]);
         Http::assertSent(fn (Request $r) => $r->hasHeader('X-API-Key', 'KEY') && $r->hasHeader('X-API-Token', 'TOKEN'));
+        $this->assertSame('Alger', $order->fresh()->wilaya);
+
+        $this->getJson('/api/v1/books/wilayas/16/places')->assertOk()
+            ->assertJsonPath('communes.0', ['name' => 'Alger Centre', 'deliverable' => false])
+            ->assertJsonPath('stopdesks.0.map', 'https://maps.app.goo.gl/x')
+            // Sans lien du transporteur : la recherche Google Maps de l'adresse.
+            ->assertJsonPath('stopdesks.1.map', 'https://www.google.com/maps/search/?api=1&query='.rawurlencode('Draria Boudjemaa, Draria, Alger, Algérie'));
+
+        // Une seconde lecture ne redemande rien.
+        $sent = count(Http::recorded());
+        $this->getJson('/api/v1/books/wilayas')->assertOk();
+        $this->getJson('/api/v1/books/wilayas/16/places')->assertOk();
+        $this->assertCount($sent, Http::recorded());
+    }
+
+    public function test_un_prix_qui_change_chez_le_transporteur_est_annonce(): void
+    {
+        $tariff = fn (int $home) => ['wilayas' => [['wilaya' => 16, 'domicile' => $home, 'stopdesk' => 300, 'annuler' => 0]]];
+        Http::fake([
+            self::API.'/wilayas' => Http::response([['id' => 16, 'libelle' => 'Alger', 'domicile' => true, 'stopdesk' => true]]),
+            self::API.'/tarifs' => Http::sequence()->push($tariff(500))->push($tariff(600)),
+        ]);
+        $token = $this->admin();
+
+        // Relu sans changement : rien à annoncer.
+        $this->withToken($token)->postJson('/api/v1/admin/book-delivery-fees/refresh')->assertOk()->assertJsonCount(0, 'changes')
+            ->assertJsonPath('wilayas.1.name', 'Alger')->assertJsonPath('wilayas.1.delivery', ['home' => 500, 'desk' => 300]);
+
+        // Le domicile d'Alger passe de 500 à 600 : noté, annoncé à la liste des commandes, et APPLIQUÉ.
+        $this->withToken($token)->postJson('/api/v1/admin/book-delivery-fees/refresh')->assertOk()->assertJsonCount(1, 'changes')
+            ->assertJsonPath('changes.0.wilaya', 'Alger')->assertJsonPath('changes.0.mode', 'home')
+            ->assertJsonPath('changes.0.oldFee', 500)->assertJsonPath('changes.0.newFee', 600)->assertJsonPath('changes.0.seen', false);
+        $this->assertSame(600, DeliveryFees::fee(16, 'home'));
+        $this->withToken($token)->postJson('/api/v1/admin/book-orders/carrier/sync')->assertOk()->assertJsonPath('feeChanges', 1);
+
+        // « J'ai vu » : l'alerte s'éteint, la ligne reste dans l'historique.
+        $this->withToken($token)->postJson('/api/v1/admin/book-delivery-fees/seen')->assertOk()->assertJsonPath('changes.0.seen', true);
+        $this->withToken($token)->getJson('/api/v1/admin/book-delivery-fees')->assertOk()->assertJsonCount(1, 'changes');
+        $this->assertSame(0, CarrierFeeChange::whereNull('seen_at')->count());
     }
 
     public function test_sans_cles_la_fonction_est_desactivee(): void
@@ -110,7 +178,7 @@ class BookCarrierTest extends TestCase
     {
         Http::fake([self::API.'/colis' => Http::response($this->created(), 201), self::API.'/communes*' => Http::response([], 200), self::API.'/stopdesks*' => Http::response([], 200)]);
         $order = $this->order();
-        $desk = DeliveryFees::fee('الجزائر - Alger', 'desk');
+        $desk = DeliveryFees::fee(16, 'desk');
         $this->assertNotSame(500, $desk);
 
         // L'écran d'envoi connaît le montant de CHAQUE mode avant d'envoyer.
@@ -284,5 +352,7 @@ class BookCarrierTest extends TestCase
         $order = $this->order();
         $token = User::factory()->create(['role' => 'student'])->createToken('t')->plainTextToken;
         $this->withToken($token)->postJson("/api/v1/admin/book-orders/{$order->id}/carrier", [])->assertForbidden();
+        $this->withToken($token)->getJson('/api/v1/admin/book-delivery-fees')->assertForbidden();
+        $this->withToken($token)->postJson('/api/v1/admin/book-delivery-fees/refresh')->assertForbidden();
     }
 }

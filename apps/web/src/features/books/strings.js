@@ -64,14 +64,21 @@ export const S = {
     wilayaPlaceholder: 'اختر الولاية',
     wilayaSearch: 'ابحث برقم الولاية أو باسمها',
     wilayaEmpty: 'لا توجد ولاية بهذا الاسم أو الرقم',
-    // La wilaya trouvée par le nom d'une de ses communes (« بوسعادة » → 28 المسيلة).
-    wilayaByCommune: 'بلديات تحمل هذا الاسم',
-    communeIn: (wilaya) => `بلدية في ولاية ${wilaya}`,
     commune: 'البلدية',
     communePlaceholder: 'اختر البلدية',
     communeDisabled: 'اختر الولاية أولًا',
     communeSearch: 'ابحث باسم البلدية',
     communeEmpty: 'لا توجد بلدية بهذا الاسم في هذه الولاية',
+    // Une commune que le transporteur ne dessert pas à domicile : visible, pas choisissable (2026-12-02).
+    communeNotHome: 'لا توصيل إلى المنزل هنا — متاحة عبر مكتب التوصيل',
+    // La liste des communes n'a pas pu être lue chez le transporteur : la commune se tape.
+    communeType: 'اكتب اسم بلديتك',
+    // Un mode que le transporteur ne sert pas dans la wilaya choisie.
+    modeUnavailable: 'غير متوفر',
+    // Le bureau du retrait, OBLIGATOIRE au bureau (owner, 2026-12-02).
+    stopdesk: 'اختر مكتب الاستلام',
+    map: 'عرض على الخريطة',
+    successDesk: 'مكتب الاستلام:',
     // L'adresse n'est plus demandée (2026-11-13) : la dernière ligne du formulaire dit qu'on appelle pour elle.
     callNote: 'نتصل بك لتأكيد الطلب والعنوان',
     // La commande incomplète (2026-11-28) : dit au visiteur que ce qu'il tape est gardé AVANT l'envoi.
@@ -83,6 +90,8 @@ export const S = {
       phone: 'تأكّد من الرقم: 10 أرقام تبدأ بـ 05 أو 06 أو 07',
       wilaya: 'اختر ولايتك',
       commune: 'اختر بلديتك',
+      communeHome: 'لا توصيل إلى المنزل في هذه البلدية: اختر مكتب التوصيل',
+      stopdesk: 'اختر مكتب الاستلام من القائمة',
       quantity: 'عدد النسخ بين 1 و10',
     },
     // Le total sans frais ne s'affiche que si le frais est INCONNU (pas de wilaya, pas de tarif).
@@ -239,6 +248,7 @@ export const S = {
       address: 'العنوان',
       wilaya: 'الولاية',
       commune: 'البلدية',
+      stopdesk: 'مكتب الاستلام',
       quantity: 'الكمية',
       carrier_sent: 'إرسال إلى شركة التوصيل',
       carrier_ready: 'جاهز للشحن',
@@ -267,6 +277,7 @@ export const S = {
       stopdesk: 'مكتب الاستلام',
       pickStopdesk: 'اختر المكتب',
       noStopdesk: 'لا يوجد مكتب لشركة التوصيل في هذه الولاية.',
+      communeNotDeliverable: 'هذه البلدية غير مغطّاة بالتوصيل إلى المنزل: اختر بلدية أخرى أو المكتب.',
       address: 'العنوان (اختياري)',
       phone2: 'هاتف ثانٍ (اختياري)',
       article: 'المنتج',
@@ -407,6 +418,30 @@ export const S = {
       hours: { title: 'ساعات اليوم', hint: 'عدد الطلبات حسب ساعة إرسالها (توقيت الجزائر)' },
       modes: { title: 'طريقة الاستلام', mode: 'الطريقة', unknown: 'غير محدّدة' },
       quantities: { title: 'عدد النسخ في الطلب', labels: { 1: 'نسخة واحدة', 2: 'نسختان', 3: '3 نسخ', '4+': '4 نسخ فأكثر' } },
+    },
+    // « أسعار التوصيل » : le tarif du transporteur, et l'alerte quand il change (owner, 2026-12-02).
+    fees: {
+      title: 'أسعار التوصيل',
+      subtitle: 'سعر شركة التوصيل لكل ولاية، إلى المنزل وإلى المكتب. يُقرأ من شركة التوصيل، ويُنبَّه إليه كل تغيير.',
+      refresh: 'تحديث من شركة التوصيل',
+      syncedAt: 'آخر قراءة من شركة التوصيل:',
+      never: 'لم تُقرأ بعد',
+      search: 'رقم الولاية أو اسمها',
+      number: 'الرقم',
+      wilaya: 'الولاية',
+      home: 'إلى المنزل',
+      desk: 'إلى المكتب',
+      unavailable: 'غير متوفر',
+      modes: { home: 'المنزل', desk: 'المكتب' },
+      alertTitle: 'تغيّرت أسعار توصيل عند شركة التوصيل',
+      alertHint: 'الطلبات الجديدة تأخذ السعر الجديد تلقائيًا. الطلبات المستلمة تحتفظ بسعرها.',
+      seen: 'تم الاطّلاع',
+      history: 'التغييرات الأخيرة (60 يومًا)',
+      noHistory: 'لا تغيير في الأسعار خلال 60 يومًا.',
+      empty: 'لا توجد ولاية بهذا الرقم أو الاسم.',
+      notConfigured: 'لم تُضبط مفاتيح شركة التوصيل على الخادم بعد: الأسعار المعروضة هي آخر نسخة محفوظة.',
+      // La ligne de la liste des commandes (le nombre de prix changés, non lus).
+      listAlert: (n) => (n === 1 ? 'تغيّر سعر توصيل واحد عند شركة التوصيل — اطّلع عليه' : `تغيّر ${n} من أسعار التوصيل عند شركة التوصيل — اطّلع عليها`),
     },
     // Changer le mode change le frais (owner, 2026-12-02).
     feeFollowsMode: 'سعر التوصيل حُدّث حسب طريقة الاستلام.',

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { filterOptions, normalizeSearch } from './dzSearch';
-import communes from './data/dzCommunes.json';
 
 const W = [
   { code: 1, terms: ['أدرار', 'Adrar'] },
@@ -42,17 +41,14 @@ describe('filterOptions', () => {
   });
 });
 
-describe('dzCommunes.json', () => {
-  it('holds the 1541 communes of the 58 wilayas, with Arabic names', () => {
-    const codes = Object.keys(communes).map(Number).sort((a, b) => a - b);
-    expect(codes).toEqual(Array.from({ length: 58 }, (_, i) => i + 1));
-    expect(Object.values(communes).flat()).toHaveLength(1541);
-    for (const [ar] of Object.values(communes).flat()) expect(ar).toMatch(/^[؀-ۿ\s()'-]+$/);
-  });
+describe('filterOptions on the carrier names', () => {
+  // The carrier's French names (BOOKS_STORE.md §4, 2026-12-02): found without accents, case or hyphens.
+  const C = ['Bab Ezzouar', 'Bab El Oued', 'Béni Messous', 'El Harrach'].map((name) => ({ terms: [name] }));
 
-  it('lets a client find Bab Ezzouar in Algiers by name', () => {
-    const options = communes['16'].map(([ar, latin]) => ({ terms: [ar, latin] }));
-    expect(filterOptions(options, 'باب الزوار')[0].terms[0]).toBe('باب الزوار');
-    expect(filterOptions(options, 'زوار')[0].terms[0]).toBe('باب الزوار');
+  it('finds a commune by the start of any word, accents and case ignored', () => {
+    expect(filterOptions(C, 'ezzou').map((o) => o.terms[0])).toEqual(['Bab Ezzouar']);
+    expect(filterOptions(C, 'beni').map((o) => o.terms[0])).toEqual(['Béni Messous']);
+    expect(filterOptions(C, 'BAB').map((o) => o.terms[0])).toEqual(['Bab Ezzouar', 'Bab El Oued']);
+    expect(filterOptions(C, 'el-harrach').map((o) => o.terms[0])).toEqual(['El Harrach']);
   });
 });

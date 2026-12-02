@@ -116,6 +116,7 @@ Route::prefix('v1')->group(function () {
     Route::prefix('books')->group(function () {
         Route::get('/', [BookStoreController::class, 'index']);
         Route::get('/wilayas', [BookStoreController::class, 'wilayas']);
+        Route::get('/wilayas/{id}/places', [BookStoreController::class, 'places'])->whereNumber('id');
         Route::post('/messages', [BookStoreController::class, 'message'])->middleware('throttle:book-messages');
         Route::get('/{slug}', [BookStoreController::class, 'show']);
         Route::post('/{slug}/orders', [BookStoreController::class, 'order'])->middleware('throttle:book-orders');
@@ -757,6 +758,10 @@ Route::prefix('v1')->group(function () {
         Route::post('/push/test', [AdminPushController::class, 'test']);
         // Le colis chez le transporteur (BOOKS_STORE.md §2septies) : envoyer en un clic, relire l'état.
         Route::post('/book-orders/carrier/sync', [AdminBookCarrierController::class, 'syncAll']);
+        // « أسعار التوصيل » : le tarif du transporteur et ses changements (BOOKS_STORE.md §2octies).
+        Route::get('/book-delivery-fees', [AdminBookCarrierController::class, 'fees']);
+        Route::post('/book-delivery-fees/refresh', [AdminBookCarrierController::class, 'refreshFees']);
+        Route::post('/book-delivery-fees/seen', [AdminBookCarrierController::class, 'seenFees']);
         Route::get('/book-orders/{id}/carrier', [AdminBookCarrierController::class, 'options'])->whereNumber('id');
         Route::post('/book-orders/{id}/carrier', [AdminBookCarrierController::class, 'send'])->whereNumber('id');
         Route::post('/book-orders/{id}/carrier/link', [AdminBookCarrierController::class, 'link'])->whereNumber('id');

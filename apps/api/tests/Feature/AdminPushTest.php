@@ -10,18 +10,20 @@ use App\Models\PushSubscription;
 use App\Models\StudentReport;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\CarrierPlacesFixtures;
 use Tests\TestCase;
 
 /** Notifications du tableau de bord (BOOKS_STORE.md §6quater) — l'envoi réel est remplacé. */
 class AdminPushTest extends TestCase
 {
-    use RefreshDatabase;
+    use CarrierPlacesFixtures, RefreshDatabase;
 
     private FakePushSender $sender;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seedCarrierPlaces();
         $this->sender = new FakePushSender;
         $this->app->instance(PushSender::class, $this->sender);
     }
@@ -85,7 +87,8 @@ class AdminPushTest extends TestCase
         $this->assertSame(259200, $payload['ttl']);
         $this->assertSame('high', $payload['urgency']);
         $this->assertSame('book-order-'.BookOrder::firstOrFail()->id, $payload['tag'], 'une notification par commande, jamais remplacée par la suivante');
-        $this->assertSame('الجزائر · 2 نسخ · 2000دج', $payload['body']);
+        // La wilaya au nom du transporteur (BOOKS_STORE.md §2octies).
+        $this->assertSame('Alger · 2 نسخ · 2000دج', $payload['body']);
         $this->assertSame('/admin/livres/commandes/'.BookOrder::firstOrFail()->id, $payload['url']);
         $this->assertStringNotContainsString('Samir', json_encode($payload, JSON_UNESCAPED_UNICODE));
         $this->assertStringNotContainsString('0555', json_encode($payload));

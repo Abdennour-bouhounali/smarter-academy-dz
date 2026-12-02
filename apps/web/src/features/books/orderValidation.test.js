@@ -22,14 +22,36 @@ describe('isValidPhone — same rule as the server', () => {
 });
 
 describe('validateOrder', () => {
-  const ok = { customerName: 'سمير بن علي', phone: '0555123456', wilaya: 'الجزائر - Alger', commune: 'باب الزوار' };
+  const ok = { customerName: 'سمير بن علي', phone: '0555123456', wilayaId: 16, commune: 'Bab Ezzouar', deliveryMode: 'home', stopdeskCode: '' };
+  const places = {
+    communes: [{ name: 'Bab Ezzouar', deliverable: true }, { name: 'Rais Hamidou', deliverable: false }],
+    stopdesks: [{ code: '16L', name: 'Alger - Draria', commune: 'Draria' }, { code: '16A', name: 'Alger - Bab Ezzouar', commune: 'Bab Ezzouar' }],
+  };
 
   it('is empty when the four required fields are good', () => {
     expect(validateOrder(ok)).toEqual({});
+    expect(validateOrder(ok, places)).toEqual({});
   });
 
   it('names every missing field, and tells an empty phone from a wrong one', () => {
-    expect(validateOrder({})).toEqual({ customerName: 'name', phone: 'phoneEmpty', wilaya: 'wilaya', commune: 'commune' });
+    expect(validateOrder({})).toEqual({ customerName: 'name', phone: 'phoneEmpty', wilayaId: 'wilaya', commune: 'commune' });
     expect(validateOrder({ ...ok, phone: '0123' })).toEqual({ phone: 'phone' });
+  });
+
+  it('requires a stop-desk at the desk when the wilaya has some (or before the list is known)', () => {
+    const desk = { ...ok, deliveryMode: 'desk' };
+    expect(validateOrder(desk, places)).toEqual({ stopdeskCode: 'stopdesk' });
+    expect(validateOrder(desk)).toEqual({ stopdeskCode: 'stopdesk' });
+    expect(validateOrder({ ...desk, stopdeskCode: '16L' }, places)).toEqual({});
+    // A wilaya with no desk at all: the server lets it pass, so do we.
+    expect(validateOrder(desk, { ...places, stopdesks: [] })).toEqual({});
+    // No desk is asked at home, nor before a wilaya is chosen.
+    expect(validateOrder(ok, places)).toEqual({});
+    expect(validateOrder({ ...desk, wilayaId: '' }, places)).toEqual({ wilayaId: 'wilaya' });
+  });
+
+  it('refuses at home a commune the carrier does not deliver, accepts it at the desk', () => {
+    expect(validateOrder({ ...ok, commune: 'Rais Hamidou' }, places)).toEqual({ commune: 'communeHome' });
+    expect(validateOrder({ ...ok, commune: 'Rais Hamidou', deliveryMode: 'desk', stopdeskCode: '16L' }, places)).toEqual({});
   });
 });

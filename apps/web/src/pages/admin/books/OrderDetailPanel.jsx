@@ -85,7 +85,7 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
   // Un frais retapé à la main ensuite fait autorité (`deliveryFeeManual`).
   const modeValue = mode ?? (o.deliveryMode ?? '');
   const modeChanged = mode !== null && mode !== (o.deliveryMode ?? '');
-  const tariffFor = (value) => deliveryFeeFor(wilayas.find((w) => w.label === o.wilaya), value);
+  const tariffFor = (value) => deliveryFeeFor(wilayas.find((w) => w.id === o.wilayaId), value);
   const pickMode = (value) => {
     setMode(value);
     const tariff = value === (o.deliveryMode ?? '') ? null : tariffFor(value);
@@ -129,7 +129,7 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
           </div>
           {o.email && <a href={`mailto:${o.email}`} dir="ltr" className="block font-inter text-sm text-blue-700 hover:underline">{o.email}</a>}
           <dl className="mt-3 space-y-2 font-inter text-sm">
-            <div className="flex items-start gap-1.5"><MapPin size={14} className="mt-0.5 shrink-0 text-slate-400" /><dd>{shown(o.wilaya)} — {shown(o.commune)}{o.deliveryMode && <span className="text-slate-500"> · {A.deliveryModes[o.deliveryMode]}</span>}</dd></div>
+            <div className="flex items-start gap-1.5"><MapPin size={14} className="mt-0.5 shrink-0 text-slate-400" /><dd><bdi>{shown(o.wilaya)}</bdi> — <bdi>{shown(o.commune)}</bdi>{o.deliveryMode && <span className="text-slate-500"> · {A.deliveryModes[o.deliveryMode]}</span>}{o.stopdesk && <span className="text-slate-500"> · <bdi className="font-semibold text-slate-700">{o.stopdesk.name ?? o.stopdesk.code}</bdi></span>}</dd></div>
             {/* Plus demandée depuis le 2026-11-13 : seules les commandes plus anciennes en ont une. */}
             {o.address && <div><dt className="text-xs text-slate-500">{A.address}</dt><dd>{o.address}</dd></div>}
             {o.customerNote && <div><dt className="text-xs text-slate-500">{A.customerNote}</dt><dd>{o.customerNote}</dd></div>}
@@ -252,7 +252,7 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
                   {['status', 'call_status', 'delivery_status'].includes(e.type) && <span dir="ltr" lang="fr">{eventValue(e.type, e.from)} → {eventValue(e.type, e.to)}</span>}
                   {e.type === 'created' && <span dir="ltr" lang="fr">{eventValue(e.type, e.to)}</span>}
                   {e.type === 'kind' && <span dir="ltr" lang="fr">{eventValue(e.type, e.from)} → {eventValue(e.type, e.to)}</span>}
-                  {['customer_name', 'phone', 'wilaya', 'commune', 'address', 'quantity'].includes(e.type) && <span>{shown(e.from)} ← {shown(e.to)}</span>}
+                  {['customer_name', 'phone', 'wilaya', 'commune', 'stopdesk', 'address', 'quantity'].includes(e.type) && <span><bdi>{shown(e.from)}</bdi> ← <bdi>{shown(e.to)}</bdi></span>}
                   {e.type === 'delivery_mode' && (A.deliveryModes[e.to] ?? '—')}
                   {['payment', 'refund', 'delivery_fee'].includes(e.type) && (e.to ? formatDa(e.to) : A.deliveryUnset)}
                   {e.type === 'auto_payment' && formatDa(e.to)}

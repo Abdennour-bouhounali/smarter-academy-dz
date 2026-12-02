@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Send, Trash2, Truck } from 'lucide-react';
 import { AdminCard, formatDate, Num, btnPrimary, btnSecondary, btnDanger, input, label } from '../adminUi';
 import {
@@ -6,7 +6,7 @@ import {
 } from '../../../features/books/bookService';
 import { LoadingState } from '../../../components/admin/ui/states';
 import { S, formatDa } from '../../../features/books/strings';
-import { suggestCommune } from './carrierMatch';
+import { matchCommune, pickStopdesk } from '../../../features/books/places';
 
 const A = S.admin;
 const C = A.carrier;
@@ -22,36 +22,31 @@ export function CarrierLine({ carrier, className = '' }) {
 }
 
 /**
- * Le formulaire d'envoi : ce que demande le transporteur et que la commande ne sait pas —
- * SA commune (liste du transporteur pour la wilaya, proposée d'après celle de la commande) ou
- * SON bureau, et l'adresse. Nom, téléphone, quantité et montant viennent de la commande.
+ * Le formulaire d'envoi, DÉJÀ REMPLI de ce que le client a choisi (owner, 2026-12-02 : quand il
+ * clique « إرسال », tout est rempli correctement — il vérifie et confirme) : le mode, la commune
+ * (le nom du transporteur, retrouvé exactement), le bureau choisi par le client (ou le seul bureau
+ * de la wilaya), l'adresse. Une ancienne commande (commune en arabe) : la commune est à choisir.
+ * Nom, téléphone, quantité et montant viennent de la commande.
  */
 function SendForm({ order, options, busy, onSend, onCancel }) {
+  const suggested = useMemo(() => matchCommune(order.commune, options.communes), [order.commune, options.communes]);
   const [stopdesk, setStopdesk] = useState(order.deliveryMode === 'desk');
-  const [commune, setCommune] = useState('');
-  const [stopdeskCode, setStopdeskCode] = useState(options.stopdesks.length === 1 ? options.stopdesks[0].code : '');
+  const [commune, setCommune] = useState(suggested);
+  const [stopdeskCode, setStopdeskCode] = useState(() => pickStopdesk(order.stopdesk?.code, options.stopdesks));
   const [address, setAddress] = useState(order.address ?? '');
   const [phone2, setPhone2] = useState('');
   const [article, setArticle] = useState(options.article);
   const [note, setNote] = useState('');
   const [ready, setReady] = useState(false);
-  const [looked, setLooked] = useState(false);
-
-  // La commune arabe de la commande → le libellé du transporteur (table chargée à part).
-  useEffect(() => {
-    let alive = true;
-    import('../../../features/books/data/dzCommunes.json')
-      .then((m) => { if (alive) setCommune((current) => current || suggestCommune(order.commune, options.wilayaId, m.default, options.communes)); })
-      .catch(() => {})
-      .finally(() => { if (alive) setLooked(true); });
-    return () => { alive = false; };
-  }, [order.commune, options]);
 
   // Le montant à ramasser dépend du mode choisi ICI : envoyer « au bureau » une commande « à
   // domicile » change le frais (tarif de la wilaya), et le serveur crée le colis avec ce total.
   const total = options.totals?.[stopdesk ? 'desk' : 'home'] ?? options.total;
   const modeDiffers = Boolean(order.deliveryMode) && (order.deliveryMode === 'desk') !== stopdesk;
-  const complete = article.trim() && (stopdesk ? stopdeskCode : commune);
+  // À domicile, une commune que le transporteur ne dessert pas ne part pas.
+  const communeBlocked = !stopdesk && options.communes.some((c) => c.name === commune && c.deliverable === false);
+  const chosenDesk = options.stopdesks.find((d) => d.code === stopdeskCode) ?? null;
+  const complete = article.trim() && (stopdesk ? stopdeskCode : commune && !communeBlocked);
   const submit = (event) => {
     event.preventDefault();
     onSend({
@@ -91,6 +86,13 @@ function SendForm({ order, options, busy, onSend, onCancel }) {
                 {options.stopdesks.map((d) => <option key={d.code} value={d.code}>{`${d.code} — ${d.name}${d.commune ? ` (${d.commune})` : ''}`}</option>)}
               </select>
             )}
+            {chosenDesk && (chosenDesk.address || chosenDesk.map) && (
+              <p className="mt-1 font-inter text-xs text-slate-500">
+                {chosenDesk.address && <span dir="ltr" lang="fr">{chosenDesk.address}</span>}
+                {chosenDesk.address && chosenDesk.map && ' · '}
+                {chosenDesk.map && <a href={chosenDesk.map} target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-700 hover:underline">{S.order.map}</a>}
+              </p>
+            )}
           </div>
         ) : (
           <>
@@ -100,7 +102,8 @@ function SendForm({ order, options, busy, onSend, onCancel }) {
                 <option value="">{C.pickCommune}</option>
                 {options.communes.map((c) => <option key={c.name} value={c.name} disabled={!c.deliverable}>{c.deliverable ? c.name : `${c.name} — ${C.notDeliverable}`}</option>)}
               </select>
-              {looked && !commune && order.commune && <p className="mt-1 font-inter text-xs text-amber-700">{C.communeNotFound(order.commune)}</p>}
+              {!suggested && !commune && order.commune && <p className="mt-1 font-inter text-xs text-amber-700">{C.communeNotFound(order.commune)}</p>}
+              {communeBlocked && <p className="mt-1 font-inter text-xs text-amber-700">{C.communeNotDeliverable}</p>}
             </div>
             <div>
               <label className={label} htmlFor="car-address">{C.address}</label>

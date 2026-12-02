@@ -59,8 +59,12 @@ final class BookPresenter
             'customerName' => $order->customer_name,
             'phone' => $order->phone,
             'email' => $order->email,
+            // Le nom et le numéro de la wilaya CHEZ LE TRANSPORTEUR (BOOKS_STORE.md §2octies).
             'wilaya' => $order->wilaya,
+            'wilayaId' => $order->wilaya_id,
             'commune' => $order->commune,
+            // Le bureau du retrait choisi (mode « bureau »), ou null.
+            'stopdesk' => $order->stopdesk_code ? ['code' => $order->stopdesk_code, 'name' => $order->stopdesk_name] : null,
             'quantity' => $order->quantity,
             'unitPrice' => $order->unit_price,
             'subtotal' => $order->subtotal(),

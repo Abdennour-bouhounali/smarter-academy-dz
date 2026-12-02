@@ -5,13 +5,13 @@ namespace App\Domain\Books\Carrier;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 /**
  * Le client de l'API du transporteur des livres — E-com Delivery, API v2
  * (https://ecom-dz.com/api_v2 ; BOOKS_STORE.md §2septies). Il ne fait QUE parler au
- * transporteur : aucune règle de la librairie ici (CarrierParcels).
+ * transporteur : aucune règle de la librairie ici (CarrierParcels, CarrierPlaces), et rien n'est
+ * gardé ici — la copie des lieux est celle de CarrierPlaces.
  *
  * Les deux identifiants viennent du .env du SERVEUR (`ECOM_DELIVERY_KEY`,
  * `ECOM_DELIVERY_TOKEN`) et n'en sortent jamais : ni réponse d'API, ni journal. Absents,
@@ -22,9 +22,6 @@ use Illuminate\Support\Facades\Http;
  */
 class EcomDelivery
 {
-    /** Communes et bureaux d'une wilaya : ils changent rarement. */
-    private const REFERENCE_TTL = 43200;
-
     public function configured(): bool
     {
         return filled(config('services.ecom_delivery.key')) && filled(config('services.ecom_delivery.token'));
@@ -39,27 +36,41 @@ class EcomDelivery
     /** La grille du compte : `service`, `emballage`, `wilayas[] { wilaya, domicile, stopdesk, annuler }`. */
     public function tariffs(): array
     {
-        return $this->read($this->request()->get('/tarifs'));
+        return $this->read($this->send('get', '/tarifs'));
+    }
+
+    /** @return array<int, array{id:int, name:string, home:bool, desk:bool}> les wilayas et les modes qu'il y sert */
+    public function wilayas(): array
+    {
+        return collect($this->read($this->send('get', '/wilayas')))
+            ->map(fn (array $row) => [
+                'id' => (int) $row['id'],
+                'name' => (string) $row['libelle'],
+                'home' => (bool) ($row['domicile'] ?? false),
+                'desk' => (bool) ($row['stopdesk'] ?? false),
+            ])->values()->all();
     }
 
     /** @return array<int, array{name:string, deliverable:bool}> les communes d'une wilaya, au libellé du transporteur */
     public function communes(int $wilayaId): array
     {
-        return Cache::remember("books.carrier.communes.$wilayaId", self::REFERENCE_TTL, fn () => collect($this->read($this->request()->get('/communes', ['id_wilaya' => $wilayaId])))
+        return collect($this->read($this->send('get', '/communes', ['id_wilaya' => $wilayaId])))
             ->map(fn (array $row) => ['name' => (string) $row['commune'], 'deliverable' => (bool) ($row['livrable'] ?? true)])
-            ->sortBy('name')->values()->all());
+            ->sortBy('name')->values()->all();
     }
 
-    /** @return array<int, array{code:string, name:string, commune:?string, address:?string}> les bureaux d'une wilaya */
+    /** @return array<int, array{code:string, name:string, commune:?string, address:?string, phone:?string, map:?string}> les bureaux d'une wilaya */
     public function stopdesks(int $wilayaId): array
     {
-        return Cache::remember("books.carrier.stopdesks.$wilayaId", self::REFERENCE_TTL, fn () => collect($this->read($this->request()->get('/stopdesks', ['id_wilaya' => $wilayaId])))
+        return collect($this->read($this->send('get', '/stopdesks', ['id_wilaya' => $wilayaId])))
             ->map(fn (array $row) => [
                 'code' => (string) $row['code_stopdesk'],
                 'name' => (string) $row['nom_bureau'],
                 'commune' => $row['commune'] ?? null,
                 'address' => $row['adresse'] ?? null,
-            ])->values()->all());
+                'phone' => $row['tel_contact'] ?? null,
+                'map' => $row['adresse_maps'] ?? null,
+            ])->values()->all();
     }
 
     /**

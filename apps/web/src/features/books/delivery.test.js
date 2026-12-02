@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { DELIVERY_MODES, deliveryFeeFor, orderTotal } from './delivery';
 
-const alger = { id: 16, fr: 'Alger', ar: 'الجزائر', label: 'الجزائر - Alger', delivery: { home: 500, desk: 300 } };
-const noTariff = { id: 50, fr: 'Bordj Badji Mokhtar', ar: 'برج باجي مختار', label: 'x', delivery: null };
-const oldCached = { id: 16, fr: 'Alger', ar: 'الجزائر', label: 'الجزائر - Alger' };
+// The shape of `GET /books/wilayas` since 2026-12-02 (the carrier's names, a fee per served mode).
+const alger = { id: 16, name: 'Alger', home: true, desk: true, delivery: { home: 500, desk: 300 } };
+const noTariff = { id: 50, name: 'Bordj Badji Mokhtar', home: false, desk: false, delivery: { home: null, desk: null } };
+const oldCached = { id: 16, name: 'Alger' };
 
 describe('deliveryFeeFor', () => {
   it('gives the fee of each mode', () => {
@@ -16,6 +17,7 @@ describe('deliveryFeeFor', () => {
     expect(deliveryFeeFor(null, 'home')).toBeNull();
     expect(deliveryFeeFor(undefined, 'desk')).toBeNull();
     expect(deliveryFeeFor(noTariff, 'home')).toBeNull();
+    expect(deliveryFeeFor({ ...noTariff, delivery: null }, 'desk')).toBeNull();
     expect(deliveryFeeFor(oldCached, 'home')).toBeNull();
     expect(deliveryFeeFor(alger, 'post')).toBeNull();
     expect(deliveryFeeFor(alger, undefined)).toBeNull();

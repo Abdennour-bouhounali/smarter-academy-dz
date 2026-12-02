@@ -35,8 +35,8 @@ Artisan::command('books:vapid-keys', function () {
 /*
 | Le transporteur des livres (E-com Delivery, BOOKS_STORE.md §2septies).
 | `books:carrier-check` : à lancer UNE fois après avoir posé ECOM_DELIVERY_KEY et
-| ECOM_DELIVERY_TOKEN dans le .env du serveur — il dit quel compte répond et compare SA grille
-| de tarifs à celle de la librairie (DeliveryFees), sans rien créer.
+| ECOM_DELIVERY_TOKEN dans le .env du serveur — il dit quel compte répond, sans rien créer (le
+| tarif de la librairie EST celui du transporteur depuis le 2026-12-02 : plus rien à comparer).
 | `books:carrier-sync` : relit l'état des colis en cours ; planifiée toutes les 15 minutes (la
 | liste des commandes le fait aussi quand elle est ouverte).
 */
@@ -48,20 +48,7 @@ Artisan::command('books:carrier-check', function (\App\Domain\Books\Carrier\Ecom
         if ($account['stock'] ?? false) {
             $this->warn('Compte AVEC stock : le transporteur exige une ref_article de son catalogue. L’envoi depuis le site envoie une désignation libre et sera refusé — prévenez le développeur.');
         }
-        $differences = 0;
-        foreach ($carrier->tariffs()['wilayas'] ?? [] as $row) {
-            $ours = \App\Domain\Books\DeliveryFees::forWilaya((int) $row['wilaya']);
-            $theirs = ['home' => (int) $row['domicile'], 'desk' => (int) $row['stopdesk']];
-            // 0 et 0 chez le transporteur = pas de tarif pour cette wilaya, comme chez nous.
-            if ($ours === null && $theirs === ['home' => 0, 'desk' => 0]) {
-                continue;
-            }
-            if ($ours !== $theirs) {
-                $differences++;
-                $this->line(sprintf('Wilaya %d — site : %s ; transporteur : domicile %d, stopdesk %d', $row['wilaya'], $ours ? "domicile {$ours['home']}, stopdesk {$ours['desk']}" : 'pas de tarif', $theirs['home'], $theirs['desk']));
-            }
-        }
-        $this->info($differences ? "$differences wilaya(s) dont le tarif diffère (ci-dessus)." : 'Les tarifs du site sont ceux du transporteur.');
+        $this->line('Wilayas dans la copie du site : '.\App\Models\CarrierWilaya::count().' (books:carrier-places la refait en entier).');
     } catch (\App\Domain\Books\Carrier\CarrierException $e) {
         $this->error($e->getMessage());
 
@@ -69,7 +56,7 @@ Artisan::command('books:carrier-check', function (\App\Domain\Books\Carrier\Ecom
     }
 
     return 0;
-})->purpose('Check the E-com Delivery credentials and compare its tariffs with the store');
+})->purpose('Check the E-com Delivery credentials');
 
 Artisan::command('books:carrier-sync', function (\App\Domain\Books\Carrier\CarrierParcels $parcels) {
     try {
@@ -85,3 +72,33 @@ Artisan::command('books:carrier-sync', function (\App\Domain\Books\Carrier\Carri
 })->purpose('Refresh the status of the book parcels from E-com Delivery');
 
 \Illuminate\Support\Facades\Schedule::command('books:carrier-sync')->everyFifteenMinutes()->withoutOverlapping();
+
+/*
+| `books:carrier-places` : refait la copie des lieux et du tarif du transporteur (wilayas, modes
+| servis, prix, communes, bureaux — BOOKS_STORE.md §2octies). 118 appels, espacés pour rester sous
+| son quota de 50 par minute (≈ 3 minutes). Planifiée chaque nuit ; `--fees` ne relit que les
+| wilayas et le tarif (2 appels), planifié toutes les heures pour qu'un prix changé soit vu vite.
+*/
+Artisan::command('books:carrier-places {--fees : only the wilayas and the tariff}', function (\App\Domain\Books\Carrier\CarrierPlaces $places) {
+    try {
+        if ($this->option('fees')) {
+            $this->line($places->syncWilayas().' wilaya(s) relue(s).');
+
+            return 0;
+        }
+        $result = $places->syncAll(fn () => usleep(2_600_000));
+        $this->line($result['wilayas'].' wilaya(s) relue(s), communes et bureaux compris.');
+        foreach ($result['failed'] as $id => $problem) {
+            $this->warn("Wilaya $id : $problem");
+        }
+    } catch (\App\Domain\Books\Carrier\CarrierException $e) {
+        $this->error($e->getMessage());
+
+        return 1;
+    }
+
+    return 0;
+})->purpose('Copy the wilayas, communes, stop-desks and tariff of E-com Delivery');
+
+\Illuminate\Support\Facades\Schedule::command('books:carrier-places')->dailyAt('03:10')->withoutOverlapping();
+\Illuminate\Support\Facades\Schedule::command('books:carrier-places --fees')->hourlyAt(40)->withoutOverlapping();

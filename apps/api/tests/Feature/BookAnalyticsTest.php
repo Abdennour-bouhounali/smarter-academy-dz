@@ -19,7 +19,7 @@ class BookAnalyticsTest extends TestCase
 
         return BookOrder::create($over + [
             'reference' => 'T-'.uniqid(), 'kind' => 'order', 'book_id' => $book->id, 'customer_name' => 'N', 'phone' => '0555000000',
-            'wilaya' => 'الجزائر - Alger', 'commune' => 'C', 'quantity' => 1, 'unit_price' => $book->price,
+            'wilaya' => 'Alger', 'wilaya_id' => 16, 'commune' => 'C', 'quantity' => 1, 'unit_price' => $book->price,
             'delivery_fee' => 500, 'delivery_mode' => 'home', 'call_status' => 'confirmed',
         ]);
     }
@@ -36,7 +36,7 @@ class BookAnalyticsTest extends TestCase
         // Cinq jours pleins à 1000, puis 1200.
         $this->travelTo('2026-11-06 10:00:00');
         $book->changePrice(1200);
-        $this->order($book, '2026-11-07 09:00:00', ['wilaya' => 'وهران - Oran', 'delivery_status' => 'delivered']);
+        $this->order($book, '2026-11-07 09:00:00', ['wilaya' => 'Oran', 'wilaya_id' => 31, 'delivery_status' => 'delivered']);
         $this->order($book, '2026-11-07 09:30:00', ['kind' => 'incomplete', 'customer_name' => null, 'wilaya' => null, 'commune' => null, 'call_status' => 'new']);
         // 23:30 UTC le 8 = 00:30 le 9 à Alger.
         $this->order($book, '2026-11-08 23:30:00', ['call_status' => 'cancelled']);
@@ -78,7 +78,7 @@ class BookAnalyticsTest extends TestCase
         $this->assertSame(1, $daily['2026-11-07']['drafts']);
 
         $wilayas = $r->json('wilayas');
-        $this->assertSame('الجزائر - Alger', $wilayas[0]['wilaya']);
+        $this->assertSame('Alger', $wilayas[0]['wilaya']);
         $this->assertSame(3, $wilayas[0]['orders']);
         $this->assertEquals(0.5, $wilayas[0]['returnRate']);
         $this->assertSame(16, $wilayas[0]['id']);

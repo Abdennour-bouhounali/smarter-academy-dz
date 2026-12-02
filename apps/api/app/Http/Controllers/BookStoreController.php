@@ -3,17 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Books\BookPresenter;
+use App\Domain\Books\Carrier\CarrierPlaces;
 use App\Domain\Books\DeliveryFees;
 use App\Domain\Books\OrderNumber;
-use App\Domain\Books\Wilayas;
 use App\Domain\Push\AdminPush;
 use App\Models\Book;
 use App\Models\BookMessage;
 use App\Models\BookOrder;
 use App\Models\BookOrderEvent;
+use App\Models\CarrierWilaya;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * La vitrine publique de la librairie : catalogue, fiche d'un livre, demande
@@ -40,9 +42,20 @@ class BookStoreController extends Controller
         return response()->json(['book' => BookPresenter::publicBook($book, true)]);
     }
 
+    public function __construct(private CarrierPlaces $places) {}
+
+    /** Les wilayas DU TRANSPORTEUR, les modes qu'il y sert et son prix (BOOKS_STORE.md §2octies). */
     public function wilayas()
     {
-        return response()->json(['wilayas' => Wilayas::all()]);
+        return response()->json(['wilayas' => $this->places->wilayas()->map(fn (CarrierWilaya $w) => CarrierPlaces::present($w))->values()]);
+    }
+
+    /** Les communes et les bureaux du transporteur dans une wilaya. */
+    public function places(int $id)
+    {
+        $wilaya = $this->places->find($id) ?? abort(404);
+
+        return response()->json($this->places->places($wilaya));
     }
 
     public function order(Request $request, string $slug)
@@ -60,8 +73,12 @@ class BookStoreController extends Controller
             'customerName' => 'required|string|min:3|max:150',
             'phone' => ['required', 'string', 'max:30', 'regex:'.self::PHONE],
             'email' => 'nullable|email|max:190',
-            'wilaya' => ['required', 'string', Rule::in(Wilayas::labels())],
+            // Le numéro de la wilaya chez le transporteur ; `wilaya` (un libellé) reste lu pour un
+            // navigateur qui garde l'ancien formulaire en cache.
+            'wilayaId' => 'nullable|integer',
+            'wilaya' => 'nullable|string|max:120',
             'commune' => 'required|string|min:2|max:120',
+            'stopdeskCode' => 'nullable|string|max:20',
             // L'adresse n'est plus demandée (2026-11-13) : wilaya + commune, précisées à l'appel.
             'address' => 'nullable|string|max:500',
             'customerNote' => 'nullable|string|max:500',
@@ -74,13 +91,24 @@ class BookStoreController extends Controller
         ]);
         $mode = $data['deliveryMode'] ?? null;
         $phone = self::normalizePhone($data['phone']);
+        $wilaya = $this->wilayaOf($data) ?? throw ValidationException::withMessages(['wilaya' => ['Wilaya inconnue du transporteur.']]);
+        $desk = $this->deskOf($wilaya, $mode, $data);
+        // La commune est CELLE du transporteur, à la lettre (il écrit « Bab Azzouar ») : le colis
+        // partira avec ce nom. Un ancien formulaire (sans `wilayaId`) envoie encore la sienne.
+        $communes = isset($data['wilayaId']) ? array_column($this->places->places($wilaya)['communes'], 'name') : [];
+        if ($communes !== [] && ! in_array($data['commune'], $communes, true)) {
+            throw ValidationException::withMessages(['commune' => ['Commune inconnue du transporteur dans cette wilaya.']]);
+        }
 
         $fields = [
             'customer_name' => $data['customerName'],
             'phone' => $phone,
             'email' => $data['email'] ?? null,
-            'wilaya' => $data['wilaya'],
+            'wilaya' => $wilaya->name,
+            'wilaya_id' => $wilaya->id,
             'commune' => $data['commune'],
+            'stopdesk_code' => $desk['code'] ?? null,
+            'stopdesk_name' => $desk['name'] ?? null,
             'address' => $data['address'] ?? null,
             'customer_note' => $data['customerNote'] ?? null,
             'quantity' => $data['quantity'],
@@ -89,7 +117,7 @@ class BookStoreController extends Controller
             'unit_price' => $book->price,
             // Le frais est CALCULÉ ici par le tarif du transporteur, jamais lu du client.
             'delivery_mode' => $mode,
-            'delivery_fee' => DeliveryFees::fee($data['wilaya'], $mode),
+            'delivery_fee' => DeliveryFees::fee($wilaya->id, $mode),
         ];
 
         $order = DB::transaction(function () use ($book, $data, $phone, $fields) {
@@ -149,8 +177,10 @@ class BookStoreController extends Controller
             'draftToken' => ['required', 'string', 'min:16', 'max:64', 'regex:'.self::DRAFT_TOKEN],
             'phone' => ['required', 'string', 'max:30', 'regex:'.self::PHONE],
             'customerName' => 'nullable|string|max:150',
-            'wilaya' => ['nullable', 'string', Rule::in(Wilayas::labels())],
+            'wilayaId' => 'nullable|integer',
+            'wilaya' => 'nullable|string|max:120',
             'commune' => 'nullable|string|max:120',
+            'stopdeskCode' => 'nullable|string|max:20',
             'email' => 'nullable|email|max:190',
             'customerNote' => 'nullable|string|max:500',
             'quantity' => 'nullable|integer|min:1|max:10',
@@ -170,13 +200,18 @@ class BookStoreController extends Controller
         }
 
         $mode = $data['deliveryMode'] ?? null;
-        $wilaya = $data['wilaya'] ?? null;
+        // Une wilaya inconnue ne fait pas refuser le brouillon : elle reste simplement vide.
+        $wilaya = $this->wilayaOf($data);
+        $desk = $wilaya && $mode === DeliveryFees::DESK ? $this->places->stopdesk($wilaya, $data['stopdeskCode'] ?? null) : null;
         $fields = [
             'draft_token' => $token,
             'phone' => $phone,
             'customer_name' => self::clean($data['customerName'] ?? null),
-            'wilaya' => $wilaya,
+            'wilaya' => $wilaya?->name,
+            'wilaya_id' => $wilaya?->id,
             'commune' => self::clean($data['commune'] ?? null),
+            'stopdesk_code' => $desk['code'] ?? null,
+            'stopdesk_name' => $desk['name'] ?? null,
             'email' => $data['email'] ?? null,
             'customer_note' => self::clean($data['customerNote'] ?? null),
             'quantity' => $data['quantity'] ?? 1,
@@ -184,7 +219,7 @@ class BookStoreController extends Controller
             // quand la ligne DEVIENDRA une commande.
             'unit_price' => $book->price,
             'delivery_mode' => $mode,
-            'delivery_fee' => $wilaya && $mode ? DeliveryFees::fee($wilaya, $mode) : null,
+            'delivery_fee' => DeliveryFees::fee($wilaya?->id, $mode),
         ];
 
         DB::transaction(function () use ($book, $token, $phone, $fields) {
@@ -204,6 +239,29 @@ class BookStoreController extends Controller
         });
 
         return response()->json(['success' => true]);
+    }
+
+    /** La wilaya d'une demande : par son numéro, sinon par son libellé (ancien formulaire). */
+    private function wilayaOf(array $data): ?CarrierWilaya
+    {
+        return $this->places->find($data['wilayaId'] ?? null) ?? $this->places->byLabel($data['wilaya'] ?? null);
+    }
+
+    /**
+     * Le bureau du retrait : OBLIGATOIRE quand le client choisit le bureau dans une wilaya qui en a
+     * (owner, 2026-12-02). Un ancien formulaire (sans `wilayaId`) n'en propose pas : il passe sans.
+     */
+    private function deskOf(CarrierWilaya $wilaya, ?string $mode, array $data): ?array
+    {
+        if ($mode !== DeliveryFees::DESK) {
+            return null;
+        }
+        $desk = $this->places->stopdesk($wilaya, $data['stopdeskCode'] ?? null);
+        if ($desk === null && isset($data['wilayaId']) && $this->places->places($wilaya)['stopdesks'] !== []) {
+            throw ValidationException::withMessages(['stopdeskCode' => ['Choisissez le bureau du retrait.']]);
+        }
+
+        return $desk;
     }
 
     /** La ligne incomplète de ce formulaire (par son jeton : un numéro corrigé), sinon de ce numéro. */

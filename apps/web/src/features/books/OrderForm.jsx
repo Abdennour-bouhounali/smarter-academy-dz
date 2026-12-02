@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Minus, Plus, CheckCircle2, Loader2, MapPin, Home, Store } from 'lucide-react';
-import { fetchWilayas, sendBookOrderDraft, submitBookOrder } from './bookService';
+import { Minus, Plus, CheckCircle2, Loader2, MapPin, Home, Store, ExternalLink } from 'lucide-react';
+import { fetchWilayaPlaces, fetchWilayas, sendBookOrderDraft, submitBookOrder } from './bookService';
 import { S, formatDa } from './strings';
 import SearchSelect from './SearchSelect';
-import { filterOptions } from './dzSearch';
 import { normalizePhone, validateOrder } from './orderValidation';
 import { trackPixel, trackPurchase } from './metaPixel';
 import { DELIVERY_MODES, deliveryFeeFor, orderTotal } from './delivery';
-import { draftPayload, newDraftToken } from './orderDraft';
+import { draftPayload, newDraftToken, restoreForm } from './orderDraft';
+import { availableModes, communeOptions, pickStopdesk, resolveMode, sortStopdesks, wilayaOptions } from './places';
 
 // Le libellé est DANS le champ (petit, en haut) au lieu d'une ligne au-dessus : le formulaire
 // entier tient sur l'écran d'un téléphone de 360 × 600 sans défiler (2026-11-26).
@@ -15,21 +15,26 @@ const field = 'h-[50px] w-full rounded-xl border bg-white px-3 pb-1 pt-[18px] fo
 const lbl = 'pointer-events-none absolute start-3 top-1.5 font-inter text-xs font-semibold leading-none text-slate-500';
 const errCls = 'mt-1 font-inter text-xs font-medium text-rose-600';
 
-const EMPTY = { customerName: '', phone: '', email: '', wilaya: '', commune: '', customerNote: '', quantity: 1, deliveryMode: 'home', website: '' };
+// `wilayaId` : le numéro de la wilaya CHEZ LE TRANSPORTEUR ; `commune` et `stopdeskCode` : ses noms et codes (2026-12-02).
+const EMPTY = { customerName: '', phone: '', email: '', wilayaId: '', commune: '', stopdeskCode: '', customerNote: '', quantity: 1, deliveryMode: 'home', website: '' };
 // Le formulaire neuf : son jeton (commande incomplète, BOOKS_STORE.md §4) voyage avec le brouillon.
 const fresh = () => ({ ...EMPTY, draftToken: newDraftToken() });
 // Le brouillon part au serveur ~1,5 s après la dernière frappe (et à la fermeture de la page).
 const DRAFT_DELAY = 1500;
-// Un champ refusé par le serveur (422) → la clé de SON message arabe.
-const SERVER_FIELD = { customerName: 'name', phone: 'phone', wilaya: 'wilaya', commune: 'commune', quantity: 'quantity' };
-const FIELD_ORDER = ['customerName', 'phone', 'wilaya', 'commune'];
+// Un champ refusé par le serveur (422) → [le champ du formulaire, la clé de SON message arabe].
+const SERVER_FIELD = {
+  customerName: ['customerName', 'name'], phone: ['phone', 'phone'], wilaya: ['wilayaId', 'wilaya'], wilayaId: ['wilayaId', 'wilaya'],
+  commune: ['commune', 'commune'], stopdeskCode: ['stopdeskCode', 'stopdesk'], quantity: ['quantity', 'quantity'],
+};
+const FIELD_ORDER = ['customerName', 'phone', 'wilayaId', 'commune', 'stopdeskCode'];
 
 /** Le brouillon survit à un rechargement ou à un aller-retour dans le navigateur de WhatsApp. */
 const draftKey = (slug) => `sa-book-order:${slug}`;
 function readDraft(slug) {
   try {
     const raw = window.sessionStorage.getItem(draftKey(slug));
-    const saved = raw ? { ...EMPTY, ...JSON.parse(raw), website: '' } : fresh();
+    // `restoreForm` : un brouillon de l'ancien formulaire (wilaya-libellé) perd ses clés inconnues.
+    const saved = raw ? { ...restoreForm(JSON.parse(raw), EMPTY), website: '' } : fresh();
     return saved.draftToken ? saved : { ...saved, draftToken: newDraftToken() };
   } catch { return fresh(); }
 }
@@ -53,10 +58,18 @@ function clearDraft(slug) {
  * l'appel de confirmation, et le total affiché dit qu'il est « دون التوصيل ».
  * Plus d'adresse (2026-11-13) : wilaya + commune, l'adresse exacte se demande au téléphone.
  *
- * - Wilaya : numérotée, cherchée par numéro OU par nom (arabe affiché seul) ; un nom
- *   de COMMUNE la trouve aussi et remplit les deux champs.
- * - Commune : inactive tant qu'aucune wilaya n'est choisie, puis la liste arabe de
- *   CETTE wilaya (`data/dzCommunes.json`, chargé à part).
+ * - Wilayas, communes, bureaux et prix : SEULEMENT ce que répond notre API, copie de celle du
+ *   transporteur, noms FRANÇAIS (owner, 2026-12-02 : jamais une liste figée, pour que la
+ *   commande arrive chez le transporteur telle qu'il la connaît).
+ * - Wilaya : numérotée, cherchée par numéro OU par nom.
+ * - Commune : inactive tant qu'aucune wilaya n'est choisie, puis les communes du transporteur
+ *   dans CETTE wilaya (`GET /books/wilayas/{id}/places`) ; à domicile, une commune qu'il ne
+ *   dessert pas se voit mais ne se choisit pas.
+ * - Mode : un mode que le transporteur ne sert pas dans la wilaya est éteint ; aucun servi
+ *   (wilayas 50, 54) → `deliveryMode: null`, frais fixé à l'appel.
+ * - Bureau (mode « مكتب التوصيل ») : OBLIGATOIRE, choisi dans la liste des bureaux de la wilaya
+ *   (nom, adresse, lien vers la carte) ; le seul bureau d'une wilaya est présélectionné ; ceux de
+ *   la commune du client viennent d'abord.
  * - Chaque champ dit son erreur en arabe (au départ du champ, puis à l'envoi) ;
  *   un refus du serveur (422) revient sous le champ concerné.
  * - Le bouton BAT 3 fois quand le formulaire devient complet — jamais sur un
@@ -71,7 +84,8 @@ function clearDraft(slug) {
 export default function OrderForm({ book }) {
   const [form, setForm] = useState(() => readDraft(book.slug));
   const [wilayas, setWilayas] = useState([]);
-  const [communes, setCommunes] = useState(null);
+  // Les communes et les bureaux de la wilaya choisie : `{ id, communes, stopdesks }`, ou null.
+  const [places, setPlaces] = useState(null);
   const [touched, setTouched] = useState({});
   const [serverErrors, setServerErrors] = useState({});
   const [busy, setBusy] = useState(false);
@@ -84,20 +98,41 @@ export default function OrderForm({ book }) {
   const phoneRef = useRef(null);
   const wilayaRef = useRef(null);
   const communeRef = useRef(null);
-  const refs = { customerName: nameRef, phone: phoneRef, wilaya: wilayaRef, commune: communeRef };
+  const deskRef = useRef(null);
+  const refs = { customerName: nameRef, phone: phoneRef, wilayaId: wilayaRef, commune: communeRef, stopdeskCode: deskRef };
 
   useEffect(() => {
     fetchWilayas().then((d) => setWilayas(d.wilayas ?? [])).catch(() => setWilayas([]));
-    import('./data/dzCommunes.json').then((m) => setCommunes(m.default)).catch(() => setCommunes({}));
   }, []);
+
+  // Les lieux de la wilaya choisie (gardés en mémoire par `fetchWilayaPlaces`). Un échec : listes vides.
+  useEffect(() => {
+    const id = Number(form.wilayaId);
+    if (!id) return undefined;
+    let alive = true;
+    fetchWilayaPlaces(id)
+      .then((loaded) => { if (alive) setPlaces({ id, ...loaded }); })
+      .catch(() => { if (alive) setPlaces({ id, communes: [], stopdesks: [] }); });
+    return () => { alive = false; };
+  }, [form.wilayaId]);
+
+  const selectedWilaya = wilayas.find((w) => w.id === Number(form.wilayaId)) ?? null;
+  const wilayaPlaces = selectedWilaya && places?.id === selectedWilaya.id ? places : null;
+  const placesLoading = Boolean(selectedWilaya) && !wilayaPlaces;
+  // Ce qui part vraiment : le mode SERVI dans la wilaya, et le bureau retenu (le seul est présélectionné).
+  const modes = availableModes(selectedWilaya, wilayaPlaces);
+  const mode = resolveMode(form.deliveryMode, modes);
+  const stopdesks = useMemo(() => sortStopdesks(wilayaPlaces?.stopdesks, form.commune), [wilayaPlaces, form.commune]);
+  const deskCode = mode === 'desk' ? pickStopdesk(form.stopdeskCode, stopdesks) : '';
+  const effective = { ...form, deliveryMode: mode, stopdeskCode: deskCode };
 
   useEffect(() => { if (!done) writeDraft(book.slug, form); }, [book.slug, form, done]);
 
   // La commande incomplète : silencieuse, sans double envoi, arrêtée pendant et après l'envoi.
-  const formRef = useRef(form);
+  const formRef = useRef(effective);
   const lastDraftRef = useRef(null);
   const draftOffRef = useRef(false);
-  useEffect(() => { formRef.current = form; }, [form]);
+  useEffect(() => { formRef.current = effective; });
   useEffect(() => { draftOffRef.current = busy || Boolean(done); }, [busy, done]);
   const flushDraft = useCallback(() => {
     if (draftOffRef.current) return;
@@ -135,7 +170,7 @@ export default function OrderForm({ book }) {
     el.focus?.({ preventScroll: true });
   }, [done]);
 
-  const localErrors = useMemo(() => validateOrder(form), [form]);
+  const localErrors = validateOrder(effective, wilayaPlaces);
   const errors = { ...localErrors, ...serverErrors };
   const ready = Object.keys(localErrors).length === 0;
 
@@ -163,30 +198,16 @@ export default function OrderForm({ book }) {
   };
   const shownError = (key) => ((touched[key] || serverErrors[key]) && errors[key] ? S.order.errors[errors[key]] : null);
 
-  const selectedWilaya = wilayas.find((w) => w.label === form.wilaya) ?? null;
+  const wilayaChoices = useMemo(() => wilayaOptions(wilayas), [wilayas]);
+  const communeChoices = useMemo(() => communeOptions(wilayaPlaces?.communes, mode, S.order.communeNotHome), [wilayaPlaces, mode]);
+  // Le transporteur n'a pas pu être lu (liste vide) : la commune se TAPE plutôt que de bloquer la commande.
+  const typeCommune = Boolean(wilayaPlaces) && wilayaPlaces.communes.length === 0;
 
-  const wilayaOptions = useMemo(
-    () => wilayas.map((w) => ({ value: w.label, label: w.ar, code: w.id, terms: [w.ar, w.fr] })),
-    [wilayas],
-  );
-  const communeOptions = useMemo(
-    () => (selectedWilaya && communes?.[selectedWilaya.id]
-      ? communes[selectedWilaya.id].map(([ar, latin]) => ({ value: ar, label: ar, terms: [ar, latin] }))
-      : []),
-    [selectedWilaya, communes],
-  );
-
-  // Toutes les communes, pour retrouver une wilaya par le nom d'une de ses communes
-  // (« بوسعادة » → 28 المسيلة) : un client d'une wilaya créée en 2025 trouve la sienne.
-  const allCommunes = useMemo(() => {
-    if (!communes || !wilayas.length) return [];
-    return wilayas.flatMap((w) => (communes[w.id] ?? []).map(([ar, latin]) => ({ key: `${w.id}:${ar}`, ar, wilaya: w, terms: [ar, latin] })));
-  }, [communes, wilayas]);
-
-  const pickWilaya = useCallback((label) => {
-    setForm((f) => (f.wilaya === label ? f : { ...f, wilaya: label, commune: '' }));
-    clearServer('wilaya', 'commune');
-    setTouched((t) => ({ ...t, wilaya: true }));
+  const pickWilaya = useCallback((id) => {
+    // Une autre wilaya : sa commune et son bureau sont à rechoisir.
+    setForm((f) => (Number(f.wilayaId) === id ? f : { ...f, wilayaId: id, commune: '', stopdeskCode: '' }));
+    clearServer('wilayaId', 'commune', 'stopdeskCode');
+    setTouched((t) => ({ ...t, wilayaId: true }));
     // Le champ suivant prend la main (sans s'ouvrir : deux listes plein écran d'affilée désorientent).
     requestAnimationFrame(() => communeRef.current?.focus());
   }, []);
@@ -195,40 +216,39 @@ export default function OrderForm({ book }) {
     clearServer('commune');
     setTouched((t) => ({ ...t, commune: true }));
   }, []);
-
-  const wilayaExtras = useCallback((query) => {
-    const q = query.trim();
-    if (q.length < 2 || /^[\d٠-٩]+$/.test(q)) return [];
-    return filterOptions(allCommunes, q).slice(0, 8).map((c) => ({
-      key: c.key,
-      code: c.wilaya.id,
-      label: c.ar,
-      hint: S.order.communeIn(c.wilaya.ar),
-      pick: () => {
-        setForm((f) => ({ ...f, wilaya: c.wilaya.label, commune: c.ar }));
-        clearServer('wilaya', 'commune');
-        setTouched((t) => ({ ...t, wilaya: true, commune: true }));
-      },
-    }));
-  }, [allCommunes]);
+  const pickMode = (value) => {
+    setForm((f) => ({ ...f, deliveryMode: value }));
+    clearServer('commune', 'stopdeskCode');
+  };
+  const pickDesk = (code) => {
+    setForm((f) => ({ ...f, stopdeskCode: code }));
+    clearServer('stopdeskCode');
+    setTouched((t) => ({ ...t, stopdeskCode: true }));
+  };
 
   const submit = async (event) => {
     event.preventDefault();
     if (busy) return;
     if (!ready) {
-      setTouched({ customerName: true, phone: true, wilaya: true, commune: true });
+      setTouched({ customerName: true, phone: true, wilayaId: true, commune: true, stopdeskCode: true });
       refs[FIELD_ORDER.find((k) => localErrors[k])]?.current?.focus();
       return;
     }
     draftOffRef.current = true; // plus de brouillon pendant l'envoi réel
     setBusy(true);
     setError(null);
+    const desk = mode === 'desk' ? stopdesks.find((d) => d.code === deskCode) ?? null : null;
     try {
       const result = await submitBookOrder(book.slug, {
         ...form,
+        wilayaId: Number(form.wilayaId),
+        commune: String(form.commune).trim(),
         phone: normalizePhone(form.phone),
         quantity: Math.min(10, Math.max(1, Number(form.quantity) || 1)),
-        deliveryMode: DELIVERY_MODES.includes(form.deliveryMode) ? form.deliveryMode : 'home',
+        // Aucun mode servi dans la wilaya : le frais se fixe à l'appel de confirmation.
+        deliveryMode: mode,
+        // Le bureau ne part qu'au bureau (`undefined` n'est pas sérialisé).
+        stopdeskCode: desk ? desk.code : undefined,
         email: form.email || null,
         customerNote: form.customerNote || null,
       });
@@ -236,13 +256,13 @@ export default function OrderForm({ book }) {
       trackPixel('Lead', { content_name: book.title, content_ids: [book.slug], content_type: 'product', value: result.subtotal ?? book.price * (Number(form.quantity) || 1), currency: 'DZD', num_items: Number(form.quantity) || 1 });
       trackPurchase(book, form.quantity, result);
       clearDraft(book.slug);
-      setDone({ reference: result.reference, total: result.total ?? null, deliveryFee: result.deliveryFee ?? null });
+      setDone({ reference: result.reference, total: result.total ?? null, deliveryFee: result.deliveryFee ?? null, desk });
       lastDraftRef.current = null;
       setForm(fresh());
       setTouched({});
     } catch (caught) {
       const mapped = {};
-      (caught.fields ?? []).forEach((f) => { if (SERVER_FIELD[f]) mapped[f] = SERVER_FIELD[f]; });
+      (caught.fields ?? []).forEach((f) => { if (SERVER_FIELD[f]) mapped[SERVER_FIELD[f][0]] = SERVER_FIELD[f][1]; });
       setServerErrors(mapped);
       // Un champ connu : son message est sous le champ. Sinon, le message général.
       setError(Object.keys(mapped).length ? null : S.order.failed);
@@ -266,6 +286,12 @@ export default function OrderForm({ book }) {
             {S.order.successAmount} <span dir="ltr" className="font-space text-lg font-bold text-slate-900">{formatDa(done.total)}</span>
           </p>
         )}
+        {done.desk && (
+          <p className="mx-auto mt-2 max-w-md font-inter text-sm text-slate-600">
+            {S.order.successDesk} <bdi className="font-semibold text-slate-800">{done.desk.name}</bdi>
+            {done.desk.address && <span dir="ltr" lang="fr" className="block text-xs text-slate-500">{done.desk.address}</span>}
+          </p>
+        )}
         <div className="mt-5">
           <button type="button" onClick={() => setDone(null)} className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 font-inter text-sm font-semibold text-slate-700 hover:bg-slate-50">
             {S.order.another}
@@ -275,10 +301,8 @@ export default function OrderForm({ book }) {
     );
   }
 
-  const fee = deliveryFeeFor(selectedWilaya, form.deliveryMode);
+  const fee = deliveryFeeFor(selectedWilaya, mode);
   const total = orderTotal(book.price, form.quantity, fee);
-  const homeFee = deliveryFeeFor(selectedWilaya, 'home');
-  const deskFee = deliveryFeeFor(selectedWilaya, 'desk');
   const qty = Number(form.quantity) || 1;
   // Sous le total, en petit : son détail, ou pourquoi le frais n'y est pas encore.
   const breakdown = fee !== null
@@ -349,20 +373,32 @@ export default function OrderForm({ book }) {
         <div className="grid grid-cols-2 gap-2 sm:gap-4">
           <div className="min-w-0">
             <SearchSelect
-              ref={wilayaRef} id="bo-wilaya" label={S.order.wilaya} value={form.wilaya} options={wilayaOptions}
-              onChange={pickWilaya} extras={wilayaExtras} extrasTitle={S.order.wilayaByCommune}
+              ref={wilayaRef} id="bo-wilaya" label={S.order.wilaya} value={form.wilayaId} options={wilayaChoices}
+              onChange={pickWilaya}
               placeholder={S.order.wilayaPlaceholder} searchPlaceholder={S.order.wilayaSearch} emptyText={S.order.wilayaEmpty}
-              loading={!wilayas.length} invalid={Boolean(shownError('wilaya'))} describedBy="bo-wilaya-err"
+              loading={!wilayas.length} invalid={Boolean(shownError('wilayaId'))} describedBy="bo-wilaya-err"
             />
-            {shownError('wilaya') && <p id="bo-wilaya-err" className={errCls}>{shownError('wilaya')}</p>}
+            {shownError('wilayaId') && <p id="bo-wilaya-err" className={errCls}>{shownError('wilayaId')}</p>}
           </div>
           <div className="min-w-0">
-            <SearchSelect
-              ref={communeRef} id="bo-commune" label={S.order.commune} value={form.commune} options={communeOptions}
-              onChange={pickCommune} placeholder={S.order.communePlaceholder} searchPlaceholder={S.order.communeSearch}
-              emptyText={S.order.communeEmpty} disabled={!selectedWilaya} disabledHint={S.order.communeDisabled}
-              loading={Boolean(selectedWilaya) && !communes} invalid={Boolean(shownError('commune'))} describedBy="bo-commune-err"
-            />
+            {typeCommune ? (
+              <div className="relative">
+                <label className={lbl} htmlFor="bo-commune">{S.order.commune}</label>
+                <input
+                  ref={communeRef} id="bo-commune" autoComplete="address-level2" enterKeyHint="next" placeholder={S.order.communeType}
+                  aria-invalid={Boolean(shownError('commune'))} aria-describedby="bo-commune-err"
+                  className={`${field} ${border('commune')}`} value={form.commune}
+                  onChange={set('commune')} onBlur={touch('commune')}
+                />
+              </div>
+            ) : (
+              <SearchSelect
+                ref={communeRef} id="bo-commune" label={S.order.commune} value={form.commune} options={communeChoices}
+                onChange={pickCommune} placeholder={S.order.communePlaceholder} searchPlaceholder={S.order.communeSearch}
+                emptyText={S.order.communeEmpty} disabled={!selectedWilaya} disabledHint={S.order.communeDisabled}
+                loading={placesLoading} invalid={Boolean(shownError('commune'))} describedBy="bo-commune-err"
+              />
+            )}
             {shownError('commune') && <p id="bo-commune-err" className={errCls}>{shownError('commune')}</p>}
           </div>
         </div>
@@ -371,32 +407,80 @@ export default function OrderForm({ book }) {
         <fieldset className="min-w-0">
           <legend className="sr-only">{S.order.deliveryMode}</legend>
           <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-300 bg-slate-50 p-1">
-            {DELIVERY_MODES.map((mode) => {
-              const checked = form.deliveryMode === mode;
-              const modeFee = mode === 'home' ? homeFee : deskFee;
-              const Icon = mode === 'home' ? Home : Store;
+            {DELIVERY_MODES.map((value) => {
+              const served = modes[value];
+              const checked = mode === value;
+              const modeFee = served ? deliveryFeeFor(selectedWilaya, value) : null;
+              const Icon = value === 'home' ? Home : Store;
               return (
                 <label
-                  key={mode}
-                  className={`flex min-h-11 min-w-0 cursor-pointer flex-col items-center justify-center rounded-lg px-1 py-1 text-center transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-300 ${checked ? 'bg-white text-blue-700 shadow-sm ring-1 ring-blue-500' : 'text-slate-700 hover:bg-white/70'}`}
+                  key={value}
+                  className={`flex min-h-11 min-w-0 flex-col items-center justify-center rounded-lg px-1 py-1 text-center transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-300 ${!served ? 'cursor-not-allowed text-slate-400' : checked ? 'cursor-pointer bg-white text-blue-700 shadow-sm ring-1 ring-blue-500' : 'cursor-pointer text-slate-700 hover:bg-white/70'}`}
                 >
                   <input
-                    type="radio" name="bo-delivery" value={mode} checked={checked}
-                    onChange={() => setForm((f) => ({ ...f, deliveryMode: mode }))}
+                    type="radio" name="bo-delivery" value={value} checked={checked} disabled={!served}
+                    onChange={() => pickMode(value)}
                     className="sr-only"
                   />
                   <span className="flex min-w-0 items-center gap-1 font-inter text-sm font-bold leading-tight">
                     <Icon size={15} aria-hidden="true" className="shrink-0" />
-                    <span className="truncate">{S.order.deliveryModes[mode]}</span>
+                    <span className="truncate">{S.order.deliveryModes[value]}</span>
                   </span>
-                  {modeFee !== null && (
-                    <span dir="ltr" className={`font-space text-xs font-bold leading-tight ${checked ? 'text-slate-900' : 'text-slate-500'}`}>{formatDa(modeFee)}</span>
-                  )}
+                  {!served
+                    ? <span className="font-inter text-xs leading-tight">{S.order.modeUnavailable}</span>
+                    : modeFee !== null && (
+                      <span dir="ltr" className={`font-space text-xs font-bold leading-tight ${checked ? 'text-slate-900' : 'text-slate-500'}`}>{formatDa(modeFee)}</span>
+                    )}
                 </label>
               );
             })}
           </div>
         </fieldset>
+
+        {/* Au bureau : LE bureau, obligatoire (owner, 2026-12-02) — nom, adresse, commune et le lien
+            vers la carte ; ceux de la commune du client d'abord. Une longue liste (Alger : 14)
+            défile DANS sa boîte, le formulaire ne s'allonge pas. */}
+        {mode === 'desk' && selectedWilaya && (placesLoading || stopdesks.length > 0) && (
+          <fieldset className="min-w-0" aria-describedby="bo-desk-err">
+            <legend className="mb-1 font-inter text-xs font-semibold text-slate-500">{S.order.stopdesk}</legend>
+            {placesLoading ? <p className="font-inter text-sm text-slate-400">…</p> : (
+              <div
+                ref={deskRef} tabIndex={-1}
+                className={`max-h-[232px] space-y-1.5 overflow-y-auto overscroll-contain rounded-xl border p-1.5 outline-none ${shownError('stopdeskCode') ? 'border-rose-400' : 'border-slate-300'}`}
+              >
+                {stopdesks.map((desk) => {
+                  const checked = deskCode === desk.code;
+                  return (
+                    <div key={desk.code} className={`flex items-stretch gap-1 rounded-lg border transition ${checked ? 'border-blue-500 bg-blue-50/60 ring-1 ring-blue-500' : 'border-slate-200 bg-white'}`}>
+                      <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-start gap-2.5 px-2.5 py-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-300">
+                        <input
+                          type="radio" name="bo-desk" value={desk.code} checked={checked} onChange={() => pickDesk(desk.code)}
+                          className="mt-1 h-4 w-4 flex-none accent-blue-600"
+                        />
+                        {/* Le texte du transporteur est FRANÇAIS : lu de gauche à droite, aligné contre le bouton. */}
+                        <span dir="ltr" lang="fr" className="min-w-0 flex-1 text-end font-inter leading-snug">
+                          <span className="block text-base font-bold text-slate-900">{desk.name}</span>
+                          {desk.address && <span className="block text-sm text-slate-600">{desk.address}</span>}
+                          {desk.commune && <span className="block text-xs text-slate-500">{desk.commune}</span>}
+                        </span>
+                      </label>
+                      {desk.map && (
+                        <a
+                          href={desk.map} target="_blank" rel="noopener noreferrer"
+                          className="flex min-h-11 w-16 flex-none flex-col items-center justify-center gap-0.5 rounded-e-lg border-s border-slate-200 px-1 text-center font-inter text-[11px] font-semibold leading-tight text-blue-700 hover:bg-blue-50"
+                        >
+                          <ExternalLink size={14} aria-hidden="true" />
+                          {S.order.map}
+                        </a>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {shownError('stopdeskCode') && <p id="bo-desk-err" className={errCls}>{shownError('stopdeskCode')}</p>}
+          </fieldset>
+        )}
       </div>
 
       {/* Pot de miel : hors écran, hors tabulation, hors lecteur d'écran. */}
