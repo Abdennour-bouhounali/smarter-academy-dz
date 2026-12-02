@@ -8,9 +8,11 @@ use App\Domain\Books\OrderNumber;
 use App\Models\Book;
 use App\Models\BookOrder;
 use App\Models\BookOrderEvent;
+use App\Models\CarrierWilaya;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\Support\CarrierPlacesFixtures;
 use Tests\TestCase;
 
@@ -137,6 +139,72 @@ class BookStoreTest extends TestCase
             ->assertJsonCount(2, 'stopdesks')->assertJsonPath('stopdesks.0.code', '16B')->assertJsonPath('stopdesks.0.address', 'Rue du test')
             ->assertJsonPath('stopdesks.0.map', 'https://www.google.com/maps/search/?api=1&query=Alger%20-%20Bab%20Ezzouar');
         $this->getJson('/api/v1/books/wilayas/99/places')->assertNotFound();
+    }
+
+    public function test_la_livraison_donne_tout_le_formulaire_en_une_reponse(): void
+    {
+        Http::preventStrayRequests();
+        config(['services.ecom_delivery.key' => 'cle', 'services.ecom_delivery.token' => 'jeton']);
+        // Une wilaya jamais relue : ses lieux ne sont PAS lus chez le transporteur ici.
+        CarrierWilaya::create(['id' => 9, 'name' => 'Blida', 'home' => true, 'desk' => true, 'fee_home' => 600, 'fee_desk' => 400]);
+
+        $res = $this->getJson('/api/v1/books/delivery')->assertOk()
+            ->assertHeader('Cache-Control', 'max-age=300, public');
+        $wilayas = collect($res->json('wilayas'));
+        $this->assertSame([1, 9, 16, 31, 50, 56], $wilayas->pluck('id')->all());
+
+        // Les mêmes formes que les deux anciennes réponses.
+        $old = collect($this->getJson('/api/v1/books/wilayas')->json('wilayas'));
+        $this->assertSame($old->all(), $wilayas->map(fn (array $w) => collect($w)->except('places')->all())->all());
+        foreach ([1, 16, 31, 50, 56] as $id) {
+            $this->assertSame($this->getJson("/api/v1/books/wilayas/{$id}/places")->json(), $wilayas->firstWhere('id', $id)['places']);
+        }
+        $this->assertNull($wilayas->firstWhere('id', 9)['places']);
+        Http::assertNothingSent();
+    }
+
+    public function test_la_livraison_porte_un_etag_et_repond_304(): void
+    {
+        $res = $this->getJson('/api/v1/books/delivery')->assertOk();
+        $etag = $res->headers->get('ETag');
+        $this->assertMatchesRegularExpression('/^"[0-9a-f]{32}"$/', $etag);
+
+        $again = $this->withHeaders(['If-None-Match' => $etag])->get('/api/v1/books/delivery')->assertStatus(304);
+        $this->assertSame('', $again->getContent());
+        $this->withHeaders(['If-None-Match' => 'W/'.$etag])->get('/api/v1/books/delivery')->assertStatus(304);
+
+        // Un prix qui change change l'ETag.
+        CarrierWilaya::find(16)->update(['fee_home' => 550]);
+        $this->withHeaders(['If-None-Match' => $etag])->getJson('/api/v1/books/delivery')->assertOk()
+            ->assertJsonPath('wilayas.1.delivery.home', 550);
+    }
+
+    public function test_un_frais_vu_different_du_tarif_n_enregistre_rien(): void
+    {
+        $this->book();
+        $order = fn (array $over) => $this->postJson('/api/v1/books/smart-protocol/orders', $this->orderPayload($over + ['deliveryMode' => 'home']));
+
+        $order(['deliveryFeeSeen' => 450])->assertStatus(409)
+            ->assertExactJson(['code' => 'delivery_fee_changed', 'deliveryFee' => 500, 'total' => 2 * 1400 + 500]);
+        // Une wilaya sans tarif : un frais vu est aussi un changement.
+        $order(['wilaya' => 'Bordj Badji Mokhtar', 'deliveryFeeSeen' => 0])->assertStatus(409)
+            ->assertJsonPath('deliveryFee', null)->assertJsonPath('total', 2800);
+        $this->assertSame(0, BookOrder::count());
+        $this->assertSame(0, BookOrderEvent::count());
+
+        $order(['deliveryFeeSeen' => 500])->assertCreated()->assertJsonPath('deliveryFee', 500);
+        $order(['phone' => '0666123456'])->assertCreated()->assertJsonPath('deliveryFee', 500);
+        $this->assertSame(2, BookOrder::count());
+    }
+
+    public function test_un_frais_vu_different_ne_convertit_pas_le_brouillon(): void
+    {
+        $this->book();
+        $this->draft(['customerName' => 'Sam'])->assertOk();
+
+        $this->postJson('/api/v1/books/smart-protocol/orders', $this->orderPayload(['deliveryMode' => 'desk', 'deliveryFeeSeen' => 250, 'draftToken' => self::TOKEN]))
+            ->assertStatus(409)->assertJsonPath('deliveryFee', 300);
+        $this->assertSame(['incomplete'], BookOrder::pluck('kind')->all());
     }
 
     public function test_le_retrait_au_bureau_exige_un_bureau_de_la_wilaya(): void

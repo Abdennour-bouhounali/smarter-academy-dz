@@ -116,6 +116,8 @@ Route::prefix('v1')->group(function () {
     Route::prefix('books')->group(function () {
         Route::get('/', [BookStoreController::class, 'index']);
         Route::get('/wilayas', [BookStoreController::class, 'wilayas']);
+        // Tout le formulaire (wilayas + communes + bureaux) en UNE réponse, lue à l'ouverture de la page.
+        Route::get('/delivery', [BookStoreController::class, 'delivery']);
         Route::get('/wilayas/{id}/places', [BookStoreController::class, 'places'])->whereNumber('id');
         Route::post('/messages', [BookStoreController::class, 'message'])->middleware('throttle:book-messages');
         Route::get('/{slug}', [BookStoreController::class, 'show']);
