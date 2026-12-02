@@ -16,8 +16,32 @@
  * retours ne sont pas renvoyés à Meta.
  *
  * En local (localhost) rien n'est envoyé, sauf avec `?pixel=1` dans l'URL (test).
+ *
+ * `PageView` PART DU HTML (2026-12-02) : sur la page d'un livre écrite par le build
+ * (vite-plugin-share-pages.js), `earlyPageViewScript` est posé dans le <head> et envoie
+ * `PageView` dès le premier octet, sans attendre le lot d'entrée, le lot de la fiche ni
+ * React. Avant, le pixel ne partait qu'après tout cela : la fiche était à l'écran vers 1 s,
+ * `PageView` plusieurs secondes plus tard, et Meta comptait « page non chargée » tout
+ * visiteur reparti entre les deux (32 % des clics le 2026-12-02). La fiche React ne renvoie
+ * pas ce `PageView` (`trackPageView`) ; `ViewContent` reste envoyé par elle, avec le prix
+ * relu à l'API. Toujours limité aux pages des livres : aucune autre page ne reçoit ce script.
  */
 const META_PIXEL_ID = '29440028942323985';
+const FBEVENTS_URL = 'https://connect.facebook.net/en_US/fbevents.js';
+/** Le drapeau posé par le HTML : le slug dont `PageView` est déjà parti. */
+const EARLY_FLAG = '__SA_PIXEL_PAGEVIEW__';
+
+/**
+ * Le script du <head> de la page d'un livre : charge le pixel et envoie `PageView` tout de
+ * suite. Même règle qu'ici pour localhost. Texte pur (le build l'écrit, rien ne l'exécute ici).
+ */
+export function earlyPageViewScript(slug) {
+  return `(function(w,d){var l=w.location,h=l.hostname;if((h==='localhost'||h==='127.0.0.1')&&!/[?&]pixel=1\\b/.test(l.search))return;`
+    + `if(!w.fbq){var n=w.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!w._fbq)w._fbq=n;`
+    + `n.push=n;n.loaded=true;n.version='2.0';n.queue=[];var t=d.createElement('script');t.async=true;t.src='${FBEVENTS_URL}';`
+    + `d.head.appendChild(t);w.fbq('init','${META_PIXEL_ID}');}`
+    + `w.fbq('track','PageView');w.${EARLY_FLAG}=${JSON.stringify(String(slug)).replace(/</g, '\\u003c')};})(window,document);`;
+}
 
 function allowed() {
   if (typeof window === 'undefined') return false;
@@ -37,7 +61,7 @@ function loadMetaPixel() {
     n.push = n; n.loaded = true; n.version = '2.0'; n.queue = [];
     t = b.createElement(e); t.async = true; t.src = v;
     s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s);
-  }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js'));
+  }(window, document, 'script', FBEVENTS_URL));
   window.fbq('init', META_PIXEL_ID);
 }
 
@@ -47,6 +71,20 @@ export function trackPixel(event, params, eventId) {
   if (!window.fbq) return;
   if (eventId) window.fbq('track', event, params, { eventID: eventId });
   else window.fbq('track', event, params);
+}
+
+/**
+ * `PageView` de la fiche d'un livre — une seule fois par arrivée : si le HTML du build l'a
+ * déjà envoyé pour CE livre (`earlyPageViewScript`), rien ne repart. Le drapeau est consommé :
+ * revenir sur la fiche par la navigation interne envoie un nouveau `PageView`.
+ */
+export function trackPageView(slug) {
+  if (typeof window !== 'undefined' && window[EARLY_FLAG]) {
+    const early = window[EARLY_FLAG];
+    window[EARLY_FLAG] = null;
+    if (early === slug) return;
+  }
+  trackPixel('PageView');
 }
 
 /**

@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { earlyPageViewScript } from './src/features/books/metaPixel.js';
 
 const SITE = 'https://smarter-academy.com';
 
@@ -39,6 +40,15 @@ const escapeHtml = (value) => String(value ?? '').replace(/&/g, '&amp;').replace
 
 /** Le slug d'une carte de LIVRE (`/books/<slug>`), sinon null. */
 export const bookSlugOf = (card) => card.path.match(/^\/books\/([^/]+)$/)?.[1] ?? null;
+
+/**
+ * Le Meta Pixel dans le <head> de la page d'un LIVRE, et d'elle seule (2026-12-02) : `PageView`
+ * part au premier octet au lieu d'attendre React (metaPixel.js › earlyPageViewScript). Posé en
+ * TÊTE du <head> : le script de Meta se télécharge en même temps que la feuille de style.
+ */
+export function withEarlyPixel(html, slug) {
+  return html.replace(/<head>/, `<head>\n  <script>${earlyPageViewScript(slug)}</script>`);
+}
 
 /**
  * LE PREMIER ÉCRAN DE LA FICHE, EN HTML (2026-10-17).
@@ -104,7 +114,7 @@ export function renderBookPage(html, { card, book, heroHtml, preloadChunks = [] 
     ...preloadChunks.map((file) => `<link rel="modulepreload" crossorigin href="/${escapeHtml(file)}" />`),
     `<script>window.__SA_BOOK_SNAPSHOT__=${json};</script>`,
   ].filter(Boolean).join('\n  ');
-  let out = renderSharePage(html, card).replace('</head>', `  ${head}\n</head>`);
+  let out = withEarlyPixel(renderSharePage(html, card), book.slug).replace('</head>', `  ${head}\n</head>`);
   // L'écran d'attente de l'application (spinner + « جارٍ تحميل ») n'a rien à faire ici.
   return replaceRoot(out, `<div id="root"></div>\n  ${renderBookShell(heroHtml)}`);
 }
@@ -196,7 +206,9 @@ export default function sharePages({ cards }) {
         const book = slug ? await fetchBook(apiUrl, slug) : null;
         if (slug && !book) this.warn(`page de ${card.path} : API injoignable (${apiUrl ?? 'VITE_API_URL absent'}) — page de partage sans premier écran.`);
         if (book && !renderHero) renderHero = await loadHeroRenderer(projectRoot);
-        writeFileSync(file, book ? renderBookPage(base, { card, book, heroHtml: renderHero(book), preloadChunks: bookChunks }) : renderSharePage(base, card));
+        const page = book ? renderBookPage(base, { card, book, heroHtml: renderHero(book), preloadChunks: bookChunks }) : renderSharePage(base, card);
+        // Un livre dont l'API n'a pas répondu au build garde quand même son `PageView` précoce.
+        writeFileSync(file, slug && !book ? withEarlyPixel(page, slug) : page);
       }
       const htaccess = join(root, '.htaccess');
       const rules = readFileSync(publicDir ? join(publicDir, '.htaccess') : htaccess, 'utf8');

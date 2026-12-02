@@ -556,6 +556,19 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
   Domaine vérifié chez Meta par `<meta name="facebook-domain-verification">` dans `apps/web/index.html`
   (HTML statique : le robot de Meta n'exécute pas React ; reprise par les pages de partage du build).
   Vérifié en production le 2026-11-13 : `PageView` et `ViewContent` reçus par le Pixel.
+  **`PageView` part du HTML de la fiche, pas de React (2026-12-02).** Meta signalait « 32 % des clics ne chargent pas
+  la page ». Mesuré sur 14 jours : 333 clics, 230 « vues de page de destination » (69 %), mais 256 `ViewContent`
+  (77 %) — et le pixel ne partait qu'après le lot d'entrée (199 Ko compressés), le lot de la fiche, le montage de React
+  puis le téléchargement de `fbevents.js` (99 Ko), alors que la fiche est à l'écran vers 1 s : tout visiteur reparti
+  entre les deux était compté « page non chargée ». Le build écrit donc en TÊTE du `<head>` de la page de chaque livre
+  (`vite-plugin-share-pages.js › withEarlyPixel`, texte du script : `metaPixel.js › earlyPageViewScript`) un script qui
+  charge le pixel et envoie `PageView` au premier octet, et pose `window.__SA_PIXEL_PAGEVIEW__ = <slug>` ;
+  `BookDetailPage` passe par `trackPageView(slug)`, qui ne renvoie pas ce `PageView` (drapeau consommé : un retour sur
+  la fiche par la navigation interne en envoie un nouveau). `ViewContent` reste envoyé par React, avec le prix relu à
+  l'API. Même règle pour `localhost`. **Seules les pages `/books/<slug>` portent ce script** — ni `/books`, ni
+  `index.html` (testé) : la promesse « jardin clos » est inchangée. Un écart de 15 à 25 % reste normal sur mobile
+  (clics accidentels, navigateur intégré fermé aussitôt) ; le placement Audience Network (17 % des clics, la moitié
+  seulement chargeait la page) est à exclure dans les ensembles de publicités.
 - **Formulaire de commande (refonte du 2026-11-13, après un relevé de 7 pages COD algériennes
   + 2 internationales et un conseil à 5 voix)** — `OrderForm.jsx` :
   - **le formulaire ENTIER tient sur un écran de téléphone, sans défiler (2026-11-26)** : mesuré
@@ -687,6 +700,8 @@ plugin lit le livre à l'API (`VITE_API_URL`, délai 8 s) pendant le build et é
   l'API, puis se met à jour — prix compris — si le livre a changé depuis le build) ;
 - `<link rel="preload">` de l'image et `<link rel="modulepreload">` du lot `BookDetailPage` et
   de ses imports.
+- le Meta Pixel et son `PageView`, en tête du `<head>` (2026-12-02, §4 « Meta Pixel ») — aussi quand l'API n'a pas
+  répondu au build.
 `BookDetailPage` retire le calque (`removeStaticBookShell`) une fois la vraie fiche montée :
 jamais d'écran blanc. **« هذا الكتاب غير موجود » n'apparaît que sur un 404** : un échec de la
 relecture (réseau, 429, 500, CORS) laisse la fiche déjà affichée (2026-10-20 — sur
