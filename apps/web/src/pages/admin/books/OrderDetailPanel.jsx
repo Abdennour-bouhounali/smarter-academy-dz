@@ -13,7 +13,7 @@ import { S, formatDa } from '../../../features/books/strings';
 import { DELIVERY_MODES } from '../../../features/books/delivery';
 import { Pill, PAYMENT_TONES, CallStatusSelect, DeliveryPill, CopyPhone, deliveryKey } from './orderUi';
 import { missingFields, shown } from './orderScope';
-import IncompleteOrderCard from './IncompleteOrderCard';
+import CustomerEditCard from './CustomerEditCard';
 import CarrierCard from './CarrierCard';
 
 const A = S.admin;
@@ -140,14 +140,9 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
         </AdminCard>
       </div>
 
-      {/* 1bis. Une ligne incomplète : la compléter au téléphone ; complète, elle devient une commande. */}
-      {incomplete && (
-        <IncompleteOrderCard
-          order={o}
-          busy={busy}
-          onSave={(patch) => run(() => updateBookOrder(token, o.id, patch))}
-        />
-      )}
+      {/* 1bis. Le client, corrigeable à tout moment (ouvert sur une ligne incomplète : la compléter
+          au téléphone ; complète, elle devient une commande — replié sur une commande). */}
+      <CustomerEditCard order={o} busy={busy} onSave={(patch) => run(() => updateBookOrder(token, o.id, patch))} />
 
       {/* 1ter. Le transporteur : envoyer la commande confirmée en un clic, puis suivre son colis. */}
       <CarrierCard order={o} token={token} busy={busy} run={run} />
@@ -235,7 +230,7 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
                   {['status', 'call_status', 'delivery_status'].includes(e.type) && <span dir="ltr" lang="fr">{eventValue(e.type, e.from)} → {eventValue(e.type, e.to)}</span>}
                   {e.type === 'created' && <span dir="ltr" lang="fr">{eventValue(e.type, e.to)}</span>}
                   {e.type === 'kind' && <span dir="ltr" lang="fr">{eventValue(e.type, e.from)} → {eventValue(e.type, e.to)}</span>}
-                  {['customer_name', 'wilaya', 'commune', 'quantity'].includes(e.type) && <span>{shown(e.from)} ← {shown(e.to)}</span>}
+                  {['customer_name', 'phone', 'wilaya', 'commune', 'address', 'quantity'].includes(e.type) && <span>{shown(e.from)} ← {shown(e.to)}</span>}
                   {e.type === 'delivery_mode' && (A.deliveryModes[e.to] ?? '—')}
                   {['payment', 'refund', 'delivery_fee'].includes(e.type) && (e.to ? formatDa(e.to) : A.deliveryUnset)}
                   {e.type === 'auto_payment' && formatDa(e.to)}

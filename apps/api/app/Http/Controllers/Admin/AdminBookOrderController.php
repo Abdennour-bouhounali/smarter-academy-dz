@@ -8,6 +8,7 @@ use App\Domain\Books\DeliveryFees;
 use App\Domain\Books\DeliveryPayment;
 use App\Domain\Books\OrderNumber;
 use App\Domain\Books\Wilayas;
+use App\Http\Controllers\BookStoreController;
 use App\Http\Controllers\Controller;
 use App\Models\Book;
 use App\Models\BookOrder;
@@ -30,8 +31,17 @@ use Illuminate\Validation\ValidationException;
  */
 class AdminBookOrderController extends Controller
 {
-    /** Ce que l'administration complète sur une ligne incomplète : clé de l'API => colonne. */
-    private const COLUMNS = ['customerName' => 'customer_name', 'wilaya' => 'wilaya', 'commune' => 'commune', 'quantity' => 'quantity'];
+    /**
+     * Les informations du client que l'administration corrige À TOUT MOMENT (owner, 2026-12-02 :
+     * « always edit ») — une ligne incomplète comme une commande : clé de l'API => colonne.
+     */
+    private const COLUMNS = [
+        'customerName' => 'customer_name', 'phone' => 'phone', 'wilaya' => 'wilaya', 'commune' => 'commune',
+        'address' => 'address', 'quantity' => 'quantity',
+    ];
+
+    /** Ce qu'une COMMANDE ne peut pas perdre (une ligne incomplète, si). */
+    private const REQUIRED_ON_ORDER = ['customerName', 'phone', 'wilaya', 'commune'];
 
     public function __construct(private ActivityLogger $logger) {}
 
@@ -203,16 +213,24 @@ class AdminBookOrderController extends Controller
             'deliveryFee' => 'nullable|integer|min:0|max:100000',
             'deliveryMode' => ['nullable', Rule::in(DeliveryFees::MODES)],
             'adminNote' => 'nullable|string|max:2000',
-            // Une ligne INCOMPLÈTE seulement : l'administration la complète au rappel.
+            // Le client — corrigeable sur toute ligne (incomplète : on la complète au rappel).
             'customerName' => 'sometimes|nullable|string|max:150',
+            'phone' => ['sometimes', 'required', 'string', 'max:30', 'regex:'.BookStoreController::PHONE],
+            'address' => 'sometimes|nullable|string|max:500',
             'wilaya' => ['sometimes', 'nullable', 'string', Rule::in(Wilayas::labels())],
             'commune' => 'sometimes|nullable|string|max:120',
             'quantity' => 'sometimes|required|integer|min:1|max:10',
         ]);
         $order = $this->find($id);
         $customer = array_intersect_key($data, self::COLUMNS);
-        if ($customer !== [] && ! $order->isIncomplete()) {
-            throw ValidationException::withMessages(['kind' => ['Seule une commande incomplète se complète ici.']]);
+        if (isset($customer['phone'])) {
+            $customer['phone'] = BookStoreController::normalizePhone($customer['phone']);
+        }
+        if (! $order->isIncomplete()) {
+            $emptied = array_filter(self::REQUIRED_ON_ORDER, fn ($key) => array_key_exists($key, $customer) && blank($customer[$key]));
+            if ($emptied !== []) {
+                throw ValidationException::withMessages(array_fill_keys($emptied, ['Une commande garde ce champ.']));
+            }
         }
 
         DB::transaction(function () use ($order, $data, $customer, $request) {
@@ -224,7 +242,7 @@ class AdminBookOrderController extends Controller
                     $order->{$column} = $value;
                 }
             }
-            // Pas encore une commande : une wilaya complétée prend le tarif, sauf frais saisi à côté.
+            // Une wilaya changée (ou complétée) prend son tarif, sauf frais saisi à côté.
             if ($order->isDirty('wilaya') && ! array_key_exists('deliveryFee', $data) && $order->delivery_mode) {
                 $fee = $order->wilaya ? DeliveryFees::fee($order->wilaya, $order->delivery_mode) : null;
                 if ($fee !== $order->delivery_fee) {

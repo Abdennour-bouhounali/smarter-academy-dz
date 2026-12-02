@@ -140,9 +140,13 @@ Un visiteur qui remplit le formulaire SANS l'envoyer laisse une ligne `kind = in
   incomplètes de ce livre et de ce numéro sont supprimées. Notification et réponse inchangées.
 - **Administration (refaite le 2026-11-29, owner : « exactement comme les autres »)** : une ligne
   incomplète vit à DEUX endroits (§4) — DANS la liste des commandes, mêlée aux autres, ET sur sa page
-  « الطلبات غير المكتملة » —, avec les mêmes colonnes, les mêmes états et la même fiche. `PATCH /admin/book-orders/{id}` accepte en plus, pour une ligne incomplète SEULEMENT (422
-  sinon), `customerName`, `wilaya` (de la liste), `commune`, `quantity` (1–10), chaque changement dans
-  l'historique ; une wilaya complétée prend le tarif si le mode est connu. **Plus d'étape « convertir »**
+  « الطلبات غير المكتملة » —, avec les mêmes colonnes, les mêmes états et la même fiche. `PATCH /admin/book-orders/{id}` accepte en plus, sur TOUTE ligne — incomplète ou
+  commande, à tout moment (owner, 2026-12-02 : « the admin or library admin could always edit the informations of the
+  client ») —, `customerName`, `phone` (même règle `PHONE` que le formulaire, normalisé), `wilaya` (de la liste),
+  `commune`, `address`, `quantity` (1–10), chaque changement dans l'historique ; une wilaya changée ou complétée prend
+  son tarif si le mode est connu (sauf `deliveryFee` envoyé à côté). Une COMMANDE ne perd ni nom, ni téléphone, ni
+  wilaya, ni commune (422 sur le champ vidé) ; son prix unitaire reste figé. Un colis déjà chez le transporteur n'est
+  PAS modifié chez lui (l'écran le dit). **Plus d'étape « convertir »**
   (route `…/convert` supprimée) : la sauvegarde de ces champs qui rend nom, wilaya ET commune présents
   fait de la ligne une COMMANDE, toute seule — prix unitaire figé au prix en vigueur, événement `kind`,
   journal `book_order.converted`. Même chose si l'on expédie (`deliveryStatus` non nul) une ligne déjà
@@ -313,9 +317,9 @@ condition d'état : la page des lignes incomplètes) — les DEUX genres dans ch
 TOUTES les commandes `kind=order` (terminées comprises, incomplètes exclues), plus
 `expectedBooksRevenue` / `deliveredBooksRevenue` (prix × quantité, sans livraison, sur les mêmes
 commandes que `expectedRevenue` / `deliveredRevenue`) et `incompleteOrders` (le nombre de lignes
-incomplètes, à part) ;
-fiche (avec `kind`), `PATCH` livraison (frais, mode)/note (+ nom, wilaya, commune, quantité d'une
-ligne incomplète), `PATCH …/status` (`{ callStatus?, deliveryStatus? }`,
+incomplètes, à part) ; `book-analytics` (§6quinquies) ;
+fiche (avec `kind`), `PATCH` livraison (frais, mode)/note (+ nom, téléphone, wilaya, commune, adresse, quantité de
+toute ligne), `PATCH …/status` (`{ callStatus?, deliveryStatus? }`,
 libres ; un colis refusé sur une ligne incomplète à qui il manque nom, wilaya ou commune), `POST …/payments`,
 `DELETE` ; le colis chez le transporteur : `GET|POST|DELETE …/{id}/carrier`, `POST …/{id}/carrier/ready`,
 `POST …/{id}/carrier/sync`, `POST book-orders/carrier/sync` — §2septies), `book-order-payments/{id}` (DELETE ; 422 pour la ligne automatique, §2quinquies), `book-messages` (liste, PATCH
@@ -372,9 +376,11 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
     des chiffres — / « المكتملة فقط »), une corbeille sur la ligne (suppression définitive, une
     confirmation). Expédier une ligne à qui il manque nom, wilaya ou commune est refusé à l'écran
     (« لا يُشحن طرد قبل إكمال الاسم والولاية والبلدية. ») et par le serveur. La fiche est la même que
-    pour une commande (paiements compris) plus la carte « إتمام الطلب » (`IncompleteOrderCard.jsx` :
-    nom, wilaya de la liste du formulaire public, commune, quantité, « حفظ » ; elle dit ce qui manque,
-    ou que la sauvegarde en fera une commande) ;
+    pour une commande (paiements compris) plus la carte « إتمام الطلب » (`CustomerEditCard.jsx` :
+    nom, téléphone, quantité, wilaya de la liste du formulaire public, commune, adresse, « حفظ » ; elle dit ce qui
+    manque, ou que la sauvegarde en fera une commande). Sur une commande, la MÊME carte est repliée sous
+    « تعديل معلومات الزبون » (2026-12-02) : n'envoie que les champs changés, refuse d'enregistrer un champ obligatoire
+    vide, et avertit quand le colis est déjà chez le transporteur ;
   - cartes de chiffres : « Livres attendus (hors livraison) » (et « Livrés : … » en détail) à côté
     de « CA attendu » ; « Incomplètes (non envoyées) » compte les lignes incomplètes à part.
 - **Le tableau de bord de la librairie sur TÉLÉPHONE (2026-11-30, owner : « very responsive,
@@ -707,7 +713,50 @@ de bord qui l'ont activée — même site fermé. Un événement = un **sujet** 
   textes sans donnée personnelle, comptes suspendus exclus, désabonnement, expirés, sans clés).
   Vérifié le 2026-11-13 : un vrai envoi chiffré et signé reçu par un récepteur local (201).
 
+## 6quinquies. « تحليل المبيعات » — la page d'analyse (2026-12-02)
+
+Owner : « add a new page in the book selling space that give us the analysis: per day, price of the book when it was
+1000 how many books we sell, 1200 how many, which wilaya… the best page that help us take the best decisions ».
+
+- **Page** `/admin/livres/analyse` (`pages/admin/books/BookAnalysis.jsx`, lien « تحليل المبيعات » de la section
+  « الكتب », administrateur ET « مسيّر المكتبة »). **API** `GET /admin/book-analytics` (`can:books`, lecture seule ;
+  `AdminBookAnalyticsController` → `App\Domain\Books\SalesAnalytics`) : `bookId?`, `from?` / `to?` (jours `YYYY-MM-DD`),
+  `all=1` (depuis la première ligne) ; sans paramètre, les 30 derniers jours ; 731 jours au plus.
+- **Définitions (une seule source : `SalesAnalytics`)** :
+  - une commande (`kind=order`) est comptée **au jour où elle a été passée** ; une ligne incomplète n'entre que dans
+    les « formulaires commencés » (`drafts`, `formConversion` = commandes / (commandes + incomplètes)) ;
+  - jours et heures sont ceux de **l'Algérie** (`Africa/Algiers`) — la base stocke en UTC ;
+  - l'**issue** : `delivered` | `returned` | `cancelled` (annulée à l'appel, sans colis) | `pending` ;
+    **taux de réussite** = livrées / (livrées + retournées + annulées) ; **taux de retour** = retournées /
+    (livrées + retournées) ; les montants sont ceux des LIVRES (prix × quantité, sans livraison) ;
+  - **le prix** : celui figé sur la commande ; les jours passés à ce prix viennent de `book_prices` (§2ter), coupés
+    à la période et à maintenant. **On compare des commandes PAR JOUR, jamais des totaux** ;
+    `expectedBooksRevenuePerDay` = exemplaires/jour × prix × taux de réussite (1 s'il n'est pas encore connu).
+- **Ce que la réponse porte** : `summary`, `daily` (une ligne par jour), `prices` (une ligne par livre et par prix),
+  `priceChanges` (repères du graphique), `wilayas`, `weekdays` (total et moyenne par jour de ce type), `hours`,
+  `modes` (domicile / bureau), `quantities` (1, 2, 3, 4+), `funnel` (formulaire commencé → commandé → confirmé →
+  expédié → livré), `calls`.
+- **L'écran, de haut en bas** : filtres (livre, 7 / 30 / 90 jours / depuis le début, dates) ; **« ما الذي تقوله
+  الأرقام »** ; huit tuiles ; le graphique jour par jour (commandes / exemplaires / valeur des livres, un trait
+  pointillé à chaque changement de prix) ; le tableau des prix ; l'entonnoir et les quantités ; le tableau des wilayas
+  (triable, 12 premières puis « عرض كل الولايات ») ; jours de la semaine (la semaine commence le samedi) et heures ;
+  le mode de livraison. Les axes du temps restent LTR (comme `analytics/Platform.jsx`) ; les barres de catégories
+  sont en HTML et suivent le RTL. Une seule teinte (bleu) : un graphique = une série.
+- **Les conclusions** (`analysisInsights.js`, logique pure, testée) ne s'écrivent **que si l'échantillon les porte**
+  (`MIN` : 20 commandes et 5 jours par prix pour comparer deux prix, 10 issues connues pour un taux, 5 colis pour
+  juger une wilaya ou un mode, 20 commandes pour les jours / heures / quantités) ; sous le seuil la page se tait ou
+  dit « غير موثوقة بعد », et le tableau des prix marque « عيّنة صغيرة ». Ajouter une conclusion : une règle dans
+  `buildInsights`, sa phrase dans `strings.js › admin.analysis.insights`, un cas dans le test.
+- **Limites connues** : la dépense publicitaire n'est PAS connue de la plateforme — une comparaison de prix ne vaut
+  que si l'annonce était comparable sur les deux périodes (la page le dit) ; aucun coût (impression, retours) n'est
+  saisi, donc aucune marge n'est calculée. Regardé à 1366 × 768 et à 390 × 800 avec une API simulée (données
+  synthétiques) ; **pas regardé avec les vraies commandes**.
+
 ## 7. Tests
+
+`apps/api/tests/Feature/BookAnalyticsTest.php` (§6quinquies : prix comparés par jour, jours et heures algériens,
+incomplètes à part, `all=1`, accès refusé hors `can:books`) ; `apps/web/src/pages/admin/books/analysisInsights.test.js`
+(les conclusions et leurs seuils) ; la correction du client d'une commande à tout moment est dans `BookStoreTest`.
 
 `apps/api/tests/Feature/BookStoreTest.php` (vitrine, prix figé, validation,
 pot de miel, états, livraison — frais par wilaya et par mode, frais du client ignoré,

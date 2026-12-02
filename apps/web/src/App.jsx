@@ -72,6 +72,7 @@ const BookDetailPage = lazy(() => {
 const AdminBookOrders = lazy(() => import('./pages/admin/books/BookOrders'));
 const AdminBookOrderDetail = lazy(() => import('./pages/admin/books/BookOrderDetail'));
 const AdminBookCatalog = lazy(() => import('./pages/admin/books/BookCatalog'));
+const AdminBookAnalysis = lazy(() => import('./pages/admin/books/BookAnalysis'));
 const AdminBookMessages = lazy(() => import('./pages/admin/books/BookMessages'));
 const AdminBookManagers = lazy(() => import('./pages/admin/books/BookManagers'));
 // Les ENSEIGNANTS, leurs CLASSES et les OFFRES — le modèle commercial
@@ -403,6 +404,7 @@ function AppRoutes() {
           <Route path="livres/livrees" element={<Navigate to="/admin/livres/terminees?deliveryStatus=delivered" replace />} />
           <Route path="livres/retours" element={<Navigate to="/admin/livres/terminees?deliveryStatus=returned" replace />} />
           <Route path="livres/messages" element={<AdminBookMessages />} />
+          <Route path="livres/analyse" element={<AdminBookAnalysis />} />
         </Route>
       </Route>
 
