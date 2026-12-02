@@ -394,10 +394,12 @@ export default function OrderForm({ book }) {
       </div>
 
       <div className="grid gap-2 sm:gap-4">
-        <div className="grid grid-cols-2 gap-2 sm:gap-4">
+        {/* Téléphone et nom sur TOUTE la largeur, l'un sous l'autre, à toutes les tailles : côte à côte, un
+            numéro de dix chiffres et un nom complet étaient COUPÉS dans leur champ (owner, 2026-12-03, sur la
+            page en ligne — à 360 px, et encore dans la demi-page d'un ordinateur). */}
+        <div className="grid gap-2 sm:gap-4">
           {/* LE TÉLÉPHONE D'ABORD (owner, 2026-12-02) : dès qu'il est valide, ce qui est tapé est gardé
-              (commande incomplète) — un visiteur qui s'arrête là laisse un numéro à rappeler. Le nom est À CÔTÉ,
-              même à 360 px (maquette de l'owner) : deux lignes de champs au lieu de trois. */}
+              (commande incomplète) — un visiteur qui s'arrête là laisse un numéro à rappeler. */}
           <div>
             <div className="relative">
               <Phone size={17} aria-hidden="true" className={fieldIcon} />

@@ -66,7 +66,7 @@ export default function BookHero({ book, LinkComponent = 'a', order = null }) {
 
         {/* `#order` : là où mènent tous les boutons « اطلب نسختك » de la page. */}
         <div id="order" className="scroll-mt-[66px] sm:scroll-mt-20 md:col-start-2 md:row-span-2 md:row-start-1">
-          {order ?? <div aria-hidden="true" className="h-[785px] animate-pulse md:h-[851px] rounded-3xl border border-slate-200 bg-white" />}
+          {order ?? <div aria-hidden="true" className="h-[843px] animate-pulse md:h-[917px] rounded-3xl border border-slate-200 bg-white" />}
         </div>
 
         <div className="flex flex-col items-start px-2 pt-2 sm:px-0 md:col-start-1 md:row-start-2 md:pt-0">

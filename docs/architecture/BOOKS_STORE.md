@@ -549,7 +549,7 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
     un bouton « اطلب نسختك » qui REMONTE au formulaire, les trois garanties. Dès `md` : image + texte d'un côté, le
     formulaire de l'autre, sur le même écran (le bouton du texte est alors caché).
   - `BookHero` reste PUR (il est rendu au build, §6bis) : le build n'a pas de formulaire et pose à sa place une boîte de
-    la même hauteur (785 px, 851 px dès `md` — la hauteur MESURÉE du formulaire ; à revoir si le formulaire change de
+    la même hauteur (843 px, 917 px dès `md` — la hauteur MESURÉE du formulaire ; à revoir si le formulaire change de
     hauteur), pour que le texte ne saute pas quand React arrive.
   - **Le formulaire** (`OrderForm`) : **le numéro de téléphone est son PREMIER champ**, le nom ensuite (un visiteur qui
     s'arrête après le téléphone laisse une commande incomplète à rappeler, §2quater) ; son en-tête s'affiche à toutes
@@ -574,8 +574,10 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
       fiche (`content.stats` : un sur téléphone, deux dès `sm`) à droite, l'image à gauche (132 px sur téléphone). Le
       bloc de texte sous le formulaire ne répète plus le titre ni le sous-titre.
     - **Le formulaire** : un en-tête en deux moitiés bord à bord comme deux onglets (« نموذج الطلب » souligné de bleu /
-      « الدفع عند الاستلام » et son bouclier vert) ; **téléphone et nom côte à côte**, même à 360 px, chacun avec son
-      icône bleue ; wilaya et commune ; le mode de livraison en **deux cartes à bouton radio** qui disent chacune son
+      « الدفع عند الاستلام » et son bouclier vert) ; **téléphone puis nom, chacun sur TOUTE la largeur**, avec son
+      icône bleue (côte à côte comme sur la maquette, un numéro de dix chiffres et un nom complet étaient COUPÉS dans
+      leur champ — owner, 2026-12-03, vu sur la page en ligne ; mesuré depuis : « +213 0552 18 89 23 » entier à 320,
+      360, 800 et 1366 px de large) ; wilaya et commune ; le mode de livraison en **deux cartes à bouton radio** qui disent chacune son
       frais (après la wilaya, qui fixe les frais) ; un bandeau bleu clair « عدد النسخ | filet | المجموع عند الاستلام » ;
       le bouton « أرسل الطلب » avec un panier et une flèche ; **trois garanties sous le bouton** (`S.detail.trustShort`).
       Les trois étapes de l'en-tête (`stepsShort`) et la note d'appel (`callNote`) sont supprimées : les garanties les
@@ -589,8 +591,8 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
       the desk not the home ») et sa carte vient en premier (`FORM_MODES`) ; une wilaya sans bureau retombe sur le
       domicile (`resolveMode`), un brouillon repris garde son mode. **Conséquence mesurée** : au bureau, le choix du
       bureau est obligatoire et sa liste s'ouvre d'office (Alger, présélectionnée : 14 bureaux) — à 360×740 le bas du
-      bouton « أرسل الطلب » passe de 640 px à 904 px, SOUS le premier écran ; à 1366×768 de 580 px à 852 px. Avec le
-      domicile choisi, le formulaire entier tient sur le premier écran aux deux tailles. `SearchSelect` (wilaya, commune) a pris le même fond et le même arrondi — il
+      bouton « أرسل الطلب » est SOUS le premier écran (formulaire de 843 px) ; à 1366×768 aussi (917 px). Avec le
+      domicile choisi, le bas du bouton est à 698 px à 360×740 et à 646 px à 1366×768. `SearchSelect` (wilaya, commune) a pris le même fond et le même arrondi — il
       sert aussi la fiche client de l'administration (`CustomerEditCard`).
   - **La suite de la page** (structure donnée par l'owner : problème → solution → bénéfices → mode d'emploi → contenu →
     preuve → FAQ) : « هل هذا الكتاب لك؟ » (`forWho`) → « لماذا هذا الكتاب؟ » (`highlights`) → étapes SMART (terminées
