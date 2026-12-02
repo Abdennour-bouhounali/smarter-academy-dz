@@ -391,11 +391,21 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
     des chiffres — / « المكتملة فقط »), une corbeille sur la ligne (suppression définitive, une
     confirmation). Expédier une ligne à qui il manque nom, wilaya ou commune est refusé à l'écran
     (« لا يُشحن طرد قبل إكمال الاسم والولاية والبلدية. ») et par le serveur. La fiche est la même que
-    pour une commande (paiements compris) plus la carte « إتمام الطلب » (`CustomerEditCard.jsx` :
-    nom, téléphone, quantité, wilaya de la liste du formulaire public, commune, adresse, « حفظ » ; elle dit ce qui
-    manque, ou que la sauvegarde en fera une commande). Sur une commande, la MÊME carte est repliée sous
-    « تعديل معلومات الزبون » (2026-12-02) : n'envoie que les champs changés, refuse d'enregistrer un champ obligatoire
-    vide, et avertit quand le colis est déjà chez le transporteur ;
+    pour une commande (paiements compris) plus la carte « إتمام الطلب » (`CustomerEditCard.jsx`), ouverte ; elle dit ce qui
+    manque, ou que la sauvegarde en fera une commande. **Sur une commande : un bouton « تعديل » DANS la carte du
+    client**, qui ouvre la feuille « تعديل معلومات الزبون » ;
+  - **le formulaire du client est TÉLÉPHONE D'ABORD (owner, 2026-12-02 : « easy and mobile first »)** — le même pour
+    la carte et la feuille : une colonne sous `sm` (deux au-delà), champs de 50 px et texte de 16 px (iOS ne zoome
+    pas), clavier téléphonique pour le numéro, **wilaya et commune par les listes à chercher du formulaire public**
+    (`SearchSelect` : numéro, nom, ou le nom d'une commune qui trouve sa wilaya ; changer de wilaya fait rechoisir la
+    commune ; une valeur déjà enregistrée hors de la liste reste choisie), quantité au pouce (− / +, 1–10), l'erreur
+    en arabe SOUS son champ avant d'enregistrer, et « سعر التوصيل الجديد » / « المجموع الجديد » dès que la wilaya ou
+    la quantité change. Sous `sm` la feuille est PLEIN ÉCRAN, en-tête et « حفظ التعديلات » fixes
+    (`components/admin/ui/Modal.jsx › sheet`, réutilisable : un formulaire d'administration rempli au pouce) ; à
+    partir de `sm`, une boîte de dialogue. Les règles (ce qu'une commande ne peut pas perdre, ce qui part dans le
+    PATCH : seulement les champs changés ; une ligne incomplète envoie tout) sont dans `customerEdit.js`, testé.
+    Deux boîtes empilées (fiche ouverte depuis la liste, puis la feuille) : Échap ne ferme que celle du dessus.
+    Regardé et joué à 390 × 800 et 1366 × 768 avec une API simulée ; pas essayé sur un vrai téléphone ;
   - cartes de chiffres : « Livres attendus (hors livraison) » (et « Livrés : … » en détail) à côté
     de « CA attendu » ; « Incomplètes (non envoyées) » compte les lignes incomplètes à part.
 - **Le tableau de bord de la librairie sur TÉLÉPHONE (2026-11-30, owner : « very responsive,
