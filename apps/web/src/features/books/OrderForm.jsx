@@ -18,7 +18,10 @@ const errCls = 'mt-1 font-inter text-xs font-medium text-rose-600';
 // `wilayaId` : le numéro de la wilaya CHEZ LE TRANSPORTEUR ; `commune` et `stopdeskCode` : ses noms et codes (2026-12-02).
 const EMPTY = { customerName: '', phone: '', email: '', wilayaId: '', commune: '', stopdeskCode: '', customerNote: '', quantity: 1, deliveryMode: 'home', website: '' };
 // Le formulaire neuf : son jeton (commande incomplète, BOOKS_STORE.md §4) voyage avec le brouillon.
-const fresh = () => ({ ...EMPTY, draftToken: newDraftToken() });
+// Alger (16 chez le transporteur) est choisie d'avance dans un formulaire NEUF (owner, 2026-12-02 : « most orders came
+// from there ») ; le client la change comme avant, et un brouillon repris garde SA wilaya. La commune reste à choisir.
+const DEFAULT_WILAYA_ID = 16;
+const fresh = () => ({ ...EMPTY, wilayaId: DEFAULT_WILAYA_ID, draftToken: newDraftToken() });
 // Le brouillon part au serveur ~1,5 s après la dernière frappe (et à la fermeture de la page).
 const DRAFT_DELAY = 1500;
 // Un champ refusé par le serveur (422) → [le champ du formulaire, la clé de SON message arabe].

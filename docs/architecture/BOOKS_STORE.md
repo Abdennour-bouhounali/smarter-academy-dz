@@ -576,6 +576,9 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
   - **wilaya, commune, bureau : les listes DU TRANSPORTEUR, en français (owner, 2026-12-02 — §2octies)** ; plus
     aucune liste dans le code (`dzCommunes.json`, son script et la recherche d'une wilaya par une commune ont
     disparu). Les règles pures sont dans `features/books/places.js` (testé) :
+    - **Alger (16) est choisie d'avance dans un formulaire NEUF** (owner, 2026-12-02 : « most orders came from there » ;
+      `DEFAULT_WILAYA_ID` dans `OrderForm.jsx`) : le client la change comme avant, un brouillon repris garde la
+      sienne, la commune reste à choisir.
     - **wilaya** : `SearchSelect.jsx`, numérotée (« 16 Alger »), de `GET /books/wilayas`, cherchée par numéro
       (16, ١٦) ou par nom (`dzSearch.js`, accents ignorés) ;
     - **commune** : inactive tant qu'aucune wilaya n'est choisie, puis les communes de CETTE wilaya
