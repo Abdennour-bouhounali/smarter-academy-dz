@@ -16,8 +16,12 @@ import { X } from 'lucide-react';
  * `position: fixed`, et la boîte se centre dans la carte au lieu de l'écran,
  * son fond gris ne couvrant que la carte. Sa hauteur est bornée à l'écran :
  * l'en-tête et le pied restent visibles, seul le contenu défile.
+ *
+ * `sheet` (téléphone d'abord) : sous `sm` la boîte est une FEUILLE plein écran — en-tête et
+ * pied fixes, bouton fermer de 44 px, marge de l'encoche — ; à partir de `sm`, la boîte habituelle.
+ * Pour un formulaire que l'on remplit au pouce (la fiche du client d'une commande).
  */
-export default function Modal({ open, onClose, title, children, footer, size = 'md', closeLabel }) {
+export default function Modal({ open, onClose, title, children, footer, size = 'md', closeLabel, sheet = false }) {
   const panelRef = useRef(null);
   const previouslyFocused = useRef(null);
 
@@ -28,7 +32,11 @@ export default function Modal({ open, onClose, title, children, footer, size = '
     panelRef.current?.focus();
 
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') onClose?.();
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      // Deux boîtes empilées (une fiche ouverte depuis une liste, puis sa feuille d'édition) :
+      // Échap ne ferme que celle du dessus. Une liste ouverte dedans (SearchSelect) l'a déjà consommé.
+      const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+      if (dialogs[dialogs.length - 1] === panelRef.current) onClose?.();
     };
     document.addEventListener('keydown', onKeyDown);
 
@@ -49,7 +57,7 @@ export default function Modal({ open, onClose, title, children, footer, size = '
 
   const dialog = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+      className={`fixed inset-0 z-50 flex justify-center bg-slate-900/40 ${sheet ? 'items-stretch p-0 sm:items-center sm:p-4' : 'items-center p-4'}`}
       onMouseDown={(event) => {
         // onMouseDown et non onClick : sinon un glissement commencé DANS la
         // boîte et relâché sur le fond la fermerait.
@@ -62,7 +70,8 @@ export default function Modal({ open, onClose, title, children, footer, size = '
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className={`flex max-h-[calc(100dvh-2rem)] w-full ${width} flex-col rounded-2xl bg-white shadow-xl outline-none`}
+        className={`flex w-full ${width} flex-col bg-white shadow-xl outline-none ${sheet ? 'rounded-none max-sm:max-w-none sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl' : 'max-h-[calc(100dvh-2rem)] rounded-2xl'}`}
+        style={sheet ? { paddingBottom: 'env(safe-area-inset-bottom)' } : undefined}
       >
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
           <h2 className="font-space text-lg font-bold text-slate-900">{title}</h2>
@@ -70,7 +79,7 @@ export default function Modal({ open, onClose, title, children, footer, size = '
             type="button"
             onClick={onClose}
             aria-label={closeLabel}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className={`rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 ${sheet ? '-m-2 flex h-11 w-11 items-center justify-center' : 'p-1'}`}
           >
             <X size={18} />
           </button>
@@ -78,7 +87,7 @@ export default function Modal({ open, onClose, title, children, footer, size = '
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 font-inter text-sm text-slate-700">{children}</div>
 
-        {footer && <div className="flex shrink-0 justify-end gap-2 border-t border-slate-200 px-5 py-3">{footer}</div>}
+        {footer && <div className={`flex shrink-0 justify-end gap-2 border-t border-slate-200 ${sheet ? 'px-4 py-3 sm:px-5' : 'px-5 py-3'}`}>{footer}</div>}
       </div>
     </div>
   );

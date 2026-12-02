@@ -120,7 +120,8 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
 
       {/* 1. Le client et les deux états : tout ce qu'il faut pour l'appel. */}
       <div className="grid gap-4 md:grid-cols-2">
-        <AdminCard title={A.customer}>
+        {/* « تعديل » : la feuille du client, plein écran sur téléphone (CustomerEditCard). */}
+        <AdminCard title={A.customer} actions={<CustomerEditCard variant="button" order={o} busy={busy} problem={problem} onSave={(patch) => run(() => updateBookOrder(token, o.id, patch))} />}>
           <p className="font-space text-lg font-bold text-slate-900">{shown(o.customerName)}</p>
           <div className="mt-1 flex flex-wrap items-center gap-2 font-inter text-sm font-semibold text-slate-800">
             <CopyPhone phone={o.phone} />
@@ -156,8 +157,7 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
         </AdminCard>
       </div>
 
-      {/* 1bis. Le client, corrigeable à tout moment (ouvert sur une ligne incomplète : la compléter
-          au téléphone ; complète, elle devient une commande — replié sur une commande). */}
+      {/* 1bis. Une ligne incomplète : la compléter au téléphone ; complète, elle devient une commande. */}
       <CustomerEditCard order={o} busy={busy} onSave={(patch) => run(() => updateBookOrder(token, o.id, patch))} />
 
       {/* 1ter. Le transporteur : envoyer la commande confirmée en un clic, puis suivre son colis. */}
