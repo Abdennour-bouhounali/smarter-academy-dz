@@ -488,9 +488,35 @@ class BookStoreTest extends TestCase
         $this->assertDatabaseHas('admin_activity_logs', ['action' => 'book_order.converted']);
         $this->assertSame(1, $this->withHeaders($h)->getJson('/api/v1/admin/book-orders/stats')->json('totalOrders'));
 
-        // Une vraie commande ne se « complète » pas ; l'ancienne route de conversion n'existe plus.
-        $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id", ['customerName' => 'X'])->assertStatus(422);
+        // L'ancienne route de conversion n'existe plus.
         $this->withHeaders($h)->postJson("/api/v1/admin/book-orders/$id/convert")->assertNotFound();
+    }
+
+    public function test_l_admin_corrige_les_informations_du_client_d_une_commande_a_tout_moment(): void
+    {
+        $id = $this->placedOrder();
+        $h = ['Authorization' => 'Bearer '.$this->admin()];
+        $url = "/api/v1/admin/book-orders/$id";
+
+        // Une commande ne perd ni son nom, ni son téléphone, ni sa wilaya, ni sa commune.
+        $this->withHeaders($h)->patchJson($url, ['customerName' => ' ', 'commune' => ''])->assertStatus(422)->assertJsonValidationErrors(['customerName', 'commune']);
+        $this->withHeaders($h)->patchJson($url, ['phone' => '123'])->assertStatus(422)->assertJsonValidationErrors(['phone']);
+        $this->withHeaders($h)->patchJson($url, ['wilaya' => 'Atlantide'])->assertStatus(422);
+
+        // Wilaya changée : son tarif (Oran, domicile) ; le reste corrigé, chaque champ dans l'historique.
+        $this->withHeaders($h)->patchJson($url, [
+            'customerName' => 'Samir B.', 'phone' => '0661 22 33 44', 'wilaya' => 'وهران - Oran', 'commune' => 'Es Senia',
+            'address' => 'Cité 5 juillet', 'quantity' => 3,
+        ])->assertOk()
+            ->assertJsonPath('order.kind', 'order')->assertJsonPath('order.customerName', 'Samir B.')->assertJsonPath('order.phone', '0661223344')
+            ->assertJsonPath('order.wilaya', 'وهران - Oran')->assertJsonPath('order.commune', 'Es Senia')->assertJsonPath('order.address', 'Cité 5 juillet')
+            ->assertJsonPath('order.quantity', 3)->assertJsonPath('order.unitPrice', 1400)
+            ->assertJsonPath('order.deliveryFee', DeliveryFees::fee('وهران - Oran', 'home'));
+        foreach (['customer_name', 'phone', 'wilaya', 'commune', 'address', 'quantity', 'delivery_fee'] as $type) {
+            $this->assertDatabaseHas('book_order_events', ['book_order_id' => $id, 'type' => $type]);
+        }
+        // L'adresse, facultative, se vide.
+        $this->withHeaders($h)->patchJson($url, ['address' => ''])->assertOk()->assertJsonPath('order.address', null);
     }
 
     public function test_une_ligne_incomplete_complete_part_en_colis_et_devient_commande(): void

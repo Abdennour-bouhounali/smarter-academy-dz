@@ -56,6 +56,8 @@ export const fetchAdminBookPrices = (token, id) => call(`/admin/books/${id}/pric
 // `filters.scope` : `active` (défaut) | `ended` | `all` ; `filters.kind` : `order` | `incomplete` (dans la portée).
 export const fetchBookOrders = (token, filters) => call(`/admin/book-orders${query(filters)}`, get(token), 'Impossible de charger les commandes.');
 export const fetchBookOrderStats = (token, filters) => call(`/admin/book-orders/stats${query(filters)}`, get(token), 'Impossible de charger les statistiques.');
+// « تحليل المبيعات » : { bookId?, from?, to?, all? } — BOOKS_STORE.md §6quinquies.
+export const fetchBookAnalytics = (token, filters) => call(`/admin/book-analytics${query(filters)}`, get(token), 'Impossible de charger l’analyse.');
 export const fetchBookOrder = (token, id) => call(`/admin/book-orders/${id}`, get(token), 'Commande introuvable.');
 export const updateBookOrder = (token, id, body) => call(`/admin/book-orders/${id}`, send('PATCH', token, body), 'Mise à jour impossible.');
 // `patch` : { callStatus } et/ou { deliveryStatus } (null = pas encore expédiée) — libres, sans transition imposée.

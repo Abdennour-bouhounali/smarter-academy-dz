@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\Admin\AdminActivationCodeController;
 use App\Http\Controllers\Admin\AdminActivityLogController;
 use App\Http\Controllers\Admin\AdminBookAlertsController;
+use App\Http\Controllers\Admin\AdminBookAnalyticsController;
 use App\Http\Controllers\Admin\AdminBookCarrierController;
 use App\Http\Controllers\Admin\AdminBookController;
 use App\Http\Controllers\Admin\AdminBookManagerController;
@@ -741,6 +742,8 @@ Route::prefix('v1')->group(function () {
         Route::post('/books/{id}/price', [AdminBookController::class, 'changePrice'])->whereNumber('id');
         Route::get('/book-orders', [AdminBookOrderController::class, 'index']);
         Route::get('/book-orders/stats', [AdminBookOrderController::class, 'stats']);
+        // « تحليل المبيعات » : par jour, par prix, par wilaya… (BOOKS_STORE.md §6quinquies).
+        Route::get('/book-analytics', [AdminBookAnalyticsController::class, 'show']);
         // « منذ آخر زيارة » : ce qui est arrivé depuis que ce compte a regardé (BOOKS_STORE.md §6quater).
         Route::get('/book-alerts', [AdminBookAlertsController::class, 'show']);
         Route::post('/book-alerts/seen', [AdminBookAlertsController::class, 'seen']);

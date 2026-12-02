@@ -121,6 +121,8 @@ export const adminNavSections = [
       { labelKey: 'nav.booksEnded', path: '/admin/livres/terminees', icon: PackageCheck, roles: BOOKS_ROLES },
       { labelKey: 'nav.booksIncomplete', path: '/admin/livres/incompletes', icon: FilePen, roles: BOOKS_ROLES, badge: 'incomplete' },
       { labelKey: 'nav.booksCatalog', path: '/admin/livres', icon: Library, end: true, roles: BOOKS_ROLES },
+      // « تحليل المبيعات » : par jour, par prix, par wilaya (BOOKS_STORE.md §6quinquies).
+      { labelKey: 'nav.booksAnalysis', path: '/admin/livres/analyse', icon: BarChart3, roles: BOOKS_ROLES },
       { labelKey: 'nav.booksMessages', path: '/admin/livres/messages', icon: MessageSquare, roles: BOOKS_ROLES, badge: 'book_message' },
       // « مسيّرو المكتبة » : l'administrateur seul les crée.
       { labelKey: 'nav.booksManagers', path: '/admin/livres/gestionnaires', icon: UserCheck },

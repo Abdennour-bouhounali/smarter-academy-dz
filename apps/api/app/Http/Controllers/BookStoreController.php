@@ -21,7 +21,7 @@ use Illuminate\Validation\Rule;
  */
 class BookStoreController extends Controller
 {
-    private const PHONE = '/^(\+213|00213|0)?[\s.-]?[5-7]([\s.-]?\d){8}$/';
+    public const PHONE = '/^(\+213|00213|0)?[\s.-]?[5-7]([\s.-]?\d){8}$/';
 
     /** Le jeton du formulaire (crypto.randomUUID côté navigateur, ou son repli). */
     private const DRAFT_TOKEN = '/^[A-Za-z0-9-]+$/';
@@ -215,7 +215,7 @@ class BookStoreController extends Controller
             ?? $drafts()->where('phone', $phone)->latest('id')->first();
     }
 
-    private static function normalizePhone(string $phone): string
+    public static function normalizePhone(string $phone): string
     {
         return preg_replace('/[\s.-]+/', '', $phone);
     }
