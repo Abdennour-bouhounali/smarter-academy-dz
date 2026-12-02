@@ -362,7 +362,11 @@ SUPPRIMÉE. Il n'existe plus qu'une liste, la sienne.
   liste des commandes (`POST /admin/book-orders/carrier/sync` rend `feeChanges`). Le nouveau prix s'applique
   AUSSITÔT aux nouvelles commandes et aux changements de mode ; les commandes déjà reçues gardent leur frais figé.
   Routes : `GET /admin/book-delivery-fees`, `POST …/refresh` (relit maintenant), `POST …/seen`.
-- **Pas fait** : une notification poussée (Web Push) quand un prix change — l'alerte est à l'écran ; la traduction
+- **Notification sur le téléphone (owner, 2026-12-02)** : une relecture du tarif qui note au moins un changement
+  envoie UNE notification (sujet `book_delivery_fee`, §6quater) — `CarrierPlaces::syncWilayas()`, envoi direct
+  (la relecture tourne dans le planificateur), une panne d'envoi est journalisée (`webpush.fee_failed`) et ne
+  casse pas la copie. Vérifié par `AdminPushTest`, pas sur un vrai téléphone.
+- **Pas fait** : la traduction
   arabe des noms (le transporteur ne donne que le français) ; les 69 wilayas du découpage de 2025 (le transporteur
   en a 58 — la librairie suit SA liste).
 
@@ -711,6 +715,7 @@ de bord qui l'ont activée — même site fermé. Un événement = un **sujet** 
 |---|---|---|---|---|
 | `book_order` | `BookStoreController::order` | admin + « مسيّر المكتبة » | « طلب جديد · BK-… » — wilaya · copies · montant | la commande |
 | `book_message` | `BookStoreController::message` | admin + « مسيّر المكتبة » | le sujet du message | `/admin/livres/messages` |
+| `book_delivery_fee` (2026-12-02) | `CarrierPlaces::syncWilayas` (un prix du transporteur a changé, §2octies) | admin + « مسيّر المكتبة » | « تغيّر سعر التوصيل » — un seul changement non lu : mode · wilaya · ancien ← nouveau prix ; plusieurs : leur nombre. Même `tag` : remplacée | `/admin/livres/tarifs` |
 | `new_student` / `new_teacher` | `AuthController::register`, `GoogleAccountLinker` (inscription Google) | admin | « تلميذ جديد » / « أستاذ جديد » + nombre d'inscriptions du jour (Alger) | la fiche |
 | `contact_message` | `ContactController::store` | admin | « رسالة جديدة » | `/admin/systeme/messages` |
 | `student_report` (بلاغ) | `ReportService::create` | admin | la catégorie (« خطأ رياضي »…) · code de leçon | le signalement |

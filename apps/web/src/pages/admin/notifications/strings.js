@@ -23,6 +23,7 @@ export const P = {
   topics: {
     book_order: 'طلبات الكتب',
     book_message: 'رسائل صفحة الكتب',
+    book_delivery_fee: 'تغيّر أسعار التوصيل',
     new_student: 'تسجيل تلميذ جديد',
     new_teacher: 'تسجيل أستاذ جديد',
     contact_message: 'رسائل «تواصل معنا»',
