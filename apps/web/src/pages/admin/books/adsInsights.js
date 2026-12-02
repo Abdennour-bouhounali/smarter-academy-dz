@@ -7,7 +7,7 @@
  * Une conclusion n'est écrite que si l'échantillon la porte (`MIN` de la page d'analyse, `ADS_MIN`).
  */
 import { formatDa } from '../../../features/books/strings';
-import { MIN, pct } from './analysisInsights';
+import { MIN, funnelBars, pct, stepsCoverage } from './analysisInsights';
 
 /** Seuils propres aux annonces — en dessous, la page ne conclut pas. */
 export const ADS_MIN = {
@@ -105,6 +105,32 @@ export function summaryRatios(summary) {
     landingRate: ratio(s.landingPageViews ?? null, s.linkClicks),
     orderValue: liveOrderValue(all),
   };
+}
+
+/**
+ * L'entonnoir « من الظهور إلى التسليم » (§6sexies e, §6septies) : les trois étapes de META (son trafic
+ * seulement), puis celles de NOTRE site (toutes sources : page ouverte, formulaire vu, premier champ
+ * touché — `summary.steps.all`), puis les commandes. « فتح الصفحة » ouvre une NOUVELLE base (on ne la
+ * rapporte pas aux pages chargées de Meta) ; « كتب رقم هاتفه » aussi quand nos étapes ne couvrent pas
+ * toute la période (`stepsCoverage` ≠ full). Rend les lignes de `funnelBars`.
+ */
+export function adsFunnel(summary, from) {
+  const s = summary ?? {};
+  const all = s.all ?? {};
+  const own = s.steps?.all ?? {};
+  const covered = stepsCoverage(s.steps?.since ?? null, from) === 'full';
+  return funnelBars([
+    { step: 'impressions', count: s.impressions ?? 0 },
+    { step: 'linkClicks', count: s.linkClicks ?? 0 },
+    { step: 'landingPageViews', count: s.landingPageViews ?? 0 },
+    { step: 'view', count: own.view ?? 0, newBase: true },
+    { step: 'formSeen', count: own.formSeen ?? 0 },
+    { step: 'formTouched', count: own.formTouched ?? 0 },
+    { step: 'started', count: (s.drafts ?? 0) + (all.orders ?? 0), newBase: !covered },
+    { step: 'orders', count: all.orders ?? 0 },
+    { step: 'confirmed', count: all.confirmed ?? 0 },
+    { step: 'delivered', count: all.delivered ?? 0 },
+  ]);
 }
 
 /** Le coût par commande d'une annonce (commandes exactes + estimées), en دج ou dans la devise du compte. */

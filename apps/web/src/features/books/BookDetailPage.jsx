@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Facebook, X, Youtube } from 'lucide-react';
+import { Check, ChevronDown, Facebook, MessageCircle, X, Youtube } from 'lucide-react';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta';
 import { loadBook, peekBook, removeStaticBookShell } from './bookCache';
 import BookHero from './BookHero';
@@ -12,6 +12,7 @@ import { S, formatDa } from './strings';
 import { trackPageView, trackPixel } from './metaPixel';
 import { prefetchDelivery } from './bookService';
 import { captureAdSource } from './adSource';
+import { sendStep, whatsappOrderLink } from './pageSteps';
 
 /** La forme de la présentation pendant le chargement (même hauteur, aucun saut). */
 function BookDetailSkeleton() {
@@ -26,7 +27,7 @@ function BookDetailSkeleton() {
             <div className="h-24 animate-pulse rounded-lg bg-slate-200/50" />
             <div className="h-14 w-2/3 animate-pulse rounded-2xl bg-slate-200/70" />
           </div>
-          <div className="order-first flex h-[190px] items-center justify-center sm:h-[320px] md:order-none md:h-[420px] lg:h-[540px]">
+          <div className="order-first flex h-[150px] items-center justify-center sm:h-[260px] md:order-none md:h-[300px] lg:h-[360px]">
             <div className="h-full w-3/5 animate-pulse rounded-xl bg-slate-200/60" />
           </div>
         </div>
@@ -44,9 +45,9 @@ const SOCIALS = {
 const H2 = ({ children }) => <h2 className="mb-6 text-center font-space text-2xl font-bold text-slate-900 sm:mb-8 sm:text-3xl">{children}</h2>;
 
 /**
- * `/books/:slug` — UNE page : présentation, commande, contact. Tout le contenu
- * (statistiques, étapes, points forts, FAQ, galerie) vient de la fiche du
- * livre : un nouveau livre n'exige aucun code.
+ * `/books/:slug` — UNE page : commande (en haut, dans le premier écran), présentation,
+ * contact. Tout le contenu (statistiques, étapes, points forts, FAQ, galerie, avis, numéro
+ * WhatsApp) vient de la fiche du livre : un nouveau livre n'exige aucun code.
  */
 export default function BookDetailPage() {
   const { slug } = useParams();
@@ -89,6 +90,7 @@ export default function BookDetailPage() {
   useEffect(() => {
     if (!viewedSlug) return;
     trackPageView(viewedSlug);
+    sendStep(viewedSlug, 'view');
     trackPixel('ViewContent', { content_name: viewedTitle, content_ids: [viewedSlug], content_type: 'product', value: viewedPrice, currency: 'DZD' });
   }, [viewedSlug, viewedPrice, viewedTitle]);
 
@@ -109,48 +111,43 @@ export default function BookDetailPage() {
   }
 
   const c = book.content ?? {};
+  // `content.whatsapp` : le numéro qui reçoit les commandes par WhatsApp ; absent, pas de bouton.
+  const whatsapp = whatsappOrderLink(c.whatsapp, S.detail.whatsappText(book.title));
 
   return (
     // pb-24 sous lg : la barre de commande collée ne cache jamais la fin de la page.
-    // Ordre de la page (publicités Facebook, 2026-11-13) = l'ordre des questions du
-    // visiteur : c'est quoi / pour moi ? (premier écran) → c'est réel ? (pages
-    // intérieures) → qu'y a-t-il dedans ? → est-ce pour MOI ? → pourquoi ça marche →
-    // la méthode → commander → objections (FAQ) → une question ? (contact replié).
-    <div className="pb-24 pt-16 lg:pb-0">
-      <BookHero book={book} LinkComponent={Link} />
+    // Ordre de la page (owner, 2026-12-02 — la structure d'une page de vente) : le premier
+    // écran (le livre, LE FORMULAIRE, WhatsApp, puis le problème et la solution) → 1. le
+    // problème, en détail (« هل هذا الكتاب لك؟ ») → 2. la solution et 3. ses bénéfices (« لماذا
+    // هذا الكتاب؟ ») → 4. comment s'en servir (la méthode) → 5. ce qu'il contient (chiffres,
+    // pages intérieures) → 6. la preuve (avis quand la fiche en porte, l'auteur) → 7. FAQ →
+    // une question ? (contact replié). Le formulaire n'est plus en bas : chaque bouton
+    // « اطلب نسختك » y remonte.
+    // Un appui sur l'un de ces boutons (premier écran, méthode, barre collée) est un pas compté.
+    <div className="pb-24 pt-16 lg:pb-0" onClickCapture={(e) => { if (e.target.closest?.('a[href="#order"]')) sendStep(book.slug, 'cta'); }}>
+      <BookHero
+        book={book}
+        LinkComponent={Link}
+        order={(
+          <>
+            <OrderForm book={book} />
+            {whatsapp && (
+              <a
+                href={whatsapp} target="_blank" rel="noopener noreferrer"
+                onClick={() => { sendStep(book.slug, 'whatsapp'); trackPixel('Contact', { content_name: book.title, content_ids: [book.slug] }); }}
+                className="mt-2 flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-2xl border border-emerald-600 bg-white px-4 py-2 text-emerald-700 transition hover:bg-emerald-50"
+              >
+                <MessageCircle size={22} aria-hidden="true" className="flex-none" />
+                <span className="text-start leading-tight">
+                  <span className="block font-space text-base font-bold">{S.detail.whatsappCta}</span>
+                  <span className="block font-inter text-xs text-slate-600">{S.detail.whatsappHint}</span>
+                </span>
+              </a>
+            )}
+          </>
+        )}
+      />
 
-      {/* Galerie — la PREUVE juste après le premier écran : de vraies pages, lisibles. */}
-      {book.gallery?.length > 1 && (
-        <section className="mx-auto max-w-6xl py-8 sm:px-4 sm:py-14">
-          <H2>{S.detail.galleryTitle}</H2>
-          <p className="-mt-4 mb-5 px-4 text-center font-inter text-sm text-slate-500 sm:-mt-6 sm:mb-8">{S.detail.galleryHint}</p>
-          {/* Téléphone : un carrousel qu'on fait glisser du pouce (une page à la fois),
-              au lieu de quatre rangées de grandes images à faire défiler. */}
-          <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-4">
-            {book.gallery.map((src) => (
-              <button key={src} type="button" onClick={() => setZoom(src)} aria-label={S.detail.galleryZoom} className="w-[72%] flex-none snap-center sm:w-full">
-                <img src={src} alt="" loading="lazy" decoding="async" className="aspect-[3/4] w-full rounded-2xl border border-slate-200 bg-white object-cover shadow-sm" />
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Chiffres — ce qu'il y a DANS le livre. */}
-      {c.stats?.length > 0 && (
-        <section className="mx-auto max-w-6xl px-4 py-6 sm:py-10">
-          <H2>{S.detail.statsTitle}</H2>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {c.stats.map((st) => (
-              <div key={st.title} className="rounded-2xl border border-slate-200 bg-white p-4 text-center sm:p-5">
-                <p dir="ltr" className="font-space text-3xl font-bold text-blue-700 sm:text-4xl">{st.number}</p>
-                <p className="mt-1 font-space text-base font-bold text-slate-900">{st.title}</p>
-                <p className="mt-1 font-inter text-sm text-slate-500">{st.description}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
 
       {/* Pour qui — le visiteur (ou le parent) doit SE reconnaître ; dire aussi pour qui
           ce n'est PAS rend le reste crédible et évite les refus à la livraison. */}
@@ -182,28 +179,6 @@ export default function BookDetailPage() {
                 </ul>
               </div>
             )}
-          </div>
-        </section>
-      )}
-
-      {/* L'auteur — qui parle ? Photo ronde + références (content.authorBio, fournies par lui). */}
-      {c.authorBio?.lines?.length > 0 && (
-        <section className="mx-auto max-w-3xl px-4 py-8 sm:py-14">
-          <H2>{S.detail.authorTitle}</H2>
-          <div className="flex flex-col items-center gap-5 rounded-3xl border border-slate-200 bg-white p-5 text-center sm:flex-row sm:items-center sm:gap-8 sm:p-8 sm:text-start">
-            {c.authorBio.photo && (
-              <img src={c.authorBio.photo} alt={c.authorBio.name ?? ''} width="144" height="144" loading="lazy" decoding="async" className="h-32 w-32 flex-none rounded-full border-4 border-white object-cover shadow-lg ring-1 ring-slate-200 sm:h-36 sm:w-36" />
-            )}
-            <div>
-              {c.authorBio.name && <p className="font-space text-xl font-bold text-slate-900">{c.authorBio.name}</p>}
-              <ul className="mt-3 space-y-2.5 text-start">
-                {c.authorBio.lines.map((line) => (
-                  <li key={line} className="flex gap-2.5 font-inter leading-relaxed text-slate-700">
-                    <Check size={18} className="mt-1 flex-none text-blue-600" aria-hidden="true" />{line}
-                  </li>
-                ))}
-              </ul>
-            </div>
           </div>
         </section>
       )}
@@ -251,23 +226,79 @@ export default function BookDetailPage() {
         </section>
       )}
 
-      {/* Commande */}
-      {/* Téléphone : ni titre ni étapes au-dessus du formulaire (il les porte lui-même en deux
-          lignes) — « اطلب الآن » amène sur le formulaire ENTIER, bouton compris, sans défiler. */}
-      <section id="order" className="scroll-mt-[66px] bg-slate-50 px-2 py-2 sm:scroll-mt-20 sm:px-4 sm:py-16">
-        <div className="mx-auto max-w-3xl">
-          <div className="hidden sm:block"><H2>{S.detail.orderTitle}</H2></div>
-          <ol className="mb-8 hidden gap-3 sm:grid md:grid-cols-3">
-            {S.detail.steps.map((step, i) => (
-              <li key={step} className="flex items-start gap-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200">
-                <span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-blue-600 font-space text-sm font-bold text-white">{i + 1}</span>
-                <span className="font-inter text-sm leading-relaxed text-slate-700">{step}</span>
-              </li>
+      {/* Chiffres — ce qu'il y a DANS le livre. */}
+      {c.stats?.length > 0 && (
+        <section className="mx-auto max-w-6xl px-4 py-6 sm:py-10">
+          <H2>{S.detail.statsTitle}</H2>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {c.stats.map((st) => (
+              <div key={st.title} className="rounded-2xl border border-slate-200 bg-white p-4 text-center sm:p-5">
+                <p dir="ltr" className="font-space text-3xl font-bold text-blue-700 sm:text-4xl">{st.number}</p>
+                <p className="mt-1 font-space text-base font-bold text-slate-900">{st.title}</p>
+                <p className="mt-1 font-inter text-sm text-slate-500">{st.description}</p>
+              </div>
             ))}
-          </ol>
-          <OrderForm book={book} />
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
+
+      {/* Galerie — la PREUVE juste après le premier écran : de vraies pages, lisibles. */}
+      {book.gallery?.length > 1 && (
+        <section className="mx-auto max-w-6xl py-8 sm:px-4 sm:py-14">
+          <H2>{S.detail.galleryTitle}</H2>
+          <p className="-mt-4 mb-5 px-4 text-center font-inter text-sm text-slate-500 sm:-mt-6 sm:mb-8">{S.detail.galleryHint}</p>
+          {/* Téléphone : un carrousel qu'on fait glisser du pouce (une page à la fois),
+              au lieu de quatre rangées de grandes images à faire défiler. */}
+          <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+            {book.gallery.map((src) => (
+              <button key={src} type="button" onClick={() => setZoom(src)} aria-label={S.detail.galleryZoom} className="w-[72%] flex-none snap-center sm:w-full">
+                <img src={src} alt="" loading="lazy" decoding="async" className="aspect-[3/4] w-full rounded-2xl border border-slate-200 bg-white object-cover shadow-sm" />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Avis de lecteurs — `content.testimonials` = [{ text, name, role? }] : la section n'existe
+          que si la fiche en porte (de VRAIS avis, fournis par l'owner — aucun n'est écrit ici). */}
+      {c.testimonials?.length > 0 && (
+        <section className="mx-auto max-w-6xl px-4 py-8 sm:py-14">
+          <H2>{S.detail.testimonialsTitle}</H2>
+          <div className="grid gap-4 md:grid-cols-3">
+            {c.testimonials.map((t) => (
+              <figure key={`${t.name}-${t.text}`} className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
+                <blockquote className="font-inter leading-loose text-slate-700">{t.text}</blockquote>
+                <figcaption className="mt-3 font-space text-base font-bold text-slate-900">
+                  {t.name}
+                  {t.role && <span className="block font-inter text-sm font-normal text-slate-500">{t.role}</span>}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* L'auteur — qui parle ? Photo ronde + références (content.authorBio, fournies par lui). */}
+      {c.authorBio?.lines?.length > 0 && (
+        <section className="mx-auto max-w-3xl px-4 py-8 sm:py-14">
+          <H2>{S.detail.authorTitle}</H2>
+          <div className="flex flex-col items-center gap-5 rounded-3xl border border-slate-200 bg-white p-5 text-center sm:flex-row sm:items-center sm:gap-8 sm:p-8 sm:text-start">
+            {c.authorBio.photo && (
+              <img src={c.authorBio.photo} alt={c.authorBio.name ?? ''} width="144" height="144" loading="lazy" decoding="async" className="h-32 w-32 flex-none rounded-full border-4 border-white object-cover shadow-lg ring-1 ring-slate-200 sm:h-36 sm:w-36" />
+            )}
+            <div>
+              {c.authorBio.name && <p className="font-space text-xl font-bold text-slate-900">{c.authorBio.name}</p>}
+              <ul className="mt-3 space-y-2.5 text-start">
+                {c.authorBio.lines.map((line) => (
+                  <li key={line} className="flex gap-2.5 font-inter leading-relaxed text-slate-700">
+                    <Check size={18} className="mt-1 flex-none text-blue-600" aria-hidden="true" />{line}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* FAQ — les objections qui restent après le formulaire. */}
       {c.faq?.length > 0 && (

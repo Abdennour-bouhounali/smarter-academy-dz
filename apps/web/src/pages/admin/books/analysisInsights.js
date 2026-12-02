@@ -44,6 +44,33 @@ export function bestPrices(prices) {
   return out;
 }
 
+/**
+ * Le comptage des étapes de NOTRE site (page ouverte, formulaire vu / touché — §6septies) couvre-t-il
+ * la période ? `none` : jamais commencé (`since` null) ; `partial` : commencé le premier jour de la
+ * période ou après (ce premier jour n'est compté qu'en partie) — ces étapes couvrent alors moins de
+ * jours que les commandes ; `full` sinon.
+ */
+export function stepsCoverage(since, from) {
+  if (!since) return 'none';
+  return from && since < from ? 'full' : 'partial';
+}
+
+/**
+ * Un entonnoir en barres. `rows` : `[{ step, count, newBase? }]`. Chaque étape est rapportée à la
+ * PRÉCÉDENTE (`share`), sauf la première et celles qui ouvrent une nouvelle base (`newBase` : des
+ * nombres comptés autrement, ou sur d'autres jours) — leur barre est pleine, sans pourcentage.
+ * `top` est le nombre de la base de son segment.
+ */
+export function funnelBars(rows) {
+  let top = 0;
+  return rows.map((row, index) => {
+    const base = index === 0 || Boolean(row.newBase);
+    const previous = base ? null : rows[index - 1].count;
+    if (base) top = row.count;
+    return { step: row.step, count: row.count, base, previous, top, share: previous > 0 ? row.count / previous : null };
+  });
+}
+
 /** Les trois heures consécutives qui portent le plus de commandes. */
 export function bestHourWindow(hours) {
   const count = (h) => hours?.[h % 24]?.orders ?? 0;

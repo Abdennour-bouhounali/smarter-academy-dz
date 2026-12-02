@@ -9,6 +9,7 @@ import { useAdminResource } from '../../../hooks/useAdminResource';
 import { useDocumentMeta } from '../../../hooks/useDocumentMeta';
 import { fetchAdminBooks, saveAdminBook } from '../../../features/books/bookService';
 import { S, formatDa } from '../../../features/books/strings';
+import { isValidPhone, normalizePhone } from '../../../features/books/orderValidation';
 import { Pill } from './orderUi';
 import BookPriceBox from './BookPriceBox';
 
@@ -24,12 +25,16 @@ export default function AdminBookCatalog() {
 
   const [editing, setEditing] = useState(null); // null | livre | BLANK
   const [json, setJson] = useState('');
+  // Le numéro WhatsApp des commandes (`content.whatsapp`) : SON champ, hors du JSON (owner, 2026-12-02).
+  const [whatsapp, setWhatsapp] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
 
   const open = (book) => {
     setEditing(book);
-    setJson(JSON.stringify({ content: book.content ?? {}, gallery: book.gallery ?? [] }, null, 2));
+    const { whatsapp: number, ...content } = book.content ?? {};
+    setWhatsapp(typeof number === 'string' ? number : '');
+    setJson(JSON.stringify({ content, gallery: book.gallery ?? [] }, null, 2));
     setProblem(null);
   };
   const set = (key) => (e) => setEditing((b) => ({ ...b, [key]: e.target.value }));
@@ -38,6 +43,11 @@ export default function AdminBookCatalog() {
     event.preventDefault();
     let extra;
     try { extra = JSON.parse(json || '{}'); } catch { setProblem(A.invalidJson); return; }
+    // Vide : pas de bouton WhatsApp sur la page. Rempli : un mobile algérien, gardé « 0 » + neuf chiffres.
+    const number = whatsapp.trim();
+    if (number && !isValidPhone(number)) { setProblem(A.whatsappInvalid); return; }
+    const { whatsapp: ignored, ...content } = extra.content ?? {}; // eslint-disable-line no-unused-vars
+    if (number) content.whatsapp = normalizePhone(number);
     setBusy(true);
     setProblem(null);
     try {
@@ -47,7 +57,7 @@ export default function AdminBookCatalog() {
         slug: editing.slug, title: editing.title, subtitle: editing.subtitle || null, author: editing.author || null,
         summary: editing.summary || null, ...(editing.id ? {} : { price: Number(editing.price) }), coverImage: editing.coverImage || null,
         status: editing.status, sortOrder: Number(editing.sortOrder) || 0,
-        content: extra.content ?? {}, gallery: extra.gallery ?? [],
+        content, gallery: extra.gallery ?? [],
       });
       setEditing(null);
       reload();
@@ -117,6 +127,11 @@ export default function AdminBookCatalog() {
             <div>
               <label className={label}>الحالة</label>
               <select className={input} value={editing.status} onChange={set('status')}><option value="draft">{A.draft}</option><option value="published">{A.published}</option></select>
+            </div>
+            <div className="md:col-span-2">
+              <label className={label} htmlFor="book-whatsapp">{A.whatsapp}</label>
+              <input id="book-whatsapp" type="tel" inputMode="tel" dir="ltr" placeholder="0555 12 34 56" className={`${input} text-end`} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
+              <p className="mt-1 font-inter text-xs text-slate-500">{A.whatsappHint}</p>
             </div>
             <div className="md:col-span-2"><label className={label}>{A.cover}</label><input dir="ltr" className={input} value={editing.coverImage ?? ''} onChange={set('coverImage')} /></div>
             <div className="md:col-span-2"><label className={label}>{A.summary}</label><textarea rows={3} className={input} value={editing.summary ?? ''} onChange={set('summary')} /></div>

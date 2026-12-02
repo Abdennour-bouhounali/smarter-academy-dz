@@ -10,6 +10,16 @@ describe('normalizePhone', () => {
     expect(normalizePhone('٠٦٦٠ ١٢ ٣٤ ٥٦')).toBe('0660123456');
     expect(normalizePhone('555123456')).toBe('0555123456');
   });
+
+  // Trois façons courantes de taper l'indicatif étaient refusées (owner, 2026-12-02).
+  it.each(['+2130555123456', '213555123456', '2130555123456', '+213 (0) 555 12 34 56', '00213 0555 12 34 56'])('accepts the country code as %s', (n) => {
+    expect(normalizePhone(n)).toBe('0555123456');
+    expect(isValidPhone(n)).toBe(true);
+  });
+
+  it('never turns a landline or a short number into a mobile', () => {
+    for (const n of ['021 23 45 67', '+213 21 23 45 67', '213 55 12 34', '0213555123456']) expect(isValidPhone(n)).toBe(false);
+  });
 });
 
 describe('isValidPhone — same rule as the server', () => {

@@ -125,6 +125,8 @@ Route::prefix('v1')->group(function () {
         Route::post('/{slug}/orders', [BookStoreController::class, 'order'])->middleware('throttle:book-orders');
         // Le formulaire rempli mais pas envoyé : une commande INCOMPLÈTE (téléphone valide requis).
         Route::post('/{slug}/orders/draft', [BookStoreController::class, 'draft'])->middleware('throttle:book-order-drafts');
+        // Les étapes d'une visite (page ouverte, formulaire vu / touché, boutons) : des compteurs seulement.
+        Route::post('/{slug}/events', [BookStoreController::class, 'event'])->middleware('throttle:book-page-events');
     });
 
     // ── Webhooks de fournisseur de paiement ─────────────────────────────

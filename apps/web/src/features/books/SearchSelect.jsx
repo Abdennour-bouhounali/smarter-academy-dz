@@ -139,7 +139,7 @@ const SearchSelect = forwardRef(function SearchSelect(
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
         onClick={() => setOpen((o) => !o)}
-        className={`flex h-[50px] w-full items-center gap-2 rounded-xl border bg-white px-3 text-start font-inter text-base transition focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:cursor-not-allowed disabled:border-dashed disabled:bg-slate-50 ${invalid ? 'border-rose-400' : open ? 'border-blue-500' : 'border-slate-300'}`}
+        className={`flex h-[50px] w-full items-center gap-2 rounded-2xl border bg-slate-50 px-3 text-start font-inter text-base transition focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:border-dashed disabled:opacity-70 ${invalid ? 'border-rose-400' : open ? 'border-blue-500 bg-white' : 'border-slate-200'}`}
       >
         {/* Le libellé est DANS le champ, en petit au-dessus de la valeur : le formulaire
             de commande tient sur un écran de téléphone (2026-11-26). */}

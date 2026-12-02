@@ -12,8 +12,11 @@ export function normalizePhone(raw) {
   const digits = String(raw ?? '')
     .replace(ARABIC_DIGITS, (d) => String((d.charCodeAt(0) & 0xf) % 10))
     .replace(/[^\d+]/g, '');
-  const local = digits.replace(/^(\+213|00213)/, '0');
-  return /^[5-7]\d{8}$/.test(local) ? `0${local}` : local;
+  // L'indicatif sous TOUTES ses formes (« +213 », « 00213 », « 213 » sans le plus), puis le 0
+  // que beaucoup gardent après lui (« +213 0555… », « +213 (0) 555… ») : jamais un refus pour ça.
+  const national = digits.replace(/^(?:\+|00)?213/, '');
+  const mobile = /^0?([5-7]\d{8})$/.exec(national);
+  return mobile ? `0${mobile[1]}` : digits;
 }
 
 export const isValidPhone = (raw) => /^0[5-7]\d{8}$/.test(normalizePhone(raw));

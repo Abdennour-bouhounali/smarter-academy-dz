@@ -123,6 +123,19 @@ export async function sendBookOrderDraft(slug, payload) {
   } catch { /* hors ligne, page fermée : rien à dire au visiteur */ }
 }
 
+/**
+ * Un pas du visiteur sur la fiche (`pageSteps.js`, BOOKS_STORE.md §6septies) : un compteur de
+ * plus côté serveur, rien d'autre. SILENCIEUX comme le brouillon, et `keepalive` : un appui sur
+ * « واتساب » quitte la page, l'envoi doit lui survivre.
+ */
+export async function sendBookEvent(slug, payload) {
+  try {
+    await apiRequest(`/books/${encodeURIComponent(slug)}/events`, {
+      method: 'POST', headers: json, body: JSON.stringify(payload), keepalive: true,
+    });
+  } catch { /* hors ligne, page fermée : un pas non compté, rien à dire au visiteur */ }
+}
+
 export const submitBookMessage = (payload) => publicCall(
   '/books/messages',
   { method: 'POST', headers: json, body: JSON.stringify(payload) },

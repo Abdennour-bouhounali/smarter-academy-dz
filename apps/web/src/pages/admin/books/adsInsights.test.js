@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ADS_MIN, adCost, adExpectedCost, adIsSmall, adSoldCost, adTotal, approx, buildAdsInsights, costPerOrder, costPerSoldBook, formatCurrency, summaryRatios } from './adsInsights';
+import { ADS_MIN, adCost, adExpectedCost, adIsSmall, adSoldCost, adTotal, adsFunnel, approx, buildAdsInsights, costPerOrder, costPerSoldBook, formatCurrency, summaryRatios } from './adsInsights';
 import { MIN } from './analysisInsights';
 import { S } from '../../../features/books/strings';
 
@@ -156,5 +156,27 @@ describe('le coût prévu par livre (confirmées + livrées)', () => {
     const ad = { spend: 15, spendDzd: 3750, expectedCopies: 1, estimated: { expectedCopies: 14 } };
     expect(adExpectedCost(ad, true)).toBe(250);
     expect(adExpectedCost(ad, false)).toBe(1);
+  });
+});
+
+describe('adsInsights — l’entonnoir (§6septies)', () => {
+  const steps = (since) => ({ since, all: { view: 298, formSeen: 120, formTouched: 60, cta: 40, whatsapp: 3 }, meta: { view: 250 } });
+  const s = (since) => summary({ impressions: 10000, linkClicks: 400, landingPageViews: 300, drafts: 7, steps: steps(since), all: tally({ orders: 20, confirmed: 15, delivered: 9 }) });
+
+  it('met nos étapes après celles de Meta, « فتح الصفحة » en nouvelle base', () => {
+    const bars = adsFunnel(s('2026-11-01'), '2026-11-05');
+    expect(bars.map((b) => b.step)).toEqual(['impressions', 'linkClicks', 'landingPageViews', 'view', 'formSeen', 'formTouched', 'started', 'orders', 'confirmed', 'delivered']);
+    expect(bars.map((b) => b.count)).toEqual([10000, 400, 300, 298, 120, 60, 27, 20, 15, 9]);
+    const view = bars[3];
+    expect(view).toMatchObject({ base: true, share: null });
+    // Comptage couvrant toute la période : « كتب رقم هاتفه » est une part de « لمس أول حقل ».
+    expect(bars[6]).toMatchObject({ base: false, share: 27 / 60 });
+  });
+
+  it('coupe la base avant « كتب رقم هاتفه » quand le comptage a commencé pendant la période ou jamais', () => {
+    expect(adsFunnel(s('2026-11-10'), '2026-11-05')[6]).toMatchObject({ base: true, share: null });
+    const none = adsFunnel(summary({ drafts: 2, all: tally({ orders: 3 }) }), '2026-11-05');
+    expect(none.slice(3, 6).map((b) => b.count)).toEqual([0, 0, 0]);
+    expect(none[6]).toMatchObject({ count: 5, base: true });
   });
 });

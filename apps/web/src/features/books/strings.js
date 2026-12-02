@@ -30,13 +30,6 @@ export const S = {
     // Les mêmes trois garanties en mots courts : une seule ligne sur téléphone.
     trustShort: ['دون دفع إلكتروني', 'نتصل بك', 'كل الولايات'],
     stickyHint: 'دون دفع إلكتروني',
-    steps: [
-      'تملأ نموذج الطلب أدناه (دون أي دفع إلكتروني).',
-      'نتصل بك هاتفيًا لتأكيد الطلب والعنوان.',
-      'تستلم الكتاب وتدفع ثمنه نقدًا عند الاستلام.',
-    ],
-    // Les mêmes trois étapes en une ligne, dans l'en-tête du formulaire sur téléphone.
-    stepsShort: ['تطلب', 'نتصل بك للتأكيد', 'تدفع عند الاستلام'],
     stepsTitle: 'مراحل البروتوكول',
     highlightsTitle: 'لماذا هذا الكتاب؟',
     galleryTitle: 'تصفّح الكتاب من الداخل',
@@ -49,6 +42,12 @@ export const S = {
     forWhoYes: 'هو لك إذا كنت…',
     forWhoNo: 'ليس لك إذا كنت…',
     faqTitle: 'أسئلة شائعة',
+    // Les avis de lecteurs (`content.testimonials`) : la section n'existe que si la fiche en porte.
+    testimonialsTitle: 'ماذا قال من قرأه؟',
+    // La commande par WhatsApp, sous le formulaire (`content.whatsapp` = le numéro).
+    whatsappCta: 'أو اطلب عبر واتساب',
+    whatsappHint: 'راسلنا ونسجّل طلبك معك',
+    whatsappText: (title) => `السلام عليكم، أريد طلب كتاب «${title}».`,
     orderTitle: 'نموذج الطلب',
     socialsTitle: 'تابعنا',
     socialsSubtitle: 'شروحات ونصائح حول منهجية SMART على قنواتنا.',
@@ -79,11 +78,9 @@ export const S = {
     stopdesk: 'اختر مكتب الاستلام',
     map: 'عرض على الخريطة',
     successDesk: 'مكتب الاستلام:',
-    // L'adresse n'est plus demandée (2026-11-13) : la dernière ligne du formulaire dit qu'on appelle pour elle.
-    callNote: 'نتصل بك لتأكيد الطلب والعنوان',
+    // L'adresse n'est plus demandée (2026-11-13) : elle se prend à l'appel de confirmation.
     // La commande incomplète (2026-11-28) : dit au visiteur que ce qu'il tape est gardé AVANT l'envoi.
     draftNotice: 'نحفظ ما تكتبه هنا لنتّصل بك إن لم يكتمل طلبك.',
-    phonePlaceholder: '05 / 06 / 07 …',
     errors: {
       name: 'اكتب اسمك الكامل (3 أحرف على الأقل)',
       phoneEmpty: 'اكتب رقم هاتفك لنتصل بك',
@@ -403,9 +400,22 @@ export const S = {
         revenueHint: 'نسخة/يوم × السعر × نسبة النجاح',
       },
       funnel: {
-        title: 'من النموذج إلى التسليم',
-        steps: { started: 'بدأ النموذج', ordered: 'أرسل الطلب', confirmed: 'تأكّد بالهاتف', shipped: 'شُحن', delivered: 'سُلّم' },
+        title: 'من فتح الصفحة إلى التسليم',
+        steps: {
+          view: 'فتح الصفحة',
+          form_seen: 'رأى النموذج',
+          form_touched: 'لمس أول حقل',
+          started: 'كتب رقم هاتفه',
+          ordered: 'أرسل الطلب',
+          confirmed: 'تأكّد بالهاتف',
+          shipped: 'شُحن',
+          delivered: 'سُلّم',
+        },
         ofPrevious: 'من الخطوة السابقة',
+        // Les étapes comptées par notre site (§6septies) : depuis quand, et ce que cela veut dire.
+        ownSteps: 'الخطوات الثلاث الأولى يعدّها موقعنا (كل الزوّار، من أيّ مصدر).',
+        since: (date) => `العدّ على موقعنا بدأ يوم ${date}: خطوات موقعنا تغطّي أيامًا أقلّ من الطلبات، لذلك لا نسبة بين « لمس أول حقل » و« كتب رقم هاتفه ».`,
+        notStarted: 'لم يبدأ العدّ على موقعنا بعد: «فتح الصفحة» و«رأى النموذج» و«لمس أول حقل» تبقى 0 إلى أن يبدأ.',
       },
       wilayas: {
         title: 'الولايات',
@@ -484,12 +494,20 @@ export const S = {
           impressions: 'ظهر الإعلان',
           linkClicks: 'نقر على الرابط',
           landingPageViews: 'حُمِّلت الصفحة',
-          started: 'بدأ النموذج',
+          view: 'فتح الصفحة',
+          formSeen: 'رأى النموذج',
+          formTouched: 'لمس أول حقل',
+          started: 'كتب رقم هاتفه',
           orders: 'أرسل الطلب',
           confirmed: 'تأكّد بالهاتف',
           delivered: 'سُلّم',
         },
-        hint: 'الخطوات الثلاث الأولى من Meta، والباقي من طلباتنا (كل الطلبات، من أيّ مصدر).',
+        hint: 'الخطوات الثلاث الأولى من Meta (زوّار إعلاناتها فقط)، والباقي من موقعنا وطلباتنا (كل الزوّار، من أيّ مصدر): لذلك تبدأ « فتح الصفحة » عدًّا جديدًا بلا نسبة.',
+        newBase: 'عدّ جديد',
+        // Deux gestes qui ne sont pas des étapes : comptés à côté de l'entonnoir.
+        cta: 'نقر على «اطلب الآن»',
+        whatsapp: 'نقر على واتساب',
+        viewFromMeta: 'فتح الصفحة من فيسبوك وإنستغرام',
       },
       table: {
         title: 'الإعلانات واحدًا واحدًا',
@@ -664,6 +682,10 @@ export const S = {
     cover: 'مسار صورة الغلاف',
     published: 'منشور',
     draft: 'مسودة',
+    // Le numéro des commandes par WhatsApp : un champ à lui dans la fiche du livre (2026-12-02).
+    whatsapp: 'رقم واتساب لاستقبال الطلبات',
+    whatsappHint: 'يظهر زرّ «اطلب عبر واتساب» تحت نموذج الطلب في صفحة الكتاب. اتركه فارغًا لإخفاء الزرّ.',
+    whatsappInvalid: 'رقم واتساب غير صحيح: اكتب رقم هاتف جزائري محمول (05 / 06 / 07).',
     contentJson: 'محتوى الصفحة (JSON)',
     contentJsonHint: 'الإحصائيات، المراحل، النقاط القوية، الأسئلة الشائعة، روابط القنوات.',
     ordersCount: 'الطلبات',

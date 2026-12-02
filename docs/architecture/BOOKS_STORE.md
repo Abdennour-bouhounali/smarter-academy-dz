@@ -392,6 +392,7 @@ Public (`BookStoreController`) : `GET /books`, `GET /books/{slug}`,
 `GET /books/wilayas`, `GET /books/wilayas/{id}/places` (communes et bureaux du transporteur, §2octies),
 `POST /books/{slug}/orders` (limiteur nommé `book-orders` : 8 / 10 min / IP),
 `POST /books/{slug}/orders/draft` (commande incomplète, `book-order-drafts` : 30 / 10 min / IP, §2quater),
+`POST /books/{slug}/events` (étapes d'une visite, compteurs seulement, `book-page-events` : 120 / 10 min / IP, §6septies),
 `POST /books/messages` (`book-messages` : 5 / 10 min / IP). Limiteurs NOMMÉS
 (`AppServiceProvider`) : un `throttle:8,10` en ligne partagerait sa clé « domaine|IP »
 avec les autres routes publiques et la navigation l'épuiserait. Un livre en brouillon répond 404.
@@ -539,6 +540,67 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
     `2026_11_13_000002` (qui corrige aussi la réponse « كيف أدفع؟ ») et par `BookSeeder` ;
   - jamais d'urgence ou de preuve inventée (compteurs, « stock limité », avis) : la preuve
     sociale attend de VRAIS avis du propriétaire.
+- **LE FORMULAIRE EN HAUT, et l'ordre d'une page de vente (owner, 2026-12-02) — REMPLACE l'ordre des deux puces
+  ci-dessus.** Mesure du jour : 298 pages chargées depuis les annonces, 27 numéros de téléphone laissés ; le formulaire
+  était tout en bas de la page.
+  - **Premier écran (`BookHero`)**, sur téléphone dans cet ordre : le livre et son nom (ci-dessous), **le formulaire**
+    (`#order`, prop `order` de `BookHero`), **le bouton WhatsApp** juste sous lui, puis le texte qui était au-dessus :
+    badge, `content.hook` (le problème), `hookSub` (la solution, juste après le problème — plus de `order-last`), prix,
+    un bouton « اطلب نسختك » qui REMONTE au formulaire, les trois garanties. Dès `md` : image + texte d'un côté, le
+    formulaire de l'autre, sur le même écran (le bouton du texte est alors caché).
+  - `BookHero` reste PUR (il est rendu au build, §6bis) : le build n'a pas de formulaire et pose à sa place une boîte de
+    la même hauteur (785 px, 851 px dès `md` — la hauteur MESURÉE du formulaire ; à revoir si le formulaire change de
+    hauteur), pour que le texte ne saute pas quand React arrive.
+  - **Le formulaire** (`OrderForm`) : **le numéro de téléphone est son PREMIER champ**, le nom ensuite (un visiteur qui
+    s'arrête après le téléphone laisse une commande incomplète à rappeler, §2quater) ; son en-tête s'affiche à toutes
+    les tailles — l'ancienne section « Commande » du bas
+    de page, son titre et ses trois étapes longues (`S.detail.steps`) sont supprimés.
+  - **Le téléphone accepté** (`orderValidation.js › normalizePhone`, même règle que `BookStoreController::PHONE` /
+    `normalizePhone`) : un mobile algérien sous toutes les formes qu'un client tape — « 0555 12 34 56 », « 555123456 »,
+    chiffres arabes, « +213… », « 00213… », et depuis le 2026-12-02 **« 213… » sans le plus**, **« +213 0555… »** et
+    **« +213 (0) 555… »** (le 0 gardé après l'indicatif), qui étaient refusés. Le numéro GARDÉ est toujours « 0 » + neuf
+    chiffres (le serveur le normalise lui aussi : avant, il ne retirait que les séparateurs).
+  - **La commande par WhatsApp** : `content.whatsapp` = le numéro (mobile algérien, n'importe laquelle des formes
+    ci-dessus). **Il a SON champ dans la fiche du livre de « الكتب »** (`BookCatalog.jsx`, « رقم واتساب لاستقبال
+    الطلبات » — owner, 2026-12-02 : « editable from the admin panel ») : hors du JSON du contenu, refusé s'il n'est pas
+    un mobile algérien, gardé « 0 » + neuf chiffres, vide = pas de bouton. Présent : un bouton « أو اطلب عبر واتساب » sous le formulaire ouvre
+    `https://wa.me/213…` avec le message déjà écrit (« السلام عليكم، أريد طلب كتاب «titre». ») ;
+    `pageSteps.js › whatsappOrderLink`. Absent ou invalide : pas de bouton. **État au 2026-12-02 : aucun numéro n'est
+    posé sur `smart-protocol` — le bouton n'apparaît pas tant que l'owner ne l'a pas écrit.** Une commande prise par
+    WhatsApp n'entre pas toute seule dans « طلبات الكتب » : elle se saisit à la main.
+  - **L'allure du premier écran et du formulaire — d'après la maquette de l'owner (2026-12-02 : « inspire from this one
+    and enhance the design so the conversion will increase »).**
+    - En haut, **le livre et son nom côte à côte** : le titre (`h1`), le sous-titre, et un ou deux chiffres VRAIS de la
+      fiche (`content.stats` : un sur téléphone, deux dès `sm`) à droite, l'image à gauche (132 px sur téléphone). Le
+      bloc de texte sous le formulaire ne répète plus le titre ni le sous-titre.
+    - **Le formulaire** : un en-tête en deux moitiés bord à bord comme deux onglets (« نموذج الطلب » souligné de bleu /
+      « الدفع عند الاستلام » et son bouclier vert) ; **téléphone et nom côte à côte**, même à 360 px, chacun avec son
+      icône bleue ; wilaya et commune ; le mode de livraison en **deux cartes à bouton radio** qui disent chacune son
+      frais (après la wilaya, qui fixe les frais) ; un bandeau bleu clair « عدد النسخ | filet | المجموع عند الاستلام » ;
+      le bouton « أرسل الطلب » avec un panier et une flèche ; **trois garanties sous le bouton** (`S.detail.trustShort`).
+      Les trois étapes de l'en-tête (`stepsShort`) et la note d'appel (`callNote`) sont supprimées : les garanties les
+      disent.
+    - **Ce que la maquette montrait et qui n'est PAS repris, exprès** : la note « 4.8 ★ » (aucun avis réel n'existe —
+      règle ci-dessus : jamais de preuve inventée) et le choix « ادفع عبر البطاقة » (il n'y a aucun paiement en ligne).
+    - **Des tailles de texte retenues** (owner, 2026-12-02 : « reduce the font size of the text so it does not appear
+      full ») : sur téléphone le titre est à 16 px, le sous-titre à 12 px, l'accroche à 20 px, le prix à 24 px ; dès
+      `sm`, titre et accroche à 24 px (30 px dès `lg`). Rien sous 12 px.
+    - **« مكتب التوصيل » est le mode PAR DÉFAUT d'un formulaire neuf** (owner, 2026-12-02 : « the default input must be
+      the desk not the home ») et sa carte vient en premier (`FORM_MODES`) ; une wilaya sans bureau retombe sur le
+      domicile (`resolveMode`), un brouillon repris garde son mode. **Conséquence mesurée** : au bureau, le choix du
+      bureau est obligatoire et sa liste s'ouvre d'office (Alger, présélectionnée : 14 bureaux) — à 360×740 le bas du
+      bouton « أرسل الطلب » passe de 640 px à 904 px, SOUS le premier écran ; à 1366×768 de 580 px à 852 px. Avec le
+      domicile choisi, le formulaire entier tient sur le premier écran aux deux tailles. `SearchSelect` (wilaya, commune) a pris le même fond et le même arrondi — il
+      sert aussi la fiche client de l'administration (`CustomerEditCard`).
+  - **La suite de la page** (structure donnée par l'owner : problème → solution → bénéfices → mode d'emploi → contenu →
+    preuve → FAQ) : « هل هذا الكتاب لك؟ » (`forWho`) → « لماذا هذا الكتاب؟ » (`highlights`) → étapes SMART (terminées
+    par un bouton) → « ماذا ستجد داخل الكتاب؟ » (`stats`) → pages intérieures (galerie) → **avis de lecteurs** →
+    l'auteur → FAQ → réseaux → contact replié.
+  - **Avis de lecteurs** : `content.testimonials = [{ text, name, role? }]` → section « ماذا قال من قرأه؟ » ; elle
+    n'existe que si la fiche en porte. **Aucun avis n'est posé** (owner : « will be integrated later ») ; la règle
+    ci-dessus tient : de VRAIS avis seulement.
+  - **Les pas du visiteur** (`pageSteps.js`, §6septies) : `view`, `form_seen`, `form_touched`, `cta`, `whatsapp` —
+    chacun part une fois par visite et par livre.
 - **Meta Pixel (2026-11-13)** — `features/books/metaPixel.js`, ID `29440028942323985`. Chargé
   UNIQUEMENT par `BookDetailPage` / `OrderForm` (lot paresseux de la fiche) : jamais dans l'espace
   élève, l'espace parent ni l'administration (promesse « jardin clos » faite aux parents,
@@ -872,8 +934,11 @@ Owner : « add a new page in the book selling space that give us the analysis: p
     `expectedBooksRevenuePerDay` = exemplaires/jour × prix × taux de réussite (1 s'il n'est pas encore connu).
 - **Ce que la réponse porte** : `summary`, `daily` (une ligne par jour), `prices` (une ligne par livre et par prix),
   `priceChanges` (repères du graphique), `wilayas`, `weekdays` (total et moyenne par jour de ce type), `hours`,
-  `modes` (domicile / bureau), `quantities` (1, 2, 3, 4+), `funnel` (formulaire commencé → commandé → confirmé →
-  expédié → livré), `calls`.
+  `modes` (domicile / bureau), `quantities` (1, 2, 3, 4+), `funnel` (page ouverte → formulaire vu → premier champ
+  touché — les compteurs de la page, §6septies, toutes sources, filtrés par livre — → « كتب رقم هاتفه » (`started` =
+  commandes + incomplètes : une ligne incomplète n'existe pas sans un téléphone valide) → commandé → confirmé →
+  expédié → livré ; étapes `view`, `form_seen`, `form_touched`, `started`, `ordered`, `confirmed`, `shipped`,
+  `delivered`), `funnelSince` (le premier jour compté par la page, tous livres, ou `null`), `calls`.
 - **L'écran, de haut en bas** : filtres (livre, 7 / 30 / 90 jours / depuis le début, dates) ; **« ما الذي تقوله
   الأرقام »** ; huit tuiles ; le graphique jour par jour (commandes / exemplaires / valeur des livres, un trait
   pointillé à chaque changement de prix ; **deux formes** au choix, « أعمدة » ou « منحنى » — la courbe trace chaque jour
@@ -981,6 +1046,8 @@ et des actions de la Graph API ne sont prouvés que contre un Meta simulé (`Htt
     drafts, all {…}, meta {…} }` — `all` et `meta` sont les compteurs de `SalesAnalytics::tally` (orders, copies,
     delivered, returned, cancelled, pending, shipped, decided, successRate, deliveredBooksRevenue,
     liveBooksRevenue…) plus `confirmed`, pour TOUTES les commandes de la période et pour celles de genre `ad` + `meta` ;
+    `steps { since, all { view, formSeen, formTouched, cta, whatsapp }, meta { … } }` — les compteurs de la page sur la
+    période (§6septies), toutes sources et genres `ad` + `meta` ; `since` = le premier jour jamais compté ou `null` ;
   - `daily[] { date, spend, spendDzd, impressions, linkClicks, landingPageViews, metaPurchases, orders, metaOrders,
     drafts }` ;
   - `ads[] { adId, adName, adsetId, adsetName, campaignId, campaignName, spend, spendDzd, impressions, linkClicks,
@@ -1005,7 +1072,12 @@ le message ; sinon le compte, la dernière lecture, « تحديث الآن ») ;
 livres commandés pour 100 دج d'annonce, clics → pages chargées) ; le graphique par jour (dépense en barres, commandes
 en ligne, deux axes, une légende) ; l'entonnoir de l'affichage au livre livré — **chaque barre est la part de l'étape
 PRÉCÉDENTE** (rapportées aux affichages, les étapes suivantes seraient invisibles) ; ses trois premières étapes sont
-celles de Meta, les suivantes TOUTES les commandes du site ; le tableau des annonces (triable) ; le tableau des sources ; le taux de
+celles de Meta (son trafic seulement), puis celles de NOTRE site (§6septies : « فتح الصفحة », « رأى النموذج », « لمس أول
+حقل », tous les visiteurs), puis « كتب رقم هاتفه » (`drafts` + commandes) et les commandes du site ; « فتح الصفحة » ouvre
+une NOUVELLE base (barre pleine, son nombre et « عدّ جديد », pas de pourcentage des pages chargées de Meta), et « كتب رقم
+هاتفه » aussi tant que nos étapes ne couvrent pas toute la période (`adsInsights.js › adsFunnel`) ; sous l'entonnoir,
+trois chiffres à part (« نقر على «اطلب الآن» », « نقر على واتساب », « فتح الصفحة من فيسبوك وإنستغرام ») et la note des
+sources, plus, en ambre, le jour où notre comptage a commencé ou le fait qu'il n'a pas commencé ; le tableau des annonces (triable) ; le tableau des sources ; le taux de
 change et son historique ; la ligne « URL parameters » à copier.
 
 ### f. Les commandes d'avant le suivi : une ESTIMATION par annonce (2026-12-02)
@@ -1078,7 +1150,49 @@ tableau des annonces tient dans sa carte. L'estimation n'a été essayée que su
 ni de retour n'est saisi, donc aucune marge ; la Conversions API (l'achat renvoyé par le serveur) n'est PAS
 construite ; Meta ne sait ni les annulations ni les retours — ses « achats » sont des commandes acceptées.
 
+## 6septies. Les étapes d'une visite, comptées par notre site (2026-12-02)
+
+Owner : entre « la page a chargé » (Meta, 298) et « a tapé un téléphone valide » (27), rien n'était mesuré. Le site
+compte maintenant ces étapes lui-même, pour TOUTES les sources de trafic.
+
+- **Route** `POST /api/v1/books/{slug}/events` (publique, `BookStoreController::event`, limiteur nommé
+  `book-page-events` : 120 / 10 min / IP — une visite envoie jusqu'à cinq événements, beaucoup de visiteurs partagent
+  l'IP d'un opérateur mobile). Corps `{ step, source? }` ; `source` a la forme de celle d'une commande (§6sexies c) et
+  est nettoyée par le même `BookStoreController::source` — une source absurde ne fait jamais refuser l'événement.
+  Réponse 204 sans corps ; livre inconnu ou en brouillon : 404 ; `step` inconnue ou absente : 422.
+- **Les étapes** (le navigateur envoie chacune au plus une fois par visite) : `view` — la page du livre est ouverte ;
+  `form_seen` — le formulaire de commande est venu à l'écran ; `form_touched` — un premier champ du formulaire a pris le
+  focus ; `cta` — un bouton « اطلب الآن » a été tapé ; `whatsapp` — le bouton de commande par WhatsApp a été tapé. Les
+  deux derniers ne sont pas des étapes de l'entonnoir : ils sont montrés à côté.
+- **Stockage** — table `book_page_events` (migration `2026_12_02_000004`, modèle `BookPageEvent`) : des COMPTEURS
+  seulement, une ligne par (`date` = jour ALGÉRIEN, `book_id`, `step`, `source_kind`, `ad_id`) avec un `count` ;
+  index unique sur ces cinq colonnes, un événement = UN upsert `count + 1` (pas de course). `source_kind` vient de
+  `BookOrder::classifySource()` — la règle de `adSource()` (§6sexies c), partagée et non recopiée ; `ad_id` =
+  `utm_content` pour le genre `ad`, sinon `''` (jamais `NULL`, pour que l'index unique voie ces lignes égales).
+  **Rien de personnel** : ni IP, ni navigateur, ni identifiant de visite, ni téléphone (un champ de plus dans le corps
+  est ignoré).
+- **Lecture** — `BookPageEvent::totals(from, to, bookId?, kinds?)` (clés `view`, `formSeen`, `formTouched`, `cta`,
+  `whatsapp`) et `BookPageEvent::since()` (le premier jour jamais compté, tous livres). `GET /admin/book-ads` les porte
+  dans `summary.steps` (§6sexies d), `GET /admin/book-analytics` dans `funnel` et `funnelSince` (§6quinquies).
+- **Le comptage commence au déploiement** : aucune visite d'avant n'est connue. `analysisInsights.js ›
+  stepsCoverage(since, from)` dit `none` (jamais commencé), `partial` (commencé le premier jour de la période ou après
+  — ce premier jour n'est compté qu'en partie) ou `full`. Hors `full`, les deux pages le disent en ambre (« العدّ على
+  موقعنا بدأ يوم … » ou « لم يبدأ العدّ … ») et « كتب رقم هاتفه » n'est PAS rapportée à « لمس أول حقل » : elle ouvre une
+  nouvelle base (`funnelBars`, partagé par les deux pages). Sur « تحليل المبيعات », chaque barre est rapportée à la base
+  de son segment, le pourcentage écrit reste celui de l'étape précédente.
+- **Limites connues** : un bloqueur de publicité ou un navigateur sans JavaScript n'envoie rien ; « au plus une fois par
+  visite » est tenu par le navigateur, pas vérifié par le serveur (un compteur peut être gonflé par un script, dans la
+  limite du limiteur) ; regardé dans aucun navigateur à la livraison de cette partie (seuls les tests ci-dessous l'ont
+  vérifié).
+
 ## 7. Tests
+
+`apps/api/tests/Feature/BookEventsTest.php` (§6septies : chaque étape comptée et incrémentée au jour algérien, source
+classée comme celle d'une commande — annonce, Meta, autre, inconnue, source absurde acceptée —, livre inconnu ou en
+brouillon 404, étape inconnue 422, aucune colonne ni valeur personnelle gardée, limiteur à part) ; `BookAdsTest`
+(`summary.steps` toutes sources et Meta, `since` hors période) et `BookAnalyticsTest` (les trois étapes en tête de
+l'entonnoir, filtrées par livre, `funnelSince`) ; côté web `analysisInsights.test.js` (`stepsCoverage`, `funnelBars`) et
+`adsInsights.test.js` (`adsFunnel` : ordre, nouvelle base, coupure quand le comptage ne couvre pas la période).
 
 `apps/api/tests/Feature/BookAdsTest.php` (§6sexies, Meta SIMULÉ par `Http::fake` : sans identifiants, lecture en deux
 pages, relecture sans doublon, jeton refusé → 422 lisible sans le jeton, historique du taux et conversion avant /

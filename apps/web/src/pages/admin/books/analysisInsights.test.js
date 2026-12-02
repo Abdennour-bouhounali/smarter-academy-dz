@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bestHourWindow, bestPrices, buildInsights, MIN, pct, wilayaName } from './analysisInsights';
+import { bestHourWindow, bestPrices, buildInsights, funnelBars, MIN, pct, stepsCoverage, wilayaName } from './analysisInsights';
 import { S } from '../../../features/books/strings';
 
 const T = { ...S.admin.analysis.insights, dayNames: S.admin.analysis.weekdays.names };
@@ -68,5 +68,28 @@ describe('analysisInsights', () => {
     const list = buildInsights(base({ modes }), T, S.admin.deliveryModes);
     expect(list.map((i) => i.id)).toEqual(['mode']);
     expect(list[0].text).toContain(S.admin.deliveryModes.desk);
+  });
+});
+
+describe('analysisInsights — l’entonnoir et les étapes de notre site (§6septies)', () => {
+  it('dit si le comptage couvre la période', () => {
+    expect(stepsCoverage(null, '2026-11-01')).toBe('none');
+    expect(stepsCoverage('2026-12-02', '2026-11-03')).toBe('partial');
+    expect(stepsCoverage('2026-12-02', '2026-12-02')).toBe('partial'); // le premier jour n'est compté qu'en partie
+    expect(stepsCoverage('2026-12-02', '2026-12-03')).toBe('full');
+  });
+
+  it('rapporte chaque barre à la précédente, sauf la première et une nouvelle base', () => {
+    const bars = funnelBars([
+      { step: 'a', count: 200 },
+      { step: 'b', count: 50 },
+      { step: 'c', count: 300, newBase: true },
+      { step: 'd', count: 0 },
+      { step: 'e', count: 7 },
+    ]);
+    expect(bars.map((b) => b.base)).toEqual([true, false, true, false, false]);
+    expect(bars.map((b) => b.share)).toEqual([null, 0.25, null, 0, null]); // après 0 : pas de pourcentage
+    expect(bars.map((b) => b.previous)).toEqual([null, 200, null, 300, 0]);
+    expect(bars.map((b) => b.top)).toEqual([200, 200, 300, 300, 300]);
   });
 });

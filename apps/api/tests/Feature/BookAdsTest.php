@@ -130,6 +130,9 @@ class BookAdsTest extends TestCase
             ->assertJsonPath('urlParameters', 'utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.id}}&utm_term={{adset.id}}&utm_content={{ad.id}}');
         $this->assertSame('111', $r->json('ads.0.adId'));
         $this->assertSame(1, $r->json('ads.0.orders'));
+        // Aucune étape de la page comptée encore (§6septies).
+        $zero = ['view' => 0, 'formSeen' => 0, 'formTouched' => 0, 'cta' => 0, 'whatsapp' => 0];
+        $this->assertSame(['since' => null, 'all' => $zero, 'meta' => $zero], $r->json('summary.steps'));
 
         $this->withHeaders($this->admin())->postJson('/api/v1/admin/book-ads/sync')->assertStatus(422)->assertJsonValidationErrors('ads');
         $this->artisan('books:meta-ads-sync')->assertExitCode(0);
@@ -460,6 +463,28 @@ class BookAdsTest extends TestCase
         $none = $this->withHeaders($this->admin())->getJson('/api/v1/admin/book-ads?from=2026-11-22&to=2026-11-22')
             ->assertJsonPath('estimate.basis', null)->assertJsonPath('estimate.orders', 1)->assertJsonPath('estimate.distributed', 0);
         $this->assertSame([], $none->json('ads'));
+    }
+
+    public function test_les_etapes_de_la_page_toutes_sources_et_celles_de_meta(): void
+    {
+        $book = $this->book();
+        $send = fn (string $step, array $source = []) => $this->postJson("/api/v1/books/{$book->slug}/events", ['step' => $step, 'source' => $source])->assertNoContent();
+        $send('view', ['utmSource' => 'facebook', 'utmContent' => '120200000000001']);
+        $send('view', ['metaClick' => true]);
+        $send('view', ['utmSource' => 'google']);
+        $send('view');
+        $send('form_seen', ['utmContent' => '120200000000001']);
+        $send('form_touched');
+        $send('cta', ['metaClick' => true]);
+        $send('whatsapp');
+
+        $this->withHeaders($this->admin())->getJson('/api/v1/admin/book-ads')->assertOk()
+            ->assertJsonPath('summary.steps.since', '2026-11-15')
+            ->assertJsonPath('summary.steps.all', ['view' => 4, 'formSeen' => 1, 'formTouched' => 1, 'cta' => 1, 'whatsapp' => 1])
+            ->assertJsonPath('summary.steps.meta', ['view' => 2, 'formSeen' => 1, 'formTouched' => 0, 'cta' => 1, 'whatsapp' => 0]);
+        // Une période d'avant : rien dedans, mais `since` reste le premier jour compté.
+        $this->withHeaders($this->admin())->getJson('/api/v1/admin/book-ads?from=2026-10-01&to=2026-10-31')->assertOk()
+            ->assertJsonPath('summary.steps.since', '2026-11-15')->assertJsonPath('summary.steps.all.view', 0);
     }
 
     public function test_eleve_et_anonyme_refuses(): void

@@ -211,6 +211,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('book-order-drafts', fn (Request $request) => [
             Limit::perMinutes(10, 30)->by('book-order-draft-ip:'.$request->ip()),
         ]);
+        // Les étapes d'une visite de la page d'un livre (BOOKS_STORE.md §6septies) : jusqu'à cinq par
+        // visite ; beaucoup de visiteurs derrière une même IP d'opérateur mobile → un plafond large.
+        RateLimiter::for('book-page-events', fn (Request $request) => [
+            Limit::perMinutes(10, 120)->by('book-page-event-ip:'.$request->ip()),
+        ]);
         RateLimiter::for('book-messages', fn (Request $request) => [
             Limit::perMinutes(10, 5)->by('book-message-ip:'.$request->ip()),
         ]);

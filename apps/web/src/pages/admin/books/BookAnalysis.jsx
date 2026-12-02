@@ -8,7 +8,7 @@ import { useDocumentMeta } from '../../../hooks/useDocumentMeta';
 import { fetchAdminBooks, fetchBookAnalytics } from '../../../features/books/bookService';
 import { S, formatDa } from '../../../features/books/strings';
 import { Pill } from './orderUi';
-import { bestPrices, buildInsights, pct, priceIsReliable, wilayaName } from './analysisInsights';
+import { bestPrices, buildInsights, funnelBars, pct, priceIsReliable, stepsCoverage, wilayaName } from './analysisInsights';
 import { AXIS, BLUE, BarRow, InsightList, LIGHT_BLUE, PeriodFilter, SortTh, TOOLTIP, Tile, dayLabel, td, th, usePeriod } from './analysisUi';
 
 const A = S.admin;
@@ -74,7 +74,7 @@ export default function AdminBookAnalysis() {
   const best = new Map(bestPrices(data?.prices).map((b) => [b.best.bookId, b]));
   const maxPriceRevenue = Math.max(0, ...(data?.prices ?? []).map((p) => p.expectedBooksRevenuePerDay));
   const maxWilaya = Math.max(0, ...wilayas.map((w) => w.orders));
-  const funnelTop = data?.funnel?.[0]?.count ?? 0;
+  const funnelCoverage = stepsCoverage(data?.funnelSince ?? null, data?.from);
   const sortBy = (k) => setSort((cur) => ({ key: k, desc: cur.key === k ? !cur.desc : true }));
   const sortable = (k, text) => <SortTh sortKey={k} sort={sort} onSort={sortBy}>{text}</SortTh>;
 
@@ -208,12 +208,15 @@ export default function AdminBookAnalysis() {
           <div className="grid gap-4 lg:grid-cols-2">
             <AdminCard title={T.funnel.title}>
               <div className="space-y-2.5">
-                {data.funnel.map((step, index) => {
-                  const previous = index > 0 ? data.funnel[index - 1].count : 0;
-                  return <BarRow key={step.step} name={T.funnel.steps[step.step]} value={step.count} max={funnelTop} text={index > 0 && previous > 0 ? `${step.count} · ${pct(step.count / previous)}` : step.count} />;
-                })}
+                {/* Chaque barre est rapportée à la base de son segment ; « كتب رقم هاتفه » ouvre une nouvelle
+                    base quand nos étapes (§6septies) ne couvrent pas toute la période. */}
+                {funnelBars(data.funnel.map((row) => ({ ...row, newBase: row.step === 'started' && funnelCoverage !== 'full' }))).map((bar) => (
+                  <BarRow key={bar.step} name={T.funnel.steps[bar.step]} value={bar.count} max={bar.top} text={bar.share !== null ? `${bar.count} · ${pct(bar.share)}` : bar.count} />
+                ))}
               </div>
-              <p className="mt-3 font-inter text-xs text-slate-500">% {T.funnel.ofPrevious}</p>
+              <p className="mt-3 font-inter text-xs text-slate-500">% {T.funnel.ofPrevious} · {T.funnel.ownSteps}</p>
+              {funnelCoverage === 'none' && <p className="mt-1 font-inter text-xs font-semibold text-amber-700">{T.funnel.notStarted}</p>}
+              {funnelCoverage === 'partial' && <p className="mt-1 font-inter text-xs font-semibold text-amber-700">{T.funnel.since(dayLabel(data.funnelSince))}</p>}
             </AdminCard>
             <AdminCard title={T.quantities.title}>
               <div className="space-y-2.5">

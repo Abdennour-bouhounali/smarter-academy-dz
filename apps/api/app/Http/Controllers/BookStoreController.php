@@ -11,6 +11,7 @@ use App\Models\Book;
 use App\Models\BookMessage;
 use App\Models\BookOrder;
 use App\Models\BookOrderEvent;
+use App\Models\BookPageEvent;
 use App\Models\CarrierWilaya;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,12 @@ use Illuminate\Validation\ValidationException;
  */
 class BookStoreController extends Controller
 {
-    public const PHONE = '/^(\+213|00213|0)?[\s.-]?[5-7]([\s.-]?\d){8}$/';
+    /**
+     * Un mobile algérien, tel qu'un client le tape : « 0555 12 34 56 », « 555123456 », l'indicatif
+     * sous toutes ses formes (« +213 », « 00213 », « 213 » sans le plus) et le 0 gardé après lui
+     * (« +213 0555… », « +213 (0) 555… »). Même règle que `orderValidation.js › normalizePhone`.
+     */
+    public const PHONE = '/^(?:(?:\+|00)?213[\s.-]?\(?0?\)?|0)?[\s.-]?[5-7]([\s.-]?\d){8}$/';
 
     /** Le jeton du formulaire (crypto.randomUUID côté navigateur, ou son repli). */
     private const DRAFT_TOKEN = '/^[A-Za-z0-9-]+$/';
@@ -43,6 +49,22 @@ class BookStoreController extends Controller
     }
 
     public function __construct(private CarrierPlaces $places) {}
+
+    /**
+     * Une étape de la visite (BOOKS_STORE.md §6septies) : `step` ∈ view | form_seen | form_touched |
+     * cta | whatsapp, `source` facultative (même forme et même nettoyage que celle d'une commande — une
+     * source absurde ne fait jamais refuser l'événement). Un compteur de plus, rien d'autre : ni IP, ni
+     * identifiant de visite. 204 sans corps.
+     */
+    public function event(Request $request, string $slug)
+    {
+        $book = Book::published()->where('slug', $slug)->firstOrFail();
+        $data = $request->validate(['step' => ['required', 'string', Rule::in(BookPageEvent::STEPS)]]);
+
+        BookPageEvent::record($book, $data['step'], self::source($request->input('source')));
+
+        return response()->noContent();
+    }
 
     /** Les wilayas DU TRANSPORTEUR, les modes qu'il y sert et son prix (BOOKS_STORE.md §2octies). */
     public function wilayas()
@@ -336,9 +358,13 @@ class BookStoreController extends Controller
         return array_filter($out) === [] ? [] : $out;
     }
 
+    /** Le numéro GARDÉ : toujours « 0 » + neuf chiffres, quelle que soit la forme tapée. */
     public static function normalizePhone(string $phone): string
     {
-        return preg_replace('/[\s.-]+/', '', $phone);
+        $digits = preg_replace('/\D+/', '', $phone);
+        $national = preg_replace('/^(?:00)?213/', '', $digits);
+
+        return preg_match('/^0?([5-7]\d{8})$/', $national, $m) ? '0'.$m[1] : $digits;
     }
 
     private static function clean(?string $value): ?string

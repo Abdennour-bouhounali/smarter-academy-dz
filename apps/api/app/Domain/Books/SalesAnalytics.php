@@ -4,6 +4,7 @@ namespace App\Domain\Books;
 
 use App\Models\Book;
 use App\Models\BookOrder;
+use App\Models\BookPageEvent;
 use App\Models\BookPrice;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -82,7 +83,9 @@ class SalesAnalytics
             'hours' => self::hours($orders),
             'modes' => self::modes($orders),
             'quantities' => self::quantities($orders),
-            'funnel' => self::funnel($orders, $drafts),
+            'funnel' => self::funnel($orders, $drafts, BookPageEvent::totals($start->toDateString(), $end->toDateString(), $bookId)),
+            // Le premier jour où notre site a compté les étapes d'avant le téléphone (§6septies), ou null.
+            'funnelSince' => BookPageEvent::since(),
             'calls' => self::calls($orders),
         ];
     }
@@ -340,14 +343,23 @@ class SalesAnalytics
         return array_map(fn ($k) => ['quantity' => (string) $k, 'orders' => $buckets[$k]], array_keys($buckets));
     }
 
-    /** Du formulaire commencé au livre livré. */
-    private static function funnel(Collection $orders, Collection $drafts): array
+    /**
+     * De la page ouverte au livre livré. Les trois premières étapes sont les compteurs de la page
+     * (`BookPageEvent`, toutes sources, §6septies) ; `started` = commandes + incomplètes, c.-à-d. « a
+     * tapé un téléphone valide » (une ligne incomplète n'existe pas sans lui).
+     *
+     * @param  array<string, int>  $page
+     */
+    private static function funnel(Collection $orders, Collection $drafts, array $page): array
     {
         $confirmed = $orders->filter(fn ($o) => $o->call_status === BookOrder::CALL_CONFIRMED || $o->delivery_status !== null)->count();
         $shipped = $orders->filter(fn ($o) => $o->delivery_status !== null)->count();
         $delivered = $orders->where('delivery_status', BookOrder::DELIVERED)->count();
 
         return [
+            ['step' => 'view', 'count' => $page['view']],
+            ['step' => 'form_seen', 'count' => $page['formSeen']],
+            ['step' => 'form_touched', 'count' => $page['formTouched']],
             ['step' => 'started', 'count' => $orders->count() + $drafts->count()],
             ['step' => 'ordered', 'count' => $orders->count()],
             ['step' => 'confirmed', 'count' => $confirmed],

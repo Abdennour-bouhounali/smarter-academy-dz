@@ -1,23 +1,37 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Minus, Plus, CheckCircle2, Loader2, MapPin, Home, Store, ExternalLink } from 'lucide-react';
+import { ArrowLeft, BookOpen, Minus, Phone, PhoneCall, Plus, CheckCircle2, Loader2, MapPin, Home, ShieldCheck, ShoppingCart, Store, ExternalLink, Truck, User } from 'lucide-react';
 import { deliveryFeeChange, fetchWilayaPlaces, fetchWilayas, forgetDelivery, sendBookOrderDraft, submitBookOrder } from './bookService';
 import { S, formatDa } from './strings';
 import SearchSelect from './SearchSelect';
 import { normalizePhone, validateOrder } from './orderValidation';
 import { trackPixel, trackPurchase } from './metaPixel';
-import { DELIVERY_MODES, deliveryFeeFor, orderTotal } from './delivery';
+import { deliveryFeeFor, orderTotal } from './delivery';
 import { draftPayload, newDraftToken, restoreForm } from './orderDraft';
 import { readAdSource } from './adSource';
+import { sendStep } from './pageSteps';
 import { availableModes, communeOptions, pickStopdesk, resolveMode, sortStopdesks, wilayaOptions } from './places';
 
 // Le libellé est DANS le champ (petit, en haut) au lieu d'une ligne au-dessus : le formulaire
 // entier tient sur l'écran d'un téléphone de 360 × 600 sans défiler (2026-11-26).
-const field = 'h-[50px] w-full rounded-xl border bg-white px-3 pb-1 pt-[18px] font-inter text-base text-slate-800 placeholder:text-sm placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200';
-const lbl = 'pointer-events-none absolute start-3 top-1.5 font-inter text-xs font-semibold leading-none text-slate-500';
+// Une icône à DROITE de chaque champ tapé (la fiche est toujours en RTL ; le champ du téléphone est
+// LTR, d'où des classes physiques `pr` / `right` et non `ps` / `start`). Fond doux, blanc au focus.
+const fieldBase = 'h-[50px] w-full rounded-2xl border bg-slate-50 pb-1 pl-3 pt-[18px] font-inter text-base font-semibold text-slate-900 transition placeholder:text-sm placeholder:font-normal placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100';
+const field = `${fieldBase} pr-9 sm:pr-11`;
+const lbl = 'pointer-events-none absolute right-9 top-1.5 sm:right-11 font-inter text-xs font-semibold leading-none text-slate-500';
+const fieldIcon = 'pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-blue-600 sm:right-3';
+// Les trois garanties sous le bouton (`S.detail.trustShort`, dans cet ordre).
+const TRUST_ICONS = [ShieldCheck, PhoneCall, Truck];
+// Les champs repliés (courriel, note) : sans icône.
+const plainField = `${fieldBase} pr-3`;
+const plainLbl = 'pointer-events-none absolute right-3 top-1.5 font-inter text-xs font-semibold leading-none text-slate-500';
 const errCls = 'mt-1 font-inter text-xs font-medium text-rose-600';
 
 // `wilayaId` : le numéro de la wilaya CHEZ LE TRANSPORTEUR ; `commune` et `stopdeskCode` : ses noms et codes (2026-12-02).
-const EMPTY = { customerName: '', phone: '', email: '', wilayaId: '', commune: '', stopdeskCode: '', customerNote: '', quantity: 1, deliveryMode: 'home', website: '' };
+const EMPTY = { customerName: '', phone: '', email: '', wilayaId: '', commune: '', stopdeskCode: '', customerNote: '', quantity: 1, deliveryMode: 'desk', website: '' };
+// « مكتب التوصيل » est le mode PAR DÉFAUT d'un formulaire neuf (owner, 2026-12-02 : « the default input must be the
+// desk not the home ») et sa carte vient donc en premier ; une wilaya sans bureau retombe sur le domicile
+// (`resolveMode`), un brouillon repris garde SON mode.
+const FORM_MODES = ['desk', 'home'];
 // Le formulaire neuf : son jeton (commande incomplète, BOOKS_STORE.md §4) voyage avec le brouillon.
 // Alger (16 chez le transporteur) est choisie d'avance dans un formulaire NEUF (owner, 2026-12-02 : « most orders came
 // from there ») ; le client la change comme avant, et un brouillon repris garde SA wilaya. La commune reste à choisir.
@@ -30,7 +44,8 @@ const SERVER_FIELD = {
   customerName: ['customerName', 'name'], phone: ['phone', 'phone'], wilaya: ['wilayaId', 'wilaya'], wilayaId: ['wilayaId', 'wilaya'],
   commune: ['commune', 'commune'], stopdeskCode: ['stopdeskCode', 'stopdesk'], quantity: ['quantity', 'quantity'],
 };
-const FIELD_ORDER = ['customerName', 'phone', 'wilayaId', 'commune', 'stopdeskCode'];
+// L'ordre des champs À L'ÉCRAN : le premier en défaut reçoit le curseur.
+const FIELD_ORDER = ['phone', 'customerName', 'wilayaId', 'commune', 'stopdeskCode'];
 
 /** Le brouillon survit à un rechargement ou à un aller-retour dans le navigateur de WhatsApp. */
 const draftKey = (slug) => `sa-book-order:${slug}`;
@@ -53,7 +68,9 @@ function clearDraft(slug) {
 }
 
 /**
- * Le formulaire de commande d'un livre — téléphone d'abord (BOOKS_STORE.md §4).
+ * Le formulaire de commande d'un livre — téléphone d'abord (BOOKS_STORE.md §4). Il est DANS le
+ * premier écran de la fiche (`BookHero`, sous l'image) depuis le 2026-12-02, et son premier champ
+ * est le numéro de téléphone.
  * AUCUN paiement en ligne. Le client choisit le mode de livraison (à domicile ou
  * stop-desk) ; le frais de SA wilaya (tarif du transporteur, `GET /books/wilayas`)
  * s'affiche dès la wilaya choisie, avec le total à payer à la réception. Le serveur
@@ -176,6 +193,20 @@ export default function OrderForm({ book }) {
     el.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
     el.focus?.({ preventScroll: true });
   }, [done]);
+
+  // « Le formulaire est à l'écran » : un pas compté (pageSteps.js), une fois, dès que le tiers s'en voit.
+  const formElRef = useRef(null);
+  useEffect(() => {
+    const el = formElRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      sendStep(book.slug, 'form_seen');
+      observer.disconnect();
+    }, { threshold: 0.3 });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [book.slug, done]);
 
   const localErrors = validateOrder(effective, wilayaPlaces);
   const errors = { ...localErrors, ...serverErrors };
@@ -332,42 +363,57 @@ export default function OrderForm({ book }) {
   const breakdown = fee !== null
     ? <span dir="ltr">{`${qty} × ${book.price} + ${fee}`}</span>
     : (selectedWilaya ? S.order.deliveryLater : S.order.deliveryChooseWilaya);
-  const border = (key) => (shownError(key) ? 'border-rose-400' : 'border-slate-300');
+  const border = (key) => (shownError(key) ? 'border-rose-400' : 'border-slate-200');
   const showMore = moreOpen || Boolean(form.email || form.customerNote);
 
   return (
     <form
+      ref={formElRef}
       onSubmit={submit}
       // Premier champ touché = le visiteur COMMENCE sa commande (Meta : InitiateCheckout, une seule fois).
       onFocusCapture={() => {
         if (startedRef.current) return;
         startedRef.current = true;
         trackPixel('InitiateCheckout', { content_name: book.title, content_ids: [book.slug], content_type: 'product', value: book.price, currency: 'DZD' });
+        sendStep(book.slug, 'form_touched');
       }}
-      className="rounded-3xl border border-slate-200 bg-white p-3 shadow-sm sm:p-8"
+      className="overflow-hidden rounded-3xl bg-white p-3 shadow-xl shadow-blue-900/10 ring-1 ring-slate-200 sm:p-6"
       noValidate
     >
-      {/* Téléphone : le titre, le paiement à la réception et les trois étapes tiennent en deux
-          lignes (la page cache ses propres titre et étapes sous sm). */}
-      <div className="mb-2.5 sm:hidden">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-space text-lg font-bold text-slate-900">{S.detail.orderTitle}</h2>
-          <span className="flex-none rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-inter text-xs font-bold text-emerald-700">{S.order.submitCod}</span>
-        </div>
-        <ol className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-inter text-xs text-slate-500">
-          {S.detail.stepsShort.map((step, i) => (
-            <li key={step} className="flex items-center gap-1">
-              <span className="flex h-4 w-4 flex-none items-center justify-center rounded-full bg-blue-50 font-space text-[10px] font-bold text-blue-700">{i + 1}</span>
-              {step}
-            </li>
-          ))}
-        </ol>
+      {/* Le titre, le paiement à la réception et les trois étapes en deux lignes : le formulaire est
+          dans le premier écran de la fiche, il porte lui-même ce qui l'annonçait. */}
+      {/* L'en-tête en DEUX moitiés, bord à bord comme deux onglets (maquette de l'owner, 2026-12-02) :
+          ce que c'est, et comment on paie — la réponse à la première crainte, avant le premier champ. */}
+      <div className="-mx-3 -mt-3 mb-3 grid grid-cols-2 border-b border-slate-200 sm:-mx-6 sm:-mt-6 sm:mb-5">
+        <h2 className="-mb-px flex items-center justify-center gap-2 whitespace-nowrap border-b-2 border-blue-600 bg-blue-50 px-2 py-2.5 font-space text-[15px] font-bold text-blue-700 sm:text-base">
+          <BookOpen size={20} aria-hidden="true" className="flex-none" />{S.detail.orderTitle}
+        </h2>
+        <p className="flex items-center justify-center gap-1 whitespace-nowrap px-1 py-2.5 font-space text-[13px] font-bold text-slate-700 sm:gap-1.5 sm:text-sm">
+          <ShieldCheck size={18} aria-hidden="true" className="flex-none text-emerald-600" />{S.order.submitCod}
+        </p>
       </div>
 
       <div className="grid gap-2 sm:gap-4">
-        <div className="grid gap-2 sm:gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2 sm:gap-4">
+          {/* LE TÉLÉPHONE D'ABORD (owner, 2026-12-02) : dès qu'il est valide, ce qui est tapé est gardé
+              (commande incomplète) — un visiteur qui s'arrête là laisse un numéro à rappeler. Le nom est À CÔTÉ,
+              même à 360 px (maquette de l'owner) : deux lignes de champs au lieu de trois. */}
           <div>
             <div className="relative">
+              <Phone size={17} aria-hidden="true" className={fieldIcon} />
+              <label className={lbl} htmlFor="bo-phone">{S.order.phone}</label>
+              <input
+                ref={phoneRef} id="bo-phone" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" enterKeyHint="next"
+                aria-invalid={Boolean(shownError('phone'))} aria-describedby="bo-phone-err"
+                className={`${field} ${border('phone')} text-end tracking-wide`} value={form.phone}
+                onChange={set('phone')} onBlur={touch('phone')}
+              />
+            </div>
+            {shownError('phone') && <p id="bo-phone-err" className={errCls}>{shownError('phone')}</p>}
+          </div>
+          <div>
+            <div className="relative">
+              <User size={17} aria-hidden="true" className={fieldIcon} />
               <label className={lbl} htmlFor="bo-name">{S.order.name}</label>
               <input
                 ref={nameRef} id="bo-name" autoComplete="name" enterKeyHint="next"
@@ -377,19 +423,6 @@ export default function OrderForm({ book }) {
               />
             </div>
             {shownError('customerName') && <p id="bo-name-err" className={errCls}>{shownError('customerName')}</p>}
-          </div>
-          <div>
-            <div className="relative">
-              <label className={lbl} htmlFor="bo-phone">{S.order.phone}</label>
-              <input
-                ref={phoneRef} id="bo-phone" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" enterKeyHint="next"
-                placeholder={S.order.phonePlaceholder}
-                aria-invalid={Boolean(shownError('phone'))} aria-describedby="bo-phone-err"
-                className={`${field} ${border('phone')} text-end tracking-wide`} value={form.phone}
-                onChange={set('phone')} onBlur={touch('phone')}
-              />
-            </div>
-            {shownError('phone') && <p id="bo-phone-err" className={errCls}>{shownError('phone')}</p>}
           </div>
         </div>
 
@@ -407,6 +440,7 @@ export default function OrderForm({ book }) {
           <div className="min-w-0">
             {typeCommune ? (
               <div className="relative">
+                <MapPin size={17} aria-hidden="true" className={fieldIcon} />
                 <label className={lbl} htmlFor="bo-commune">{S.order.commune}</label>
                 <input
                   ref={communeRef} id="bo-commune" autoComplete="address-level2" enterKeyHint="next" placeholder={S.order.communeType}
@@ -427,11 +461,14 @@ export default function OrderForm({ book }) {
           </div>
         </div>
 
-        {/* Le mode de livraison : deux segments sur UNE ligne, chacun dit SON frais. */}
+        {/* Le mode de livraison : deux CARTES à bouton radio (maquette de l'owner), chacune dit SON frais.
+            Après la wilaya, pas avant : c'est elle qui fixe les deux frais. */}
         <fieldset className="min-w-0">
-          <legend className="sr-only">{S.order.deliveryMode}</legend>
-          <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-300 bg-slate-50 p-1">
-            {DELIVERY_MODES.map((value) => {
+          <legend className="mb-1.5 flex items-center gap-1.5 font-space text-sm font-bold text-slate-900">
+            <Truck size={17} aria-hidden="true" className="flex-none text-blue-600" />{S.order.deliveryMode}
+          </legend>
+          <div className="grid grid-cols-2 gap-2 sm:gap-4">
+            {FORM_MODES.map((value) => {
               const served = modes[value];
               const checked = mode === value;
               const modeFee = served ? deliveryFeeFor(selectedWilaya, value) : null;
@@ -439,22 +476,23 @@ export default function OrderForm({ book }) {
               return (
                 <label
                   key={value}
-                  className={`flex min-h-11 min-w-0 flex-col items-center justify-center rounded-lg px-1 py-1 text-center transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-300 ${!served ? 'cursor-not-allowed text-slate-400' : checked ? 'cursor-pointer bg-white text-blue-700 shadow-sm ring-1 ring-blue-500' : 'cursor-pointer text-slate-700 hover:bg-white/70'}`}
+                  className={`flex min-h-[54px] min-w-0 items-center gap-1.5 rounded-2xl border px-2 py-1.5 transition sm:gap-2 sm:px-3 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-blue-100 ${!served ? 'cursor-not-allowed border-dashed border-slate-200 bg-slate-50 text-slate-400' : checked ? 'cursor-pointer border-blue-600 bg-blue-50 ring-1 ring-blue-600' : 'cursor-pointer border-slate-200 bg-white hover:border-blue-300'}`}
                 >
                   <input
                     type="radio" name="bo-delivery" value={value} checked={checked} disabled={!served}
                     onChange={() => pickMode(value)}
                     className="sr-only"
                   />
-                  <span className="flex min-w-0 items-center gap-1 font-inter text-sm font-bold leading-tight">
-                    <Icon size={15} aria-hidden="true" className="shrink-0" />
-                    <span className="truncate">{S.order.deliveryModes[value]}</span>
+                  <span aria-hidden="true" className={`flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full border-2 bg-white ${checked ? 'border-blue-600' : 'border-slate-300'}`}>
+                    {checked && <span className="h-2 w-2 rounded-full bg-blue-600" />}
                   </span>
-                  {!served
-                    ? <span className="font-inter text-xs leading-tight">{S.order.modeUnavailable}</span>
-                    : modeFee !== null && (
-                      <span dir="ltr" className={`font-space text-xs font-bold leading-tight ${checked ? 'text-slate-900' : 'text-slate-500'}`}>{formatDa(modeFee)}</span>
-                    )}
+                  <Icon size={20} aria-hidden="true" className={`hidden flex-none min-[400px]:block ${served ? 'text-blue-600' : 'text-slate-300'}`} />
+                  <span className="min-w-0 leading-tight">
+                    <span className={`block whitespace-nowrap font-inter text-[13px] font-bold sm:text-sm ${served ? 'text-slate-900' : ''}`}>{S.order.deliveryModes[value]}</span>
+                    {!served
+                      ? <span className="block font-inter text-xs">{S.order.modeUnavailable}</span>
+                      : modeFee !== null && <span dir="ltr" className={`block text-end font-space text-xs font-bold ${checked ? 'text-blue-700' : 'text-slate-500'}`}>{formatDa(modeFee)}</span>}
+                  </span>
                 </label>
               );
             })}
@@ -514,27 +552,31 @@ export default function OrderForm({ book }) {
 
       {/* La quantité et le total sur UNE ligne juste au-dessus du bouton : le client voit ce
           qu'il paiera. Jamais un total qui tait un frais CONNU : le libellé dit si le frais y est. */}
-      <div className="mt-2.5 flex items-center justify-between gap-3 rounded-2xl bg-slate-50 p-1.5 sm:mt-6 sm:p-3">
-        <div className="inline-flex flex-none items-center rounded-xl border border-slate-300 bg-white">
-          <button type="button" onClick={() => setQty(-1)} disabled={qty <= 1} aria-label="-" className="flex h-11 w-10 items-center justify-center rounded-s-xl text-slate-700 enabled:hover:bg-slate-100 disabled:opacity-30"><Minus size={16} /></button>
-          {/* Le nombre se TAPE aussi (chiffres arabes ou latins), borné à 1–10 ; vide le temps de la frappe. */}
-          <input
-            id="bo-qty" dir="ltr" type="text" inputMode="numeric" autoComplete="off" enterKeyHint="done"
-            aria-label={S.order.quantity} value={form.quantity}
-            onChange={(event) => {
-              const digits = event.target.value.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/\D/g, '');
-              setForm((f) => ({ ...f, quantity: digits === '' ? '' : Math.min(10, Number(digits)) }));
-              clearServer('quantity');
-            }}
-            onBlur={() => setForm((f) => ({ ...f, quantity: Math.max(1, Number(f.quantity) || 1) }))}
-            onFocus={(event) => event.target.select()}
-            className="h-11 w-9 border-0 bg-transparent text-center font-space text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-200"
-          />
-          <button type="button" onClick={() => setQty(1)} disabled={Number(form.quantity) >= 10} aria-label="+" className="flex h-11 w-10 items-center justify-center rounded-e-xl text-slate-700 enabled:hover:bg-slate-100 disabled:opacity-30"><Plus size={16} /></button>
+      <div className="mt-2.5 grid grid-cols-[auto_1px_1fr] items-center gap-3 rounded-2xl bg-blue-50 px-3 py-2 ring-1 ring-blue-100 sm:mt-5 sm:p-3">
+        <div>
+          <label htmlFor="bo-qty" className="mb-1 block text-center font-inter text-xs font-bold text-blue-700">{S.order.quantity}</label>
+          <div className="inline-flex flex-none items-center rounded-xl bg-white shadow-sm ring-1 ring-blue-100">
+            <button type="button" onClick={() => setQty(-1)} disabled={qty <= 1} aria-label="-" className="flex h-11 w-10 items-center justify-center rounded-s-xl text-slate-700 enabled:hover:bg-slate-100 disabled:opacity-30"><Minus size={16} /></button>
+            {/* Le nombre se TAPE aussi (chiffres arabes ou latins), borné à 1–10 ; vide le temps de la frappe. */}
+            <input
+              id="bo-qty" dir="ltr" type="text" inputMode="numeric" autoComplete="off" enterKeyHint="done"
+              value={form.quantity}
+              onChange={(event) => {
+                const digits = event.target.value.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/\D/g, '');
+                setForm((f) => ({ ...f, quantity: digits === '' ? '' : Math.min(10, Number(digits)) }));
+                clearServer('quantity');
+              }}
+              onBlur={() => setForm((f) => ({ ...f, quantity: Math.max(1, Number(f.quantity) || 1) }))}
+              onFocus={(event) => event.target.select()}
+              className="h-11 w-9 border-0 bg-transparent text-center font-space text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-200"
+            />
+            <button type="button" onClick={() => setQty(1)} disabled={Number(form.quantity) >= 10} aria-label="+" className="flex h-11 w-10 items-center justify-center rounded-e-xl text-slate-700 enabled:hover:bg-slate-100 disabled:opacity-30"><Plus size={16} /></button>
+          </div>
         </div>
-        <div className="min-w-0 text-end leading-tight" aria-live="polite">
-          <p className="font-inter text-xs font-semibold text-slate-500">{fee !== null ? S.order.totalOnDelivery : S.order.total}</p>
-          <p dir="ltr" className="font-space text-xl font-bold text-slate-900">{formatDa(total)}</p>
+        <div aria-hidden="true" className="h-14 bg-blue-200" />
+        <div className="min-w-0 text-center leading-tight" aria-live="polite">
+          <p className="font-inter text-xs font-bold text-blue-700">{fee !== null ? S.order.totalOnDelivery : S.order.total}</p>
+          <p dir="ltr" className="font-space text-xl font-bold leading-tight text-blue-700">{formatDa(total)}</p>
           <p className="whitespace-nowrap font-inter text-xs text-slate-500">{breakdown}</p>
         </div>
       </div>
@@ -554,21 +596,31 @@ export default function OrderForm({ book }) {
         type="submit"
         disabled={busy}
         data-ready={ready || undefined}
-        className={`mt-2 flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-6 py-2.5 font-space text-lg font-bold text-white shadow-lg shadow-blue-600/25 transition hover:bg-blue-700 active:scale-[0.99] disabled:opacity-60 sm:mt-5 sm:min-h-[60px] ${pulseKey > 0 ? 'motion-safe:animate-cta-ready' : ''}`}
+        className={`mt-2.5 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-6 py-2.5 font-space text-lg font-bold text-white shadow-lg shadow-blue-600/30 transition hover:bg-blue-700 active:scale-[0.99] disabled:opacity-60 sm:mt-5 sm:min-h-[60px] ${pulseKey > 0 ? 'motion-safe:animate-cta-ready' : ''}`}
       >
-        {busy && <Loader2 size={18} className="animate-spin" />}
+        {busy ? <Loader2 size={18} className="animate-spin" /> : <ShoppingCart size={22} aria-hidden="true" />}
         {busy ? S.order.sending : S.order.submit}
+        {!busy && <ArrowLeft size={20} aria-hidden="true" />}
       </button>
 
+      {/* Trois garanties SOUS le bouton, là où la main hésite (maquette de l'owner) — les mêmes faits
+          vérifiés que sur le reste de la fiche : aucun paiement en ligne, un appel, toutes les wilayas. */}
+      <ul className="mt-3 grid grid-cols-3 divide-x divide-x-reverse divide-slate-200">
+        {S.detail.trustShort.map((label, i) => {
+          const Icon = TRUST_ICONS[i] ?? ShieldCheck;
+          return (
+            <li key={label} className="flex items-center justify-center gap-1 px-1 text-center font-inter text-xs font-semibold leading-tight text-slate-600">
+              <Icon size={16} aria-hidden="true" className="flex-none text-emerald-600" />{label}
+            </li>
+          );
+        })}
+      </ul>
+
       {/* Les champs FACULTATIFS sont repliés derrière un lien : chaque champ visible de plus
-          coûte des commandes, surtout sur téléphone. Ouverts d'office s'ils sont déjà remplis. */}
-      <div className="-mb-2 flex items-center justify-between gap-3 font-inter text-xs">
-        {/* La ligne discrète de la commande incomplète, SOUS la note d'appel : les deux tiennent dans
-            la hauteur du lien voisin (44 px), sans ligne de plus sur téléphone. */}
-        <div className="min-w-0 text-slate-500">
-          <p className="flex min-w-0 items-center gap-1"><MapPin size={12} aria-hidden="true" className="shrink-0" />{S.order.callNote}</p>
-          <p>{S.order.draftNotice}</p>
-        </div>
+          coûte des commandes, surtout sur téléphone. Ouverts d'office s'ils sont déjà remplis.
+          À côté, la ligne discrète de la commande incomplète. */}
+      <div className="-mb-2 mt-1 flex items-center justify-between gap-3 font-inter text-xs">
+        <p className="min-w-0 text-slate-500">{S.order.draftNotice}</p>
         {!showMore && (
           <button type="button" onClick={() => setMoreOpen(true)} aria-expanded={false} aria-controls="bo-more" className="flex min-h-11 flex-none items-center font-semibold text-blue-700 hover:underline">
             {S.order.optionalMore}
@@ -578,12 +630,12 @@ export default function OrderForm({ book }) {
       {showMore && (
         <div id="bo-more" className="mt-2 grid gap-2.5 sm:gap-4 md:grid-cols-2">
           <div className="relative">
-            <label className={lbl} htmlFor="bo-email">{S.order.email}</label>
-            <input id="bo-email" type="email" dir="ltr" autoComplete="email" className={`${field} border-slate-300 text-end`} value={form.email} onChange={set('email')} />
+            <label className={plainLbl} htmlFor="bo-email">{S.order.email}</label>
+            <input id="bo-email" type="email" dir="ltr" autoComplete="email" className={`${plainField} border-slate-200 text-end`} value={form.email} onChange={set('email')} />
           </div>
           <div className="relative">
-            <label className={lbl} htmlFor="bo-note">{S.order.note}</label>
-            <input id="bo-note" className={`${field} border-slate-300`} value={form.customerNote} onChange={set('customerNote')} />
+            <label className={plainLbl} htmlFor="bo-note">{S.order.note}</label>
+            <input id="bo-note" className={`${plainField} border-slate-200`} value={form.customerNote} onChange={set('customerNote')} />
           </div>
         </div>
       )}

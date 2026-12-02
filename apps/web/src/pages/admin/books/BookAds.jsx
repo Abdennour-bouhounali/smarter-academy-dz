@@ -9,8 +9,8 @@ import { useDocumentMeta } from '../../../hooks/useDocumentMeta';
 import { fetchBookAds, saveBookAdsRate, syncBookAds } from '../../../features/books/bookService';
 import { S, formatDa } from '../../../features/books/strings';
 import { Pill } from './orderUi';
-import { MIN, pct } from './analysisInsights';
-import { adCost, adExpectedCost, adIsSmall, adSoldCost, adTotal, approx, buildAdsInsights, formatCurrency, summaryRatios } from './adsInsights';
+import { MIN, pct, stepsCoverage } from './analysisInsights';
+import { adCost, adExpectedCost, adIsSmall, adSoldCost, adTotal, adsFunnel, approx, buildAdsInsights, formatCurrency, summaryRatios } from './adsInsights';
 import { AXIS, BLUE, BarRow, InsightList, LIGHT_BLUE, PeriodFilter, SortTh, TOOLTIP, Tile, dayLabel, td, th, usePeriod } from './analysisUi';
 
 const A = S.admin;
@@ -272,15 +272,9 @@ export default function AdminBookAds() {
 
   const daily = data?.daily ?? [];
   const spendKey = inDzd ? 'spendDzd' : 'spend';
-  const funnel = s ? [
-    ['impressions', s.impressions ?? 0],
-    ['linkClicks', s.linkClicks ?? 0],
-    ['landingPageViews', s.landingPageViews ?? 0],
-    ['started', (s.drafts ?? 0) + (all.orders ?? 0)],
-    ['orders', all.orders ?? 0],
-    ['confirmed', all.confirmed ?? 0],
-    ['delivered', all.delivered ?? 0],
-  ] : [];
+  const funnel = s ? adsFunnel(s, data?.from) : [];
+  const steps = s?.steps;
+  const coverage = stepsCoverage(steps?.since ?? null, data?.from);
   const hasNumbers = Boolean(s) && ((s.spend ?? 0) > 0 || (all.orders ?? 0) > 0 || (s.drafts ?? 0) > 0);
 
   return (
@@ -382,14 +376,23 @@ export default function AdminBookAds() {
               {/* 6. De l'affichage au livre livré. */}
               <AdminCard title={T.funnel.title}>
                 <div className="space-y-2.5">
-                  {funnel.map(([step, count], index) => {
-                    const previous = index > 0 ? funnel[index - 1][1] : 0;
+                  {funnel.map((bar, index) => {
                     // Chaque barre est la part de l'étape PRÉCÉDENTE (le pourcentage écrit à côté) : rapportées
-                    // aux affichages, toutes les étapes suivantes seraient invisibles.
-                    return <BarRow key={step} name={T.funnel.steps[step]} value={count} max={index > 0 ? previous : count} valueWidth="w-32" text={index > 0 && previous > 0 ? `${count} · ${pct1(count / previous)}` : count} />;
+                    // aux affichages, toutes les étapes suivantes seraient invisibles. Une NOUVELLE base (nos
+                    // étapes, comptées sur tous les visiteurs) est pleine, son nombre seul (§6septies).
+                    const text = bar.share !== null ? `${bar.count} · ${pct1(bar.share)}` : bar.base && index > 0 ? `${bar.count} · ${T.funnel.newBase}` : bar.count;
+                    return <BarRow key={bar.step} name={T.funnel.steps[bar.step]} value={bar.count} max={bar.base ? bar.count : bar.previous} valueWidth="w-32" text={text} />;
                   })}
                 </div>
+                {/* Deux gestes qui ne sont pas des étapes de l'entonnoir, comptés par notre site. */}
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <Tile name={T.funnel.cta} value={steps?.all?.cta ?? 0} />
+                  <Tile name={T.funnel.whatsapp} value={steps?.all?.whatsapp ?? 0} />
+                  <Tile name={T.funnel.viewFromMeta} value={steps?.meta?.view ?? 0} />
+                </div>
                 <p className="mt-3 font-inter text-xs text-slate-500">% {A.analysis.funnel.ofPrevious} · {T.funnel.hint}</p>
+                {coverage === 'none' && <p className="mt-1 font-inter text-xs font-semibold text-amber-700">{A.analysis.funnel.notStarted}</p>}
+                {coverage === 'partial' && <p className="mt-1 font-inter text-xs font-semibold text-amber-700">{A.analysis.funnel.since(dayLabel(steps.since))}</p>}
               </AdminCard>
 
               {/* 7. Les annonces, une par une. */}

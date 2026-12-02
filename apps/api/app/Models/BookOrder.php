@@ -213,11 +213,20 @@ class BookOrder extends Model
      */
     public function adSource(): string
     {
-        if ($this->utm_content !== null && preg_match('/^\d{1,32}\z/', $this->utm_content)) {
+        return self::classifySource($this->utm_source, $this->utm_content, (bool) $this->meta_click);
+    }
+
+    /**
+     * Le classement lui-même, sans commande : partagé par `adSource()` et par les compteurs de la
+     * page du livre (`BookPageEvent`, BOOKS_STORE.md §6septies) — une seule règle pour les deux.
+     */
+    public static function classifySource(?string $utmSource, ?string $utmContent, bool $metaClick): string
+    {
+        if ($utmContent !== null && preg_match('/^\d{1,32}\z/', $utmContent)) {
             return self::SOURCE_AD;
         }
-        $source = mb_strtolower(trim((string) $this->utm_source));
-        if ($this->meta_click || in_array($source, self::META_SOURCES, true)) {
+        $source = mb_strtolower(trim((string) $utmSource));
+        if ($metaClick || in_array($source, self::META_SOURCES, true)) {
             return self::SOURCE_META;
         }
 

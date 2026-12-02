@@ -4,6 +4,7 @@ namespace App\Domain\Books\Ads;
 
 use App\Domain\Books\SalesAnalytics;
 use App\Models\BookOrder;
+use App\Models\BookPageEvent;
 use App\Models\MetaAdInsight;
 use App\Models\MetaAdRate;
 use App\Models\MetaAdState;
@@ -81,6 +82,13 @@ class AdsAnalytics
                 'drafts' => $drafts->count(),
                 'all' => self::counters($orders),
                 'meta' => self::counters($orders->filter(fn (BookOrder $o) => in_array($o->adSource(), [BookOrder::SOURCE_AD, BookOrder::SOURCE_META], true))),
+                // Les étapes comptées par NOTRE site avant le téléphone (§6septies) : toutes sources, et
+                // celles de Meta (genres `ad` + `meta`) ; `since` = le premier jour compté, toutes périodes.
+                'steps' => [
+                    'since' => BookPageEvent::since(),
+                    'all' => BookPageEvent::totals($fromDay, $toDay),
+                    'meta' => BookPageEvent::totals($fromDay, $toDay, null, [BookOrder::SOURCE_AD, BookOrder::SOURCE_META]),
+                ],
             ],
             'daily' => self::daily($orders, $drafts, $insights, $dzd, $start, $end),
             'ads' => self::ads($orders, $insights, $dzd, $estimate['perAd']),

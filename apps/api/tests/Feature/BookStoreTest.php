@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Domain\Books\DeliveryFees;
 use App\Domain\Books\DeliveryPayment;
 use App\Domain\Books\OrderNumber;
+use App\Http\Controllers\BookStoreController;
 use App\Models\Book;
 use App\Models\BookOrder;
 use App\Models\BookOrderEvent;
@@ -311,6 +312,24 @@ class BookStoreTest extends TestCase
 
         $this->postJson('/api/v1/books/smart-protocol/orders', $payload)->assertCreated();
         $this->assertNull(BookOrder::firstOrFail()->address);
+    }
+
+    public function test_le_telephone_est_accepte_avec_l_indicatif_sous_toutes_ses_formes(): void
+    {
+        $this->book();
+        // Les trois formes refusées jusqu'au 2026-12-02 : acceptées, et gardées « 0 » + neuf chiffres.
+        foreach (['+2130555123456', '213555123456', '+213 (0) 555 12 34 56'] as $phone) {
+            $ref = $this->postJson('/api/v1/books/smart-protocol/orders', $this->orderPayload(['phone' => $phone]))->assertCreated()->json('reference');
+            $this->assertSame('0555123456', BookOrder::where('reference', $ref)->value('phone'), $phone);
+        }
+        // La règle seule (sans passer par la limite d'envois de la route).
+        foreach (['00213 0555 12 34 56', '+213 555 12 34 56', '555123456', '0555-12.34.56'] as $phone) {
+            $this->assertSame(1, preg_match(BookStoreController::PHONE, $phone), $phone);
+            $this->assertSame('0555123456', BookStoreController::normalizePhone($phone), $phone);
+        }
+        foreach (['021 23 45 67', '+213 21 23 45 67', '0213555123456', '213 55 12 34'] as $phone) {
+            $this->assertSame(0, preg_match(BookStoreController::PHONE, $phone), $phone);
+        }
     }
 
     public function test_la_commande_refuse_un_telephone_ou_une_wilaya_invalides_et_un_livre_brouillon(): void
