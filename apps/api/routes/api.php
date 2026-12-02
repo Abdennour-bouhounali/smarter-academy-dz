@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AdminAccessPolicyController;
 use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\Admin\AdminActivationCodeController;
 use App\Http\Controllers\Admin\AdminActivityLogController;
+use App\Http\Controllers\Admin\AdminBookAdsController;
 use App\Http\Controllers\Admin\AdminBookAlertsController;
 use App\Http\Controllers\Admin\AdminBookAnalyticsController;
 use App\Http\Controllers\Admin\AdminBookCarrierController;
@@ -747,6 +748,10 @@ Route::prefix('v1')->group(function () {
         Route::get('/book-orders/stats', [AdminBookOrderController::class, 'stats']);
         // « تحليل المبيعات » : par jour, par prix, par wilaya… (BOOKS_STORE.md §6quinquies).
         Route::get('/book-analytics', [AdminBookAnalyticsController::class, 'show']);
+        // « الإعلانات » : la dépense Meta à côté des commandes (BOOKS_STORE.md §6sexies).
+        Route::get('/book-ads', [AdminBookAdsController::class, 'show']);
+        Route::post('/book-ads/sync', [AdminBookAdsController::class, 'sync']);
+        Route::post('/book-ads/rate', [AdminBookAdsController::class, 'rate']);
         // « منذ آخر زيارة » : ce qui est arrivé depuis que ce compte a regardé (BOOKS_STORE.md §6quater).
         Route::get('/book-alerts', [AdminBookAlertsController::class, 'show']);
         Route::post('/book-alerts/seen', [AdminBookAlertsController::class, 'seen']);

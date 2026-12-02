@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, BarChart3, BookOpen, Flag, Users, KeyRound, Package,
-  UserCog, ScrollText, Library, ShoppingBag, MessageSquare, UserCheck, GraduationCap, School, Building2, BadgeCheck, Inbox, CreditCard, SlidersHorizontal, Flame, PackageCheck, FilePen, Truck } from 'lucide-react';
+  UserCog, ScrollText, Library, ShoppingBag, MessageSquare, UserCheck, GraduationCap, School, Building2, BadgeCheck, Inbox, CreditCard, SlidersHorizontal, Flame, PackageCheck, FilePen, Truck, Megaphone } from 'lucide-react';
 
 /**
  * L'arborescence du panneau d'administration (spec §4).
@@ -123,6 +123,8 @@ export const adminNavSections = [
       { labelKey: 'nav.booksCatalog', path: '/admin/livres', icon: Library, end: true, roles: BOOKS_ROLES },
       // « تحليل المبيعات » : par jour, par prix, par wilaya (BOOKS_STORE.md §6quinquies).
       { labelKey: 'nav.booksAnalysis', path: '/admin/livres/analyse', icon: BarChart3, roles: BOOKS_ROLES },
+      // « الإعلانات » : la dépense Meta à côté des commandes (BOOKS_STORE.md §6sexies).
+      { labelKey: 'nav.booksAds', path: '/admin/livres/publicites', icon: Megaphone, roles: BOOKS_ROLES },
       // « أسعار التوصيل » : le tarif du transporteur, alerte quand un prix change (BOOKS_STORE.md §2octies).
       { labelKey: 'nav.booksFees', path: '/admin/livres/tarifs', icon: Truck, roles: BOOKS_ROLES },
       { labelKey: 'nav.booksMessages', path: '/admin/livres/messages', icon: MessageSquare, roles: BOOKS_ROLES, badge: 'book_message' },

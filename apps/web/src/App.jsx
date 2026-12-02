@@ -73,6 +73,7 @@ const AdminBookOrders = lazy(() => import('./pages/admin/books/BookOrders'));
 const AdminBookOrderDetail = lazy(() => import('./pages/admin/books/BookOrderDetail'));
 const AdminBookCatalog = lazy(() => import('./pages/admin/books/BookCatalog'));
 const AdminBookAnalysis = lazy(() => import('./pages/admin/books/BookAnalysis'));
+const AdminBookAds = lazy(() => import('./pages/admin/books/BookAds'));
 const AdminBookDeliveryFees = lazy(() => import('./pages/admin/books/BookDeliveryFees'));
 const AdminBookMessages = lazy(() => import('./pages/admin/books/BookMessages'));
 const AdminBookManagers = lazy(() => import('./pages/admin/books/BookManagers'));
@@ -406,6 +407,8 @@ function AppRoutes() {
           <Route path="livres/retours" element={<Navigate to="/admin/livres/terminees?deliveryStatus=returned" replace />} />
           <Route path="livres/messages" element={<AdminBookMessages />} />
           <Route path="livres/analyse" element={<AdminBookAnalysis />} />
+          {/* « الإعلانات » : la dépense Meta à côté des commandes (BOOKS_STORE.md §6sexies). */}
+          <Route path="livres/publicites" element={<AdminBookAds />} />
           {/* « أسعار التوصيل » : le tarif du transporteur et ses changements (BOOKS_STORE.md §2octies). */}
           <Route path="livres/tarifs" element={<AdminBookDeliveryFees />} />
         </Route>

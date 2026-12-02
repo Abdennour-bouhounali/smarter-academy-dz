@@ -7,6 +7,7 @@ import { normalizePhone, validateOrder } from './orderValidation';
 import { trackPixel, trackPurchase } from './metaPixel';
 import { DELIVERY_MODES, deliveryFeeFor, orderTotal } from './delivery';
 import { draftPayload, newDraftToken, restoreForm } from './orderDraft';
+import { readAdSource } from './adSource';
 import { availableModes, communeOptions, pickStopdesk, resolveMode, sortStopdesks, wilayaOptions } from './places';
 
 // Le libellé est DANS le champ (petit, en haut) au lieu d'une ligne au-dessus : le formulaire
@@ -142,7 +143,7 @@ export default function OrderForm({ book }) {
   useEffect(() => { draftOffRef.current = busy || Boolean(done); }, [busy, done]);
   const flushDraft = useCallback(() => {
     if (draftOffRef.current) return;
-    const payload = draftPayload(formRef.current, formRef.current.draftToken);
+    const payload = draftPayload(formRef.current, formRef.current.draftToken, readAdSource());
     if (!payload) return;
     const key = JSON.stringify(payload);
     if (key === lastDraftRef.current) return;
@@ -261,6 +262,8 @@ export default function OrderForm({ book }) {
         stopdeskCode: desk ? desk.code : undefined,
         email: form.email || null,
         customerNote: form.customerNote || null,
+        // Le dernier clic d'annonce (BOOKS_STORE.md §6sexies c) ; rien s'il n'y en a pas.
+        source: readAdSource() ?? undefined,
       });
       // `subtotal` : le prix FIGÉ par le serveur (la page peut garder un ancien prix en cache 5 min).
       trackPixel('Lead', { content_name: book.title, content_ids: [book.slug], content_type: 'product', value: result.subtotal ?? book.price * (Number(form.quantity) || 1), currency: 'DZD', num_items: Number(form.quantity) || 1 });

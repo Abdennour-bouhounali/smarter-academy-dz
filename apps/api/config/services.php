@@ -99,6 +99,15 @@ return [
         'token' => env('ECOM_DELIVERY_TOKEN'),
     ],
 
+    // La dépense publicitaire de la librairie, LUE chez Meta (Graph API, BOOKS_STORE.md §6sexies).
+    // Jamais renvoyée au navigateur. Vide = fonction désactivée.
+    'meta_ads' => [
+        'base_url' => env('META_GRAPH_URL', 'https://graph.facebook.com'),
+        'graph_version' => env('META_GRAPH_VERSION', ''),
+        'token' => env('META_ADS_TOKEN'),
+        'account_id' => env('META_ADS_ACCOUNT_ID'),
+    ],
+
     'webpush' => [
         'public_key' => env('VAPID_PUBLIC_KEY'),
         'private_key' => env('VAPID_PRIVATE_KEY'),

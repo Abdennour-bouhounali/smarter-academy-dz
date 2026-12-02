@@ -30,6 +30,22 @@ function eventValue(type, value) {
 }
 
 /**
+ * La source d'une commande en une ligne : l'annonce et sa campagne quand elles sont connues,
+ * « فيسبوك / إنستغرام » sans annonce connue, le `utm_source` d'une autre origine ; `null` sinon.
+ */
+function sourceText(source) {
+  if (!source) return null;
+  const O = A.orderSource;
+  if (source.kind === 'ad') {
+    const name = source.adName ?? `${O.ad} ${source.adId ?? ''}`.trim();
+    return source.campaignName ? `${name} · ${source.campaignName}` : name;
+  }
+  if (source.kind === 'meta') return O.meta;
+  if (source.kind === 'other') return source.utmSource ?? O.other;
+  return null;
+}
+
+/**
  * La fiche d'une commande, rangée de haut en bas dans l'ordre du travail : qui appeler,
  * où en est la commande, combien, puis la livraison, les paiements et l'historique.
  * Montée dans la fenêtre ouverte depuis la liste (`BookOrders`) et dans la page
@@ -115,6 +131,8 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
         {o.book?.title ?? ''} · {formatDate(o.createdAt, { withTime: true })}
         {/* Renumérotée le 2026-11-29 : l'ancien numéro, celui que le client a reçu. */}
         {o.legacyReference && o.kind !== 'incomplete' && <> · {A.legacyReference} <span dir="ltr" className="font-mono-jetbrains">{o.legacyReference}</span></>}
+        {/* D'où vient la commande (BOOKS_STORE.md §6sexies c) : rien quand elle est inconnue. */}
+        {sourceText(o.source) && <> · {A.orderSource.label}: <bdi className="text-slate-700">{sourceText(o.source)}</bdi></>}
       </p>
       {problem && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 font-inter text-sm text-rose-700">{problem}</p>}
 

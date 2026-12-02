@@ -2,6 +2,7 @@
 
 namespace App\Domain\Books;
 
+use App\Domain\Books\Ads\AdsAnalytics;
 use App\Domain\Books\Carrier\CarrierStatus;
 use App\Models\Book;
 use App\Models\BookMessage;
@@ -45,7 +46,11 @@ final class BookPresenter
         ];
     }
 
-    public static function order(BookOrder $order, bool $detail = false): array
+    /**
+     * `$adNames` : les noms des annonces de toute une page, lus en UNE requête
+     * (AdsAnalytics::adNames). Null : lus ici pour la fiche seule, laissés null dans une liste.
+     */
+    public static function order(BookOrder $order, bool $detail = false, ?array $adNames = null): array
     {
         $data = [
             'id' => $order->id,
@@ -84,6 +89,8 @@ final class BookPresenter
                 'sentAt' => $order->carrier_sent_at,
                 'syncedAt' => $order->carrier_synced_at,
             ] : null,
+            // D'où vient la commande (BOOKS_STORE.md §6sexies c) ; null : rien de connu.
+            'source' => self::source($order, $detail, $adNames),
             'createdAt' => $order->created_at,
             'updatedAt' => $order->updated_at,
         ];
@@ -115,6 +122,26 @@ final class BookPresenter
         }
 
         return $data;
+    }
+
+    /** `{ kind, adId, adName, campaignName }` ; null quand la source est inconnue. */
+    private static function source(BookOrder $order, bool $detail, ?array $adNames): ?array
+    {
+        $kind = $order->adSource();
+        if ($kind === BookOrder::SOURCE_UNKNOWN) {
+            return null;
+        }
+        $adId = $kind === BookOrder::SOURCE_AD ? $order->utm_content : null;
+        if ($adId !== null && $adNames === null && $detail) {
+            $adNames = AdsAnalytics::adNames([$adId]);
+        }
+
+        return [
+            'kind' => $kind,
+            'adId' => $adId,
+            'adName' => $adId !== null ? ($adNames[$adId]['adName'] ?? null) : null,
+            'campaignName' => $adId !== null ? ($adNames[$adId]['campaignName'] ?? null) : null,
+        ];
     }
 
     /** Une ligne de l'historique du prix ; `until` = la date de la ligne suivante, null = en vigueur. */

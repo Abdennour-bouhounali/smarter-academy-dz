@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Domain\Admin\ActivityLogger;
+use App\Domain\Books\Ads\AdsAnalytics;
 use App\Domain\Books\BookPresenter;
 use App\Domain\Books\Carrier\CarrierPlaces;
 use App\Domain\Books\DeliveryFees;
@@ -83,7 +84,10 @@ class AdminBookOrderController extends Controller
         }
 
         $page = $query->latest('id')->paginate(min((int) $request->query('perPage', 20), 100));
-        $orders = collect($page->items())->map(fn (BookOrder $o) => BookPresenter::order($o));
+        // Les noms des annonces de la page en UNE requête (BOOKS_STORE.md §6sexies c).
+        $adNames = AdsAnalytics::adNames(collect($page->items())
+            ->filter(fn (BookOrder $o) => $o->adSource() === BookOrder::SOURCE_AD)->pluck('utm_content')->all());
+        $orders = collect($page->items())->map(fn (BookOrder $o) => BookPresenter::order($o, false, $adNames));
 
         // Le filtre « paiement » est calculé (les paiements sont des lignes) :
         // appliqué sur la page, qui reste petite.

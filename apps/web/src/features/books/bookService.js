@@ -140,6 +140,12 @@ export const fetchBookOrders = (token, filters) => call(`/admin/book-orders${que
 export const fetchBookOrderStats = (token, filters) => call(`/admin/book-orders/stats${query(filters)}`, get(token), 'Impossible de charger les statistiques.');
 // « تحليل المبيعات » : { bookId?, from?, to?, all? } — BOOKS_STORE.md §6quinquies.
 export const fetchBookAnalytics = (token, filters) => call(`/admin/book-analytics${query(filters)}`, get(token), 'Impossible de charger l’analyse.');
+// « الإعلانات » : la dépense Meta à côté des commandes — BOOKS_STORE.md §6sexies d.
+// `filters` : { from?, to?, all? } ; la relecture chez Meta (422 sous `ads` si refus ou rien de configuré) ;
+// le taux de change { rate, effectiveFrom? } (une ligne d'historique de plus).
+export const fetchBookAds = (token, filters) => call(`/admin/book-ads${query(filters)}`, get(token), 'Impossible de charger les annonces.');
+export const syncBookAds = (token) => call('/admin/book-ads/sync', send('POST', token), 'Lecture impossible.');
+export const saveBookAdsRate = (token, body) => call('/admin/book-ads/rate', send('POST', token, body), 'Enregistrement impossible.');
 export const fetchBookOrder = (token, id) => call(`/admin/book-orders/${id}`, get(token), 'Commande introuvable.');
 export const updateBookOrder = (token, id, body) => call(`/admin/book-orders/${id}`, send('PATCH', token, body), 'Mise à jour impossible.');
 // `patch` : { callStatus } et/ou { deliveryStatus } (null = pas encore expédiée) — libres, sans transition imposée.

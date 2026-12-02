@@ -27,20 +27,11 @@ class AdminBookAnalyticsController extends Controller
             'all' => 'nullable|boolean',
         ]);
         $bookId = isset($data['bookId']) ? (int) $data['bookId'] : null;
-        $today = CarbonImmutable::now(SalesAnalytics::TZ)->startOfDay();
-        $to = isset($data['to']) ? CarbonImmutable::createFromFormat('Y-m-d', $data['to'], SalesAnalytics::TZ)->startOfDay() : $today;
-        if (! empty($data['all'])) {
-            $first = BookOrder::query()->when($bookId, fn ($q) => $q->where('book_id', $bookId))->min('created_at');
-            $from = $first ? CarbonImmutable::parse($first)->setTimezone(SalesAnalytics::TZ)->startOfDay() : $to;
-        } else {
-            $from = isset($data['from']) ? CarbonImmutable::createFromFormat('Y-m-d', $data['from'], SalesAnalytics::TZ)->startOfDay() : $to->subDays(29);
-        }
-        if ($from->greaterThan($to)) {
-            $from = $to;
-        }
-        if ($from->diffInDays($to) >= self::MAX_DAYS) {
-            $from = $to->subDays(self::MAX_DAYS - 1);
-        }
+        $first = ! empty($data['all'])
+            ? BookOrder::query()->when($bookId, fn ($q) => $q->where('book_id', $bookId))->min('created_at')
+            : null;
+        [$from, $to] = SalesAnalytics::period($data['from'] ?? null, $data['to'] ?? null, ! empty($data['all']),
+            $first ? CarbonImmutable::parse($first) : null, self::MAX_DAYS);
 
         return response()->json(SalesAnalytics::build($bookId, $from, $to));
     }

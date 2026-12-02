@@ -102,3 +102,54 @@ Artisan::command('books:carrier-places {--fees : only the wilayas and the tariff
 
 \Illuminate\Support\Facades\Schedule::command('books:carrier-places')->dailyAt('03:10')->withoutOverlapping();
 \Illuminate\Support\Facades\Schedule::command('books:carrier-places --fees')->hourlyAt(40)->withoutOverlapping();
+
+/*
+| La dépense des annonces Meta de la librairie (BOOKS_STORE.md §6sexies).
+| `books:meta-ads-check` : à lancer UNE fois après avoir posé META_ADS_TOKEN et META_ADS_ACCOUNT_ID —
+| il dit quel compte répond (nom, devise, fuseau), sans rien écrire.
+| `books:meta-ads-sync` : relit les 28 derniers jours (90 au tout premier passage) et remplace ces
+| jours ; planifiée toutes les heures. Sans identifiants elle ne fait rien et réussit : le
+| planificateur ne doit pas échouer chaque heure avant que le jeton soit posé.
+*/
+Artisan::command('books:meta-ads-check', function (\App\Domain\Books\Ads\MetaAds $meta) {
+    if (! $meta->configured()) {
+        $this->warn('Non configuré : META_ADS_TOKEN et META_ADS_ACCOUNT_ID manquent dans le .env du serveur.');
+
+        return 1;
+    }
+    try {
+        $account = $meta->account();
+        $this->info('Compte : '.($account['name'] ?? '?').' (act_'.$account['id'].')');
+        $this->line('Devise : '.($account['currency'] ?? '?').' · fuseau : '.($account['timezone'] ?? '?').' · état : '.($account['status'] ?? '?').' (1 = actif)');
+        if (($account['timezone'] ?? null) !== 'Africa/Algiers') {
+            $this->warn('Le fuseau du compte n’est pas celui de l’Algérie : les jours de la dépense ne sont pas tout à fait ceux des commandes.');
+        }
+    } catch (\App\Domain\Books\Ads\MetaAdsException $e) {
+        $this->error($e->getMessage());
+
+        return 1;
+    }
+
+    return 0;
+})->purpose('Check the Meta Marketing API credentials of the book store');
+
+Artisan::command('books:meta-ads-sync {--days= : how many days to re-read (default 28, 90 on the first pass)}', function (\App\Domain\Books\Ads\MetaAds $meta, \App\Domain\Books\Ads\MetaAdsSync $sync) {
+    if (! $meta->configured()) {
+        $this->line('Meta non configuré : rien à lire.');
+
+        return 0;
+    }
+    try {
+        $days = $this->option('days');
+        $result = $sync->run($days !== null && $days !== '' ? (int) $days : null);
+        $this->line("{$result['rows']} ligne(s) du {$result['since']} au {$result['until']}.");
+    } catch (\App\Domain\Books\Ads\MetaAdsException $e) {
+        $this->error($e->getMessage());
+
+        return 1;
+    }
+
+    return 0;
+})->purpose('Read the Meta ad spend of the book store');
+
+\Illuminate\Support\Facades\Schedule::command('books:meta-ads-sync')->hourly()->withoutOverlapping();

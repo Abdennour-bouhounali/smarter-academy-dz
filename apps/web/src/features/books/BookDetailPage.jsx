@@ -11,6 +11,7 @@ import ContactForm from './ContactForm';
 import { S, formatDa } from './strings';
 import { trackPixel } from './metaPixel';
 import { prefetchDelivery } from './bookService';
+import { captureAdSource } from './adSource';
 
 /** La forme de la présentation pendant le chargement (même hauteur, aucun saut). */
 function BookDetailSkeleton() {
@@ -59,6 +60,8 @@ export default function BookDetailPage() {
   // Les wilayas, tarifs, communes et bureaux du formulaire : UNE demande dès l'ouverture, gardée en
   // mémoire — le client qui arrive au formulaire choisit sans attendre le réseau.
   useEffect(() => { prefetchDelivery(); }, []);
+  // L'arrivée d'une annonce (utm, fbclid) : gardée pour la commande (adSource.js, BOOKS_STORE.md §6sexies).
+  useEffect(() => { captureAdSource(window.location.search); }, []);
 
   // Page agrandie : Échap la ferme.
   useEffect(() => {
