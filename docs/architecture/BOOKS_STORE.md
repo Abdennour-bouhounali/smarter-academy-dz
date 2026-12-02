@@ -549,7 +549,7 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
     un bouton « اطلب نسختك » qui REMONTE au formulaire, les trois garanties. Dès `md` : image + texte d'un côté, le
     formulaire de l'autre, sur le même écran (le bouton du texte est alors caché).
   - `BookHero` reste PUR (il est rendu au build, §6bis) : le build n'a pas de formulaire et pose à sa place une boîte de
-    la même hauteur (843 px, 917 px dès `md` — la hauteur MESURÉE du formulaire ; à revoir si le formulaire change de
+    la même hauteur (867 px, 917 px dès `md` — la hauteur MESURÉE du formulaire ; à revoir si le formulaire change de
     hauteur), pour que le texte ne saute pas quand React arrive.
   - **Le formulaire** (`OrderForm`) : **le numéro de téléphone est son PREMIER champ**, le nom ensuite (un visiteur qui
     s'arrête après le téléphone laisse une commande incomplète à rappeler, §2quater) ; son en-tête s'affiche à toutes
@@ -571,7 +571,7 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
   - **L'allure du premier écran et du formulaire — d'après la maquette de l'owner (2026-12-02 : « inspire from this one
     and enhance the design so the conversion will increase »).**
     - En haut, **le livre et son nom côte à côte** : le titre (`h1`), le sous-titre, et un ou deux chiffres VRAIS de la
-      fiche (`content.stats` : un sur téléphone, deux dès `sm`) à droite, l'image à gauche (132 px sur téléphone). Le
+      fiche (`content.stats` : un sur téléphone, deux dès `sm`) à droite, l'image à gauche (100 px sur téléphone). Le
       bloc de texte sous le formulaire ne répète plus le titre ni le sous-titre.
     - **Le formulaire** : un en-tête en deux moitiés bord à bord comme deux onglets (« نموذج الطلب » souligné de bleu /
       « الدفع عند الاستلام » et son bouclier vert) ; **téléphone puis nom, chacun sur TOUTE la largeur**, avec son
@@ -591,8 +591,14 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
       the desk not the home ») et sa carte vient en premier (`FORM_MODES`) ; une wilaya sans bureau retombe sur le
       domicile (`resolveMode`), un brouillon repris garde son mode. **Conséquence mesurée** : au bureau, le choix du
       bureau est obligatoire et sa liste s'ouvre d'office (Alger, présélectionnée : 14 bureaux) — à 360×740 le bas du
-      bouton « أرسل الطلب » est SOUS le premier écran (formulaire de 843 px) ; à 1366×768 aussi (917 px). Avec le
-      domicile choisi, le bas du bouton est à 698 px à 360×740 et à 646 px à 1366×768. `SearchSelect` (wilaya, commune) a pris le même fond et le même arrondi — il
+      bouton « أرسل الطلب » est SOUS le premier écran (formulaire de 867 px depuis le 2026-12-03) ; à 1366×768 aussi (917 px). Avec le
+      domicile choisi, le bas du bouton était à 698 px à 360×740 et à 646 px à 1366×768 (mesure du 2026-12-02, NON refaite
+      après le changement du 2026-12-03 ci-dessous).
+    - **Le formulaire plus haut, ses champs plus espacés (owner, 2026-12-03)** : sur téléphone l'image du haut passe
+      de 132 à 100 px (26 % de la largeur) et le sous-titre du livre perd « — مرجعك لبكالوريا الرياضيات » (migration
+      `2026_12_03_000002`, seulement si le sous-titre est encore celui d'origine) : à 360×740 le formulaire commence à
+      201 px. Entre deux champs, 12 px au lieu de 8 sur téléphone (`gap-3`), 14 px avant le total et avant le bouton.
+      Le chiffre « تمرين تدريبي » de `content.stats` est « +40 » (migration `2026_12_03_000001`). `SearchSelect` (wilaya, commune) a pris le même fond et le même arrondi — il
       sert aussi la fiche client de l'administration (`CustomerEditCard`).
   - **La suite de la page** (structure donnée par l'owner : problème → solution → bénéfices → mode d'emploi → contenu →
     preuve → FAQ) : « هل هذا الكتاب لك؟ » (`forWho`) → « لماذا هذا الكتاب؟ » (`highlights`) → étapes SMART (terminées

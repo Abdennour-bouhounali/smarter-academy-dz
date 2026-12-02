@@ -51,7 +51,7 @@ export default function BookHero({ book, LinkComponent = 'a', order = null }) {
               </ul>
             )}
           </div>
-          <div className="flex h-[132px] w-[32%] flex-none items-center justify-center sm:h-[240px] md:h-[260px] lg:h-[300px]">
+          <div className="flex h-[100px] w-[26%] flex-none sm:w-[32%] items-center justify-center sm:h-[240px] md:h-[260px] lg:h-[300px]">
             {image && (
               <img
                 src={image}
@@ -66,7 +66,7 @@ export default function BookHero({ book, LinkComponent = 'a', order = null }) {
 
         {/* `#order` : là où mènent tous les boutons « اطلب نسختك » de la page. */}
         <div id="order" className="scroll-mt-[66px] sm:scroll-mt-20 md:col-start-2 md:row-span-2 md:row-start-1">
-          {order ?? <div aria-hidden="true" className="h-[843px] animate-pulse md:h-[917px] rounded-3xl border border-slate-200 bg-white" />}
+          {order ?? <div aria-hidden="true" className="h-[867px] animate-pulse md:h-[917px] rounded-3xl border border-slate-200 bg-white" />}
         </div>
 
         <div className="flex flex-col items-start px-2 pt-2 sm:px-0 md:col-start-1 md:row-start-2 md:pt-0">

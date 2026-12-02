@@ -393,11 +393,11 @@ export default function OrderForm({ book }) {
         </p>
       </div>
 
-      <div className="grid gap-2 sm:gap-4">
+      <div className="grid gap-3 sm:gap-4">
         {/* Téléphone et nom sur TOUTE la largeur, l'un sous l'autre, à toutes les tailles : côte à côte, un
             numéro de dix chiffres et un nom complet étaient COUPÉS dans leur champ (owner, 2026-12-03, sur la
             page en ligne — à 360 px, et encore dans la demi-page d'un ordinateur). */}
-        <div className="grid gap-2 sm:gap-4">
+        <div className="grid gap-3 sm:gap-4">
           {/* LE TÉLÉPHONE D'ABORD (owner, 2026-12-02) : dès qu'il est valide, ce qui est tapé est gardé
               (commande incomplète) — un visiteur qui s'arrête là laisse un numéro à rappeler. */}
           <div>
@@ -429,7 +429,7 @@ export default function OrderForm({ book }) {
         </div>
 
         {/* La wilaya et la commune côte à côte, même sur 360 px : leur libellé est dans le champ. */}
-        <div className="grid grid-cols-2 gap-2 sm:gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <div className="min-w-0">
             <SearchSelect
               ref={wilayaRef} id="bo-wilaya" label={S.order.wilaya} value={form.wilayaId} options={wilayaChoices}
@@ -469,7 +469,7 @@ export default function OrderForm({ book }) {
           <legend className="mb-1.5 flex items-center gap-1.5 font-space text-sm font-bold text-slate-900">
             <Truck size={17} aria-hidden="true" className="flex-none text-blue-600" />{S.order.deliveryMode}
           </legend>
-          <div className="grid grid-cols-2 gap-2 sm:gap-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
             {FORM_MODES.map((value) => {
               const served = modes[value];
               const checked = mode === value;
@@ -554,7 +554,7 @@ export default function OrderForm({ book }) {
 
       {/* La quantité et le total sur UNE ligne juste au-dessus du bouton : le client voit ce
           qu'il paiera. Jamais un total qui tait un frais CONNU : le libellé dit si le frais y est. */}
-      <div className="mt-2.5 grid grid-cols-[auto_1px_1fr] items-center gap-3 rounded-2xl bg-blue-50 px-3 py-2 ring-1 ring-blue-100 sm:mt-5 sm:p-3">
+      <div className="mt-3.5 grid grid-cols-[auto_1px_1fr] items-center gap-3 rounded-2xl bg-blue-50 px-3 py-2 ring-1 ring-blue-100 sm:mt-5 sm:p-3">
         <div>
           <label htmlFor="bo-qty" className="mb-1 block text-center font-inter text-xs font-bold text-blue-700">{S.order.quantity}</label>
           <div className="inline-flex flex-none items-center rounded-xl bg-white shadow-sm ring-1 ring-blue-100">
@@ -598,7 +598,7 @@ export default function OrderForm({ book }) {
         type="submit"
         disabled={busy}
         data-ready={ready || undefined}
-        className={`mt-2.5 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-6 py-2.5 font-space text-lg font-bold text-white shadow-lg shadow-blue-600/30 transition hover:bg-blue-700 active:scale-[0.99] disabled:opacity-60 sm:mt-5 sm:min-h-[60px] ${pulseKey > 0 ? 'motion-safe:animate-cta-ready' : ''}`}
+        className={`mt-3.5 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-6 py-2.5 font-space text-lg font-bold text-white shadow-lg shadow-blue-600/30 transition hover:bg-blue-700 active:scale-[0.99] disabled:opacity-60 sm:mt-5 sm:min-h-[60px] ${pulseKey > 0 ? 'motion-safe:animate-cta-ready' : ''}`}
       >
         {busy ? <Loader2 size={18} className="animate-spin" /> : <ShoppingCart size={22} aria-hidden="true" />}
         {busy ? S.order.sending : S.order.submit}
