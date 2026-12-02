@@ -47,6 +47,10 @@ function SendForm({ order, options, busy, onSend, onCancel }) {
     return () => { alive = false; };
   }, [order.commune, options]);
 
+  // Le montant à ramasser dépend du mode choisi ICI : envoyer « au bureau » une commande « à
+  // domicile » change le frais (tarif de la wilaya), et le serveur crée le colis avec ce total.
+  const total = options.totals?.[stopdesk ? 'desk' : 'home'] ?? options.total;
+  const modeDiffers = Boolean(order.deliveryMode) && (order.deliveryMode === 'desk') !== stopdesk;
   const complete = article.trim() && (stopdesk ? stopdeskCode : commune);
   const submit = (event) => {
     event.preventDefault();
@@ -121,8 +125,11 @@ function SendForm({ order, options, busy, onSend, onCancel }) {
       <div className="rounded-xl bg-slate-50 p-3">
         <p className="flex items-baseline justify-between gap-3 font-inter text-sm text-slate-600">
           <span>{C.total} · <Num>{order.quantity}</Num> ×</span>
-          <Num className="font-space text-lg font-bold text-slate-900">{formatDa(options.total)}</Num>
+          <Num className="font-space text-lg font-bold text-slate-900">{formatDa(total)}</Num>
         </p>
+        {modeDiffers && total !== options.total && (
+          <p className="mt-1 font-inter text-xs font-semibold text-amber-700">{C.totalChanges} <Num>{formatDa(options.total)}</Num> ← <Num>{formatDa(total)}</Num></p>
+        )}
         <p className="mt-1 font-inter text-xs text-slate-500">{C.totalHint}</p>
       </div>
 

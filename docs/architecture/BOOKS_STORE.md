@@ -73,9 +73,21 @@ changer un prix : cette table, et rien d'autre (le web la reçoit par `GET /book
   navigateur est ignoré. Sans mode (navigateur gardant l'ancien formulaire en cache) : mode
   et frais `NULL`.
 - Le frais est figé sur la commande : modifier le tarif ne réécrit pas les commandes reçues.
-- L'administrateur peut changer le mode à l'appel de confirmation (événement
-  `delivery_mode` dans l'historique) ; **changer le mode ne recalcule PAS le frais** — il
-  corrige le montant à côté.
+- **Changer le mode RECALCULE le frais (owner, 2026-12-02 : « when i change the destination from home to desk or the
+  opposite the price of the delivery do not update » — un bug dangereux : le client payait le mauvais prix ; la règle
+  d'avant, « changer le mode ne recalcule PAS le frais », est ABROGÉE).** UNE règle, à un seul endroit —
+  `DeliveryFees::whenModeBecomes($order, $mode)` : le frais d'une commande dont le mode devient `$mode` est le TARIF de
+  sa wilaya pour ce mode ; sans tarif connu (mode effacé, wilaya absente ou non tarifée — 50 et 54) le frais reste ce
+  qu'il est. Elle sert aux DEUX chemins par lesquels un mode change :
+  - **la fiche** (`PATCH /admin/book-orders/{id}` avec `deliveryMode`) : événements `delivery_mode` et `delivery_fee`,
+    total et ligne d'encaissement automatique recalculés. Un frais **saisi à la main dans la même requête** fait
+    autorité : `deliveryFeeManual: true`, ou un `deliveryFee` différent de celui de la commande (un écran resté en
+    cache n'envoie pas le drapeau et renvoie le frais affiché, l'ancien : le tarif gagne alors) ;
+  - **l'envoi au transporteur** (§2septies) : voir ce paragraphe.
+  À l'écran (`OrderDetailPanel.jsx`), choisir un mode met AUSSITÔT le tarif dans le champ du frais (liste de
+  `GET /books/wilayas`), avec « سعر التوصيل حُدّث حسب طريقة الاستلام » et « المجموع الجديد » avant même d'enregistrer ;
+  retaper le frais le rend manuel. Les commandes déjà enregistrées avec un mode et un frais qui ne vont pas ensemble
+  ne sont PAS corrigées rétroactivement.
 - La colonne « Annuler » du tableau du 2026-11-22 et la colonne « Retour » du PDF du 2026-11-28
   (0 partout) ne sont pas reprises. Les commandes reçues avant le 2026-11-28 gardent leur frais figé.
 
@@ -247,7 +259,10 @@ Le transporteur est **E-com Delivery** (API v2, `https://ecom-dz.com/api_v2`).
   - **l'appel est à NOUS seuls, le colis au transporteur seul (owner, 2026-11-30 : « الاتصال is 100%
     changed by us not the company but التوصيل is by them »)** : l'envoi EXIGE une commande
     « Confirmée » (422 sinon) et ne change jamais l'appel ; la commande passe « Expédiée » ; le mode choisi à l'envoi
-    est posé sur la commande SANS recalculer le frais (règle du §2bis) ;
+    est posé sur la commande **et son frais suit le tarif de ce mode AVANT la création du colis** (règle du §2bis,
+    2026-12-02) : le `total` envoyé au transporteur est le NOUVEAU total, jamais l'ancien ; événements `delivery_mode`
+    et `delivery_fee` ; un envoi refusé ne change ni l'un ni l'autre. `GET …/carrier` donne `totals: { home, desk }` et
+    l'écran d'envoi affiche le montant du mode choisi, avec l'ancien et le nouveau quand ils diffèrent ;
   - **une commande = un colis** : second envoi refusé ; une ligne incomplète ne part pas ; un verrou
     empêche deux envois simultanés ;
   - **réponse perdue** (délai, coupure) : rien n'est enregistré, un événement `carrier_unknown` est

@@ -2,6 +2,8 @@
 
 namespace App\Domain\Books;
 
+use App\Models\BookOrder;
+
 /**
  * Le tarif du transporteur par wilaya, en « دج », pour deux modes : livraison
  * à domicile (« domicile ») et retrait au bureau du transporteur (« stopdesk »).
@@ -49,6 +51,23 @@ final class DeliveryFees
         }
 
         return null;
+    }
+
+    /**
+     * LA règle du changement de mode (owner, 2026-12-02 : « when I change the destination from home
+     * to desk or the opposite the price of the delivery do not update » — un bug dangereux, le
+     * client payait le mauvais prix) : le frais d'une commande dont le mode devient `$mode` est le
+     * TARIF de sa wilaya pour ce mode. Sans tarif connu (mode effacé, wilaya absente ou non tarifée)
+     * ou sans changement de mode, son frais reste ce qu'il est. Utilisée par la fiche
+     * (`AdminBookOrderController::update`) ET par l'envoi au transporteur (`CarrierParcels::send`).
+     */
+    public static function whenModeBecomes(BookOrder $order, ?string $mode): ?int
+    {
+        if ($mode === $order->delivery_mode) {
+            return $order->delivery_fee;
+        }
+
+        return ($order->wilaya ? self::fee($order->wilaya, $mode) : null) ?? $order->delivery_fee;
     }
 
     /** @return array<int, array{0:int, 1:int}> */

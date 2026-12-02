@@ -50,6 +50,11 @@ class CarrierParcels
             'stopdesks' => $wilayaId ? $this->carrier->stopdesks($wilayaId) : [],
             'article' => $this->article($order),
             'total' => $order->total(),
+            // Le montant à ramasser SELON le mode choisi à l'envoi : changer de mode change le frais.
+            'totals' => [
+                DeliveryFees::HOME => $order->subtotal() + (DeliveryFees::whenModeBecomes($order, DeliveryFees::HOME) ?? 0),
+                DeliveryFees::DESK => $order->subtotal() + (DeliveryFees::whenModeBecomes($order, DeliveryFees::DESK) ?? 0),
+            ],
         ];
     }
 
@@ -85,19 +90,29 @@ class CarrierParcels
             // Une réponse perdue au tour précédent : le colis existe peut-être déjà.
             $parcel = $this->lostParcel($order);
             $adopted = $parcel !== null;
+            // Le mode choisi à l'envoi n'est pas celui de la commande : le frais suit le tarif AVANT
+            // la création du colis, pour que le transporteur ramasse le bon montant (owner, 2026-12-02).
+            // Posé en mémoire ici, écrit avec ses événements dans la transaction ; si la création
+            // échoue, rien n'est enregistré.
+            $mode = $stopdesk ? DeliveryFees::DESK : DeliveryFees::HOME;
+            $before = ['mode' => $order->delivery_mode, 'fee' => $order->delivery_fee];
+            if (! $adopted && $order->delivery_mode !== $mode) {
+                $order->delivery_fee = DeliveryFees::whenModeBecomes($order, $mode);
+                $order->delivery_mode = $mode;
+            }
             $parcel ??= $this->create($order, $wilayaId, $stopdesk, $ready, $data, $by);
 
-            DB::transaction(function () use ($order, $parcel, $stopdesk, $ready, $adopted, $by) {
+            DB::transaction(function () use ($order, $parcel, $before, $ready, $adopted, $by) {
                 $order->carrier_tracking = $parcel['tracking'];
                 $order->carrier_ready = $ready && ! $adopted;
                 $order->carrier_sent_at = now();
                 $this->event($order, 'carrier_sent', null, $parcel['tracking'], $by);
 
-                $mode = $stopdesk ? DeliveryFees::DESK : DeliveryFees::HOME;
-                if (! $adopted && $order->delivery_mode !== $mode) {
-                    // Comme dans la fiche : changer le mode ne recalcule pas le frais.
-                    $this->event($order, 'delivery_mode', $order->delivery_mode, $mode, $by);
-                    $order->delivery_mode = $mode;
+                if ($order->delivery_mode !== $before['mode']) {
+                    $this->event($order, 'delivery_mode', $before['mode'], $order->delivery_mode, $by);
+                }
+                if ($order->delivery_fee !== $before['fee']) {
+                    $this->event($order, 'delivery_fee', (string) $before['fee'], (string) $order->delivery_fee, $by);
                 }
                 if ($order->delivery_status === null) {
                     $this->event($order, 'delivery_status', null, BookOrder::SHIPPED, $by);

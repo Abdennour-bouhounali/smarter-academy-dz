@@ -138,17 +138,56 @@ class BookStoreTest extends TestCase
         $this->assertArrayNotHasKey(54, $table);
     }
 
-    public function test_l_admin_change_le_mode_sans_recalculer_le_frais(): void
+    public function test_changer_le_mode_recalcule_le_frais_sur_le_tarif_de_la_wilaya(): void
     {
         $this->book();
         $this->postJson('/api/v1/books/smart-protocol/orders', $this->orderPayload(['deliveryMode' => 'home']))->assertCreated();
-        $id = BookOrder::firstOrFail()->id;
+        $order = BookOrder::firstOrFail();
+        $id = $order->id;
+        $url = "/api/v1/admin/book-orders/$id";
         $h = ['Authorization' => 'Bearer '.$this->admin()];
+        $home = DeliveryFees::fee('الجزائر - Alger', 'home');
+        $desk = DeliveryFees::fee('الجزائر - Alger', 'desk');
+        $this->assertNotSame($home, $desk);
+        $this->assertSame($home, $order->delivery_fee);
 
-        $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id", ['deliveryMode' => 'desk'])
-            ->assertOk()->assertJsonPath('order.deliveryMode', 'desk')->assertJsonPath('order.deliveryFee', 500);
-        $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id", ['deliveryMode' => 'boat'])->assertStatus(422);
-        $this->assertSame('desk', BookOrder::firstOrFail()->delivery_mode);
+        // Domicile → bureau : le frais devient le tarif du bureau, le total suit, l'historique le dit.
+        $this->withHeaders($h)->patchJson($url, ['deliveryMode' => 'desk'])
+            ->assertOk()->assertJsonPath('order.deliveryMode', 'desk')->assertJsonPath('order.deliveryFee', $desk)
+            ->assertJsonPath('order.total', 2 * 1400 + $desk);
+        $this->assertDatabaseHas('book_order_events', ['book_order_id' => $id, 'type' => 'delivery_fee', 'from_value' => (string) $home, 'to_value' => (string) $desk]);
+        // Et retour. Un écran plus ancien renvoie aussi le frais AFFICHÉ (l'ancien) : le tarif gagne.
+        $this->withHeaders($h)->patchJson($url, ['deliveryMode' => 'home', 'deliveryFee' => $desk])
+            ->assertOk()->assertJsonPath('order.deliveryFee', $home);
+
+        // Un frais saisi à la main avec le changement de mode fait autorité…
+        $this->withHeaders($h)->patchJson($url, ['deliveryMode' => 'desk', 'deliveryFee' => 250])
+            ->assertOk()->assertJsonPath('order.deliveryMode', 'desk')->assertJsonPath('order.deliveryFee', 250);
+        // … même égal au frais actuel, quand l'écran dit qu'il a été saisi.
+        $this->withHeaders($h)->patchJson($url, ['deliveryMode' => 'home', 'deliveryFee' => 250, 'deliveryFeeManual' => true])
+            ->assertOk()->assertJsonPath('order.deliveryMode', 'home')->assertJsonPath('order.deliveryFee', 250);
+
+        // Le mode effacé, ou le même mode renvoyé : le frais ne bouge pas.
+        $this->withHeaders($h)->patchJson($url, ['deliveryMode' => null])->assertOk()->assertJsonPath('order.deliveryFee', 250);
+        $this->withHeaders($h)->patchJson($url, ['deliveryMode' => 'desk'])->assertOk()->assertJsonPath('order.deliveryFee', $desk);
+        $this->withHeaders($h)->patchJson($url, ['deliveryMode' => 'desk', 'adminNote' => 'x'])->assertOk()->assertJsonPath('order.deliveryFee', $desk);
+
+        // Une wilaya sans tarif : rien à calculer, le frais fixé à la main reste.
+        $noTariff = collect(Wilayas::all())->firstWhere('delivery', null)['label'];
+        $this->withHeaders($h)->patchJson($url, ['wilaya' => $noTariff, 'deliveryFee' => 900, 'deliveryFeeManual' => true])->assertOk()->assertJsonPath('order.deliveryFee', 900);
+        $this->withHeaders($h)->patchJson($url, ['deliveryMode' => 'home'])->assertOk()->assertJsonPath('order.deliveryMode', 'home')->assertJsonPath('order.deliveryFee', 900);
+
+        $this->withHeaders($h)->patchJson($url, ['deliveryMode' => 'boat'])->assertStatus(422);
+        $this->assertSame('home', BookOrder::firstOrFail()->delivery_mode);
+    }
+
+    public function test_une_commande_livree_change_de_mode_et_son_encaissement_suit(): void
+    {
+        $id = $this->placedOrder();
+        $desk = DeliveryFees::fee('الجزائر - Alger', 'desk');
+        $this->setDelivery($id, 'delivered')->assertOk()->assertJsonPath('order.paidAmount', 3300);
+        $this->withHeaders(['Authorization' => 'Bearer '.$this->admin()])->patchJson("/api/v1/admin/book-orders/$id", ['deliveryMode' => 'desk'])
+            ->assertOk()->assertJsonPath('order.deliveryFee', $desk)->assertJsonPath('order.total', 2800 + $desk)->assertJsonPath('order.paidAmount', 2800 + $desk);
     }
 
     public function test_une_commande_sans_adresse_est_acceptee(): void

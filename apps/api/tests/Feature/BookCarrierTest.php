@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Domain\Books\Carrier\CarrierParcels;
 use App\Domain\Books\Carrier\CarrierStatus;
+use App\Domain\Books\DeliveryFees;
 use App\Models\Book;
 use App\Models\BookOrder;
 use App\Models\BookOrderEvent;
@@ -105,16 +106,38 @@ class BookCarrierTest extends TestCase
         $this->assertSame(['carrier_sent', 'delivery_status'], BookOrderEvent::orderBy('id')->pluck('type')->all());
     }
 
-    public function test_au_bureau_le_code_du_bureau_part_et_le_mode_de_la_commande_suit(): void
+    public function test_au_bureau_le_code_du_bureau_part_et_le_mode_et_le_frais_de_la_commande_suivent(): void
     {
-        Http::fake([self::API.'/colis' => Http::response($this->created(), 201)]);
+        Http::fake([self::API.'/colis' => Http::response($this->created(), 201), self::API.'/communes*' => Http::response([], 200), self::API.'/stopdesks*' => Http::response([], 200)]);
+        $order = $this->order();
+        $desk = DeliveryFees::fee('الجزائر - Alger', 'desk');
+        $this->assertNotSame(500, $desk);
+
+        // L'écran d'envoi connaît le montant de CHAQUE mode avant d'envoyer.
+        $this->withToken($this->admin())->getJson("/api/v1/admin/book-orders/{$order->id}/carrier")
+            ->assertOk()->assertJsonPath('totals.home', 2800 + 500)->assertJsonPath('totals.desk', 2800 + $desk);
+
+        // Commande « domicile » envoyée « au bureau » : le frais suit le tarif du bureau, et le
+        // transporteur ramasse le NOUVEAU total — jamais l'ancien.
+        $this->postJson("/api/v1/admin/book-orders/{$order->id}/carrier", ['stopdesk' => true, 'stopdeskCode' => '16B', 'article' => 'SMART', 'ready' => true])
+            ->assertOk()->assertJsonPath('order.deliveryMode', 'desk')->assertJsonPath('order.carrier.ready', true)
+            ->assertJsonPath('order.deliveryFee', $desk)->assertJsonPath('order.total', 2800 + $desk);
+        Http::assertSent(fn (Request $r) => $r->method() !== 'POST' || (($r->data()[0]['code_stopdesk'] ?? null) === '16B' && $r->data()[0]['stopdesk'] === 1
+            && $r->data()[0]['total'] === 2800 + $desk && $r->data()[0]['confirmee'] === 1 && ! array_key_exists('commune', $r->data()[0])));
+        $this->assertDatabaseHas('book_order_events', ['book_order_id' => $order->id, 'type' => 'delivery_mode', 'from_value' => 'home', 'to_value' => 'desk']);
+        $this->assertDatabaseHas('book_order_events', ['book_order_id' => $order->id, 'type' => 'delivery_fee', 'from_value' => '500', 'to_value' => (string) $desk]);
+    }
+
+    public function test_un_envoi_refuse_ne_change_ni_le_mode_ni_le_frais(): void
+    {
+        Http::fake([self::API.'/colis' => Http::response(['total' => 1, 'crees' => 0, 'echecs' => 1, 'resultats' => [['index' => 0, 'ok' => false, 'tracking' => null, 'erreur' => 'bureau inconnu']]], 201)]);
         $order = $this->order();
 
-        $this->withToken($this->admin())->postJson("/api/v1/admin/book-orders/{$order->id}/carrier", ['stopdesk' => true, 'stopdeskCode' => '16B', 'article' => 'SMART', 'ready' => true])
-            ->assertOk()->assertJsonPath('order.deliveryMode', 'desk')->assertJsonPath('order.carrier.ready', true)
-            // Changer le mode ne recalcule pas le frais (règle de la fiche).
-            ->assertJsonPath('order.deliveryFee', 500);
-        Http::assertSent(fn (Request $r) => ($r->data()[0]['code_stopdesk'] ?? null) === '16B' && $r->data()[0]['stopdesk'] === 1 && $r->data()[0]['confirmee'] === 1 && ! array_key_exists('commune', $r->data()[0]));
+        $this->withToken($this->admin())->postJson("/api/v1/admin/book-orders/{$order->id}/carrier", ['stopdesk' => true, 'stopdeskCode' => 'ZZ', 'article' => 'SMART'])->assertStatus(422);
+        $order->refresh();
+        $this->assertSame('home', $order->delivery_mode);
+        $this->assertSame(500, $order->delivery_fee);
+        $this->assertDatabaseMissing('book_order_events', ['book_order_id' => $order->id, 'type' => 'delivery_fee']);
     }
 
     public function test_un_refus_de_ligne_en_201_revient_avec_le_motif_du_transporteur_et_rien_ne_change(): void

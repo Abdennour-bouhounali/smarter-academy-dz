@@ -273,6 +273,7 @@ export const S = {
       note: 'ملاحظة للموزّع (اختياري)',
       total: 'المبلغ عند التسليم',
       totalHint: 'هو مجموع الطلب. لتغييره صحّح تكلفة التوصيل في بطاقة الطلب قبل الإرسال.',
+      totalChanges: 'طريقة الاستلام تغيّرت: سعر التوصيل يتبعها، والمبلغ يصبح',
       ready: 'جاهز للشحن فورًا (لا يُعدَّل ولا يُحذف بعدها)',
       confirmSend: 'إرسال الطرد',
       cancel: 'إلغاء',
@@ -407,6 +408,9 @@ export const S = {
       modes: { title: 'طريقة الاستلام', mode: 'الطريقة', unknown: 'غير محدّدة' },
       quantities: { title: 'عدد النسخ في الطلب', labels: { 1: 'نسخة واحدة', 2: 'نسختان', 3: '3 نسخ', '4+': '4 نسخ فأكثر' } },
     },
+    // Changer le mode change le frais (owner, 2026-12-02).
+    feeFollowsMode: 'سعر التوصيل حُدّث حسب طريقة الاستلام.',
+    newTotal: 'المجموع الجديد:',
     // Corriger le client d'une commande, à tout moment (owner, 2026-12-02).
     editCustomer: {
       title: 'تعديل معلومات الزبون',
