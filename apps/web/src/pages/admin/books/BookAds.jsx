@@ -10,15 +10,48 @@ import { fetchBookAds, saveBookAdsRate, syncBookAds } from '../../../features/bo
 import { S, formatDa } from '../../../features/books/strings';
 import { Pill } from './orderUi';
 import { MIN, pct } from './analysisInsights';
-import { adIsSmall, buildAdsInsights, costPerOrder, formatCurrency, summaryRatios } from './adsInsights';
+import { adCost, adExpectedCost, adIsSmall, adSoldCost, adTotal, approx, buildAdsInsights, formatCurrency, summaryRatios } from './adsInsights';
 import { AXIS, BLUE, BarRow, InsightList, LIGHT_BLUE, PeriodFilter, SortTh, TOOLTIP, Tile, dayLabel, td, th, usePeriod } from './analysisUi';
 
 const A = S.admin;
 const T = A.ads;
-const SOURCE_KINDS = ['ad', 'meta', 'other', 'unknown'];
+const SOURCE_KINDS = ['ad', 'meta', 'other', 'unknown', 'before'];
+/** Les colonnes du tableau des annonces qui additionnent l'exact et l'estimé (§6sexies). */
+const ESTIMATED_KEYS = ['orders', 'confirmed', 'delivered', 'returned'];
+const UNIT_KEY = 'sa.books.adsUnit';
+const toggle = (on) => `rounded-lg px-2.5 py-1 font-inter text-xs font-semibold ${on ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'} disabled:cursor-not-allowed disabled:opacity-40`;
 /** Un taux de clic se lit au dixième (« 1.8% ») : arrondi à l'entier, il ne dirait rien. */
 const pct1 = (rate) => (rate === null || rate === undefined ? '—' : `${(rate * 100).toFixed(1)}%`);
 const today = () => new Date().toLocaleDateString('en-CA');
+/** Le choix « دج » / devise du compte, gardé dans le navigateur (un échec est ignoré). */
+const storedUnit = () => {
+  try {
+    return window.localStorage.getItem(UNIT_KEY) === 'currency' ? 'currency' : 'dzd';
+  } catch {
+    return 'dzd';
+  }
+};
+const storeUnit = (unit) => {
+  try {
+    window.localStorage.setItem(UNIT_KEY, unit);
+  } catch { /* stockage refusé : le choix vaut pour cette visite */ }
+};
+/** Le jour algérien d'un instant (le début du suivi). */
+const algerianDay = (iso) => new Date(iso).toLocaleDateString('ar-DZ', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Algiers' });
+
+/** « عرض المبالغ بـ » : دج (au taux saisi) ou la devise du compte. Sans taux : la devise, « دج » grisé. */
+function UnitSwitch({ inDzd, hasRate, currency, onChange }) {
+  const U = T.unit;
+  return (
+    <div>
+      <span className={label}>{U.label}</span>
+      <div className="flex gap-1.5">
+        <button type="button" aria-pressed={inDzd} disabled={!hasRate} onClick={() => onChange('dzd')} className={toggle(inDzd)}>{U.dzd}</button>
+        <button type="button" aria-pressed={!inDzd} onClick={() => onChange('currency')} className={toggle(!inDzd)} dir="ltr">{currency}</button>
+      </div>
+    </div>
+  );
+}
 
 /** L'état du branchement : les étapes quand rien n'est configuré, l'erreur, sinon le compte et sa dernière lecture. */
 function Connection({ data, problem }) {
@@ -178,6 +211,11 @@ export default function AdminBookAds() {
   const [sort, setSort] = useState({ key: 'spend', desc: true });
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
+  const [unit, setUnit] = useState(storedUnit);
+  const chooseUnit = (next) => {
+    setUnit(next);
+    storeUnit(next);
+  };
 
   const key = JSON.stringify(period.query);
   const loader = useCallback((t) => fetchBookAds(t, JSON.parse(key)), [key]);
@@ -200,32 +238,40 @@ export default function AdminBookAds() {
   const all = s?.all ?? {};
   const currency = data?.account?.currency ?? '';
   const hasRate = Boolean(data?.rate) && s?.spendDzd !== null && s?.spendDzd !== undefined;
+  // LE drapeau d'affichage : les montants en دج (un taux existe ET le choix est « دج »), sinon dans la
+  // devise du compte — le même chemin que sans taux.
+  const inDzd = hasRate && unit === 'dzd';
   const r = useMemo(() => summaryRatios(s), [s]);
-  const insights = useMemo(() => buildAdsInsights(data, T.insights), [data]);
+  const insights = useMemo(() => buildAdsInsights(data, T.insights, { inDzd }), [data, inDzd]);
 
-  // Un montant : en دج quand un taux existe, sinon dans la devise du compte (deux décimales et son code).
+  // Un montant : en دج (inDzd), sinon dans la devise du compte (deux décimales et son code).
   const money = (dzd, raw) => {
-    if (hasRate) return dzd === null || dzd === undefined ? '—' : formatDa(Math.round(dzd));
+    if (inDzd) return dzd === null || dzd === undefined ? '—' : formatDa(Math.round(dzd));
     return raw === null || raw === undefined ? '—' : formatCurrency(raw, currency);
   };
-  const spendOf = (row) => (hasRate ? row.spendDzd : row.spend);
+  const spendOf = (row) => (inDzd ? row.spendDzd : row.spend);
 
-  // Les annonces triées ; un coût inconnu (aucune commande, ou aucune dépense) toujours à la fin.
+  // Les annonces triées (sur les totaux exact + estimé) ; un coût inconnu toujours à la fin.
   const ads = useMemo(() => {
-    const cost = (ad) => costPerOrder(hasRate ? ad.spendDzd ?? null : ad.spend ?? null, ad.orders);
-    const value = (ad) => (sort.key === 'costPerOrder' ? cost(ad) : sort.key === 'spend' ? (hasRate ? ad.spendDzd : ad.spend) ?? null : ad[sort.key] ?? null);
-    return [...(data?.ads ?? [])].map((ad) => ({ ...ad, cost: cost(ad) })).sort((a, b) => {
+    const value = (ad) => {
+      if (sort.key === 'costPerOrder') return adCost(ad, inDzd);
+      if (sort.key === 'costPerSold') return adSoldCost(ad, inDzd);
+      if (sort.key === 'costPerExpected') return adExpectedCost(ad, inDzd);
+      if (sort.key === 'spend') return (inDzd ? ad.spendDzd : ad.spend) ?? null;
+      return ESTIMATED_KEYS.includes(sort.key) ? adTotal(ad, sort.key) : ad[sort.key] ?? null;
+    };
+    return [...(data?.ads ?? [])].map((ad) => ({ ...ad, cost: adCost(ad, inDzd), soldCost: adSoldCost(ad, inDzd), expectedCost: adExpectedCost(ad, inDzd) })).sort((a, b) => {
       const [x, y] = [value(a), value(b)];
       if (x === null || y === null) return x === null ? (y === null ? 0 : 1) : -1;
       return sort.desc ? y - x : x - y;
     });
-  }, [data, sort, hasRate]);
-  const sortBy = (k) => setSort((cur) => ({ key: k, desc: cur.key === k ? !cur.desc : k !== 'costPerOrder' }));
+  }, [data, sort, inDzd]);
+  const sortBy = (k) => setSort((cur) => ({ key: k, desc: cur.key === k ? !cur.desc : !['costPerOrder', 'costPerSold', 'costPerExpected'].includes(k) }));
   const sortable = (k, text) => <SortTh sortKey={k} sort={sort} onSort={sortBy}>{text}</SortTh>;
   const maxSpend = Math.max(0, ...ads.map((ad) => spendOf(ad) ?? 0));
 
   const daily = data?.daily ?? [];
-  const spendKey = hasRate ? 'spendDzd' : 'spend';
+  const spendKey = inDzd ? 'spendDzd' : 'spend';
   const funnel = s ? [
     ['impressions', s.impressions ?? 0],
     ['linkClicks', s.linkClicks ?? 0],
@@ -253,7 +299,9 @@ export default function AdminBookAds() {
           <Connection data={data} problem={problem} />
 
           {/* 2. La période. */}
-          <PeriodFilter period={period} shown={data} idPrefix="ads" />
+          <PeriodFilter period={period} shown={data} idPrefix="ads">
+            {data.configured && currency && <UnitSwitch inDzd={inDzd} hasRate={hasRate} currency={currency} onChange={chooseUnit} />}
+          </PeriodFilter>
 
           {/* 3. Les conclusions d'abord. */}
           {(data.configured || insights.length > 0) && <InsightList title={T.insights.title} none={T.insights.none} insights={insights} />}
@@ -263,22 +311,40 @@ export default function AdminBookAds() {
           {data.configured && hasNumbers && (
             <>
               {/* 4. Les chiffres de la période. */}
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <Tile
                   name={T.kpi.spend}
                   value={money(s.spendDzd, s.spend)}
-                  hint={hasRate ? <Num>{formatCurrency(s.spend, currency)}</Num> : <span className="font-semibold text-amber-700">{T.kpi.noRate}</span>}
+                  hint={inDzd
+                    ? <Num>{formatCurrency(s.spend, currency)}</Num>
+                    : hasRate ? <Num>{formatDa(s.spendDzd)}</Num> : <span className="font-semibold text-amber-700">{T.kpi.noRate}</span>}
                 />
                 <Tile name={T.kpi.costPerOrder} value={money(r.costPerOrder, r.costPerOrderCurrency)} hint={T.kpi.costPerOrderHint} />
                 <Tile
                   name={T.kpi.costPerDelivered}
                   value={money(r.costPerDelivered, r.costPerDeliveredCurrency)}
-                  hint={(hasRate ? r.costPerDelivered : r.costPerDeliveredCurrency) === null ? T.kpi.costPerDeliveredWait(MIN.decided) : T.kpi.costPerDeliveredHint}
+                  hint={(inDzd ? r.costPerDelivered : r.costPerDeliveredCurrency) === null ? T.kpi.costPerDeliveredWait(MIN.decided) : T.kpi.costPerDeliveredHint}
                 />
+                {/* Le coût PRÉVU par livre : les commandes confirmées ou livrées, sans annulées ni retours. */}
                 <Tile
-                  name={T.kpi.valuePer100}
-                  value={r.valuePer100 === null ? '—' : formatDa(Math.round(r.valuePer100))}
-                  hint={hasRate ? T.kpi.valuePer100Hint : <span className="font-semibold text-amber-700">{T.kpi.noRate}</span>}
+                  name={T.kpi.costPerExpectedBook}
+                  value={money(r.costPerExpectedBook, r.costPerExpectedBookCurrency)}
+                  hint={(all.expectedCopies ?? 0) > 0 ? T.kpi.costPerExpectedBookHint(all.expectedCopies) : T.kpi.costPerExpectedBookNone}
+                />
+                {/* Le coût par livre RÉELLEMENT vendu (commandes « مسلَّمة ») — pas le chiffre de Meta. */}
+                <Tile
+                  name={T.kpi.costPerSoldBook}
+                  value={money(r.costPerSoldBook, r.costPerSoldBookCurrency)}
+                  hint={(all.deliveredCopies ?? 0) > 0 ? T.kpi.costPerSoldBookHint(all.deliveredCopies, all.pending ?? 0) : T.kpi.costPerSoldBookNone}
+                />
+                {/* La valeur des livres (en دج : ils sont vendus en دج) pour 100 دج, ou pour 1 unité de la devise. */}
+                <Tile
+                  name={inDzd ? T.kpi.valuePer100 : T.kpi.valuePerUnit(currency)}
+                  value={(() => {
+                    const v = inDzd ? r.valuePer100 : r.valuePerUnit;
+                    return v === null ? '—' : formatDa(Math.round(v));
+                  })()}
+                  hint={inDzd ? T.kpi.valuePer100Hint : T.kpi.valuePerUnitHint}
                 />
                 <Tile name={T.kpi.clickRate} value={pct1(r.clickRate)} hint={T.kpi.clickRateHint} />
                 <Tile name={T.kpi.landingRate} value={pct(r.landingRate)} hint={T.kpi.landingRateHint} />
@@ -292,7 +358,7 @@ export default function AdminBookAds() {
                     <ComposedChart data={daily} margin={{ top: 12, right: 0, bottom: 4, left: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
                       <XAxis dataKey="date" tick={AXIS} tickLine={false} axisLine={false} tickFormatter={(value) => value.slice(5)} minTickGap={24} />
-                      <YAxis yAxisId="spend" tick={AXIS} tickLine={false} axisLine={false} width={hasRate ? 56 : 44} />
+                      <YAxis yAxisId="spend" tick={AXIS} tickLine={false} axisLine={false} width={inDzd ? 56 : 44} />
                       <YAxis yAxisId="orders" orientation="right" tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} width={28} />
                       <Tooltip
                         cursor={{ fill: '#F1F5F9' }}
@@ -307,7 +373,7 @@ export default function AdminBookAds() {
                   </ResponsiveContainer>
                 </div>
                 <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-inter text-xs text-slate-500">
-                  <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-sm" style={{ background: LIGHT_BLUE }} />{T.daily.spend} ({hasRate ? S.list.currency : currency})</span>
+                  <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-sm" style={{ background: LIGHT_BLUE }} />{T.daily.spend} ({inDzd ? S.list.currency : currency})</span>
                   <span className="inline-flex items-center gap-1.5"><span className="h-1 w-5 rounded" style={{ background: BLUE }} />{T.daily.orders}</span>
                   <span>{T.daily.hint}</span>
                 </p>
@@ -330,7 +396,7 @@ export default function AdminBookAds() {
               <AdminCard title={T.table.title}>
                 {ads.length === 0 ? <p className="font-inter text-sm text-slate-500">{T.table.none}</p> : (
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[900px]">
+                    <table className="w-full min-w-[1000px]">
                       <thead>
                         <tr className="border-b border-slate-200">
                           <th className={th}>{T.table.ad}</th>
@@ -340,6 +406,8 @@ export default function AdminBookAds() {
                           {sortable('costPerOrder', T.table.costPerOrder)}
                           {sortable('confirmed', T.table.confirmed)}
                           {sortable('delivered', T.table.delivered)}
+                          {sortable('costPerExpected', T.table.costPerExpected)}
+                          {sortable('costPerSold', T.table.costPerSold)}
                           {sortable('returned', T.table.returned)}
                         </tr>
                       </thead>
@@ -348,7 +416,7 @@ export default function AdminBookAds() {
                           const spent = spendOf(ad);
                           return (
                             <tr key={ad.adId}>
-                              <td className="max-w-72 px-2.5 py-2.5 font-inter text-sm text-slate-800">
+                              <td className="max-w-56 px-2.5 py-2.5 font-inter text-sm text-slate-800">
                                 <span className="font-semibold"><bdi>{ad.adName ?? `${T.table.unnamed} ${ad.adId}`}</bdi></span>
                                 <span className="ms-2 inline-flex gap-1 align-middle">
                                   {!spent && (ad.orders ?? 0) > 0 && <Pill tone="bg-slate-100 text-slate-600">{T.table.noSpend}</Pill>}
@@ -358,13 +426,27 @@ export default function AdminBookAds() {
                                   <span className="mt-0.5 block truncate text-xs text-slate-500"><bdi>{ad.adsetName ?? '—'}</bdi> · <bdi>{ad.campaignName ?? '—'}</bdi></span>
                                 )}
                               </td>
-                              <td className={`${td} min-w-40`}>{spent ? <BarRow value={spent} max={maxSpend} text={money(ad.spendDzd, ad.spend)} /> : <span className="text-slate-400">—</span>}</td>
+                              <td className={`${td} min-w-32`}>{spent ? <BarRow value={spent} max={maxSpend} text={money(ad.spendDzd, ad.spend)} /> : <span className="text-slate-400">—</span>}</td>
                               <td className={td}><Num>{ad.linkClicks ?? 0}</Num></td>
-                              <td className={td}><Num className="font-semibold">{ad.orders ?? 0}</Num></td>
-                              <td className={td}><Num>{ad.cost === null ? '—' : hasRate ? formatDa(Math.round(ad.cost)) : formatCurrency(ad.cost, currency)}</Num></td>
-                              <td className={td}><Num>{ad.confirmed ?? 0}</Num></td>
-                              <td className={td}><Num>{ad.delivered ?? 0}</Num></td>
-                              <td className={td}><Num>{ad.returned ?? 0}</Num></td>
+                              <td className={td}><Num className="font-semibold">{approx(ad.orders, ad.estimated?.orders)}</Num></td>
+                              <td className={td}>
+                                <Num>
+                                  {ad.cost === null ? '—' : `${(ad.estimated?.orders ?? 0) > 0 ? '≈ ' : ''}${inDzd ? formatDa(Math.round(ad.cost)) : formatCurrency(ad.cost, currency)}`}
+                                </Num>
+                              </td>
+                              <td className={td}><Num>{approx(ad.confirmed, ad.estimated?.confirmed)}</Num></td>
+                              <td className={td}><Num>{approx(ad.delivered, ad.estimated?.delivered)}</Num></td>
+                              <td className={td}>
+                                <Num>
+                                  {ad.expectedCost === null ? '—' : `${(ad.estimated?.expectedCopies ?? 0) > 0 ? '≈ ' : ''}${inDzd ? formatDa(Math.round(ad.expectedCost)) : formatCurrency(ad.expectedCost, currency)}`}
+                                </Num>
+                              </td>
+                              <td className={td}>
+                                <Num className="font-semibold">
+                                  {ad.soldCost === null ? '—' : `${(ad.estimated?.deliveredCopies ?? 0) > 0 ? '≈ ' : ''}${inDzd ? formatDa(Math.round(ad.soldCost)) : formatCurrency(ad.soldCost, currency)}`}
+                                </Num>
+                              </td>
+                              <td className={td}><Num>{approx(ad.returned, ad.estimated?.returned)}</Num></td>
                             </tr>
                           );
                         })}
@@ -373,6 +455,13 @@ export default function AdminBookAds() {
                   </div>
                 )}
                 <p className="mt-2 font-inter text-xs text-slate-500">{T.table.hint}</p>
+                {(data.estimate?.distributed ?? 0) > 0 && (
+                  <p className="mt-1 font-inter text-xs leading-relaxed text-slate-500">
+                    {T.table.estimateNote(data.estimate.distributed, algerianDay(data.estimate.since))}
+                    {data.estimate.basis === 'mixed' && ` ${T.table.estimateMixed}`}
+                    {data.estimate.orders > data.estimate.distributed && ` ${T.table.estimateUnattributed(data.estimate.orders - data.estimate.distributed)}`}
+                  </p>
+                )}
               </AdminCard>
             </>
           )}

@@ -26,6 +26,18 @@ class AdsAnalytics
     /** Le champ « URL parameters » à poser dans chaque annonce (§6sexies c). */
     public const URL_PARAMETERS = 'utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.id}}&utm_term={{adset.id}}&utm_content={{ad.id}}';
 
+    /**
+     * L'instant (UTC) où la source d'une commande a commencé à être enregistrée. Une commande `unknown`
+     * d'avant est « قبل بدء التتبّع » : elle est répartie PAR ESTIMATION sur les annonces de son jour
+     * (`estimate`) ; une `unknown` d'après reste un accès direct.
+     */
+    public const TRACKING_SINCE = '2026-12-02 19:45:00';
+
+    /** Les compteurs répartis par l'estimation (fractions, arrondies à la fin). */
+    private const ESTIMATED = ['orders', 'copies', 'confirmed', 'delivered', 'deliveredCopies', 'expectedCopies', 'returned', 'cancelled', 'pending', 'decided'];
+
+    private const ESTIMATED_MONEY = ['deliveredBooksRevenue', 'liveBooksRevenue'];
+
     public static function build(CarbonImmutable $from, CarbonImmutable $to, bool $configured): array
     {
         $start = $from->startOfDay();
@@ -45,6 +57,8 @@ class AdsAnalytics
         $dzd = $rates->isEmpty() ? null : fn (MetaAdInsight $i) => $i->spend * self::rateOn($rates, $i->date->toDateString());
 
         $state = MetaAdState::current();
+        $before = $orders->filter(fn (BookOrder $o) => self::beforeTracking($o))->values();
+        $estimate = self::estimate($before, $insights);
 
         return [
             'configured' => $configured,
@@ -69,9 +83,97 @@ class AdsAnalytics
                 'meta' => self::counters($orders->filter(fn (BookOrder $o) => in_array($o->adSource(), [BookOrder::SOURCE_AD, BookOrder::SOURCE_META], true))),
             ],
             'daily' => self::daily($orders, $drafts, $insights, $dzd, $start, $end),
-            'ads' => self::ads($orders, $insights, $dzd),
-            'sources' => array_map(fn (string $kind) => ['kind' => $kind] + self::counters($orders->filter(fn (BookOrder $o) => $o->adSource() === $kind)), BookOrder::SOURCES),
+            'ads' => self::ads($orders, $insights, $dzd, $estimate['perAd']),
+            'estimate' => $estimate['meta'],
+            // Cinq lignes : les quatre genres de `adSource()` — `unknown` sans les commandes d'avant le
+            // suivi —, puis `before` (les `unknown` d'avant `TRACKING_SINCE`).
+            'sources' => [
+                ...array_map(fn (string $kind) => ['kind' => $kind] + self::counters($orders->filter(
+                    fn (BookOrder $o) => $o->adSource() === $kind && ! self::beforeTracking($o)
+                )), BookOrder::SOURCES),
+                ['kind' => BookOrder::SOURCE_BEFORE] + self::counters($before),
+            ],
         ];
+    }
+
+    /** Une commande sans source, passée avant que la source soit enregistrée. */
+    public static function beforeTracking(BookOrder $o): bool
+    {
+        return $o->adSource() === BookOrder::SOURCE_UNKNOWN
+            && CarbonImmutable::parse($o->created_at)->utc()->lessThan(CarbonImmutable::parse(self::TRACKING_SINCE, 'UTC'));
+    }
+
+    /**
+     * L'ESTIMATION des commandes d'avant le suivi, en agrégat, au moment de la lecture (rien n'est
+     * écrit, aucune commande n'est rattachée à une annonce). Pour chaque jour algérien D : la part d'une
+     * annonce = ses `purchases` Meta de D ÷ la somme de D ; à défaut ses `link_clicks`, à défaut sa
+     * `spend` ; rien du tout (aucune ligne, ou tout à 0) : les commandes de D ne sont pas réparties.
+     * Chaque annonce reçoit part × les compteurs des commandes de D, sommés sur les jours, arrondis à
+     * la fin (1 décimale, les montants à l'entier).
+     *
+     * @return array{perAd: array<string, array<string, float|int>>, meta: array}
+     */
+    private static function estimate(Collection $before, Collection $insights): array
+    {
+        $local = fn (BookOrder $o) => CarbonImmutable::parse($o->created_at)->setTimezone(SalesAnalytics::TZ)->toDateString();
+        $insightsByDay = $insights->groupBy(fn (MetaAdInsight $i) => $i->date->toDateString());
+        $perAd = [];
+        $distributed = 0;
+        $mixed = false;
+
+        foreach ($before->groupBy($local) as $day => $dayOrders) {
+            $rows = $insightsByDay->get($day, collect());
+            $weights = null;
+            foreach (['purchases', 'link_clicks', 'spend'] as $index => $field) {
+                $byAd = $rows->groupBy(fn (MetaAdInsight $i) => (string) $i->ad_id)->map(fn (Collection $r) => (float) $r->sum($field));
+                if ($byAd->sum() > 0) {
+                    $weights = $byAd;
+                    $mixed = $mixed || $index > 0;
+                    break;
+                }
+            }
+            if ($weights === null) {
+                continue;
+            }
+            $total = $weights->sum();
+            $counters = self::counters($dayOrders);
+            $distributed += $dayOrders->count();
+            foreach ($weights as $adId => $weight) {
+                if ($weight <= 0) {
+                    continue;
+                }
+                $share = $weight / $total;
+                foreach ([...self::ESTIMATED, ...self::ESTIMATED_MONEY] as $key) {
+                    $perAd[$adId][$key] = ($perAd[$adId][$key] ?? 0) + $share * $counters[$key];
+                }
+            }
+        }
+
+        $rounded = array_map(fn (array $e) => self::roundEstimate($e), $perAd);
+
+        return [
+            'perAd' => $rounded,
+            'meta' => [
+                'since' => CarbonImmutable::parse(self::TRACKING_SINCE, 'UTC')->toIso8601ZuluString(),
+                'orders' => $before->count(),
+                'distributed' => $distributed,
+                'basis' => $distributed === 0 ? null : ($mixed ? 'mixed' : 'purchases'),
+            ],
+        ];
+    }
+
+    /** Une estimation arrondie : 1 décimale, les montants à l'entier ; absente : tout à 0. */
+    private static function roundEstimate(array $e): array
+    {
+        $out = [];
+        foreach (self::ESTIMATED as $key) {
+            $out[$key] = round($e[$key] ?? 0, 1);
+        }
+        foreach (self::ESTIMATED_MONEY as $key) {
+            $out[$key] = (int) round($e[$key] ?? 0);
+        }
+
+        return $out;
     }
 
     /** L'historique des taux, du plus ancien au plus récent (l'ordre de rateOn). */
@@ -142,8 +244,13 @@ class AdsAnalytics
     /** Les compteurs de `SalesAnalytics::tally`, plus `confirmed` (appel confirmé ou colis parti). */
     public static function counters(Collection $orders): array
     {
+        $confirmed = $orders->filter(fn (BookOrder $o) => $o->call_status === BookOrder::CALL_CONFIRMED || $o->delivery_status !== null);
+
         return SalesAnalytics::tally($orders) + [
-            'confirmed' => $orders->filter(fn (BookOrder $o) => $o->call_status === BookOrder::CALL_CONFIRMED || $o->delivery_status !== null)->count(),
+            'confirmed' => $confirmed->count(),
+            // Les livres qu'on s'attend à vendre : ceux des commandes confirmées ou livrées, sans les retours
+            // (une commande annulée à l'appel n'est pas confirmée). Sert au coût PRÉVU par livre.
+            'expectedCopies' => (int) $confirmed->filter(fn (BookOrder $o) => $o->delivery_status !== BookOrder::RETURNED)->sum('quantity'),
         ];
     }
 
@@ -189,7 +296,7 @@ class AdsAnalytics
      * annonce qui a des commandes mais aucune dépense lue dans la période y figure aussi (ses noms
      * viennent alors de sa ligne la plus récente, toutes périodes confondues).
      */
-    private static function ads(Collection $orders, Collection $insights, ?\Closure $dzd): array
+    private static function ads(Collection $orders, Collection $insights, ?\Closure $dzd, array $estimated): array
     {
         $spendBy = $insights->groupBy('ad_id');
         $ordersBy = $orders->filter(fn (BookOrder $o) => $o->adSource() === BookOrder::SOURCE_AD)->groupBy('utm_content');
@@ -207,7 +314,10 @@ class AdsAnalytics
                 'adsetName' => $last?->adset_name,
                 'campaignId' => $last?->campaign_id,
                 'campaignName' => $last?->campaign_name ?? ($names[$id]['campaignName'] ?? null),
-            ] + self::spendOf($rows, $dzd) + self::counters($ordersBy->get($id, collect()));
+            ] + self::spendOf($rows, $dzd) + self::counters($ordersBy->get($id, collect())) + [
+                // Les commandes d'avant le suivi, réparties par estimation ; les compteurs ci-dessus restent EXACTS.
+                'estimated' => $estimated[$id] ?? self::roundEstimate([]),
+            ];
         }
         usort($out, fn ($a, $b) => [$b['spend'], $b['orders']] <=> [$a['spend'], $a['orders']]);
 

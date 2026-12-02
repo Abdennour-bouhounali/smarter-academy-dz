@@ -103,7 +103,9 @@ return [
     // Jamais renvoyée au navigateur. Vide = fonction désactivée.
     'meta_ads' => [
         'base_url' => env('META_GRAPH_URL', 'https://graph.facebook.com'),
-        'graph_version' => env('META_GRAPH_VERSION', ''),
+        // Sans version, Meta sert la plus ANCIENNE version de l'application, que l'API des annonces refuse
+        // (#2635) : une version est donc toujours envoyée. À relever quand Meta retire celle-ci.
+        'graph_version' => env('META_GRAPH_VERSION') ?: 'v27.0',
         'token' => env('META_ADS_TOKEN'),
         'account_id' => env('META_ADS_ACCOUNT_ID'),
     ],

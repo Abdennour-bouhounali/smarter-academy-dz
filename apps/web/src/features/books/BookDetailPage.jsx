@@ -9,7 +9,7 @@ import StickyOrderBar from './StickyOrderBar';
 import OrderForm from './OrderForm';
 import ContactForm from './ContactForm';
 import { S, formatDa } from './strings';
-import { trackPixel } from './metaPixel';
+import { trackPageView, trackPixel } from './metaPixel';
 import { prefetchDelivery } from './bookService';
 import { captureAdSource } from './adSource';
 
@@ -88,7 +88,7 @@ export default function BookDetailPage() {
   const viewedTitle = book?.title;
   useEffect(() => {
     if (!viewedSlug) return;
-    trackPixel('PageView');
+    trackPageView(viewedSlug);
     trackPixel('ViewContent', { content_name: viewedTitle, content_ids: [viewedSlug], content_type: 'product', value: viewedPrice, currency: 'DZD' });
   }, [viewedSlug, viewedPrice, viewedTitle]);
 

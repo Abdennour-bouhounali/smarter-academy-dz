@@ -556,6 +556,19 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
   Domaine vérifié chez Meta par `<meta name="facebook-domain-verification">` dans `apps/web/index.html`
   (HTML statique : le robot de Meta n'exécute pas React ; reprise par les pages de partage du build).
   Vérifié en production le 2026-11-13 : `PageView` et `ViewContent` reçus par le Pixel.
+  **`PageView` part du HTML de la fiche, pas de React (2026-12-02).** Meta signalait « 32 % des clics ne chargent pas
+  la page ». Mesuré sur 14 jours : 333 clics, 230 « vues de page de destination » (69 %), mais 256 `ViewContent`
+  (77 %) — et le pixel ne partait qu'après le lot d'entrée (199 Ko compressés), le lot de la fiche, le montage de React
+  puis le téléchargement de `fbevents.js` (99 Ko), alors que la fiche est à l'écran vers 1 s : tout visiteur reparti
+  entre les deux était compté « page non chargée ». Le build écrit donc en TÊTE du `<head>` de la page de chaque livre
+  (`vite-plugin-share-pages.js › withEarlyPixel`, texte du script : `metaPixel.js › earlyPageViewScript`) un script qui
+  charge le pixel et envoie `PageView` au premier octet, et pose `window.__SA_PIXEL_PAGEVIEW__ = <slug>` ;
+  `BookDetailPage` passe par `trackPageView(slug)`, qui ne renvoie pas ce `PageView` (drapeau consommé : un retour sur
+  la fiche par la navigation interne en envoie un nouveau). `ViewContent` reste envoyé par React, avec le prix relu à
+  l'API. Même règle pour `localhost`. **Seules les pages `/books/<slug>` portent ce script** — ni `/books`, ni
+  `index.html` (testé) : la promesse « jardin clos » est inchangée. Un écart de 15 à 25 % reste normal sur mobile
+  (clics accidentels, navigateur intégré fermé aussitôt) ; le placement Audience Network (17 % des clics, la moitié
+  seulement chargeait la page) est à exclure dans les ensembles de publicités.
 - **Formulaire de commande (refonte du 2026-11-13, après un relevé de 7 pages COD algériennes
   + 2 internationales et un conseil à 5 voix)** — `OrderForm.jsx` :
   - **le formulaire ENTIER tient sur un écran de téléphone, sans défiler (2026-11-26)** : mesuré
@@ -687,6 +700,8 @@ plugin lit le livre à l'API (`VITE_API_URL`, délai 8 s) pendant le build et é
   l'API, puis se met à jour — prix compris — si le livre a changé depuis le build) ;
 - `<link rel="preload">` de l'image et `<link rel="modulepreload">` du lot `BookDetailPage` et
   de ses imports.
+- le Meta Pixel et son `PageView`, en tête du `<head>` (2026-12-02, §4 « Meta Pixel ») — aussi quand l'API n'a pas
+  répondu au build.
 `BookDetailPage` retire le calque (`removeStaticBookShell`) une fois la vraie fiche montée :
 jamais d'écran blanc. **« هذا الكتاب غير موجود » n'apparaît que sur un 404** : un échec de la
 relecture (réseau, 429, 500, CORS) laisse la fiche déjà affichée (2026-10-20 — sur
@@ -895,7 +910,7 @@ navigateur, le pixel reste limité aux pages de la librairie (`metaPixel.js`), a
 |---|---|
 | `META_ADS_TOKEN` | jeton d'un utilisateur système du portefeuille Business qui possède le compte publicitaire, droit `ads_read` |
 | `META_ADS_ACCOUNT_ID` | le compte publicitaire, chiffres seuls (sans `act_`) |
-| `META_GRAPH_VERSION` | facultatif (`v24.0`…) ; vide = appel sans version |
+| `META_GRAPH_VERSION` | la version de la Graph API ; absente ou vide = `v27.0` (défaut de `config/services.php`). Un appel SANS version est refusé par l'API des annonces (« #2635 deprecated version », vu en production le 2026-12-02) : Meta sert alors la plus ancienne version de l'application. À relever quand Meta retire `v27.0` — la page affiche alors ce même refus |
 | `META_GRAPH_URL` | facultatif, l'adresse de la Graph API (`https://graph.facebook.com`) — pour un essai seulement |
 
 Absents : la fonction est désactivée, la page le dit et donne ces étapes. `php artisan books:meta-ads-check` dit quel
@@ -971,7 +986,10 @@ et des actions de la Graph API ne sont prouvés que contre un Meta simulé (`Htt
   - `ads[] { adId, adName, adsetId, adsetName, campaignId, campaignName, spend, spendDzd, impressions, linkClicks,
     landingPageViews, metaPurchases, + les compteurs des commandes dont `utm_content` = cette annonce }` — une
     annonce qui a des commandes mais aucune dépense lue y figure aussi ;
-  - `sources[] { kind, + compteurs }` — toujours quatre lignes, dans l'ordre ad, meta, other, unknown.
+  - `sources[] { kind, + compteurs }` — toujours CINQ lignes, dans l'ordre ad, meta, other, unknown, before
+    (`before` = les commandes d'avant le suivi, §f ; `unknown` ne garde que les commandes sans source d'APRÈS) ;
+  - `ads[].estimated { orders, copies, confirmed, delivered, deliveredCopies, returned, cancelled, pending, decided,
+    deliveredBooksRevenue, liveBooksRevenue }` et `estimate { since, orders, distributed, basis }` (§f).
   Les montants en دج sont des entiers, ceux de la devise du compte ont 2 décimales. Les ratios (coût par commande,
   par livrée, clics / affichages…) sont calculés par la page (`adsInsights.js`), pas par l'API.
 - `POST /admin/book-ads/sync` — relit maintenant (422 sous la clé `ads` si Meta refuse ou si rien n'est configuré) ;
@@ -990,10 +1008,52 @@ PRÉCÉDENTE** (rapportées aux affichages, les étapes suivantes seraient invis
 celles de Meta, les suivantes TOUTES les commandes du site ; le tableau des annonces (triable) ; le tableau des sources ; le taux de
 change et son historique ; la ligne « URL parameters » à copier.
 
+### f. Les commandes d'avant le suivi : une ESTIMATION par annonce (2026-12-02)
+
+Owner : « for only the past orders, connect them — read the db and the meta data of each ad, then connect by an
+estimation ». La source d'une commande n'est enregistrée que depuis `AdsAnalytics::TRACKING_SINCE`
+(`2026-12-02 19:45:00` UTC, la mise en service) ; avant, tout est `unknown`.
+
+- **Calculé à la lecture, en agrégat** : RIEN n'est écrit en base et aucune commande n'est attribuée à une annonce
+  (laquelle serait livrée, laquelle retournée serait arbitraire). Une commande est « d'avant le suivi » quand
+  `adSource()` = `unknown` ET `created_at` < `TRACKING_SINCE`.
+- **La règle** : pour chaque jour algérien, les compteurs des commandes d'avant le suivi de ce jour sont répartis
+  entre les annonces en proportion des `purchases` que META a comptés pour chacune ce jour-là ; aucun achat ce
+  jour-là → les `link_clicks` ; sinon la `spend` ; aucune ligne Meta ce jour-là → non réparties. Fractions sommées,
+  arrondies à 1 décimale à la fin. `estimate.basis` = `purchases`, `mixed` (au moins un jour aux clics ou à la
+  dépense) ou `null`.
+- **Hypothèse dite à l'owner** : toutes les commandes de ces jours venaient des annonces (une visite directe de
+  cette période est comptée comme une commande d'annonce).
+- **À l'écran** : un chiffre qui contient une part estimée est précédé de « ≈ » (une décimale au plus) ; le coût
+  par commande, « عيّنة صغيرة », le tri et la phrase meilleure / pire annonce prennent exact + estimé ; une note sous
+  le tableau dit ce que ≈ veut dire, depuis quel jour les chiffres sont exacts, et combien de commandes n'ont pu
+  être réparties. Les commandes passées depuis le suivi restent exactes, sans ≈.
+
+### g. Le choix « دج / USD » et le coût par livre RÉELLEMENT vendu (2026-12-02)
+
+- **Le choix d'unité** (owner : « make it possible to switch in the top between DA and USD ») : sur la ligne des
+  filtres, « دج » ou la devise du compte. UN drapeau, `inDzd = hasRate && unit === 'dzd'`, décide de tout
+  l'affichage (tuiles, graphique, tableau, phrase meilleure / pire) — c'est le mode « sans taux » d'avant, rendu
+  choisissable. Sans taux, « دج » est désactivé. Le choix est gardé dans `localStorage` (`sa.books.adsUnit`). En
+  devise, la tuile « pour 100 دج » devient la valeur des livres (en دج) pour 1 unité de la devise ; la phrase du
+  coût comparé à la valeur des livres reste en دج.
+- **« تكلفة الإعلان لكل كتاب مسلَّم »** (owner : « the cost per book given by Meta is not the exact one we need…
+  add the cost of ads per the actual sold book, status Livrée ») : dépense ÷ exemplaires des commandes « مسلَّمة »
+  à ce jour (`deliveredCopies`) — une tuile (qui dit combien de livres sont livrés et combien de commandes n'ont
+  pas encore d'issue) et une colonne triable par annonce (exact + estimé). `null` tant qu'aucun livre n'est livré.
+  Il BAISSE à mesure que les colis en route arrivent : la tuile voisine, le coût ATTENDU d'une commande livrée
+  (coût par commande ÷ taux de réussite), reste la prévision par COMMANDE.
+- **« التكلفة المتوقَّعة لكل كتاب »** (owner : « add the predicted cost per book — include all the confirmed +
+  delivered ») : dépense ÷ `expectedCopies`, les exemplaires des commandes confirmées (appel confirmé ou colis
+  parti) ou livrées, SANS les retours ni les annulées à l'appel — compteur ajouté par `AdsAnalytics::counters`
+  (résumé, annonces, sources) et à l'estimation. Une tuile et une colonne triable par annonce. Il suppose que tout
+  colis confirmé arrivera : c'est donc un plancher optimiste, le coût par livre livré en est le plafond du moment.
+
 **Définitions (une seule source, `adsInsights.js`)** : coût par commande = dépense ÷ TOUTES les commandes de la
 période (le mélange, toujours calculable) ; par annonce = sa dépense ÷ les commandes rattachées à elle ; coût par
-commande livrée attendu = coût par commande ÷ taux de réussite (dit seulement à partir de 10 issues connues) — le
-quotient « dépense ÷ livrées à ce jour » est faux tant que des colis sont en route, la page ne le donne pas seul.
+commande livrée attendu = coût par commande ÷ taux de réussite (dit seulement à partir de 10 issues connues) ; le
+quotient « dépense ÷ exemplaires livrés à ce jour » (§g) est donné À CÔTÉ, avec le nombre de commandes encore sans
+issue, parce qu'il surestime le coût tant que des colis sont en route.
 « Valeur des livres commandés » = `liveBooksRevenue` (commandes ni annulées ni retournées, sans la livraison).
 Les conclusions ne s'écrivent que si l'échantillon les porte : les seuils `MIN` de §6quinquies (20 commandes pour le
 coût, 10 issues pour le coût livré) et `ADS_MIN` (100 clics pour « des clics ne chargent pas la page », dite au-delà
@@ -1010,7 +1070,8 @@ de chiffres de la librairie les reprend, elle ne les recopie pas. Côté API, `S
 le jour même dans le compte « protocol smart », les commandes et le taux (250) sont inventés. Les quatre états :
 données, sans taux, non configuré, erreur de jeton. **Pas regardé avec la vraie API ni les vraies commandes.** Sur
 téléphone, les tableaux défilent dans leur carte (comme la page d'analyse) : seule la première colonne se lit sans
-glisser.
+glisser. Relu de la même façon après §f et §g (≈, cinq sources, choix d'unité, coût par livre vendu) ; à 1366 le
+tableau des annonces tient dans sa carte. L'estimation n'a été essayée que sur des données fabriquées.
 
 **Limites connues** : les commandes d'avant cette fonction n'ont pas de source (`unknown`) ; une annonce sans les
 « URL parameters » ne donne que `meta` ; le jour de Meta est celui du fuseau du compte ; aucun coût de fabrication

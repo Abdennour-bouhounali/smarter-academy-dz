@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { renderSharePage, renderBookPage, replaceRoot, shareRewriteRules, shareFileOf } from './vite-plugin-share-pages.js';
+import { renderSharePage, renderBookPage, replaceRoot, shareRewriteRules, shareFileOf, withEarlyPixel, bookSlugOf } from './vite-plugin-share-pages.js';
 import cards from './src/features/books/shareCards.json';
 
 const BASE = `<html><head><title>Accueil</title>
@@ -60,6 +60,23 @@ describe('renderBookPage — le premier écran de la fiche en HTML', () => {
     expect(out).toContain('window.__SA_BOOK_SNAPSHOT__=');
     expect(out).toContain('"path":"/books/smart-protocol"');
     expect(out).not.toContain('<SMART>');
+  });
+});
+
+describe('Meta Pixel — PageView dans le HTML des livres seulement', () => {
+  const base = '<html><head><title>x</title></head><body><div id="root"></div></body></html>';
+  const bookCard = cards.find((c) => c.path === '/books/smart-protocol');
+
+  it('la page d’un livre envoie PageView dès le <head>, avant tout autre téléchargement', () => {
+    const page = renderBookPage(base, { card: bookCard, book: { slug: 'smart-protocol', title: 't', price: 1 }, heroHtml: '' });
+    expect(page).toContain("fbq('track','PageView')");
+    expect(page.indexOf('fbevents.js')).toBeLessThan(page.indexOf('<title>'));
+    expect(withEarlyPixel(renderSharePage(base, bookCard), 'smart-protocol')).toContain("fbq('track','PageView')");
+  });
+
+  it('aucune autre page de partage ne porte le pixel', () => {
+    expect(renderSharePage(base, cards.find((c) => c.path === '/books'))).not.toContain('fbq');
+    expect(bookSlugOf(cards.find((c) => c.path === '/books'))).toBeNull();
   });
 });
 
