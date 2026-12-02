@@ -4,6 +4,7 @@ namespace App\Domain\Push;
 
 use App\Models\BookMessage;
 use App\Models\BookOrder;
+use App\Models\CarrierFeeChange;
 use App\Models\Contact;
 use App\Models\PushSubscription;
 use App\Models\StudentReport;
@@ -31,6 +32,7 @@ class AdminPush
     public const TOPICS = [
         'book_order' => [User::ROLE_ADMIN, User::ROLE_BOOK_MANAGER],
         'book_message' => [User::ROLE_ADMIN, User::ROLE_BOOK_MANAGER],
+        'book_delivery_fee' => [User::ROLE_ADMIN, User::ROLE_BOOK_MANAGER],
         'new_student' => [User::ROLE_ADMIN],
         'new_teacher' => [User::ROLE_ADMIN],
         'contact_message' => [User::ROLE_ADMIN],
@@ -121,6 +123,7 @@ class AdminPush
                 'url' => '/admin/livres/messages',
                 'tag' => 'book-message-'.$m->id,
             ] : null,
+            'book_delivery_fee' => $this->feePayload($id),
             'new_student', 'new_teacher' => $this->signupPayload($topic, $id),
             'contact_message' => Contact::find($id) ? [
                 'title' => 'رسالة جديدة',
@@ -159,6 +162,33 @@ class AdminPush
             'body' => "{$wilaya} · {$copies} · {$amount}",
             'url' => '/admin/livres/commandes/'.$order->id,
             'tag' => 'book-order-'.$order->id,
+        ];
+    }
+
+    /**
+     * Un prix de livraison a changé chez le transporteur (owner, 2026-12-02) : UNE notification,
+     * REMPLACÉE à chaque relecture (même `tag`) — un seul changement non lu s'écrit en entier,
+     * plusieurs se comptent. Le corps commence en arabe : la ligne se lit de droite à gauche.
+     */
+    private function feePayload(int $id): ?array
+    {
+        if (! CarrierFeeChange::whereKey($id)->exists()) {
+            return null;
+        }
+        $unseen = CarrierFeeChange::with('wilaya')->whereNull('seen_at')->orderByDesc('id')->get();
+        if ($unseen->isEmpty()) {
+            return null;
+        }
+        $fee = fn (?int $amount) => $amount === null ? 'غير متوفر' : $amount.'دج';
+        $one = $unseen->first();
+
+        return [
+            'title' => 'تغيّر سعر التوصيل',
+            'body' => $unseen->count() === 1
+                ? ($one->mode === 'desk' ? 'المكتب' : 'المنزل').' · '.($one->wilaya?->name ?? $one->wilaya_id).' · '.$fee($one->old_fee).' ← '.$fee($one->new_fee)
+                : 'تغيّرت '.$unseen->count().' أسعار عند شركة التوصيل.',
+            'url' => '/admin/livres/tarifs',
+            'tag' => 'book-delivery-fee',
         ];
     }
 

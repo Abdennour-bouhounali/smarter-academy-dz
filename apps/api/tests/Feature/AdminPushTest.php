@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Books\Carrier\CarrierPlaces;
 use App\Domain\Push\AdminPush;
 use App\Domain\Push\PushSender;
 use App\Models\Book;
@@ -10,6 +11,7 @@ use App\Models\PushSubscription;
 use App\Models\StudentReport;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\Support\CarrierPlacesFixtures;
 use Tests\TestCase;
 
@@ -71,7 +73,7 @@ class AdminPushTest extends TestCase
     {
         [, $token] = $this->token(User::ROLE_BOOK_MANAGER);
         $this->as($token)->getJson('/api/v1/admin/push')
-            ->assertOk()->assertJson(['enabled' => true, 'publicKey' => 'PUBLIC', 'devices' => 0, 'topics' => ['book_order', 'book_message'], 'device' => null]);
+            ->assertOk()->assertJson(['enabled' => true, 'publicKey' => 'PUBLIC', 'devices' => 0, 'topics' => ['book_order', 'book_message', 'book_delivery_fee'], 'device' => null]);
 
         $this->subscribe($token, 'https://fcm.googleapis.com/fcm/send/device-1');
         $this->subscribe($token, 'https://fcm.googleapis.com/fcm/send/device-1'); // même appareil : pas de doublon
@@ -113,6 +115,38 @@ class AdminPushTest extends TestCase
 
         $this->order();
         $this->assertSame(['https://push.example/admin', 'https://push.example/manager'], $this->last()[0]);
+    }
+
+    public function test_un_prix_de_livraison_qui_change_notifie_la_librairie(): void
+    {
+        config(['services.ecom_delivery.key' => 'KEY', 'services.ecom_delivery.token' => 'TOKEN', 'services.ecom_delivery.base_url' => 'https://ecom-dz.com/api_v2']);
+        $tariff = fn (int $home, int $desk) => ['wilayas' => [['wilaya' => 16, 'domicile' => $home, 'stopdesk' => $desk, 'annuler' => 0]]];
+        Http::fake([
+            '*/wilayas' => Http::response([['id' => 16, 'libelle' => 'Alger', 'domicile' => true, 'stopdesk' => true]]),
+            '*/tarifs' => Http::sequence()->push($tariff(500, 300))->push($tariff(600, 300))->push($tariff(650, 350)),
+        ]);
+        [, $managerToken] = $this->token(User::ROLE_BOOK_MANAGER);
+        $this->subscribe($managerToken, 'https://push.example/manager');
+        $places = app(CarrierPlaces::class);
+
+        // Relu sans changement : aucun envoi.
+        $places->syncWilayas();
+        $this->assertSame([], $this->sender->sent);
+
+        // Un prix change : la ligne entière, l'ancien prix puis le nouveau.
+        $places->syncWilayas();
+        [$endpoints, $payload] = $this->last();
+        $this->assertSame(['https://push.example/manager'], $endpoints);
+        $this->assertSame('تغيّر سعر التوصيل', $payload['title']);
+        $this->assertSame('المنزل · Alger · 500دج ← 600دج', $payload['body']);
+        $this->assertSame('/admin/livres/tarifs', $payload['url']);
+        $this->assertSame('book-delivery-fee', $payload['tag'], 'une seule notification de prix, remplacée');
+        $this->assertSame('book_delivery_fee', $payload['topic']);
+
+        // Deux de plus, encore non lus : UN envoi par relecture, qui compte les trois.
+        $places->syncWilayas();
+        $this->assertCount(2, $this->sender->sent);
+        $this->assertSame('تغيّرت 3 أسعار عند شركة التوصيل.', $this->last()[1]['body']);
     }
 
     public function test_un_message_de_contact_notifie_l_admin_sans_son_contenu(): void

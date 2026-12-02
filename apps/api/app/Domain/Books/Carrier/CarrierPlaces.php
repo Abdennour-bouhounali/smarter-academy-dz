@@ -2,11 +2,14 @@
 
 namespace App\Domain\Books\Carrier;
 
+use App\Domain\Push\AdminPush;
 use App\Models\BookOrder;
 use App\Models\CarrierFeeChange;
 use App\Models\CarrierWilaya;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Les lieux et le tarif de la librairie SONT ceux du transporteur (owner, 2026-12-02 : « use only
@@ -89,6 +92,7 @@ class CarrierPlaces
         $rows = $this->carrier->wilayas();
         $tariffs = collect($this->carrier->tariffs()['wilayas'] ?? [])->keyBy(fn (array $row) => (int) $row['wilaya']);
 
+        $changed = null;
         foreach ($rows as $row) {
             $tariff = $tariffs->get($row['id']);
             // Un mode non servi n'a pas de prix (le transporteur écrit alors 0).
@@ -100,11 +104,20 @@ class CarrierPlaces
             // Un prix qui CHANGE (jamais la première copie) est noté pour être annoncé.
             foreach ($wilaya ? ['home' => 'fee_home', 'desk' => 'fee_desk'] : [] as $mode => $column) {
                 if ($wilaya->{$column} !== $fees[$column]) {
-                    CarrierFeeChange::create(['wilaya_id' => $row['id'], 'mode' => $mode, 'old_fee' => $wilaya->{$column}, 'new_fee' => $fees[$column]]);
+                    $changed = CarrierFeeChange::create(['wilaya_id' => $row['id'], 'mode' => $mode, 'old_fee' => $wilaya->{$column}, 'new_fee' => $fees[$column]])->id;
                 }
             }
             CarrierWilaya::updateOrCreate(['id' => $row['id']], ['name' => $row['name'], 'home' => $row['home'], 'desk' => $row['desk']] + $fees);
             BookOrder::where('wilaya_id', $row['id'])->where('wilaya', '!=', $row['name'])->update(['wilaya' => $row['name']]);
+        }
+        // Le téléphone est prévenu (sujet `book_delivery_fee`) — envoi DIRECT : la relecture tourne
+        // surtout dans le planificateur, sans réponse HTTP à attendre. Une panne ne casse pas la copie.
+        if ($changed !== null) {
+            try {
+                app(AdminPush::class)->send('book_delivery_fee', $changed);
+            } catch (Throwable $e) {
+                Log::warning('webpush.fee_failed', ['message' => $e->getMessage()]);
+            }
         }
 
         return count($rows);
