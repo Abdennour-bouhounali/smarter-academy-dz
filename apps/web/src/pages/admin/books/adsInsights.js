@@ -42,8 +42,45 @@ function liveOrderValue(tally) {
   return ratio(tally?.liveBooksRevenue ?? 0, live);
 }
 
-/** Une annonce trop peu commandée pour être jugée (« عيّنة صغيرة »). */
-export const adIsSmall = (ad) => (ad.orders ?? 0) < ADS_MIN.adOrders;
+/**
+ * Le total d'un compteur d'annonce : les commandes EXACTES (son `utm_content`) plus leur part ESTIMÉE
+ * des commandes d'avant le suivi (`ad.estimated`, §6sexies — fractions à une décimale).
+ */
+export const adTotal = (ad, key) => (ad?.[key] ?? 0) + (ad?.estimated?.[key] ?? 0);
+
+/** Un nombre d'au plus une décimale, sans « .0 » (« 22 », « 3.5 »). */
+const oneDecimal = (n) => {
+  const r = Math.round(n * 10) / 10;
+  return Number.isInteger(r) ? String(r) : r.toFixed(1);
+};
+
+/** Une cellule « exact + estimé » : « ≈ » devant dès qu'une part estimée existe, sinon le nombre exact. */
+export const approx = (exact, estimated) =>
+  (estimated ?? 0) > 0 ? `≈ ${oneDecimal((exact ?? 0) + estimated)}` : String(exact ?? 0);
+
+/** Une annonce trop peu commandée pour être jugée (« عيّنة صغيرة ») — commandes exactes + estimées. */
+export const adIsSmall = (ad) => adTotal(ad, 'orders') < ADS_MIN.adOrders;
+
+/**
+ * Ce que l'annonce a coûté par livre RÉELLEMENT vendu : la dépense ÷ les exemplaires des commandes
+ * « مسلَّمة » à ce jour. Ce n'est pas le chiffre de Meta (qui divise par les commandes acceptées) ;
+ * il baisse à mesure que les colis en route sont livrés. `null` tant qu'aucun livre n'est livré.
+ */
+export const costPerSoldBook = (spend, deliveredCopies) => ratio(spend, deliveredCopies);
+
+/** Le même coût pour UNE annonce (exemplaires livrés exacts + estimés). */
+export function adSoldCost(ad, inDzd) {
+  return costPerSoldBook(inDzd ? ad.spendDzd ?? null : ad.spend ?? null, adTotal(ad, 'deliveredCopies'));
+}
+
+/**
+ * Le coût PRÉVU par livre : la dépense ÷ les exemplaires des commandes confirmées ou livrées (sans les
+ * retours ni les annulées) — `expectedCopies`. Entre le chiffre de Meta (toutes les commandes acceptées)
+ * et le coût par livre déjà livré : ce que le livre coûtera si les colis confirmés arrivent tous.
+ */
+export function adExpectedCost(ad, inDzd) {
+  return costPerSoldBook(inDzd ? ad.spendDzd ?? null : ad.spend ?? null, adTotal(ad, 'expectedCopies'));
+}
 
 /** Tous les ratios du résumé, en دج quand un taux existe, et dans la devise du compte. */
 export function summaryRatios(summary) {
@@ -54,26 +91,33 @@ export function summaryRatios(summary) {
   return {
     costPerOrder: dzd,
     costPerOrderCurrency: currency,
+    costPerExpectedBook: costPerSoldBook(s.spendDzd ?? null, all.expectedCopies),
+    costPerExpectedBookCurrency: costPerSoldBook(s.spend ?? null, all.expectedCopies),
+    costPerSoldBook: costPerSoldBook(s.spendDzd ?? null, all.deliveredCopies),
+    costPerSoldBookCurrency: costPerSoldBook(s.spend ?? null, all.deliveredCopies),
     costPerDelivered: costPerDelivered(dzd, all),
     costPerDeliveredCurrency: costPerDelivered(currency, all),
     // La valeur des livres commandés (ni annulés ni retournés) pour 100 دج d'annonce.
     valuePer100: s.spendDzd ? ((all.liveBooksRevenue ?? 0) / s.spendDzd) * 100 : null,
+    // La même valeur (en دج) pour 1 unité de la devise du compte dépensée — sans taux de change.
+    valuePerUnit: ratio(all.liveBooksRevenue ?? 0, s.spend),
     clickRate: ratio(s.linkClicks ?? null, s.impressions),
     landingRate: ratio(s.landingPageViews ?? null, s.linkClicks),
     orderValue: liveOrderValue(all),
   };
 }
 
-/** Le coût par commande d'une annonce, en دج si possible, sinon dans la devise du compte. */
-function adCost(ad, inDzd) {
-  return costPerOrder(inDzd ? ad.spendDzd ?? null : ad.spend ?? null, ad.orders);
+/** Le coût par commande d'une annonce (commandes exactes + estimées), en دج ou dans la devise du compte. */
+export function adCost(ad, inDzd) {
+  return costPerOrder(inDzd ? ad.spendDzd ?? null : ad.spend ?? null, adTotal(ad, 'orders'));
 }
 
 /**
  * « ما الذي تقوله الأرقام » : une courte liste `{ id, tone: good|warn|info, text }`.
- * `T` = `S.admin.ads.insights`.
+ * `T` = `S.admin.ads.insights`. `inDzd` : les montants des annonces en دج (le choix de la page, possible
+ * seulement avec un taux) ; absent : en دج dès qu'un taux existe.
  */
-export function buildAdsInsights(data, T) {
+export function buildAdsInsights(data, T, { inDzd } = {}) {
   if (!data) return [];
   const out = [];
   const add = (id, tone, template, values = {}) => out.push({ id, tone, text: fill(template, values) });
@@ -82,11 +126,13 @@ export function buildAdsInsights(data, T) {
   const currency = data.account?.currency ?? '';
   const hasRate = Boolean(data.rate) && s.spendDzd !== null && s.spendDzd !== undefined;
   const r = summaryRatios(s);
+  const adsInDzd = hasRate && (inDzd ?? true);
 
   // 1. Sans taux, aucun montant en دج : le dire d'abord.
   if (data.configured && (s.spend ?? 0) > 0 && !data.rate) add('rate', 'warn', T.noRate, { currency });
 
-  // 2. Ce que coûte une commande, comparé à la valeur de ses livres.
+  // 2. Ce que coûte une commande, comparé à la valeur de ses livres (en دج, dès qu'un taux existe : les
+  //    livres sont vendus en دج — quel que soit le choix de la page).
   if (hasRate && all.orders >= MIN.orders && r.costPerOrder !== null && r.orderValue) {
     const values = { cost: formatDa(Math.round(r.costPerOrder)), value: formatDa(Math.round(r.orderValue)) };
     if (r.costPerDelivered !== null) {
@@ -102,12 +148,12 @@ export function buildAdsInsights(data, T) {
 
   // 3. La meilleure et la pire annonce, quand chacune a assez de commandes.
   const judged = (data.ads ?? [])
-    .filter((ad) => !adIsSmall(ad) && adCost(ad, hasRate) !== null)
-    .sort((a, b) => adCost(a, hasRate) - adCost(b, hasRate));
+    .filter((ad) => !adIsSmall(ad) && adCost(ad, adsInDzd) !== null)
+    .sort((a, b) => adCost(a, adsInDzd) - adCost(b, adsInDzd));
   if (judged.length >= 2) {
     const [best, worst] = [judged[0], judged[judged.length - 1]];
-    const show = (ad) => (hasRate ? formatDa(Math.round(adCost(ad, true))) : formatCurrency(adCost(ad, false), currency));
-    if (adCost(best, hasRate) < adCost(worst, hasRate)) {
+    const show = (ad) => (adsInDzd ? formatDa(Math.round(adCost(ad, true))) : formatCurrency(adCost(ad, false), currency));
+    if (adCost(best, adsInDzd) < adCost(worst, adsInDzd)) {
       add('best-worst', 'info', T.bestWorst, {
         best: best.adName ?? best.adId, bestCost: show(best), worst: worst.adName ?? worst.adId, worstCost: show(worst),
       });

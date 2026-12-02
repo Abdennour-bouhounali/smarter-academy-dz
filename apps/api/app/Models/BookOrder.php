@@ -70,6 +70,13 @@ class BookOrder extends Model
 
     public const SOURCES = [self::SOURCE_AD, self::SOURCE_META, self::SOURCE_OTHER, self::SOURCE_UNKNOWN];
 
+    /**
+     * « قبل بدء التتبّع » : une LECTURE d'une période, jamais la propriété d'une commande — `adSource()`
+     * ne la rend pas. `AdsAnalytics` en fait la cinquième ligne des sources (les `unknown` d'avant
+     * `AdsAnalytics::TRACKING_SINCE`).
+     */
+    public const SOURCE_BEFORE = 'before';
+
     /** Les `utm_source` qui veulent dire « venu de Facebook / Instagram ». */
     private const META_SOURCES = ['facebook', 'fb', 'instagram', 'ig', 'meta'];
 

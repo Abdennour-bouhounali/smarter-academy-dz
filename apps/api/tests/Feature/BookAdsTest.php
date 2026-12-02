@@ -371,8 +371,9 @@ class BookAdsTest extends TestCase
         $this->assertNull($ads['444']['adName']);
 
         $sources = collect($r->json('sources'))->keyBy('kind');
-        $this->assertSame(['ad', 'meta', 'other', 'unknown'], $sources->keys()->all());
-        $this->assertSame([4, 1, 1, 1], $sources->pluck('orders')->all());
+        // Le 10 novembre est avant le suivi : la commande sans source y est « before », pas « unknown ».
+        $this->assertSame(['ad', 'meta', 'other', 'unknown', 'before'], $sources->keys()->all());
+        $this->assertSame([4, 1, 1, 0, 1], $sources->pluck('orders')->all());
 
         $daily = collect($r->json('daily'))->keyBy('date');
         $this->assertSame([7, 5, 1], [$daily['2026-11-10']['orders'], $daily['2026-11-10']['metaOrders'], $daily['2026-11-10']['drafts']]);
@@ -392,6 +393,73 @@ class BookAdsTest extends TestCase
         $this->assertSame(['kind' => 'meta', 'adId' => null, 'adName' => null, 'campaignName' => null], $byId[$metaOnly->id]['source']);
         $this->withHeaders($this->admin())->getJson('/api/v1/admin/book-orders/'.$first->id)->assertOk()
             ->assertJsonPath('order.source.adName', 'Annonce 111 v2');
+    }
+
+    public function test_les_commandes_d_avant_le_suivi_sont_reparties_par_estimation(): void
+    {
+        // Le 2026-11-20 : Meta compte 3 achats pour 111, 1 pour 222.
+        $this->insight('2026-11-20', '111', 6, ['purchases' => 3]);
+        $this->insight('2026-11-20', '222', 2, ['purchases' => 1]);
+        // Le 2026-11-21 : aucun achat compté, des clics (30 et 10) — repli sur les clics.
+        $this->insight('2026-11-21', '111', 1, ['purchases' => 0, 'link_clicks' => 30]);
+        $this->insight('2026-11-21', '222', 1, ['purchases' => 0, 'link_clicks' => 10]);
+        // Le 2026-11-22 : aucune ligne Meta.
+
+        // 4 commandes sans source le 20 (11:00 à Alger) : 2 livrées, 1 retournée, 1 en attente.
+        $this->travelTo('2026-11-20 10:00:00');
+        $this->order(['call_status' => 'confirmed', 'delivery_status' => 'delivered']);
+        $this->order(['call_status' => 'confirmed', 'delivery_status' => 'delivered']);
+        $this->order(['call_status' => 'confirmed', 'delivery_status' => 'returned']);
+        $this->order([]);
+        // Une commande au vrai `utm_content` : exacte, jamais estimée.
+        $this->order(['utm_source' => 'facebook', 'utm_content' => '111', 'call_status' => 'confirmed']);
+        $this->travelTo('2026-11-21 10:00:00');
+        $this->order(['call_status' => 'confirmed', 'delivery_status' => 'delivered']);
+        $this->order([]);
+        $this->travelTo('2026-11-22 10:00:00');
+        $this->order([]);
+        // Après le début du suivi (19:45 UTC le 2 décembre) : `unknown`, jamais estimée.
+        $this->travelTo('2026-12-02 19:46:00');
+        $this->order([]);
+        $this->insight('2026-12-02', '111', 3, ['purchases' => 5]);
+        $this->travelTo('2026-12-03 10:00:00');
+
+        $r = $this->withHeaders($this->admin())->getJson('/api/v1/admin/book-ads?from=2026-11-20&to=2026-12-03')->assertOk()
+            ->assertJsonPath('estimate.since', '2026-12-02T19:45:00Z')
+            ->assertJsonPath('estimate.orders', 7)
+            ->assertJsonPath('estimate.distributed', 6)
+            ->assertJsonPath('estimate.basis', 'mixed')
+            ->assertJsonPath('summary.all.orders', 9);
+
+        $ads = collect($r->json('ads'))->keyBy('adId');
+        // Exact : la seule commande au vrai `utm_content`.
+        $this->assertSame(1, $ads['111']['orders']);
+        $this->assertSame(0, $ads['222']['orders']);
+        // Le 20 : 3/4 et 1/4 de 4 commandes ; le 21 : 3/4 et 1/4 de 2 commandes (clics 30 / 10).
+        $e111 = $ads['111']['estimated'];
+        $e222 = $ads['222']['estimated'];
+        $this->assertEquals(3 + 1.5, $e111['orders']);
+        $this->assertEquals(1 + 0.5, $e222['orders']);
+        $this->assertEquals(1.5 + 0.8, $e111['delivered']); // 0.75 × 2 + 0.75 × 1 = 2.25 → 2.3
+        $this->assertEquals(0.5 + 0.3, $e222['delivered']); // 0.25 × 2 + 0.25 × 1 = 0.75 → 0.8
+        $this->assertEquals(0.8, $e111['returned']);
+        $this->assertEquals(0.3, $e222['returned']);
+        $this->assertSame(2250, $e111['deliveredBooksRevenue']);
+        $this->assertSame(750, $e222['deliveredBooksRevenue']);
+        $this->assertEqualsWithDelta(6, $e111['orders'] + $e222['orders'], 0.11);
+        $this->assertSame(['orders', 'copies', 'confirmed', 'delivered', 'deliveredCopies', 'expectedCopies', 'returned', 'cancelled', 'pending', 'decided', 'deliveredBooksRevenue', 'liveBooksRevenue'], array_keys($e111));
+
+        // Le 2 décembre : l'annonce a des achats, mais la commande de ce jour est d'APRÈS le suivi.
+        $sources = collect($r->json('sources'))->keyBy('kind');
+        $this->assertSame(['ad', 'meta', 'other', 'unknown', 'before'], $sources->keys()->all());
+        $this->assertSame([1, 0, 0, 1, 7], $sources->pluck('orders')->all());
+
+        // Seulement des achats : `purchases`. Aucun jour réparti : null.
+        $this->withHeaders($this->admin())->getJson('/api/v1/admin/book-ads?from=2026-11-20&to=2026-11-20')
+            ->assertJsonPath('estimate.basis', 'purchases')->assertJsonPath('estimate.distributed', 4);
+        $none = $this->withHeaders($this->admin())->getJson('/api/v1/admin/book-ads?from=2026-11-22&to=2026-11-22')
+            ->assertJsonPath('estimate.basis', null)->assertJsonPath('estimate.orders', 1)->assertJsonPath('estimate.distributed', 0);
+        $this->assertSame([], $none->json('ads'));
     }
 
     public function test_eleve_et_anonyme_refuses(): void

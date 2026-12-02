@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ADS_MIN, adIsSmall, buildAdsInsights, costPerOrder, formatCurrency, summaryRatios } from './adsInsights';
+import { ADS_MIN, adCost, adExpectedCost, adIsSmall, adSoldCost, adTotal, approx, buildAdsInsights, costPerOrder, costPerSoldBook, formatCurrency, summaryRatios } from './adsInsights';
 import { MIN } from './analysisInsights';
 import { S } from '../../../features/books/strings';
 
@@ -34,6 +34,8 @@ describe('adsInsights — les ratios', () => {
     expect(r.clickRate).toBe(0.02);
     expect(r.landingRate).toBe(0.75);
     expect(r.orderValue).toBe(1200); // 36 000 ÷ (40 − 4 − 6)
+    expect(r.valuePerUnit).toBe(450); // 36 000 دج de livres ÷ 80 USD
+    expect(summaryRatios(summary({ spend: 0, all: tally({ liveBooksRevenue: 1000 }) })).valuePerUnit).toBeNull();
     // Moins de 10 issues connues : pas de coût par livrée.
     expect(summaryRatios({ ...s, all: { ...s.all, decided: MIN.decided - 1 } }).costPerDelivered).toBeNull();
   });
@@ -42,6 +44,39 @@ describe('adsInsights — les ratios', () => {
     expect(formatCurrency(1234.5, 'USD')).toBe('1,234.50 USD');
     expect(adIsSmall({ orders: ADS_MIN.adOrders - 1 })).toBe(true);
     expect(adIsSmall({ orders: ADS_MIN.adOrders })).toBe(false);
+  });
+});
+
+describe('adsInsights — exact + estimé (commandes d’avant le suivi)', () => {
+  const ad = { adId: '1', spend: 30, spendDzd: 7500, orders: 1, delivered: 0, estimated: { orders: 4, delivered: 2.5 } };
+
+  it('additionne l’exact et l’estimé pour le coût par commande et la petite annonce', () => {
+    expect(adTotal(ad, 'orders')).toBe(5);
+    expect(adTotal({ orders: 2 }, 'orders')).toBe(2);
+    expect(adCost(ad, true)).toBe(1500);
+    expect(adCost(ad, false)).toBe(6);
+    expect(adIsSmall({ orders: 4, estimated: { orders: ADS_MIN.adOrders - 4 } })).toBe(false);
+    expect(adIsSmall({ orders: 4, estimated: { orders: ADS_MIN.adOrders - 4.5 } })).toBe(true);
+  });
+
+  it('écrit « ≈ » seulement quand une part estimée existe, une décimale si le total n’est pas entier', () => {
+    expect(approx(1, 21)).toBe('≈ 22');
+    expect(approx(0, 3.5)).toBe('≈ 3.5');
+    expect(approx(1, 2.3)).toBe('≈ 3.3');
+    expect(approx(7, 0)).toBe('7');
+    expect(approx(7, undefined)).toBe('7');
+  });
+
+  it('juge la meilleure et la pire annonce sur les totaux, dans l’unité choisie', () => {
+    const ads = [
+      { adId: '1', adName: 'Vidéo', spend: 40, spendDzd: 10000, orders: 0, estimated: { orders: ADS_MIN.adOrders } },
+      { adId: '2', adName: 'Photo', spend: 20, spendDzd: 5000, orders: 2, estimated: { orders: ADS_MIN.adOrders - 2 } },
+    ];
+    const inDzd = buildAdsInsights(base({ ads }), T).find((i) => i.id === 'best-worst');
+    expect(inDzd.text).toContain('500 دج');
+    const inUsd = buildAdsInsights(base({ ads }), T, { inDzd: false }).find((i) => i.id === 'best-worst');
+    expect(inUsd.text).toContain('2.00 USD');
+    expect(inUsd.text).not.toContain('دج');
   });
 });
 
@@ -88,5 +123,38 @@ describe('adsInsights — les conclusions', () => {
     expect(buildAdsInsights(data, T)[0].text).toContain('40%');
     // 30 clics : trop peu pour parler de la page.
     expect(ids({ ...data, summary: summary({ linkClicks: 30, landingPageViews: 10 }) })).not.toContain('slow-page');
+  });
+});
+
+describe('le coût par livre réellement vendu', () => {
+  it('divise la dépense par les exemplaires livrés, et se tait sans livre livré', () => {
+    expect(costPerSoldBook(5000, 10)).toBe(500);
+    expect(costPerSoldBook(5000, 0)).toBeNull();
+    expect(costPerSoldBook(null, 10)).toBeNull();
+    const r = summaryRatios({ spend: 20, spendDzd: 5000, all: { orders: 26, deliveredCopies: 8 } });
+    expect(r.costPerSoldBook).toBe(625);
+    expect(r.costPerSoldBookCurrency).toBe(2.5);
+  });
+
+  it('par annonce : exemplaires livrés exacts + estimés, dans l’unité choisie', () => {
+    const ad = { spend: 15, spendDzd: 3750, deliveredCopies: 1, estimated: { deliveredCopies: 6.5 } };
+    expect(adSoldCost(ad, true)).toBe(500);
+    expect(adSoldCost(ad, false)).toBe(2);
+    expect(adSoldCost({ spend: 2, spendDzd: 500, deliveredCopies: 0 }, true)).toBeNull();
+  });
+});
+
+describe('le coût prévu par livre (confirmées + livrées)', () => {
+  it('divise la dépense par les exemplaires confirmés ou livrés', () => {
+    const r = summaryRatios({ spend: 20, spendDzd: 5000, all: { orders: 26, deliveredCopies: 8, expectedCopies: 20 } });
+    expect(r.costPerExpectedBook).toBe(250);
+    expect(r.costPerExpectedBookCurrency).toBe(1);
+    expect(summaryRatios({ spend: 20, spendDzd: 5000, all: { orders: 3, expectedCopies: 0 } }).costPerExpectedBook).toBeNull();
+  });
+
+  it('par annonce : exact + estimé', () => {
+    const ad = { spend: 15, spendDzd: 3750, expectedCopies: 1, estimated: { expectedCopies: 14 } };
+    expect(adExpectedCost(ad, true)).toBe(250);
+    expect(adExpectedCost(ad, false)).toBe(1);
   });
 });
