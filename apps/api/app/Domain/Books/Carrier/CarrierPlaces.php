@@ -73,7 +73,24 @@ class CarrierPlaces
             }
         }
 
-        return ['communes' => $wilaya->communes ?? [], 'stopdesks' => $wilaya->stopdesks ?? []];
+        return self::stored($wilaya);
+    }
+
+    /**
+     * TOUT ce que le formulaire public lit, en UNE réponse (`GET /books/delivery`) : chaque wilaya
+     * présentée (`present()`) avec ses lieux (`places`, la forme exacte de `places()`). Lit la copie
+     * SEULEMENT — jamais le transporteur pour les lieux : une wilaya jamais relue a `places: null`
+     * (le formulaire demande alors `/wilayas/{id}/places`, qui la relit). Seule une table vide fait
+     * lire la liste, comme `wilayas()`.
+     *
+     * @return array<int, array>
+     */
+    public function everything(): array
+    {
+        return $this->wilayas()
+            ->map(fn (CarrierWilaya $w) => self::present($w) + ['places' => $w->places_synced_at === null ? null : self::stored($w)])
+            ->values()
+            ->all();
     }
 
     /** Le bureau d'une wilaya par son code, ou null. */
@@ -172,6 +189,12 @@ class CarrierPlaces
             'desk' => $wilaya->desk,
             'delivery' => ['home' => $wilaya->fee_home, 'desk' => $wilaya->fee_desk],
         ];
+    }
+
+    /** Les lieux tels que la copie les garde : la forme de `places()` et de `everything()`. */
+    private static function stored(CarrierWilaya $wilaya): array
+    {
+        return ['communes' => $wilaya->communes ?? [], 'stopdesks' => $wilaya->stopdesks ?? []];
     }
 
     private static function key(?string $name): string

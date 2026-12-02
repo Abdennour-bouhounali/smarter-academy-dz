@@ -7,7 +7,7 @@ import { EmptyState } from '../../../components/admin/ui/states';
 import { SearchInput } from '../../../components/admin/ui/FilterBar';
 import { useAdminResource } from '../../../hooks/useAdminResource';
 import { useDocumentMeta } from '../../../hooks/useDocumentMeta';
-import { fetchDeliveryFees, markDeliveryFeesSeen, refreshDeliveryFees } from '../../../features/books/bookService';
+import { fetchDeliveryFees, forgetDelivery, markDeliveryFeesSeen, refreshDeliveryFees } from '../../../features/books/bookService';
 import { filterOptions } from '../../../features/books/dzSearch';
 import { S, formatDa } from '../../../features/books/strings';
 
@@ -60,6 +60,8 @@ export default function AdminBookDeliveryFees() {
     setProblem(null);
     try {
       setData(await action(token));
+      // Le tarif vient d'être relu : la copie en mémoire des formulaires (correction du client) est oubliée.
+      forgetDelivery();
     } catch (caught) {
       setProblem(caught.message);
     } finally {

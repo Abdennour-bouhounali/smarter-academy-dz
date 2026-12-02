@@ -362,6 +362,22 @@ SUPPRIMÉE. Il n'existe plus qu'une liste, la sienne.
   liste des commandes (`POST /admin/book-orders/carrier/sync` rend `feeChanges`). Le nouveau prix s'applique
   AUSSITÔT aux nouvelles commandes et aux changements de mode ; les commandes déjà reçues gardent leur frais figé.
   Routes : `GET /admin/book-delivery-fees`, `POST …/refresh` (relit maintenant), `POST …/seen`.
+- **Tout en UNE demande, dès l'ouverture de la page (owner, 2026-12-02 : « make all the best changes that increase
+  the speed of the load », après un conseil)** : `GET /books/delivery` rend chaque wilaya (`CarrierPlaces::present`)
+  avec `places: { communes, stopdesks } | null` — toute la copie, ~20 Ko compressés, lue de la base SANS jamais appeler
+  le transporteur (`places: null` = wilaya jamais relue : le formulaire retombe sur `GET /books/wilayas/{id}/places`).
+  `ETag` fort + `304`, `Cache-Control: public, max-age=300`. Côté web `bookService.js` garde UNE promesse partagée
+  (`prefetchDelivery()` lancée par `BookDetailPage` à son ouverture ; `fetchWilayas` / `fetchWilayaPlaces` y répondent
+  de mémoire, et retombent sur les deux anciennes routes si elle échoue) : choisir une wilaya, une commune ou un bureau
+  ne coûte plus aucun aller-retour (vérifié à l'écran : 1 demande à l'ouverture, 0 pour 4 changements de wilaya).
+  Écarté par le conseil : fichier statique écrit à la synchronisation, cache du téléphone avec durée, liste dans le
+  bundle. Mesuré avant : 0,4–1,0 s par demande, dont 0,14–0,30 s de connexion.
+- **Le prix vu est le prix payé** : `POST /books/{slug}/orders` accepte `deliveryFeeSeen` (le frais AFFICHÉ). S'il
+  diffère du tarif au moment de l'envoi : `409 { code: 'delivery_fee_changed', deliveryFee, total }` et RIEN n'est
+  enregistré (ni commande, ni brouillon converti, ni notification). Le formulaire garde tout ce qui est écrit, oublie sa
+  copie (`forgetDelivery()`, relecture hors cache), montre le nouveau total et demande d'appuyer de nouveau
+  (`S.order.feeChanged*`). Absent (ancien formulaire en cache) : comme avant. La page « أسعار التوصيل » oublie aussi
+  la copie après une relecture du tarif.
 - **Notification sur le téléphone (owner, 2026-12-02)** : une relecture du tarif qui note au moins un changement
   envoie UNE notification (sujet `book_delivery_fee`, §6quater) — `CarrierPlaces::syncWilayas()`, envoi direct
   (la relecture tourne dans le planificateur), une panne d'envoi est journalisée (`webpush.fee_failed`) et ne

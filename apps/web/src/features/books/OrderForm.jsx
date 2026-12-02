@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Minus, Plus, CheckCircle2, Loader2, MapPin, Home, Store, ExternalLink } from 'lucide-react';
-import { fetchWilayaPlaces, fetchWilayas, sendBookOrderDraft, submitBookOrder } from './bookService';
+import { deliveryFeeChange, fetchWilayaPlaces, fetchWilayas, forgetDelivery, sendBookOrderDraft, submitBookOrder } from './bookService';
 import { S, formatDa } from './strings';
 import SearchSelect from './SearchSelect';
 import { normalizePhone, validateOrder } from './orderValidation';
@@ -52,9 +52,10 @@ function clearDraft(slug) {
  * Le formulaire de commande d'un livre — téléphone d'abord (BOOKS_STORE.md §4).
  * AUCUN paiement en ligne. Le client choisit le mode de livraison (à domicile ou
  * stop-desk) ; le frais de SA wilaya (tarif du transporteur, `GET /books/wilayas`)
- * s'affiche dès la wilaya choisie, avec le total à payer à la réception. Ce frais
- * n'est qu'affiché : le serveur fige le prix et recalcule le frais lui-même, on ne
- * l'envoie jamais. Une wilaya sans tarif (`delivery: null`) : le frais se fixe à
+ * s'affiche dès la wilaya choisie, avec le total à payer à la réception. Le serveur
+ * fige le prix et recalcule le frais lui-même ; le frais affiché part seulement comme
+ * `deliveryFeeSeen` : s'il n'est plus le tarif, rien n'est enregistré (409), le tarif est
+ * relu et le nouveau total est dit avant un second appui. Une wilaya sans tarif (`delivery: null`) : le frais se fixe à
  * l'appel de confirmation, et le total affiché dit qu'il est « دون التوصيل ».
  * Plus d'adresse (2026-11-13) : wilaya + commune, l'adresse exacte se demande au téléphone.
  *
@@ -63,7 +64,7 @@ function clearDraft(slug) {
  *   commande arrive chez le transporteur telle qu'il la connaît).
  * - Wilaya : numérotée, cherchée par numéro OU par nom.
  * - Commune : inactive tant qu'aucune wilaya n'est choisie, puis les communes du transporteur
- *   dans CETTE wilaya (`GET /books/wilayas/{id}/places`) ; à domicile, une commune qu'il ne
+ *   dans CETTE wilaya (déjà en mémoire : `GET /books/delivery`, lu à l'ouverture de la page) ; à domicile, une commune qu'il ne
  *   dessert pas se voit mais ne se choisit pas.
  * - Mode : un mode que le transporteur ne sert pas dans la wilaya est éteint ; aucun servi
  *   (wilayas 50, 54) → `deliveryMode: null`, frais fixé à l'appel.
@@ -90,6 +91,8 @@ export default function OrderForm({ book }) {
   const [serverErrors, setServerErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  // Le tarif a changé à l'envoi (409) : `{ wilayaId, mode, quantity, total }` — dit tant que ces choix restent.
+  const [feeChanged, setFeeChanged] = useState(null);
   const [done, setDone] = useState(null);
   const [pulseKey, setPulseKey] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -101,9 +104,9 @@ export default function OrderForm({ book }) {
   const deskRef = useRef(null);
   const refs = { customerName: nameRef, phone: phoneRef, wilayaId: wilayaRef, commune: communeRef, stopdeskCode: deskRef };
 
-  useEffect(() => {
-    fetchWilayas().then((d) => setWilayas(d.wilayas ?? [])).catch(() => setWilayas([]));
-  }, []);
+  // La réponse unique (`/books/delivery`) est déjà lancée par la page du livre : ici, elle est en mémoire.
+  const loadWilayas = useCallback(() => fetchWilayas().then((d) => setWilayas(d.wilayas ?? [])).catch(() => {}), []);
+  useEffect(() => { loadWilayas(); }, [loadWilayas]);
 
   // Les lieux de la wilaya choisie (gardés en mémoire par `fetchWilayaPlaces`). Un échec : listes vides.
   useEffect(() => {
@@ -238,13 +241,17 @@ export default function OrderForm({ book }) {
     setBusy(true);
     setError(null);
     const desk = mode === 'desk' ? stopdesks.find((d) => d.code === deskCode) ?? null : null;
+    const quantity = Math.min(10, Math.max(1, Number(form.quantity) || 1));
+    // Le frais AFFICHÉ : le serveur refuse (409) s'il n'est plus le tarif — le total vu est le total payé.
+    const feeSeen = deliveryFeeFor(selectedWilaya, mode);
     try {
       const result = await submitBookOrder(book.slug, {
         ...form,
         wilayaId: Number(form.wilayaId),
         commune: String(form.commune).trim(),
         phone: normalizePhone(form.phone),
-        quantity: Math.min(10, Math.max(1, Number(form.quantity) || 1)),
+        quantity,
+        deliveryFeeSeen: feeSeen ?? undefined,
         // Aucun mode servi dans la wilaya : le frais se fixe à l'appel de confirmation.
         deliveryMode: mode,
         // Le bureau ne part qu'au bureau (`undefined` n'est pas sérialisé).
@@ -256,11 +263,22 @@ export default function OrderForm({ book }) {
       trackPixel('Lead', { content_name: book.title, content_ids: [book.slug], content_type: 'product', value: result.subtotal ?? book.price * (Number(form.quantity) || 1), currency: 'DZD', num_items: Number(form.quantity) || 1 });
       trackPurchase(book, form.quantity, result);
       clearDraft(book.slug);
+      setFeeChanged(null);
       setDone({ reference: result.reference, total: result.total ?? null, deliveryFee: result.deliveryFee ?? null, desk });
       lastDraftRef.current = null;
       setForm(fresh());
       setTouched({});
     } catch (caught) {
+      const changed = deliveryFeeChange(caught);
+      if (changed) {
+        // Rien n'est perdu : le formulaire reste tel quel, le tarif est relu, le nouveau total est dit.
+        forgetDelivery();
+        loadWilayas();
+        setServerErrors({});
+        setError(null);
+        setFeeChanged({ wilayaId: Number(form.wilayaId), mode, quantity, total: changed.total });
+        return;
+      }
       const mapped = {};
       (caught.fields ?? []).forEach((f) => { if (SERVER_FIELD[f]) mapped[SERVER_FIELD[f][0]] = SERVER_FIELD[f][1]; });
       setServerErrors(mapped);
@@ -516,6 +534,12 @@ export default function OrderForm({ book }) {
       </div>
       {serverErrors.quantity && <p className={errCls}>{S.order.errors.quantity}</p>}
 
+      {feeChanged && feeChanged.wilayaId === Number(form.wilayaId) && feeChanged.mode === mode && feeChanged.quantity === qty && (
+        <p role="alert" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 font-inter text-sm text-amber-800">
+          {S.order.feeChanged} <span dir="ltr" className="font-space font-bold text-slate-900">{formatDa(feeChanged.total)}</span>
+          <span className="block">{S.order.feeChangedConfirm}</span>
+        </p>
+      )}
       {error && <p role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 font-inter text-sm text-rose-700">{error}</p>}
 
       {/* `key` change quand le formulaire devient complet : l'animation repart de zéro. */}

@@ -15,22 +15,70 @@ async function publicCall(path, options, fallback) {
     const error = new ApiError(problem(data, fallback), classifyStatus(status), status);
     // Les champs refusés (422) : le formulaire affiche SON message arabe sous chacun.
     error.fields = data?.errors ? Object.keys(data.errors) : [];
+    // Le corps de la réponse : un 409 `delivery_fee_changed` y porte le nouveau frais et le nouveau total.
+    error.data = data;
     throw error;
   }
   return data;
 }
 
-// Les wilayas et leurs lieux viennent du TRANSPORTEUR, par notre API (owner, 2026-12-02) — jamais d'une liste figée.
-export const fetchWilayas = () => publicCall('/books/wilayas', undefined, 'Impossible de charger les wilayas.');
+/**
+ * Tout le formulaire en UNE demande (`GET /books/delivery` : chaque wilaya avec son tarif et ses
+ * `places: { communes, stopdesks } | null`), partagée par tous et gardée en mémoire : la page d'un
+ * livre la lance à son ouverture (`prefetchDelivery`), et choisir une wilaya ne coûte plus aucun
+ * aller-retour. Un échec n'est pas gardé : l'appel suivant réessaie.
+ */
+let deliveryMemo = null;
+// Après `forgetDelivery` : la relecture passe outre le cache HTTP du navigateur (`max-age=300`),
+// qui rendrait sinon l'ancien tarif ; l'ETag garde la relecture légère (304 si rien n'a changé).
+let revalidate = false;
+function loadDelivery() {
+  if (!deliveryMemo) {
+    const options = revalidate ? { cache: 'no-cache' } : undefined;
+    revalidate = false;
+    deliveryMemo = publicCall('/books/delivery', options, 'Impossible de charger les wilayas.').catch((error) => {
+      deliveryMemo = null;
+      throw error;
+    });
+  }
+  return deliveryMemo;
+}
+
+/** Lance la lecture sans l'attendre (ouverture de la page d'un livre) ; ne lève jamais. */
+export function prefetchDelivery() {
+  loadDelivery().catch(() => {});
+}
+
+/** Oublie la copie en mémoire (le tarif a changé : 409 `delivery_fee_changed`) ; la suivante est relue. */
+export function forgetDelivery() {
+  deliveryMemo = null;
+  revalidate = true;
+  placesCache.clear();
+}
+
+// Les wilayas et leurs lieux viennent du TRANSPORTEUR, par notre API (owner, 2026-12-02) — jamais
+// d'une liste figée. La réponse unique d'abord ; si elle échoue, l'ancienne liste seule.
+export async function fetchWilayas() {
+  try {
+    const { wilayas } = await loadDelivery();
+    return { wilayas: wilayas ?? [] };
+  } catch {
+    return publicCall('/books/wilayas', undefined, 'Impossible de charger les wilayas.');
+  }
+}
 
 /**
- * Les communes et les bureaux d'une wilaya (`{ communes, stopdesks }`), gardés en mémoire pour la
- * session : changer de wilaya et revenir ne redemande rien. Une réponse VIDE (transporteur
- * injoignable à sa première lecture) ou un échec ne sont pas gardés : la demande suivante réessaie.
+ * Les communes et les bureaux d'une wilaya (`{ communes, stopdesks }`) : ceux de la réponse unique
+ * quand elle les porte ; sinon (wilaya jamais relue, `places: null`, ou réponse unique en échec)
+ * `GET /books/wilayas/{id}/places`, gardé en mémoire pour la session. Une réponse VIDE
+ * (transporteur injoignable à sa première lecture) ou un échec ne sont pas gardés : la demande
+ * suivante réessaie.
  */
 const placesCache = new Map();
-export function fetchWilayaPlaces(id) {
+export async function fetchWilayaPlaces(id) {
   const key = Number(id);
+  const known = await loadDelivery().then((d) => d?.wilayas?.find((w) => w.id === key)?.places ?? null, () => null);
+  if (known) return { communes: known.communes ?? [], stopdesks: known.stopdesks ?? [] };
   if (!placesCache.has(key)) {
     const request = publicCall(`/books/wilayas/${key}/places`, undefined, 'Impossible de charger les communes.').then((data) => {
       const places = { communes: data?.communes ?? [], stopdesks: data?.stopdesks ?? [] };
@@ -45,11 +93,22 @@ export function fetchWilayaPlaces(id) {
   return placesCache.get(key);
 }
 
+/**
+ * La commande. `payload.deliveryFeeSeen` : le frais AFFICHÉ ; s'il n'est plus le tarif, rien n'est
+ * enregistré et l'erreur porte `status === 409` et `data: { code: 'delivery_fee_changed', deliveryFee, total }`.
+ */
 export const submitBookOrder = (slug, payload) => publicCall(
   `/books/${encodeURIComponent(slug)}/orders`,
   { method: 'POST', headers: json, body: JSON.stringify(payload) },
   'Impossible d’envoyer la commande.',
 );
+
+/** Le tarif a changé entre l'affichage et l'envoi (409) : `{ deliveryFee, total }`, sinon null. */
+export function deliveryFeeChange(error) {
+  return error?.status === 409 && error.data?.code === 'delivery_fee_changed'
+    ? { deliveryFee: error.data.deliveryFee ?? null, total: error.data.total }
+    : null;
+}
 
 /**
  * Le formulaire rempli mais pas envoyé (commande incomplète, BOOKS_STORE.md §4). SILENCIEUX :

@@ -112,6 +112,9 @@ export const S = {
     submitCod: 'الدفع عند الاستلام',
     sending: 'جارٍ الإرسال…',
     failed: 'تعذّر إرسال الطلب. تحقق من البيانات وحاول مجددًا.',
+    // Le tarif du transporteur a changé entre l'affichage et l'envoi : rien n'est enregistré (409).
+    feeChanged: 'تغيّر سعر التوصيل لهذه الولاية. المبلغ الجديد عند الاستلام:',
+    feeChangedConfirm: 'اضغط «أرسل الطلب» مرة أخرى لتأكيد طلبك.',
     successTitle: 'تم استلام طلبك',
     // Deux versions : le frais est déjà connu (tarif de la wilaya), ou il se fixe à l'appel.
     successBody: 'سنتصل بك قريبًا لتأكيد الطلب. احتفظ برقم الطلب:',

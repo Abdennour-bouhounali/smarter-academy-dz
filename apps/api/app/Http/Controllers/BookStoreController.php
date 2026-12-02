@@ -50,6 +50,26 @@ class BookStoreController extends Controller
         return response()->json(['wilayas' => $this->places->wilayas()->map(fn (CarrierWilaya $w) => CarrierPlaces::present($w))->values()]);
     }
 
+    /**
+     * TOUT le nécessaire du formulaire en UNE demande (wilayas, tarif, communes, bureaux), lu dès
+     * l'ouverture de la page d'un livre : choisir une wilaya ne coûte plus aucun aller-retour.
+     * ETag fort + 304 : un navigateur qui l'a déjà ne retélécharge rien.
+     */
+    public function delivery(Request $request)
+    {
+        $body = json_encode(['wilayas' => $this->places->everything()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $etag = '"'.hash('xxh128', $body).'"';
+        $headers = ['ETag' => $etag, 'Cache-Control' => 'public, max-age=300'];
+
+        // Un proxy qui compresse (nginx gzip) rend l'ETag faible (`W/"…"`) : il compte quand même.
+        $seen = array_map(fn (string $tag) => preg_replace('#^W/#', '', $tag), $request->getETags());
+        if (in_array($etag, $seen, true)) {
+            return response('', 304, $headers);
+        }
+
+        return response($body, 200, $headers + ['Content-Type' => 'application/json']);
+    }
+
     /** Les communes et les bureaux du transporteur dans une wilaya. */
     public function places(int $id)
     {
@@ -88,6 +108,9 @@ class BookStoreController extends Controller
             'deliveryMode' => ['nullable', Rule::in(DeliveryFees::MODES)],
             // Le formulaire déjà enregistré comme commande INCOMPLÈTE (draft()) devient CETTE commande.
             'draftToken' => ['nullable', 'string', 'min:16', 'max:64', 'regex:'.self::DRAFT_TOKEN],
+            // Le frais que le formulaire AFFICHAIT : s'il n'est plus le tarif, rien n'est enregistré
+            // (409) et le client voit le nouveau total avant de confirmer. Absent : ancien formulaire.
+            'deliveryFeeSeen' => 'nullable|integer|min:0',
         ]);
         $mode = $data['deliveryMode'] ?? null;
         $phone = self::normalizePhone($data['phone']);
@@ -119,6 +142,16 @@ class BookStoreController extends Controller
             'delivery_mode' => $mode,
             'delivery_fee' => DeliveryFees::fee($wilaya->id, $mode),
         ];
+
+        // Le prix vu est le prix payé : un tarif changé entre l'affichage et l'envoi n'enregistre
+        // RIEN (ni commande, ni brouillon converti, ni notification).
+        if (isset($data['deliveryFeeSeen']) && (int) $data['deliveryFeeSeen'] !== $fields['delivery_fee']) {
+            return response()->json([
+                'code' => 'delivery_fee_changed',
+                'deliveryFee' => $fields['delivery_fee'],
+                'total' => $fields['unit_price'] * $fields['quantity'] + (int) $fields['delivery_fee'],
+            ], 409);
+        }
 
         $order = DB::transaction(function () use ($book, $data, $phone, $fields) {
             $draft = $this->findDraft($book, $data['draftToken'] ?? null, $phone);
