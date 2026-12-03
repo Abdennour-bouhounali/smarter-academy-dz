@@ -16,7 +16,7 @@ const M = S.admin.managers;
 const EMPTY = { firstName: '', lastName: '', email: '' };
 
 /**
- * « مسيّرو المكتبة » — l'administrateur crée ici les comptes `book_manager`
+ * « مسؤولو المبيعات » — l'administrateur crée ici les comptes `book_manager`
  * (BOOKS_STORE.md §6ter). Le mot de passe n'est montré qu'UNE fois, à la création
  * ou à la réinitialisation : l'administrateur le remet lui-même.
  */

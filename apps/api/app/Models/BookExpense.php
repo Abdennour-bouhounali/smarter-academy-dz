@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Une dépense du projet des livres (« المصاريف »). `lump` : un montant payé une fois ; `unit` : un
  * achat à l'unité (`unit_price` × `quantity`, par exemplaire `copy` ou par colis `parcel`), c'est
- * du STOCK. `book_id` NULL = pour tous les livres. `amount` (دج entiers) est calculé par le serveur
+ * du STOCK. `book_id` NULL = pour tous les livres. `paid_by` : qui l'a payée (défaut : qui l'a saisie). `amount` (دج entiers) est calculé par le serveur
  * pour `unit`. Les règles du coût : `App\Domain\Books\ExpenseAnalytics`.
  */
 class BookExpense extends Model
@@ -32,7 +32,7 @@ class BookExpense extends Model
     public const META_ADS = 'meta_ads';
 
     protected $fillable = [
-        'spent_on', 'category', 'book_id', 'label', 'kind', 'unit_of', 'unit_price', 'quantity', 'amount', 'created_by',
+        'spent_on', 'category', 'book_id', 'label', 'kind', 'unit_of', 'unit_price', 'quantity', 'amount', 'paid_by', 'created_by',
     ];
 
     protected function casts(): array
@@ -53,5 +53,11 @@ class BookExpense extends Model
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** « من دفع » : celui dont cette dépense est le capital (BOOKS_STORE.md §6decies). */
+    public function payer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'paid_by');
     }
 }

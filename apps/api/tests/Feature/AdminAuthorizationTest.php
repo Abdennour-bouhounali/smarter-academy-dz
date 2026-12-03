@@ -77,7 +77,7 @@ class AdminAuthorizationTest extends TestCase
     }
 
     /**
-     * « مسيّر المكتبة » (BOOKS_STORE.md §6ter) : les commandes, leur analyse (§6quinquies), les livres, les
+     * « مسؤول المبيعات » (BOOKS_STORE.md §6ter) : les commandes, leur analyse (§6quinquies), les livres, les
      * messages des livres et son propre compte — et RIEN d'autre sous /admin,
      * pas même la gestion des gestionnaires.
      */
@@ -88,7 +88,7 @@ class AdminAuthorizationTest extends TestCase
 
         $open = 0;
         foreach ($this->adminRoutes() as [$method, $uri]) {
-            $allowed = (bool) preg_match('#^/api/v1/admin/(books|book-orders|book-order-payments|book-messages|book-whatsapp-message|book-alerts|book-analytics|book-ads|book-expenses|book-delivery-fees|account|push)(/|$)#', $uri);
+            $allowed = (bool) preg_match('#^/api/v1/admin/(books|book-orders|book-order-payments|book-messages|book-whatsapp-message|book-alerts|book-analytics|book-ads|book-expenses|book-direct-sales|book-account|book-delivery-fees|account|push)(/|$)#', $uri);
             $response = $this->withHeader('Authorization', "Bearer {$token}")->json($method, $uri);
 
             if ($allowed) {

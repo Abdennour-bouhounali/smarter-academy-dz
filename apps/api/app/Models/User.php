@@ -18,7 +18,7 @@ use Laravel\Sanctum\HasApiTokens;
  * path this note used to promise), since 2026-10-22, 'parent' (« وليّ
  * الأمر », the family account — docs/architecture/PARENT_SPACE.md) and, since
  * 2026-10-26, 'school_admin' (« المدير » — docs/architecture/SCHOOL_ADMIN_SPACE.md) and, since
- * 2026-11-13, 'book_manager' (« مسيّر المكتبة » — docs/architecture/BOOKS_STORE.md §6ter).
+ * 2026-11-13, 'book_manager' (« مسؤول المبيعات » — docs/architecture/BOOKS_STORE.md §6ter).
  */
 #[Hidden(['password', 'remember_token', 'pending_class_join_token'])]
 class User extends Authenticatable implements HasLocalePreference
@@ -106,7 +106,7 @@ class User extends Authenticatable implements HasLocalePreference
     public const ROLE_SCHOOL_ADMIN = 'school_admin';
 
     /**
-     * Le GESTIONNAIRE DE LA LIBRAIRIE (« مسيّر المكتبة », 2026-11-13). Créé par
+     * Le GESTIONNAIRE DE LA LIBRAIRIE (« مسؤول المبيعات », 2026-11-13). Créé par
      * l'administrateur seulement (AdminBookManagerController), jamais par une
      * inscription. Il n'ouvre QUE les commandes, les fiches livres et les
      * messages des livres, plus son propre compte (porte `books`) — aucune

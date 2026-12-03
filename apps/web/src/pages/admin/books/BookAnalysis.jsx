@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useContext, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AuthContext } from '../../../context/AuthContext';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { AdminCard, AdminPage, Num, btnSecondary, input, label } from '../adminUi';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/admin/ui/states';
@@ -10,6 +11,7 @@ import { S, formatDa } from '../../../features/books/strings';
 import { Pill } from './orderUi';
 import { bestPrices, buildInsights, funnelBars, pct, priceIsReliable, stepsCoverage, wilayaName } from './analysisInsights';
 import { AXIS, BLUE, BarRow, InsightList, LIGHT_BLUE, PeriodFilter, SortTh, TOOLTIP, Tile, dayLabel, td, th, usePeriod } from './analysisUi';
+import { SaleTypesCard, ScopeFilter } from './SaleTypes';
 
 const A = S.admin;
 const T = A.analysis;
@@ -19,7 +21,10 @@ const TOP_WILAYAS = 12;
 /** « تحليل المبيعات » : par jour, par prix, par wilaya — et ce que ces chiffres permettent de décider. */
 export default function AdminBookAnalysis() {
   useDocumentMeta(T.title);
+  const { user } = useContext(AuthContext);
   const [bookId, setBookId] = useState('');
+  // Le choix « الكلّ · معًا · وحدي » ne filtre QUE la carte « حسب نوع البيع », dans le navigateur (§6decies).
+  const [scope, setScope] = useState('all');
   const period = usePeriod();
   const [metric, setMetric] = useState('orders');
   const [shape, setShape] = useState('bars');
@@ -116,6 +121,18 @@ export default function AdminBookAnalysis() {
             <Tile name={T.kpi.basket} value={s.copiesPerOrder ?? '—'} hint={s.avgUnitPrice ? <>{T.kpi.basketHint}: <Num>{formatDa(s.avgUnitPrice)}</Num></> : null} />
             <Tile name={T.kpi.cancelled} value={s.cancelled} hint={<Num>{pct(s.cancelRate)}</Num>} />
           </div>
+
+          {/* 2bis. Les ventes par type — site, direct, personnel ; le reste de la page ne parle que du site. */}
+          {(data.byType ?? []).length > 0 && (
+            <div className="space-y-2">
+              <SaleTypesCard
+                rows={data.byType}
+                scope={user?.role === 'admin' ? scope : 'together'}
+                actions={user?.role === 'admin' && <ScopeFilter value={scope} onChange={setScope} />}
+              />
+              <p className="font-inter text-xs text-slate-500">{T.onlyWebsite}</p>
+            </div>
+          )}
 
           {/* 3. Jour par jour, avec les changements de prix en repères. */}
           <AdminCard

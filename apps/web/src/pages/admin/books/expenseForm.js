@@ -51,10 +51,14 @@ function preselect(form, books) {
   return next;
 }
 
-/** Le formulaire vide d'un ajout : aucune catégorie, « مبلغ إجمالي », le seul livre (sinon « كل الكتب »), aujourd'hui. */
-export function emptyForm(books = [], today = todayIso()) {
+/**
+ * Le formulaire vide d'un ajout : aucune catégorie, « مبلغ إجمالي », le seul livre (sinon « كل الكتب »), aujourd'hui,
+ * payé par l'utilisateur connecté (`userId`).
+ */
+export function emptyForm(books = [], today = todayIso(), userId = null) {
   return {
     id: null,
+    paidBy: userId ?? null,
     kind: 'lump',
     category: '',
     customCategory: false,
@@ -75,6 +79,7 @@ export function formFromExpense(expense) {
   const unit = expense.kind === 'unit';
   return {
     id: expense.id,
+    paidBy: expense.paidBy?.id ?? null,
     kind: unit ? 'unit' : 'lump',
     category: expense.category ?? '',
     customCategory: false,
@@ -138,6 +143,8 @@ export function expenseBody(form) {
     category: form.category.trim(),
     bookId: form.bookId ?? null,
     label: form.label.trim() || null,
+    // Le payeur (§6decies) ; absent, le serveur garde celui de la dépense (ou l'auteur d'un ajout).
+    ...(form.paidBy ? { paidBy: form.paidBy } : {}),
   };
   if (form.kind === 'unit') {
     return { ...common, kind: 'unit', unitPrice: Number(clean(form.unitPrice)), quantity: Number(clean(form.quantity)), unitOf: form.unitOf };
@@ -147,12 +154,20 @@ export function expenseBody(form) {
 
 /**
  * Les filtres de la liste (côté navigateur). `category` : '' = toutes ; `book` : '' = tout,
- * 'shared' = les dépenses « كل الكتب », sinon l'identifiant d'un livre.
+ * 'shared' = les dépenses « كل الكتب », sinon l'identifiant d'un livre ; `payer` : '' = tous, 'none' = payeur
+ * inconnu, sinon l'identifiant d'une personne.
  */
-export function filterExpenses(expenses, { category = '', book = '' } = {}) {
+export function filterExpenses(expenses, { category = '', book = '', payer = '' } = {}) {
   return expenses.filter((e) => (!category || e.category === category)
-    && (!book || (book === 'shared' ? e.bookId === null || e.bookId === undefined : String(e.bookId) === String(book))));
+    && (!book || (book === 'shared' ? e.bookId === null || e.bookId === undefined : String(e.bookId) === String(book)))
+    && (!payer || (payer === 'none' ? !e.paidBy : String(e.paidBy?.id) === String(payer))));
 }
+
+/** Les personnes qui peuvent payer, l'utilisateur connecté d'abord (puis l'ordre du serveur : l'administrateur en tête). */
+export const peopleMeFirst = (people = [], userId = null) => [
+  ...people.filter((p) => String(p.id) === String(userId)),
+  ...people.filter((p) => String(p.id) !== String(userId)),
+];
 
 /** Les catégories proposées : celles de l'API (défauts puis libres déjà utilisées), plus celle de la dépense modifiée. */
 export function categoryChoices(categories = [], current = '') {

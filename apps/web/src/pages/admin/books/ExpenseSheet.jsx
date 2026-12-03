@@ -6,7 +6,7 @@ import { S, formatDa } from '../../../features/books/strings';
 import { Num, btnPrimary, btnSecondary } from '../adminUi';
 import {
   categoryChoices, categoryLabel, chooseBook, chooseCategory, chooseKind, emptyForm, expenseBody, expenseErrors,
-  formFromExpense, liveTotal, todayIso,
+  formFromExpense, liveTotal, peopleMeFirst, todayIso,
 } from './expenseForm';
 
 const E = S.admin.expenses;
@@ -37,10 +37,12 @@ const FieldError = ({ show, text }) => (show ? <p className="mt-1 font-inter tex
  * La FEUILLE d'ajout / de modification d'une dépense — pensée pour le pouce, debout à l'imprimerie : plein écran
  * au téléphone (`Modal sheet`), une colonne, des puces à toucher, le total qui se calcule en tapant, « حفظ » en pied
  * fixe. La logique (présélections, validation, corps envoyé) est dans `expenseForm.js`.
+ * `people` : ceux qui peuvent payer (§6decies) — l'argent d'une dépense est le capital de celui qui l'a payée.
  */
-export default function ExpenseSheet({ expense, books, categories, onClose, onSaved }) {
-  const { token } = useContext(AuthContext);
-  const [form, setForm] = useState(() => (expense ? formFromExpense(expense) : emptyForm(books)));
+export default function ExpenseSheet({ expense, books, categories, people = [], onClose, onSaved }) {
+  const { token, user } = useContext(AuthContext);
+  const [form, setForm] = useState(() => (expense ? formFromExpense(expense) : emptyForm(books, todayIso(), user?.id ?? null)));
+  const payers = peopleMeFirst(people, user?.id);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
   const today = todayIso();
@@ -167,7 +169,25 @@ export default function ExpenseSheet({ expense, books, categories, onClose, onSa
           </Group>
         )}
 
-        {/* 5. La date (aujourd'hui par défaut, jamais demain) et la note. */}
+        {/* 5. Qui a payé : l'utilisateur connecté d'abord, « أنا ». */}
+        {payers.length > 0 && (
+          <Group title={F.paidBy}>
+            <div className="flex flex-wrap gap-2">
+              {payers.map((p) => {
+                const on = String(form.paidBy) === String(p.id);
+                const me = String(p.id) === String(user?.id);
+                return (
+                  <button key={p.id} type="button" aria-pressed={on} onClick={() => setForm((f) => ({ ...f, paidBy: p.id }))} className={chip(on)}>
+                    {me ? <>{F.me} · <bdi>{p.name}</bdi></> : <bdi>{p.name}</bdi>}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 font-inter text-xs text-slate-500">{F.paidByHint}</p>
+          </Group>
+        )}
+
+        {/* 6. La date (aujourd'hui par défaut, jamais demain) et la note. */}
         <Group title={F.date} htmlFor="exp-date">
           <input id="exp-date" type="date" dir="ltr" max={today} className={field} value={form.date} onChange={set('date')} />
           <FieldError show={form.date !== '' && errors.date} text={F.errors.date} />

@@ -6,11 +6,13 @@ use App\Http\Controllers\Admin\AdminAccessPolicyController;
 use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\Admin\AdminActivationCodeController;
 use App\Http\Controllers\Admin\AdminActivityLogController;
+use App\Http\Controllers\Admin\AdminBookAccountController;
 use App\Http\Controllers\Admin\AdminBookAdsController;
 use App\Http\Controllers\Admin\AdminBookAlertsController;
 use App\Http\Controllers\Admin\AdminBookAnalyticsController;
 use App\Http\Controllers\Admin\AdminBookCarrierController;
 use App\Http\Controllers\Admin\AdminBookController;
+use App\Http\Controllers\Admin\AdminBookDirectSaleController;
 use App\Http\Controllers\Admin\AdminBookExpenseController;
 use App\Http\Controllers\Admin\AdminBookManagerController;
 use App\Http\Controllers\Admin\AdminBookMessageController;
@@ -735,7 +737,7 @@ Route::prefix('v1')->group(function () {
             Route::delete('/reports/{id}', [SchoolReportController::class, 'destroy'])->whereNumber('id');
         });
 
-    // La LIBRAIRIE : l'administrateur ET le gestionnaire « مسيّر المكتبة »
+    // La LIBRAIRIE : l'administrateur ET le gestionnaire « مسؤول المبيعات »
     // (porte `books`, BOOKS_STORE.md §6ter). Le gestionnaire n'atteint RIEN
     // d'autre sous /admin (AdminAuthorizationTest balaie toutes les routes).
     Route::middleware(['auth:sanctum', 'account.active', 'can:books'])->prefix('admin')->group(function () {
@@ -761,6 +763,13 @@ Route::prefix('v1')->group(function () {
         Route::post('/book-expenses', [AdminBookExpenseController::class, 'store']);
         Route::put('/book-expenses/{id}', [AdminBookExpenseController::class, 'update'])->whereNumber('id');
         Route::delete('/book-expenses/{id}', [AdminBookExpenseController::class, 'destroy'])->whereNumber('id');
+        // « البيع المباشر » : ce qui est vendu ENSEMBLE hors du site (BOOKS_STORE.md §6decies). Le périmètre vient de la route.
+        Route::get('/book-direct-sales', [AdminBookDirectSaleController::class, 'index'])->defaults('scope', 'shared');
+        Route::post('/book-direct-sales', [AdminBookDirectSaleController::class, 'store'])->defaults('scope', 'shared');
+        Route::put('/book-direct-sales/{id}', [AdminBookDirectSaleController::class, 'update'])->whereNumber('id')->defaults('scope', 'shared');
+        Route::delete('/book-direct-sales/{id}', [AdminBookDirectSaleController::class, 'destroy'])->whereNumber('id')->defaults('scope', 'shared');
+        // « الحساب بيننا » : la part de chacun dans ce qui est vendu ensemble.
+        Route::get('/book-account', [AdminBookAccountController::class, 'show']);
         // « منذ آخر زيارة » : ce qui est arrivé depuis que ce compte a regardé (BOOKS_STORE.md §6quater).
         Route::get('/book-alerts', [AdminBookAlertsController::class, 'show']);
         Route::post('/book-alerts/seen', [AdminBookAlertsController::class, 'seen']);
@@ -811,12 +820,21 @@ Route::prefix('v1')->group(function () {
         Route::prefix('admin')->group(function () {
             Route::get('/dashboard', [AdminDashboardController::class, 'index']);
 
-            // Les gestionnaires de la librairie (« مسيّرو المكتبة ») : créés,
+            // Les gestionnaires de la librairie (« مسؤولو المبيعات ») : créés,
             // suspendus et réinitialisés par l'administrateur SEUL.
             Route::get('/book-managers', [AdminBookManagerController::class, 'index']);
             Route::post('/book-managers', [AdminBookManagerController::class, 'store']);
             Route::patch('/book-managers/{id}/status', [AdminBookManagerController::class, 'updateStatus'])->whereNumber('id');
             Route::post('/book-managers/{id}/password', [AdminBookManagerController::class, 'resetPassword'])->whereNumber('id');
+            // « مبيعاتي الخاصة » : ce que l'administrateur vend SEUL — jamais ouvert au gestionnaire (BOOKS_STORE.md §6decies).
+            Route::get('/book-personal-sales', [AdminBookDirectSaleController::class, 'index'])->defaults('scope', 'personal');
+            Route::post('/book-personal-sales', [AdminBookDirectSaleController::class, 'store'])->defaults('scope', 'personal');
+            Route::put('/book-personal-sales/{id}', [AdminBookDirectSaleController::class, 'update'])->whereNumber('id')->defaults('scope', 'personal');
+            Route::delete('/book-personal-sales/{id}', [AdminBookDirectSaleController::class, 'destroy'])->whereNumber('id')->defaults('scope', 'personal');
+            // Qui paie les annonces Meta, à partir d'un jour (« الحساب بيننا »).
+            Route::post('/book-ad-payer', [AdminBookAccountController::class, 'adPayer']);
+            // L'accord de partage (capital / travail, part du vendeur, gros), daté et modifiable.
+            Route::post('/book-share-rule', [AdminBookAccountController::class, 'shareRule']);
 
             Route::get('/analytics/platform', [AdminDashboardController::class, 'platform']);
             Route::get('/analytics/learning', [AdminDashboardController::class, 'learning']);

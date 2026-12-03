@@ -77,6 +77,8 @@ const AdminBookAds = lazy(() => import('./pages/admin/books/BookAds'));
 const AdminBookExpenses = lazy(() => import('./pages/admin/books/BookExpenses'));
 const AdminBookDeliveryFees = lazy(() => import('./pages/admin/books/BookDeliveryFees'));
 const AdminBookMessages = lazy(() => import('./pages/admin/books/BookMessages'));
+const AdminBookDirectSales = lazy(() => import('./pages/admin/books/BookDirectSales'));
+const AdminBookAccount = lazy(() => import('./pages/admin/books/BookAccount'));
 const AdminBookManagers = lazy(() => import('./pages/admin/books/BookManagers'));
 // Les ENSEIGNANTS, leurs CLASSES et les OFFRES — le modèle commercial
 // configuré depuis le panneau, sans déploiement ni paiement en ligne.
@@ -339,7 +341,7 @@ function AppRoutes() {
           c'était le défaut de ProtectedRoute, mais l'écrire rend la porte
           lisible sur place. La vraie protection reste serveur — chaque
           /api/v1/admin/* est derrière can:admin, sauf la librairie et « حسابي »
-          derrière can:books, que le gestionnaire « مسيّر المكتبة » ouvre aussi
+          derrière can:books, que le gestionnaire « مسؤول المبيعات » ouvre aussi
           (voir AdminAuthorizationTest). */}
       <Route path="/admin" element={<ProtectedRoute allowedRoles={['admin', 'book_manager']} />}>
         <Route element={<AdminLayout />}>
@@ -391,6 +393,8 @@ function AppRoutes() {
             <Route path="systeme/coherence" element={<AdminRegistryHealth />} />
             <Route path="systeme/messages" element={<AdminContactMessages />} />
             <Route path="livres/gestionnaires" element={<AdminBookManagers />} />
+            {/* « مبيعاتي الخاصة » : ce que l'administrateur vend SEUL — jamais ouvert au gestionnaire (BOOKS_STORE.md §6decies). */}
+            <Route path="livres/mes-ventes" element={<AdminBookDirectSales key="personal" scope="personal" />} />
           </Route>
 
           {/* La librairie et « حسابي » : l'administrateur ET le gestionnaire (can:books). */}
@@ -412,6 +416,9 @@ function AppRoutes() {
           <Route path="livres/publicites" element={<AdminBookAds />} />
           {/* « المصاريف » : les dépenses du projet et le coût de chaque livre. */}
           <Route path="livres/depenses" element={<AdminBookExpenses />} />
+          {/* « البيع المباشر » (vendu ensemble hors du site) et « الحساب بيننا » (la part de chacun) — §6decies. */}
+          <Route path="livres/ventes-directes" element={<AdminBookDirectSales key="shared" scope="shared" />} />
+          <Route path="livres/compte-commun" element={<AdminBookAccount />} />
           {/* « أسعار التوصيل » : le tarif du transporteur et ses changements (BOOKS_STORE.md §2octies). */}
           <Route path="livres/tarifs" element={<AdminBookDeliveryFees />} />
         </Route>

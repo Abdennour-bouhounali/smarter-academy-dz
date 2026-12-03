@@ -21,15 +21,20 @@ const unitLine = (e) => (e.kind === 'unit' && e.quantity !== null && e.quantity 
   ? `${e.quantity} × ${formatDa(e.unitPrice)}`
   : null);
 
+/** Le nom du payeur d'une dépense ; `paidBy` null (compte supprimé, ancienne dépense) → « غير محدّد ». */
+const payerName = (e) => e.paidBy?.name ?? E.byPayer.unknown;
+
 /**
- * « سجلّ المصاريف » : les filtres (catégorie ; livre quand il y en a plus d'un), puis des CARTES au téléphone et un
- * tableau dès `md`. Modifier ouvre la feuille ; supprimer passe par la confirmation de la page.
+ * « سجلّ المصاريف » : les filtres (catégorie ; livre quand il y en a plus d'un ; payeur quand il y a plus d'une
+ * personne), puis des CARTES au téléphone et un tableau dès `md`. Modifier ouvre la feuille ; supprimer passe par la
+ * confirmation de la page.
  */
-export default function ExpenseList({ expenses, books, onAdd, onEdit, onRemove }) {
+export default function ExpenseList({ expenses, books, people = [], onAdd, onEdit, onRemove }) {
   const [category, setCategory] = useState('');
   const [book, setBook] = useState('');
+  const [payer, setPayer] = useState('');
   const used = useMemo(() => [...new Set(expenses.map((e) => e.category))], [expenses]);
-  const rows = filterExpenses(expenses, { category, book });
+  const rows = filterExpenses(expenses, { category, book, payer });
 
   if (expenses.length === 0) {
     return (
@@ -43,7 +48,7 @@ export default function ExpenseList({ expenses, books, onAdd, onEdit, onRemove }
 
   return (
     <AdminCard title={L.title}>
-      <div className="mb-3 grid gap-3 sm:grid-cols-2 lg:max-w-xl">
+      <div className="mb-3 grid gap-3 sm:grid-cols-2 lg:max-w-3xl lg:grid-cols-3">
         <div>
           <label className={fieldLabel} htmlFor="exp-filter-category">{L.category}</label>
           <select id="exp-filter-category" className={field} value={category} onChange={(e) => setCategory(e.target.value)}>
@@ -58,6 +63,16 @@ export default function ExpenseList({ expenses, books, onAdd, onEdit, onRemove }
               <option value="">{L.everything}</option>
               <option value="shared">{E.allBooks}</option>
               {books.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
+            </select>
+          </div>
+        )}
+        {people.length > 1 && (
+          <div>
+            <label className={fieldLabel} htmlFor="exp-filter-payer">{L.payer}</label>
+            <select id="exp-filter-payer" className={field} value={payer} onChange={(e) => setPayer(e.target.value)}>
+              <option value="">{L.everything}</option>
+              {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              {expenses.some((e) => !e.paidBy) && <option value="none">{E.byPayer.unknown}</option>}
             </select>
           </div>
         )}
@@ -78,6 +93,7 @@ export default function ExpenseList({ expenses, books, onAdd, onEdit, onRemove }
                 <p className="font-inter text-sm font-semibold text-slate-800"><bdi>{e.bookTitle ?? E.allBooks}</bdi></p>
                 {e.label && <p className="break-words font-inter text-sm text-slate-600">{e.label}</p>}
                 {unitLine(e) && <p className="font-inter text-xs text-slate-500"><Num>{unitLine(e)}</Num> · {E.units[e.unitOf] ?? e.unitOf}</p>}
+                <p className="font-inter text-xs text-slate-500">{L.paidBy} <bdi className="font-semibold text-slate-700">{payerName(e)}</bdi></p>
               </div>
               <Num className="shrink-0 font-space text-lg font-bold text-slate-900">{formatDa(e.amount)}</Num>
             </div>
@@ -103,7 +119,7 @@ export default function ExpenseList({ expenses, books, onAdd, onEdit, onRemove }
               {rows.map((e) => (
                 <tr key={e.id}>
                   {/* Six colonnes au plus : à 1366 px le tableau tient dans sa carte, les deux boutons toujours visibles.
-                      La note se lit sous le livre, l'auteur sous la date. */}
+                      La note se lit sous le livre, l'auteur sous la date, le payeur sous le montant. */}
                   <td className={td}>
                     {formatDate(e.date)}
                     {e.by && <span className="block max-w-36 truncate text-xs text-slate-500">{e.by}</span>}
@@ -114,7 +130,10 @@ export default function ExpenseList({ expenses, books, onAdd, onEdit, onRemove }
                     {e.label && <span className="block break-words text-xs text-slate-500">{e.label}</span>}
                   </td>
                   <td className={td}>{unitLine(e) ? <><Num>{unitLine(e)}</Num> <span className="text-xs text-slate-500">· {E.units[e.unitOf] ?? e.unitOf}</span></> : '—'}</td>
-                  <td className={td}><Num className="font-bold">{formatDa(e.amount)}</Num></td>
+                  <td className={td}>
+                    <Num className="font-bold">{formatDa(e.amount)}</Num>
+                    <span className="block max-w-36 truncate text-xs text-slate-500">{L.paidBy} <bdi>{payerName(e)}</bdi></span>
+                  </td>
                   <td className="px-2.5 py-1.5">
                     <div className="flex justify-end gap-1.5">
                       <button type="button" onClick={() => onEdit(e)} className={editButton} aria-label={L.edit}><Pencil size={15} /></button>

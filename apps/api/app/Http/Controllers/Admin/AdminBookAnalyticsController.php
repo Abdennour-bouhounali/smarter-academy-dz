@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Domain\Books\SalesAnalytics;
+use App\Domain\Books\SaleTypes;
 use App\Http\Controllers\Controller;
+use App\Models\BookDirectSale;
 use App\Models\BookOrder;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -30,9 +32,22 @@ class AdminBookAnalyticsController extends Controller
         $first = ! empty($data['all'])
             ? BookOrder::query()->when($bookId, fn ($q) => $q->where('book_id', $bookId))->min('created_at')
             : null;
+        // « منذ البداية » part aussi de la première vente hors du site que CE compte peut lire (§6decies).
+        $seesPersonal = (bool) $request->user()?->isAdmin();
+        if (! empty($data['all'])) {
+            $firstSale = BookDirectSale::query()->when($bookId, fn ($q) => $q->where('book_id', $bookId))
+                ->when(! $seesPersonal, fn ($q) => $q->where('scope', BookDirectSale::SCOPE_SHARED))->min('sold_on');
+            $firstSaleAt = $firstSale ? CarbonImmutable::createFromFormat('Y-m-d', substr((string) $firstSale, 0, 10), SalesAnalytics::TZ)->startOfDay() : null;
+            if ($firstSaleAt && (! $first || $firstSaleAt->lessThan(CarbonImmutable::parse($first)))) {
+                $first = $firstSaleAt->toIso8601String();
+            }
+        }
         [$from, $to] = SalesAnalytics::period($data['from'] ?? null, $data['to'] ?? null, ! empty($data['all']),
             $first ? CarbonImmutable::parse($first) : null, self::MAX_DAYS);
 
-        return response()->json(SalesAnalytics::build($bookId, $from, $to));
+        // « حسب نوع البيع » (§6decies) : le site, vendu ensemble hors du site, et — pour l'administrateur seul — ses ventes.
+        return response()->json(SalesAnalytics::build($bookId, $from, $to) + [
+            'byType' => SaleTypes::build($from, $to, $bookId, $seesPersonal),
+        ]);
     }
 }

@@ -1,0 +1,211 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Domain\Admin\ActivityLogger;
+use App\Domain\Books\BookAccount;
+use App\Domain\Books\ExpenseAnalytics;
+use App\Domain\Books\SalesAnalytics;
+use App\Http\Controllers\Controller;
+use App\Models\Book;
+use App\Models\BookDirectSale;
+use App\Models\BookShareRule;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
+
+/**
+ * Les ventes HORS du site (BOOKS_STORE.md §6decies). UN contrôleur, deux portes — le périmètre vient de la
+ * ROUTE (`defaults('scope', …)`), jamais du corps :
+ * - « البيع المباشر » `/admin/book-direct-sales` (`can:books`) : les ventes `shared`, saisies par l'administrateur
+ *   ou le gestionnaire ;
+ * - « مبيعاتي الخاصة » `/admin/book-personal-sales` (`can:admin`) : les ventes `personal` de l'administrateur.
+ * Une vente de l'autre périmètre répond 404 : le gestionnaire ne peut ni lire ni deviner une vente personnelle.
+ */
+class AdminBookDirectSaleController extends Controller
+{
+    private const MAX_DAYS = 3660;
+
+    public function __construct(private ActivityLogger $logger) {}
+
+    public function index(Request $request)
+    {
+        $scope = $this->scope($request);
+        $data = $request->validate([
+            'from' => 'nullable|date_format:Y-m-d',
+            'to' => 'nullable|date_format:Y-m-d',
+            'all' => 'nullable|boolean',
+        ]);
+        $all = ! empty($data['all']);
+        $first = $all ? BookDirectSale::query()->where('scope', $scope)->min('sold_on') : null;
+        [$from, $to] = SalesAnalytics::period($data['from'] ?? null, $data['to'] ?? null, $all,
+            $first ? CarbonImmutable::createFromFormat('Y-m-d', substr((string) $first, 0, 10), SalesAnalytics::TZ)->startOfDay() : null, self::MAX_DAYS);
+
+        $sales = BookDirectSale::query()->with(self::RELATIONS)->where('scope', $scope)
+            ->whereBetween('sold_on', [$from->toDateString(), $to->toDateString()])->orderByDesc('sold_on')->orderByDesc('id')->get();
+        $copies = (int) $sales->sum('quantity');
+        $revenue = (int) $sales->sum(fn (BookDirectSale $s) => $s->amount());
+        $shared = $scope === BookDirectSale::SCOPE_SHARED;
+        $rules = BookShareRule::rules();
+
+        return response()->json([
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+            'days' => (int) $from->diffInDays($to) + 1,
+            'scope' => $scope,
+            'books' => Book::query()->orderBy('sort_order')->orderBy('id')->get(['id', 'title', 'price'])
+                ->map(fn (Book $b) => ['id' => $b->id, 'title' => $b->title, 'price' => $b->price])->all(),
+            'channels' => $this->channels($scope),
+            'people' => $shared ? ExpenseAnalytics::people() : [],
+            // L'accord d'AUJOURD'HUI (ce que la saisie annonce) ; chaque vente porte la part de l'accord de SON jour.
+            'rule' => BookShareRule::termsOn($rules, CarbonImmutable::now(SalesAnalytics::TZ)->toDateString()),
+            'sales' => $sales->map(fn (BookDirectSale $s) => self::sale($s, $rules))->all(),
+            'summary' => [
+                'sales' => $sales->count(),
+                'copies' => $copies,
+                'revenue' => $revenue,
+                'avgPrice' => $copies > 0 ? (int) round($revenue / $copies) : null,
+                'wholesaleCopies' => (int) $sales->filter(fn (BookDirectSale $s) => $s->isWholesale($rules))->sum('quantity'),
+                'collected' => $shared ? BookAccount::collected($sales) : [],
+            ],
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $scope = $this->scope($request);
+        $row = $this->validated($request, $scope);
+        if ($scope === BookDirectSale::SCOPE_SHARED && ! $request->has('collectedBy')) {
+            $row['collected_by'] = $request->user()?->id;
+        }
+        $sale = BookDirectSale::create($row + ['scope' => $scope, 'created_by' => $request->user()?->id]);
+        $this->logger->log($request->user(), ActivityLogger::BOOK_DIRECT_SALE_SAVED, 'book_direct_sale', $sale->id, null, self::logged($sale));
+
+        return response()->json(['sale' => self::sale($sale)], 201);
+    }
+
+    public function update(Request $request, int $id)
+    {
+        $scope = $this->scope($request);
+        $sale = BookDirectSale::query()->where('scope', $scope)->findOrFail($id);
+        $before = self::logged($sale);
+        $sale->update($this->validated($request, $scope));
+        $this->logger->log($request->user(), ActivityLogger::BOOK_DIRECT_SALE_SAVED, 'book_direct_sale', $sale->id, $before, self::logged($sale->refresh()));
+
+        return response()->json(['sale' => self::sale($sale)]);
+    }
+
+    public function destroy(Request $request, int $id)
+    {
+        $sale = BookDirectSale::query()->where('scope', $this->scope($request))->findOrFail($id);
+        $before = self::logged($sale);
+        $sale->delete();
+        $this->logger->log($request->user(), ActivityLogger::BOOK_DIRECT_SALE_DELETED, 'book_direct_sale', $id, $before, null);
+
+        return response()->noContent();
+    }
+
+    private const RELATIONS = ['book:id,title', 'author:id,first_name,last_name,email,role', 'collector:id,first_name,last_name,email,role'];
+
+    /** Le périmètre de la route ; une route sans périmètre n'existe pas. */
+    private function scope(Request $request): string
+    {
+        $scope = $request->route()->defaults['scope'] ?? null;
+        abort_unless(in_array($scope, [BookDirectSale::SCOPE_SHARED, BookDirectSale::SCOPE_PERSONAL], true), 404);
+
+        return $scope;
+    }
+
+    /** Les colonnes d'une vente depuis le corps (camelCase). La part convenue et l'encaisseur n'existent que pour `shared`. */
+    private function validated(Request $request, string $scope): array
+    {
+        if (is_string($request->input('channel'))) {
+            $request->merge(['channel' => trim((string) preg_replace('/\p{Cc}+/u', '', $request->input('channel')))]);
+        }
+        $today = CarbonImmutable::now(SalesAnalytics::TZ)->toDateString();
+        $data = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$today],
+            'bookId' => 'required|integer|exists:books,id',
+            'quantity' => 'required|integer|min:1|max:100000',
+            'unitPrice' => 'required|integer|min:1|max:10000000',
+            'channel' => 'required|string|max:60',
+            'note' => 'nullable|string|max:255',
+            'sellerPercent' => 'nullable|integer|min:0|max:100',
+            'collectedBy' => ['nullable', 'integer', Rule::exists('users', 'id')->whereIn('role', [User::ROLE_ADMIN, User::ROLE_BOOK_MANAGER])],
+        ]);
+        $row = [
+            'sold_on' => $data['date'],
+            'book_id' => (int) $data['bookId'],
+            'quantity' => (int) $data['quantity'],
+            'unit_price' => (int) $data['unitPrice'],
+            'channel' => $data['channel'],
+            'note' => filled($data['note'] ?? null) ? trim($data['note']) : null,
+        ];
+        if ($scope !== BookDirectSale::SCOPE_SHARED) {
+            return $row + ['seller_percent' => null, 'collected_by' => null];
+        }
+        $row['seller_percent'] = isset($data['sellerPercent']) ? (int) $data['sellerPercent'] : null;
+        if ($request->has('collectedBy')) {
+            $row['collected_by'] = $data['collectedBy'] ?? null;
+        }
+
+        return $row;
+    }
+
+    /** Les canaux proposés, puis les canaux libres déjà utilisés DANS ce périmètre (triés). */
+    private function channels(string $scope): array
+    {
+        $custom = BookDirectSale::query()->where('scope', $scope)->distinct()->pluck('channel')
+            ->reject(fn ($c) => in_array($c, BookDirectSale::CHANNELS, true))->sort()->values()->all();
+
+        return [...BookDirectSale::CHANNELS, ...$custom];
+    }
+
+    /** Une vente telle que la page la lit. */
+    private static function sale(BookDirectSale $s, ?Collection $rules = null): array
+    {
+        $rules ??= BookShareRule::rules();
+        $s->loadMissing(self::RELATIONS);
+        $row = [
+            'id' => $s->id,
+            'date' => $s->sold_on->toDateString(),
+            'bookId' => $s->book_id,
+            'bookTitle' => $s->book?->title,
+            'quantity' => $s->quantity,
+            'unitPrice' => $s->unit_price,
+            'amount' => $s->amount(),
+            'channel' => $s->channel,
+            'note' => $s->note,
+            'wholesale' => $s->isWholesale($rules),
+            'by' => $s->author ? ExpenseAnalytics::name($s->author) : null,
+        ];
+        if ($s->scope !== BookDirectSale::SCOPE_SHARED) {
+            return $row;
+        }
+
+        return $row + [
+            'sellerPercent' => $s->sellerPercent($rules),
+            'agreedPercent' => $s->seller_percent,
+            'sellerRule' => $s->sellerRule($rules),
+            'collectedBy' => $s->collector ? ExpenseAnalytics::person($s->collector) : null,
+        ];
+    }
+
+    /** Ce que le journal garde d'une vente. */
+    private static function logged(BookDirectSale $s): array
+    {
+        return [
+            'date' => $s->sold_on?->toDateString(),
+            'scope' => $s->scope,
+            'book_id' => $s->book_id,
+            'quantity' => $s->quantity,
+            'unit_price' => $s->unit_price,
+            'channel' => $s->channel,
+            'seller_percent' => $s->seller_percent,
+            'collected_by' => $s->collected_by,
+            'note' => $s->note,
+        ];
+    }
+}

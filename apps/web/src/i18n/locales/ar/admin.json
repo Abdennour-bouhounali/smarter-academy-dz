@@ -114,9 +114,12 @@
     "booksAnalysis": "تحليل المبيعات",
     "booksAds": "الإعلانات",
     "booksExpenses": "المصاريف",
+    "booksDirectSales": "البيع المباشر",
+    "booksPersonalSales": "مبيعاتي الخاصة",
+    "booksAccount": "الحساب بيننا",
     "booksFees": "أسعار التوصيل",
     "booksMessages": "الرسائل",
-    "booksManagers": "مسيّرو المكتبة"
+    "booksManagers": "مسؤولو المبيعات"
   },
   "dashboard": {
     "metaTitle": "لوحة التحكم — الإدارة",

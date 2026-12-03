@@ -29,6 +29,9 @@ contact) est porté ; son backend est remplacé par l'API Laravel.
 | `book_order_payments` | un encaissement = UNE ligne (`payment` ou `refund`, montant, méthode, date ; `automatic` — migration `2026_11_29_000001` — pour la ligne posée par « Livrée », §2quinquies) |
 | `book_order_events` | l'historique d'une commande (création, états, livraison, paiements) |
 | `book_messages` | la boîte de réception des formulaires de contact des pages livres |
+| `book_direct_sales` | une vente HORS du site (§6decies, 2026-12-03) : `scope` `shared` (vendue ensemble) \| `personal` (l'administrateur seul) |
+| `book_expenses.paid_by` | « من دفع » : qui a payé la dépense — son capital (§6decies) |
+| `book_ad_payers`, `book_share_rules` | deux règles DATÉES : qui paie les annonces Meta ; l'accord de partage (§6decies) |
 
 Règles :
 - **Total et état du paiement sont CALCULÉS** (`BookOrder::total()`,
@@ -421,7 +424,9 @@ libres ; un colis refusé sur une ligne incomplète à qui il manque nom, wilaya
 `DELETE` ; le colis chez le transporteur : `GET|POST|DELETE …/{id}/carrier`, `POST …/{id}/carrier/ready`,
 `POST …/{id}/carrier/sync`, `POST book-orders/carrier/sync` — §2septies), `book-order-payments/{id}` (DELETE ; 422 pour la ligne automatique, §2quinquies), `book-messages` (liste, PATCH
 état/note), le message WhatsApp au client (`book-whatsapp-message`, `PATCH book-orders/{id}/whatsapp`, filtre
-`whatsappStatus` — §6octies), les dépenses (`book-expenses` — §6nonies). Gestes journalisés (`ActivityLogger::BOOK_*`). Les formes JSON
+`whatsappStatus` — §6octies), les dépenses (`book-expenses` — §6nonies), les ventes ensemble hors du site
+(`book-direct-sales`) et « الحساب بيننا » (`book-account`) — §6decies ; `book-personal-sales`, `book-ad-payer` et
+`book-share-rule` sont `can:admin`. Gestes journalisés (`ActivityLogger::BOOK_*`). Les formes JSON
 sont dans `Domain/Books/BookPresenter.php` (camelCase).
 Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gestionnaires eux-mêmes
 (`/admin/book-managers`, §6ter) restent `can:admin`.
@@ -503,7 +508,7 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
     de l'appel, l'état du colis et la ligne du transporteur ; un toucher ouvre la fiche. Les 13 cartes de chiffres
     sont REPLIÉES derrière une ligne (« Nouvelles n · Confirmées n · Expédiées n ») : les commandes sont
     au premier écran. « الأعمدة » n'apparaît que pour le tableau ;
-  - « الكتب », « الرسائل », « مسيّرو المكتبة » : la carte générique.
+  - « الكتب », « الرسائل », « مسؤولو المبيعات » : la carte générique.
   Regardé à 390 × 800 avec une API simulée (liste, fiche, envoi au transporteur, messages) : aucun
   défilement horizontal. Pas essayé sur un vrai téléphone.
 - Lien « الكتب » dans la navigation visiteur (`data/navigation.js`).
@@ -789,12 +794,12 @@ sa carte 1200×630 dans `public/og/` (`python3 scripts/og-book-card.py <couvertu
 Limite : titre/description de partage sont figés au build — les modifier dans
 l'admin ne change pas l'aperçu avant un nouveau build.
 
-## 6ter. Le gestionnaire de la librairie « مسيّر المكتبة » (2026-11-13)
+## 6ter. Le gestionnaire de la librairie « مسؤول المبيعات » (2026-11-13)
 
 Un rôle de plus dans la colonne libre `users.role` : **`book_manager`** (`User::ROLE_BOOK_MANAGER`).
 Il vend les livres et ne fait RIEN d'autre sur la plateforme.
 
-- **Création : par l'administrateur seul**, jamais par une inscription. Page « مسيّرو المكتبة »
+- **Création : par l'administrateur seul**, jamais par une inscription. Page « مسؤولو المبيعات »
   `/admin/livres/gestionnaires` (section « الكتب », visible de l'administrateur seul) :
   nom, prénom, adresse → un compte `book_manager` à l'adresse vérifiée et un mot de passe
   généré, **montré une fois** (copier puis remettre). Une adresse qui a déjà un compte est
@@ -803,7 +808,8 @@ Il vend les livres et ne fait RIEN d'autre sur la plateforme.
   API `can:admin` : `GET|POST /admin/book-managers`, `PATCH …/{id}/status` (`active|suspended`),
   `POST …/{id}/password` (`AdminBookManagerController`). Journal : `book_manager.*`, jamais le mot de passe.
 - **Ce qu'il ouvre : la porte `books`** (`Gate::define('books')` = admin ou book_manager) —
-  `books`, `book-orders`, `book-order-payments`, `book-messages`, `book-expenses` (§6nonies) et son propre compte
+  `books`, `book-orders`, `book-order-payments`, `book-messages`, `book-expenses` (§6nonies), `book-direct-sales` et
+  `book-account` (§6decies) et son propre compte
   `/admin/account*`. Toute autre route `/admin/*` lui répond 403 (`AdminAuthorizationTest`
   balaie toutes les routes).
 - **Frontend :** il se connecte par la page de connexion normale et atterrit sur
@@ -811,6 +817,8 @@ Il vend les livres et ne fait RIEN d'autre sur la plateforme.
   montre que « الكتب » (الطلبات · الكتب · الرسائل) et « حسابي » (`adminNavSectionsFor(role)` ;
   `roles` sur une section / un lien, absent = administrateur seul). Toute autre adresse
   `/admin/*` le ramène aux commandes (`components/auth/AdminOnlyOutlet.jsx`).
+- **Ce qu'il ne lit JAMAIS (2026-12-03, §6decies)** : les ventes personnelles de l'administrateur — ni la page
+  « مبيعاتي الخاصة », ni un chiffre qui en dépend (coût, stock, types de vente, période « منذ البداية »).
 
 ## 6quater. Notifications du tableau de bord sur le téléphone (Web Push, 2026-11-13)
 
@@ -819,9 +827,9 @@ de bord qui l'ont activée — même site fermé. Un événement = un **sujet** 
 
 | Sujet | Déclencheur | Public | Écran verrouillé | Ouvre |
 |---|---|---|---|---|
-| `book_order` | `BookStoreController::order` | admin + « مسيّر المكتبة » | « طلب جديد · BK-… » — wilaya · copies · montant | la commande |
-| `book_message` | `BookStoreController::message` | admin + « مسيّر المكتبة » | le sujet du message | `/admin/livres/messages` |
-| `book_delivery_fee` (2026-12-02) | `CarrierPlaces::syncWilayas` (un prix du transporteur a changé, §2octies) | admin + « مسيّر المكتبة » | « تغيّر سعر التوصيل » — un seul changement non lu : mode · wilaya · ancien ← nouveau prix ; plusieurs : leur nombre. Même `tag` : remplacée | `/admin/livres/tarifs` |
+| `book_order` | `BookStoreController::order` | admin + « مسؤول المبيعات » | « طلب جديد · BK-… » — wilaya · copies · montant | la commande |
+| `book_message` | `BookStoreController::message` | admin + « مسؤول المبيعات » | le sujet du message | `/admin/livres/messages` |
+| `book_delivery_fee` (2026-12-02) | `CarrierPlaces::syncWilayas` (un prix du transporteur a changé, §2octies) | admin + « مسؤول المبيعات » | « تغيّر سعر التوصيل » — un seul changement non lu : mode · wilaya · ancien ← nouveau prix ; plusieurs : leur nombre. Même `tag` : remplacée | `/admin/livres/tarifs` |
 | `new_student` / `new_teacher` | `AuthController::register`, `GoogleAccountLinker` (inscription Google) | admin | « تلميذ جديد » / « أستاذ جديد » + nombre d'inscriptions du jour (Alger) | la fiche |
 | `contact_message` | `ContactController::store` | admin | « رسالة جديدة » | `/admin/systeme/messages` |
 | `student_report` (بلاغ) | `ReportService::create` | admin | la catégorie (« خطأ رياضي »…) · code de leçon | le signalement |
@@ -885,7 +893,7 @@ de bord qui l'ont activée — même site fermé. Un événement = un **sujet** 
   « أضف إلى الشاشة الرئيسية » (`beforeinstallprompt`, sinon la marche à suivre).
 - **Rester connecté dans l'application installée (2026-11-24 ; refait le 2026-11-29)** — owner : « il
   ne se déconnecte jamais, sauf après un mois sans ouvrir l'application ». Le jeton est dans
-  `localStorage`. Pour un compte du tableau de bord (administrateur, « مسيّر المكتبة »), le jeton
+  `localStorage`. Pour un compte du tableau de bord (administrateur, « مسؤول المبيعات »), le jeton
   **glisse** : il vit tant qu'il SERT au moins une fois tous les 30 jours, compté sur le serveur depuis
   sa dernière utilisation (`last_used_at`, écrit au plus toutes les 5 min) —
   `App\Models\PersonalAccessToken::stillAlive`, branché par `Sanctum::authenticateAccessTokensUsing`.
@@ -929,7 +937,7 @@ Owner : « add a new page in the book selling space that give us the analysis: p
 1000 how many books we sell, 1200 how many, which wilaya… the best page that help us take the best decisions ».
 
 - **Page** `/admin/livres/analyse` (`pages/admin/books/BookAnalysis.jsx`, lien « تحليل المبيعات » de la section
-  « الكتب », administrateur ET « مسيّر المكتبة »). **API** `GET /admin/book-analytics` (`can:books`, lecture seule ;
+  « الكتب », administrateur ET « مسؤول المبيعات »). **API** `GET /admin/book-analytics` (`can:books`, lecture seule ;
   `AdminBookAnalyticsController` → `App\Domain\Books\SalesAnalytics`) : `bookId?`, `from?` / `to?` (jours `YYYY-MM-DD`),
   `all=1` (depuis la première ligne) ; sans paramètre, les 30 derniers jours ; 731 jours au plus.
 - **Définitions (une seule source : `SalesAnalytics`)** :
@@ -1076,7 +1084,7 @@ et des actions de la Graph API ne sont prouvés que contre un Meta simulé (`Htt
 
 ### e. La page `/admin/livres/publicites` (`pages/admin/books/BookAds.jsx`, lien « الإعلانات »)
 
-Administrateur ET « مسيّر المكتبة ». De haut en bas : l'état du branchement (non configuré → les étapes ; erreur →
+Administrateur ET « مسؤول المبيعات ». De haut en bas : l'état du branchement (non configuré → les étapes ; erreur →
 le message ; sinon le compte, la dernière lecture, « تحديث الآن ») ; les filtres de période ; « ما الذي تقوله
 الأرقام » ; les tuiles (dépense en دج et dans la devise, coût par commande, coût par commande livrée, valeur des
 livres commandés pour 100 دج d'annonce, clics → pages chargées) ; le graphique par jour (dépense en barres, commandes
@@ -1307,11 +1315,127 @@ PAR LE FORMULAIRE contre la vraie API locale ; les chiffres (coût par livre, mo
 réponse SIMULÉE, la base locale n'ayant aucun colis livré. **Pas regardé** : sur un vrai téléphone (clavier d'iOS),
 ni avec les vraies commandes et la vraie dépense Meta.
 
+**Depuis le 2026-12-03 (§6decies)** : chaque dépense dit qui l'a payée (`paidBy`) ; « exemplaires livrés » compte aussi
+les ventes hors du site ; `scope` choisit le type de vente.
+
 **Limites connues** : `costPerCopy` est par exemplaire livré À CE JOUR — il baisse quand les colis en route arrivent ;
 une dépense globale est partagée par exemplaires livrés, pas par chiffre d'affaires ; pas de pièce jointe (facture) ;
 les montants s'écrivent avec la virgule des milliers de `formatDa`, comme toute la librairie.
 
+## 6decies. Les types de vente, « مبيعاتي الخاصة », « من دفع », « الحساب بيننا » (2026-12-03)
+
+Owner : « i am the owner the admin, i added a library manager who share profit with me — we sell together and i sell
+alone ; the platform supports what we sell together through fb ads, not what we sell together outside the fb ads (in
+hand, in a public library…) and not what i sell myself ». Puis : une page de ses ventes personnelles que le
+gestionnaire n'ouvre pas ; les chiffres « in total or for type of selling : together or alone » ; sur une dépense,
+« the one who pay it (default is the user) » ; et l'accord entre eux.
+
+**Les deux noms à l'écran (owner, 2026-12-03 : « use المؤلف instead of المدير and use مسؤول المبيعات for the other
+role »)** : l'administrateur est « المؤلف » dans ces pages, et le rôle `book_manager` s'appelle « مسؤول المبيعات »
+partout dans le panneau (il s'appelait « مسيّر المكتبة » jusque-là ; le rôle et les routes ne changent pas de nom).
+
+**Le prix d'une vente hors publicités est TAPÉ à chaque vente (owner, 2026-12-03 : « when we sell the book alone or
+together outside the fb ads we define the price, not automatically the price defined on the platform »)** : le
+formulaire s'ouvre sur un prix vide et obligatoire ; le prix de la boutique n'y est jamais repris.
+
+### a. Trois types de vente
+
+| Type | D'où il vient | Qui le lit |
+|---|---|---|
+| `ads` — « معًا · الإعلانات » | les commandes du site LIVRÉES | les deux |
+| `direct` — « معًا · مباشر » | `book_direct_sales`, `scope = shared` : de la main à la main, bibliothèque, salon, gros… | les deux |
+| `personal` — « وحدي » | `book_direct_sales`, `scope = personal` : l'administrateur seul | l'administrateur SEUL |
+
+Une vente hors du site (modèle `BookDirectSale`, migration `2026_12_03_000005`) : `sold_on`, `book_id`, `quantity`,
+`unit_price` (دج), `scope`, `channel` (six clés proposées — `hand`, `library`, `fair`, `school`, `bookshop`, `other` —
+ou un texte libre, reproposé ensuite), `note`, et pour `shared` : `seller_percent` (la part convenue « بالمفاهمة » ;
+`NULL` = l'accord) et `collected_by` (« من قبض المال »). Elle est payée le jour même : pas d'état, pas de livraison,
+elle compte aussitôt.
+
+**Le périmètre vient de la ROUTE, jamais du corps** (`AdminBookDirectSaleController`, `defaults('scope', …)`) :
+`GET|POST /admin/book-direct-sales`, `PUT|DELETE …/{id}` (`can:books`, lignes `shared`) et
+`GET|POST /admin/book-personal-sales`, `PUT|DELETE …/{id}` (`can:admin`, lignes `personal`). Une ligne de l'autre
+périmètre répond 404. Journal : `book_direct_sale.saved` / `.deleted`.
+
+### b. Ce que le gestionnaire ne voit pas
+
+Owner : le gestionnaire ne reçoit rien et ne voit rien de ce qui est vendu seul, et son stock IGNORE ces exemplaires
+(« hidden completely » — son stock restant est donc plus haut que le vrai dès qu'une vente personnelle existe ; choix
+de l'owner, dit). Côté serveur, UN drapeau : `$seesPersonal` (= `isAdmin()`), passé à `ExpenseAnalytics` et à
+`SaleTypes`. Pour le gestionnaire : `scope` forcé à `together` (le paramètre est ignoré), aucune ligne `personal` dans
+`byType`, le stock et le premier jour de « منذ البداية » calculés sans les ventes personnelles ; `book-account` est
+toujours calculé sans elles, pour les deux comptes. Un test cherche le mot `personal` dans ses réponses.
+
+### c. « المصاريف » et « تحليل المبيعات » par type (`ExpenseAnalytics`, règle 7 de son en-tête ; `SaleTypes`)
+
+- `GET /admin/book-expenses?scope=all|together|mine` (administrateur ; défaut `all`). Un exemplaire « vendu » = livré par
+  le site, ou vendu hors du site : `deliveredCopies` et `deliveredBooksRevenue` gardent leur nom et comptent les ventes
+  du périmètre. **Les colis, les montants et Meta ne servent que les ventes ensemble** (owner : « when i sell alone i use
+  only my own capital ») : sous `mine`, seul le stock par exemplaire est imputé ; un montant global se partage au
+  prorata des exemplaires vendus ENSEMBLE. Le stock de l'administrateur compte toujours toutes les ventes, quel que
+  soit `scope`. La liste des dépenses, `spent`, `byCategory`, `byMonth`, `byPayer` ne dépendent pas de `scope`.
+- Nouveau dans la réponse : `scope`, `people[] { id, name, side }` (les comptes de la porte `books`, l'administrateur
+  d'abord), `byPayer[]`, `byType[] { type, sales, copies, revenue }`, et `expense.paidBy`.
+- `GET /admin/book-analytics` porte aussi `byType` (filtré par le livre et la période). Le reste de la page reste les
+  commandes du site, et la page le dit.
+
+### d. « من دفع » (`book_expenses.paid_by`, migration `2026_12_03_000006`)
+
+Chaque dépense dit qui l'a payée : `paidBy` à l'écriture (un compte `admin` ou `book_manager` ; absent → celui qui
+saisit à l'ajout, inchangé à la modification). Les dépenses d'avant : payées par celui qui les avait saisies. **Toutes
+les dépenses sont communes** (owner : pas de dépense « personnelle »). Le CÔTÉ d'un compte : `seller` pour un
+gestionnaire, `owner` pour tout autre — et pour un payeur dont le compte a été supprimé (`ExpenseAnalytics::side`).
+
+### e. « الحساب بيننا » — la part de chacun (`App\Domain\Books\BookAccount`, la SEULE source de la règle)
+
+`GET /admin/book-account` (`can:books`, `from` / `to` / `all`), sur ce qui est vendu ENSEMBLE dans la période :
+
+1. `cost` = le stock utilisé + les montants de la période + Meta = le **capital utilisé**, par côté : un montant à qui
+   l'a payé ; le stock utilisé d'un groupe (§6nonies b.1) aux payeurs de ce groupe, au prorata de ce que chacun en a
+   payé (owner : l'impression est un coût ET le capital de qui l'a payée) ; Meta, jour par jour, selon la règle datée
+   `book_ad_payers` (`POST /admin/book-ad-payer`, `can:admin` : à partir d'un jour, le gestionnaire paie x %). Sans
+   règle : **le gestionnaire paie tout** (owner : « the default is the manager… give us the ability to be flexible »).
+2. `profit` = valeur des livres vendus ensemble − `cost`. **≤ 0 : `shares` est `null`** — la page montre la perte et ne
+   calcule aucune part (owner).
+3. `profit` > 0 : la part du **capital** (65 %) se partage au prorata du capital de chaque côté ; la part du **travail**
+   (35 %) est répartie sur les ventes au prorata de leur valeur, chaque tranche entre le vendeur (sa part pour CETTE
+   vente) et l'écrivain (le reste). La part du vendeur : 40 % (site, vente directe), 50 % pour UNE vente de plus de 80
+   exemplaires (« بالجملة »), ou le % tapé sur la vente (« بالمفاهمة »).
+4. **L'accord est daté et modifiable** (`book_share_rules`, `POST /admin/book-share-rule`, `can:admin` ; owner : « the
+   shares could be edited later after 1000 sold copies of the book ») : `capitalPercent`, `sellerPercent`,
+   `wholesalePercent`, `wholesaleAbove` à partir d'un jour ; sans ligne, `BookShareRule::DEFAULTS` (65 / 40 / 50 / 80).
+   La part du vendeur d'une vente est celle de l'accord DU JOUR de la vente (une commande : le jour où elle a été passée,
+   à Alger). Le partage capital / travail d'une période suit l'accord de son DERNIER jour ; `ruleChangedInPeriod` signale
+   un changement dans la période (la page conseille une période par accord). Le seuil des 1000 exemplaires n'est pas
+   surveillé : l'administrateur pose la nouvelle ligne le jour venu.
+5. `collected[]` : qui tient l'argent des ventes hors du site. **Pas de solde ni de versements entre eux** (owner :
+   « shares only for now ») — l'argent des commandes du site (le transporteur) n'est pas suivi ici.
+
+**Exemple vérifié au dinar par `BookDirectSalesTest::test_la_part_de_chacun`** : valeur 327 800 دج (96 exemplaires du site,
+100 en gros, 10 en bibliothèque, 5 « بالمفاهمة » à 20 %) ; capital 88 850 (propriétaire : impression 211 × 350, design)
+et 41 200 (vendeur : emballage, transport, Meta) ; bénéfice 197 750 ; capital 128 538 → vendeur 40 721 ; travail 69 212,
+part pondérée du vendeur 43,42 % → 30 050 ; parts : 126 979 et 70 771.
+
+Les arrondis : la part du vendeur est arrondie, celle du propriétaire est le reste — les deux font le total.
+
+### f. Les pages
+
+- « البيع المباشر » `/admin/livres/ventes-directes` et « مبيعاتي الخاصة » `/admin/livres/mes-ventes` (dans
+  `AdminOnlyOutlet` ; lien sans `roles`) : UNE page, `pages/admin/books/BookDirectSales.jsx` (`scope`), sa feuille
+  `DirectSaleSheet.jsx`, sa logique `directSaleForm.js` — pensées pour le téléphone comme « المصاريف ».
+- « الحساب بيننا » `/admin/livres/compte-commun` (`BookAccount.jsx`) : les tuiles, le capital par côté, le partage, la
+  part du vendeur par manière de vendre, l'accord et la règle Meta (les deux formulaires pour l'administrateur seul).
+- « المصاريف » : « من دفع » dans la feuille, la liste (filtre) et la carte « حسب من دفع » ; « نوع البيع »
+  (الكلّ · معًا · وحدي, administrateur seul) et la carte « حسب نوع البيع » (`SaleTypes.jsx`, aussi dans
+  « تحليل المبيعات »).
+
 ## 7. Tests
+
+`apps/api/tests/Feature/BookDirectSalesTest.php` (§6decies : une vente ensemble saisie par les deux comptes, montant
+calculé, gros et part convenue, périmètre de la route ; les ventes personnelles fermées au gestionnaire — 403, 404 —
+et absentes de ses dépenses, de son stock, de son analyse et du compte ; « من دفع » ; la part de chacun au dinar ; la
+règle Meta datée et une perte ; l'accord modifié à partir d'un jour) ; `AdminAuthorizationTest` : `book-direct-sales`
+et `book-account` ouverts au gestionnaire, `book-personal-sales`, `book-ad-payer`, `book-share-rule` fermés.
 
 `apps/api/tests/Feature/BookExpensesTest.php` (§6nonies : administrateur et gestionnaire lisent / créent / modifient /
 suppriment, élève et enseignant refusés, validation, montant d'une unité calculé par le serveur, les règles du coût

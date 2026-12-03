@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   categoryChoices, categoryLabel, chooseBook, chooseCategory, chooseKind, emptyForm, expenseBody, expenseErrors,
-  filterExpenses, formFromExpense, liveTotal, todayIso, toggleHidden,
+  filterExpenses, formFromExpense, liveTotal, peopleMeFirst, todayIso, toggleHidden,
 } from './expenseForm';
 
 const TODAY = '2026-12-03';
@@ -146,5 +146,35 @@ describe('les petites aides de la page', () => {
   it('une partie repliée entre dans la liste, puis en sort', () => {
     expect(toggleHidden([], 'stock')).toEqual(['stock']);
     expect(toggleHidden(['kpi', 'stock'], 'stock')).toEqual(['kpi']);
+  });
+});
+
+describe('qui a payé (§6decies)', () => {
+  const people = [{ id: 1, name: 'المدير', side: 'owner' }, { id: 7, name: 'المسيّر', side: 'seller' }];
+
+  it('un ajout est payé par l’utilisateur connecté ; une modification garde son payeur', () => {
+    expect(emptyForm([], TODAY, 7).paidBy).toBe(7);
+    expect(emptyForm([], TODAY).paidBy).toBeNull();
+    expect(formFromExpense({ id: 2, kind: 'lump', category: 'design', amount: 10, date: TODAY, paidBy: { id: 1, name: 'المدير', side: 'owner' } }).paidBy).toBe(1);
+    expect(formFromExpense({ id: 2, kind: 'lump', category: 'design', amount: 10, date: TODAY, paidBy: null }).paidBy).toBeNull();
+  });
+
+  it('le corps porte `paidBy` quand il est connu', () => {
+    const form = { ...emptyForm([], TODAY, 7), category: 'design', amount: '500' };
+    expect(expenseBody(form)).toEqual({ date: TODAY, category: 'design', bookId: null, label: null, kind: 'lump', amount: 500, paidBy: 7 });
+    expect(expenseBody({ ...form, paidBy: null })).not.toHaveProperty('paidBy');
+  });
+
+  it('filtre par payeur, ou les dépenses sans payeur', () => {
+    const expenses = [{ id: 1, paidBy: people[0] }, { id: 2, paidBy: people[1] }, { id: 3, paidBy: null }];
+    expect(filterExpenses(expenses, { payer: '7' }).map((e) => e.id)).toEqual([2]);
+    expect(filterExpenses(expenses, { payer: 'none' }).map((e) => e.id)).toEqual([3]);
+    expect(filterExpenses(expenses, { payer: '' }).map((e) => e.id)).toEqual([1, 2, 3]);
+  });
+
+  it('met l’utilisateur connecté en tête des personnes', () => {
+    expect(peopleMeFirst(people, 7).map((p) => p.id)).toEqual([7, 1]);
+    expect(peopleMeFirst(people, 1).map((p) => p.id)).toEqual([1, 7]);
+    expect(peopleMeFirst(people, null).map((p) => p.id)).toEqual([1, 7]);
   });
 });

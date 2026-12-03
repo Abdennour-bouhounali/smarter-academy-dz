@@ -351,7 +351,7 @@ class AuthenticationFlowTest extends TestCase
     }
 
     /**
-     * The installed dashboard (admin, « مسيّر المكتبة ») keeps its session as long as it is OPENED at
+     * The installed dashboard (admin, « مسؤول المبيعات ») keeps its session as long as it is OPENED at
      * least once every 30 days — a sliding window on the token's last use (owner, 2026-11-29).
      */
     public function test_a_dashboard_token_slides_on_its_last_use(): void

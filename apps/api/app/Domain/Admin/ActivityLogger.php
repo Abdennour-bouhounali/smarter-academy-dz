@@ -259,6 +259,17 @@ class ActivityLogger
 
     public const BOOK_EXPENSE_DELETED = 'book_expense.deleted';
 
+    /** Une vente hors du site (ensemble ou personnelle) saisie, modifiée (avant → après) ou supprimée. */
+    public const BOOK_DIRECT_SALE_SAVED = 'book_direct_sale.saved';
+
+    public const BOOK_DIRECT_SALE_DELETED = 'book_direct_sale.deleted';
+
+    /** « الحساب بيننا » : qui paie les annonces Meta à partir d'un jour (ancienne part du vendeur → nouvelle). */
+    public const BOOK_AD_PAYER_CHANGED = 'book_ad_payer.changed';
+
+    /** « الحساب بيننا » : l'accord de partage à partir d'un jour (ancien → nouveau). */
+    public const BOOK_SHARE_RULE_CHANGED = 'book_share_rule.changed';
+
     /** Les gestionnaires de la librairie : jamais le mot de passe dans le journal. */
     public const BOOK_MANAGER_CREATED = 'book_manager.created';
 

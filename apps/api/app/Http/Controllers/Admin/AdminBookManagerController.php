@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
- * « مسيّرو المكتبة » — les gestionnaires de la librairie (BOOKS_STORE.md §6ter).
+ * « مسؤولو المبيعات » — les gestionnaires de la librairie (BOOKS_STORE.md §6ter).
  *
  * L'administrateur SEUL les crée : un nouveau compte `book_manager`, adresse
  * vérifiée (l'administrateur l'a saisie et remet les identifiants lui-même),

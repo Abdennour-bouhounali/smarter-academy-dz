@@ -85,6 +85,31 @@ export function ByCategory({ rows }) {
   );
 }
 
+/**
+ * « حسب من دفع » (§6decies) : une barre par payeur — l'argent de chacun est son capital. `paidBy` null (compte
+ * supprimé, dépense ancienne) → « غير محدّد ».
+ */
+export function ByPayer({ rows }) {
+  const P = E.byPayer;
+  const max = Math.max(0, ...rows.map((r) => r.amount ?? 0));
+  return (
+    <FoldCard id="byPayer" title={P.title}>
+      <div className="space-y-2.5">
+        {rows.map((r) => (
+          <BarRow
+            key={r.paidBy?.id ?? 'none'}
+            name={<><bdi className="block truncate">{r.paidBy?.name ?? P.unknown}</bdi><span className="block text-xs text-slate-500"><Num>{r.count ?? 0}</Num> {P.count}</span></>}
+            value={r.amount ?? 0}
+            max={max}
+            valueWidth="w-28"
+            text={money(r.amount)}
+          />
+        ))}
+      </div>
+    </FoldCard>
+  );
+}
+
 /** « حسب الشهر » : les dépenses saisies et, empilée dessus, la dépense Meta. Rien sous deux mois. */
 export function ByMonth({ rows }) {
   const M = E.byMonth;

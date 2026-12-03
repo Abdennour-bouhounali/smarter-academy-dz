@@ -249,8 +249,8 @@ function OrderEdit({ order, busy, onSave, problem }) {
 }
 
 /**
- * Les informations du client, corrigeables À TOUT MOMENT par l'administrateur et le « مسيّر
- * المكتبة » (owner, 2026-12-02). `variant="button"` : le bouton « تعديل » (dans la carte du
+ * Les informations du client, corrigeables À TOUT MOMENT par l'administrateur et le « مسؤول
+ * المبيعات » (owner, 2026-12-02). `variant="button"` : le bouton « تعديل » (dans la carte du
  * client d'une commande) ; sinon la carte « إتمام الطلب » d'une ligne incomplète.
  */
 export default function CustomerEditCard({ order, busy, onSave, problem, variant }) {

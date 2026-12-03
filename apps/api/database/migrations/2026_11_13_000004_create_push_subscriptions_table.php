@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Les abonnements Web Push d'un APPAREIL (navigateur) d'un compte de la librairie
- * (administrateur ou « مسيّر المكتبة ») : une notification à chaque nouvelle commande
+ * (administrateur ou « مسؤول المبيعات ») : une notification à chaque nouvelle commande
  * de livre (BOOKS_STORE.md §6quater). Un compte peut en avoir plusieurs (téléphone,
  * ordinateur) ; l'adresse `endpoint` est fournie par le service de notification du
  * navigateur et identifie l'appareil (unique, via son empreinte : un TEXT long ne

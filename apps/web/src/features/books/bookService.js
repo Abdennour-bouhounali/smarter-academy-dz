@@ -159,12 +159,26 @@ export const fetchBookAnalytics = (token, filters) => call(`/admin/book-analytic
 export const fetchBookAds = (token, filters) => call(`/admin/book-ads${query(filters)}`, get(token), 'Impossible de charger les annonces.');
 export const syncBookAds = (token) => call('/admin/book-ads/sync', send('POST', token), 'Lecture impossible.');
 export const saveBookAdsRate = (token, body) => call('/admin/book-ads/rate', send('POST', token, body), 'Enregistrement impossible.');
-// « المصاريف » : les dépenses du projet et le coût de chaque livre. `filters` : { from?, to?, all? }.
+// « المصاريف » : les dépenses du projet et le coût de chaque livre. `filters` : { from?, to?, all?, scope? }
+// (`scope` : 'all' | 'together' | 'mine' — lu pour l'administrateur seul). Un corps porte aussi `paidBy` (« من دفع »).
 // Un corps « lump » : { date, category, bookId, label, kind, amount } ; « unit » : { …, unitPrice, quantity, unitOf }
 // (le serveur calcule son montant). Après toute écriture la page relit tout : chaque chiffre en dépend.
 export const fetchBookExpenses = (token, filters) => call(`/admin/book-expenses${query(filters)}`, get(token), 'Impossible de charger les dépenses.');
 export const saveBookExpense = (token, body, id) => call(id ? `/admin/book-expenses/${id}` : '/admin/book-expenses', send(id ? 'PUT' : 'POST', token, body), 'Enregistrement impossible.');
 export const deleteBookExpense = (token, id) => call(`/admin/book-expenses/${id}`, send('DELETE', token), 'Suppression impossible.');
+// Les ventes HORS du site (BOOKS_STORE.md §6decies). `scope` choisit la PORTE : 'shared' — « البيع المباشر », vendu ensemble
+// (administrateur et gestionnaire) ; 'personal' — « مبيعاتي الخاصة », l'administrateur seul (403 pour le gestionnaire).
+// Corps : { date, bookId, quantity, unitPrice, channel, note } et, pour 'shared', { sellerPercent (null = la règle), collectedBy }.
+const salesPath = (scope) => (scope === 'personal' ? '/admin/book-personal-sales' : '/admin/book-direct-sales');
+export const fetchBookDirectSales = (token, scope, filters) => call(`${salesPath(scope)}${query(filters)}`, get(token), 'Impossible de charger les ventes.');
+export const saveBookDirectSale = (token, scope, body, id) => call(id ? `${salesPath(scope)}/${id}` : salesPath(scope), send(id ? 'PUT' : 'POST', token, body), 'Enregistrement impossible.');
+export const deleteBookDirectSale = (token, scope, id) => call(`${salesPath(scope)}/${id}`, send('DELETE', token), 'Suppression impossible.');
+// « الحساب بيننا » : la part de chacun dans ce qui est vendu ensemble. `filters` : { from?, to?, all? }.
+// La règle de qui paie les annonces Meta (administrateur seul) : { effectiveFrom, sellerPercent }.
+export const fetchBookAccount = (token, filters) => call(`/admin/book-account${query(filters)}`, get(token), 'Impossible de charger le compte.');
+export const saveBookAdPayer = (token, body) => call('/admin/book-ad-payer', send('POST', token, body), 'Enregistrement impossible.');
+// L'accord de partage à partir d'un jour (administrateur seul) : { effectiveFrom, capitalPercent, sellerPercent, wholesalePercent, wholesaleAbove }.
+export const saveBookShareRule = (token, body) => call('/admin/book-share-rule', send('POST', token, body), 'Enregistrement impossible.');
 export const fetchBookOrder = (token, id) => call(`/admin/book-orders/${id}`, get(token), 'Commande introuvable.');
 export const updateBookOrder = (token, id, body) => call(`/admin/book-orders/${id}`, send('PATCH', token, body), 'Mise à jour impossible.');
 // `patch` : { callStatus } et/ou { deliveryStatus } (null = pas encore expédiée) — libres, sans transition imposée.
@@ -193,7 +207,7 @@ export const markDeliveryFeesSeen = (token) => call('/admin/book-delivery-fees/s
 export const fetchBookAlerts = (token) => call('/admin/book-alerts', get(token), 'Impossible de charger les nouveautés.');
 export const markBookAlertsSeen = (token, topic) => call('/admin/book-alerts/seen', send('POST', token, { topic }), 'Impossible d’enregistrer la visite.');
 export const fetchBookMessages = (token, filters) => call(`/admin/book-messages${query(filters)}`, get(token), 'Impossible de charger les messages.');
-// « مسيّرو المكتبة » : l'administrateur seul (BOOKS_STORE.md §6ter).
+// « مسؤولو المبيعات » : l'administrateur seul (BOOKS_STORE.md §6ter).
 export const fetchBookManagers = (token) => call('/admin/book-managers', get(token), 'Impossible de charger les gestionnaires.');
 export const createBookManager = (token, body) => call('/admin/book-managers', send('POST', token, body), 'Création impossible.');
 export const setBookManagerStatus = (token, id, status) => call(`/admin/book-managers/${id}/status`, send('PATCH', token, { status }), 'Changement impossible.');

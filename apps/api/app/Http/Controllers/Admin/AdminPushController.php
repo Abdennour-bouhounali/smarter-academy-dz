@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * Notifications du tableau de bord sur l'appareil du compte connecté (porte `books` :
- * administrateur ou « مسيّر المكتبة », BOOKS_STORE.md §6quater). Chaque compte ne voit et
+ * administrateur ou « مسؤول المبيعات », BOOKS_STORE.md §6quater). Chaque compte ne voit et
  * ne gère QUE ses propres appareils, et ne choisit que parmi les sujets de son rôle.
  */
 class AdminPushController extends Controller

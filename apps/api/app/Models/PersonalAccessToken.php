@@ -25,7 +25,7 @@ class PersonalAccessToken extends SanctumPersonalAccessToken
 
     /**
      * La session du tableau de bord (owner, 2026-11-29 : « il ne se déconnecte jamais, sauf après
-     * un mois sans ouvrir l'application ») : pour un administrateur ou un « مسيّر المكتبة », le jeton
+     * un mois sans ouvrir l'application ») : pour un administrateur ou un « مسؤول المبيعات », le jeton
      * vit tant qu'il SERT au moins une fois tous les 30 jours — compté depuis sa dernière utilisation
      * (`last_used_at`, sur le serveur), pas depuis sa création. Les autres comptes (élèves,
      * enseignants, parents) gardent la règle de Sanctum : 30 jours après la création.

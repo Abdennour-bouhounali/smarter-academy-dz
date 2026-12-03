@@ -7,7 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
-/** « مسيّرو المكتبة » : l'administrateur les crée, les suspend, réédite leur mot de passe. */
+/** « مسؤولو المبيعات » : l'administrateur les crée, les suspend, réédite leur mot de passe. */
 class BookManagerTest extends TestCase
 {
     use RefreshDatabase;

@@ -18,7 +18,7 @@ use Throwable;
  * Les notifications du tableau de bord sur le téléphone (Web Push) — BOOKS_STORE.md §6quater.
  *
  * Un événement = un SUJET (`TOPICS`) avec son public : l'administrateur reçoit tout ; le
- * « مسيّر المكتبة » ne reçoit que la librairie. Chaque appareil choisit ses sujets
+ * « مسؤول المبيعات » ne reçoit que la librairie. Chaque appareil choisit ses sujets
  * (`push_subscriptions.topics`, NULL = tous ceux de son rôle).
  *
  * Écran verrouillé : ce qui s'est passé, une catégorie, un compte, un montant — JAMAIS le nom,

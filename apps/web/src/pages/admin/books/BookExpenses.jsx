@@ -10,7 +10,8 @@ import { useDocumentMeta } from '../../../hooks/useDocumentMeta';
 import { deleteBookExpense, fetchBookExpenses } from '../../../features/books/bookService';
 import { S, formatDa } from '../../../features/books/strings';
 import { PeriodFilter, Tile, usePeriod } from './analysisUi';
-import { BookCosts, ByCategory, ByMonth, StockList } from './expenseFigures';
+import { BookCosts, ByCategory, ByMonth, ByPayer, StockList } from './expenseFigures';
+import { SaleTypesCard, ScopeFilter } from './SaleTypes';
 import ExpenseList from './ExpenseList';
 import FoldCard from './FoldCard';
 import ExpenseSheet from './ExpenseSheet';
@@ -21,22 +22,26 @@ const signed = (n) => <span className={n < 0 ? 'text-rose-700' : n > 0 ? 'text-e
 
 /**
  * « المصاريف » (`/admin/livres/depenses`) : les dépenses du projet du livre — impression, emballage, design… —
- * saisies par l'administrateur ou le « مسيّر المكتبة », souvent DEBOUT À L'IMPRIMERIE : la page est pensée pour
+ * saisies par l'administrateur ou le « مسؤول المبيعات », souvent DEBOUT À L'IMPRIMERIE : la page est pensée pour
  * un téléphone de 390 px d'abord (l'action « إضافة مصروف » aussi en barre fixe sous le pouce, la saisie dans une
  * feuille plein écran), puis élargie jusqu'au portable. Les chiffres (coût de chaque livre, stock, Meta lue
  * automatiquement) sont calculés par le serveur ; après chaque écriture la page relit tout.
+ * L'administrateur choisit aussi le TYPE de vente compté (§6decies : « الكلّ · معًا · وحدي ») ; le gestionnaire ne
+ * voit que « معًا » (le serveur l'impose), donc pas de choix pour lui.
  */
 export default function AdminBookExpenses() {
   useDocumentMeta(E.title);
-  const { token } = useContext(AuthContext);
+  const { token, user } = useContext(AuthContext);
+  const isAdmin = user?.role === 'admin';
   const period = usePeriod('all');
+  const [scope, setScope] = useState('all');
   // `null` fermé ; `{ expense: null }` un ajout ; `{ expense }` une modification.
   const [sheet, setSheet] = useState(null);
   const [removing, setRemoving] = useState(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
 
-  const key = JSON.stringify(period.query);
+  const key = JSON.stringify(isAdmin ? { ...period.query, scope } : period.query);
   const loader = useCallback((t) => fetchBookExpenses(t, JSON.parse(key)), [key]);
   const { data, loading, error, reload } = useAdminResource(loader, [loader]);
 
@@ -62,13 +67,16 @@ export default function AdminBookExpenses() {
   const s = data?.summary;
   const ads = data?.ads;
   const books = data?.books ?? [];
+  const people = data?.people ?? [];
   const addButton = (extra = '') => <button type="button" onClick={openAdd} className={`${btnPrimary} ${extra}`}><Plus size={16} />{E.add}</button>;
 
   return (
     <AdminPage eyebrow={S.admin.eyebrow} title={E.title} subtitle={E.subtitle} actions={addButton('hidden min-h-11 md:inline-flex')}>
       {/* La place de la barre fixe du téléphone : elle ne cache jamais la dernière ligne. */}
       <div className="pb-24 md:pb-0">
-        <PeriodFilter period={period} shown={data} idPrefix="exp" />
+        <PeriodFilter period={period} shown={data} idPrefix="exp">
+          {isAdmin && <ScopeFilter value={scope} onChange={setScope} />}
+        </PeriodFilter>
 
         {loading && !data && <LoadingState rows={6} />}
         {error && <ErrorState message={error} onRetry={reload} />}
@@ -77,6 +85,12 @@ export default function AdminBookExpenses() {
           <div className={`space-y-6 md:space-y-8 ${loading ? 'opacity-60' : ''}`}>
             {/* Ce que veulent dire les chiffres, en deux mots — et la dépense Meta à ne pas saisir. */}
             <div className="space-y-2">
+              {data.scope === 'mine' && (
+                <p className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 font-inter text-sm text-blue-800">
+                  <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <span>{E.notes.mine}</span>
+                </p>
+              )}
               {ads?.configured && !ads.hasRate && (
                 <p className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 font-inter text-sm text-amber-800">
                   <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -89,6 +103,7 @@ export default function AdminBookExpenses() {
                   <div className="space-y-1">
                     <p>{E.notes.kinds}</p>
                     <p>{E.notes.shared}</p>
+                    <p>{E.notes.direct}</p>
                     <p className="font-semibold text-slate-700">{E.notes.ads}</p>
                   </div>
                 </div>
@@ -109,6 +124,8 @@ export default function AdminBookExpenses() {
             </div>
             </FoldCard>
 
+            {(data.byType ?? []).length > 0 && <SaleTypesCard rows={data.byType} scope={data.scope ?? scope} fold />}
+
             {(data.perBook ?? []).length > 0 && <BookCosts books={data.perBook} />}
 
             {((data.byCategory ?? []).length > 0 || (data.byMonth ?? []).length >= 2) && (
@@ -118,11 +135,14 @@ export default function AdminBookExpenses() {
               </div>
             )}
 
+            {(data.byPayer ?? []).length > 0 && <ByPayer rows={data.byPayer} />}
+
             {(data.stock ?? []).length > 0 && <StockList rows={data.stock} />}
 
             <ExpenseList
               expenses={data.expenses ?? []}
               books={books}
+              people={people}
               onAdd={openAdd}
               onEdit={(expense) => setSheet({ expense })}
               onRemove={(expense) => {
@@ -148,6 +168,7 @@ export default function AdminBookExpenses() {
           expense={sheet.expense}
           books={books}
           categories={data?.categories ?? []}
+          people={people}
           onClose={() => setSheet(null)}
           onSaved={saved}
         />

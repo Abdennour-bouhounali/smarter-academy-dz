@@ -158,8 +158,11 @@ describe('la porte du panneau d’administration', () => {
     const sections = adminNavSectionsFor('book_manager');
     expect(sections.map((s) => s.labelKey)).toEqual(['nav.books', 'nav.account']);
     const paths = sections.flatMap((s) => s.links.map((l) => l.path));
-    expect(paths).toEqual(['/admin/livres/commandes', '/admin/livres/terminees', '/admin/livres/incompletes', '/admin/livres', '/admin/livres/analyse', '/admin/livres/publicites', '/admin/livres/depenses', '/admin/livres/tarifs', '/admin/livres/messages', '/admin/compte', '/admin/compte/securite']);
-    // L'administrateur, lui, voit tout — y compris « مسيّرو المكتبة ».
+    expect(paths).toEqual(['/admin/livres/commandes', '/admin/livres/terminees', '/admin/livres/incompletes', '/admin/livres', '/admin/livres/ventes-directes', '/admin/livres/analyse', '/admin/livres/publicites', '/admin/livres/depenses', '/admin/livres/compte-commun', '/admin/livres/tarifs', '/admin/livres/messages', '/admin/compte', '/admin/compte/securite']);
+    // « مبيعاتي الخاصة » (ce que l'administrateur vend seul, BOOKS_STORE.md §6decies) n'est JAMAIS dans son menu.
+    expect(paths).not.toContain('/admin/livres/mes-ventes');
+    expect(adminNavSectionsFor('admin').flatMap((s) => s.links.map((l) => l.path))).toContain('/admin/livres/mes-ventes');
+    // L'administrateur, lui, voit tout — y compris « مسؤولو المبيعات ».
     expect(adminNavSectionsFor('admin').flatMap((s) => s.links)).toHaveLength(adminNavLinks.length);
     expect(adminNavSectionsFor('student')).toEqual([]);
   });
