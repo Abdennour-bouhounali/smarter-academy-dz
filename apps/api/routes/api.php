@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\AdminBookAlertsController;
 use App\Http\Controllers\Admin\AdminBookAnalyticsController;
 use App\Http\Controllers\Admin\AdminBookCarrierController;
 use App\Http\Controllers\Admin\AdminBookController;
+use App\Http\Controllers\Admin\AdminBookExpenseController;
 use App\Http\Controllers\Admin\AdminBookManagerController;
 use App\Http\Controllers\Admin\AdminBookMessageController;
 use App\Http\Controllers\Admin\AdminBookOrderController;
@@ -755,6 +756,11 @@ Route::prefix('v1')->group(function () {
         Route::get('/book-ads', [AdminBookAdsController::class, 'show']);
         Route::post('/book-ads/sync', [AdminBookAdsController::class, 'sync']);
         Route::post('/book-ads/rate', [AdminBookAdsController::class, 'rate']);
+        // « المصاريف » : les dépenses du projet des livres et le coût de chaque livre (ExpenseAnalytics).
+        Route::get('/book-expenses', [AdminBookExpenseController::class, 'index']);
+        Route::post('/book-expenses', [AdminBookExpenseController::class, 'store']);
+        Route::put('/book-expenses/{id}', [AdminBookExpenseController::class, 'update'])->whereNumber('id');
+        Route::delete('/book-expenses/{id}', [AdminBookExpenseController::class, 'destroy'])->whereNumber('id');
         // « منذ آخر زيارة » : ce qui est arrivé depuis que ce compte a regardé (BOOKS_STORE.md §6quater).
         Route::get('/book-alerts', [AdminBookAlertsController::class, 'show']);
         Route::post('/book-alerts/seen', [AdminBookAlertsController::class, 'seen']);

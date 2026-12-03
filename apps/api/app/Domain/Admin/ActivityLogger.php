@@ -254,6 +254,11 @@ class ActivityLogger
     /** Le message WhatsApp envoyé à la main au client : ancien état → nouveau. */
     public const BOOK_ORDER_WHATSAPP = 'book_order.whatsapp';
 
+    /** « المصاريف » : une dépense du projet des livres saisie, modifiée (avant → après) ou supprimée. */
+    public const BOOK_EXPENSE_SAVED = 'book_expense.saved';
+
+    public const BOOK_EXPENSE_DELETED = 'book_expense.deleted';
+
     /** Les gestionnaires de la librairie : jamais le mot de passe dans le journal. */
     public const BOOK_MANAGER_CREATED = 'book_manager.created';
 

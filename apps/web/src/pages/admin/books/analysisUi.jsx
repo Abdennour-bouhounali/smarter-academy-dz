@@ -4,8 +4,8 @@ import { AdminSection, Num, btnPrimary, btnSecondary, input, label } from '../ad
 import { S } from '../../../features/books/strings';
 
 /**
- * Les pièces communes des pages de chiffres de la librairie — « تحليل المبيعات » (§6quinquies) et
- * « الإعلانات » (§6sexies) : la période, les conclusions, la tuile, la barre HTML, les tableaux, les
+ * Les pièces communes des pages de chiffres de la librairie — « تحليل المبيعات » (§6quinquies),
+ * « الإعلانات » (§6sexies) et « المصاريف » : la période, les conclusions, la tuile, la barre HTML, les tableaux, les
  * réglages des graphiques. Une page de chiffres de plus les prend ici au lieu de les recopier.
  */
 
@@ -80,10 +80,11 @@ export function InsightList({ title, none, insights, extra }) {
 
 /**
  * La période choisie : 7 / 30 / 90 jours (jusqu'à aujourd'hui), « منذ البداية », ou deux dates.
- * `query` est ce que l'API attend : `{ from, to }` ou `{ all: 1 }`.
+ * `query` est ce que l'API attend : `{ from, to }` ou `{ all: 1 }`. `initial` : le préréglage du début
+ * (« 30 » par défaut ; « المصاريف » s'ouvre sur « منذ البداية » : `usePeriod('all')`).
  */
-export function usePeriod() {
-  const [range, setRange] = useState({ preset: '30', from: daysAgo(29), to: daysAgo(0) });
+export function usePeriod(initial = '30') {
+  const [range, setRange] = useState(() => ({ preset: initial, from: daysAgo(29), to: daysAgo(0) }));
   const choose = (value) => () => setRange(value === 'all'
     ? { ...range, preset: 'all' }
     : { preset: value, from: daysAgo(Number(value) - 1), to: daysAgo(0) });

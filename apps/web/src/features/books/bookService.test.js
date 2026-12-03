@@ -103,3 +103,35 @@ describe('le garde-fou du prix', () => {
     expect(deliveryFeeChange(caught)).toBeNull();
   });
 });
+
+describe('« المصاريف » : les dépenses du projet', () => {
+  const auth = { Authorization: 'Bearer tok' };
+
+  it('lit la période demandée, ou « منذ البداية »', async () => {
+    answer({ '/admin/book-expenses?from=2026-11-01&to=2026-11-30': ok({ expenses: [] }), '/admin/book-expenses?all=1': ok({ expenses: [1] }) });
+    expect(await service.fetchBookExpenses('tok', { from: '2026-11-01', to: '2026-11-30' })).toEqual({ expenses: [] });
+    expect(await service.fetchBookExpenses('tok', { all: 1 })).toEqual({ expenses: [1] });
+    expect(apiRequest.mock.calls[0][1]).toEqual({ headers: auth });
+  });
+
+  it('ajoute (POST) sans identifiant, corrige (PUT) avec, supprime (DELETE)', async () => {
+    answer({
+      '/admin/book-expenses': { ok: true, status: 201, data: { expense: { id: 7 } } },
+      '/admin/book-expenses/7': { ok: true, status: 204, data: null },
+    });
+    const body = { date: '2026-12-01', category: 'printing', bookId: 1, label: null, kind: 'unit', unitPrice: 350, quantity: 500, unitOf: 'copy' };
+    expect(await service.saveBookExpense('tok', body)).toEqual({ expense: { id: 7 } });
+    await service.saveBookExpense('tok', body, 7);
+    await service.deleteBookExpense('tok', 7);
+    const [post, put, del] = apiRequest.mock.calls;
+    expect([post[0], post[1].method, JSON.parse(post[1].body)]).toEqual(['/admin/book-expenses', 'POST', body]);
+    expect([put[0], put[1].method]).toEqual(['/admin/book-expenses/7', 'PUT']);
+    expect([del[0], del[1].method, del[1].body]).toEqual(['/admin/book-expenses/7', 'DELETE', undefined]);
+  });
+
+  it('un refus (422) remonte avec le message du serveur', async () => {
+    answer({ '/admin/book-expenses': { ok: false, status: 422, data: { message: 'التاريخ لا يتجاوز اليوم.' } } });
+    const caught = await service.saveBookExpense('tok', {}).catch((e) => e);
+    expect(caught.message).toBe('التاريخ لا يتجاوز اليوم.');
+  });
+});

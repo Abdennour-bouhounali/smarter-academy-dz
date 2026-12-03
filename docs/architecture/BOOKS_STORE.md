@@ -421,7 +421,7 @@ libres ; un colis refusé sur une ligne incomplète à qui il manque nom, wilaya
 `DELETE` ; le colis chez le transporteur : `GET|POST|DELETE …/{id}/carrier`, `POST …/{id}/carrier/ready`,
 `POST …/{id}/carrier/sync`, `POST book-orders/carrier/sync` — §2septies), `book-order-payments/{id}` (DELETE ; 422 pour la ligne automatique, §2quinquies), `book-messages` (liste, PATCH
 état/note), le message WhatsApp au client (`book-whatsapp-message`, `PATCH book-orders/{id}/whatsapp`, filtre
-`whatsappStatus` — §6octies). Gestes journalisés (`ActivityLogger::BOOK_*`). Les formes JSON
+`whatsappStatus` — §6octies), les dépenses (`book-expenses` — §6nonies). Gestes journalisés (`ActivityLogger::BOOK_*`). Les formes JSON
 sont dans `Domain/Books/BookPresenter.php` (camelCase).
 Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gestionnaires eux-mêmes
 (`/admin/book-managers`, §6ter) restent `can:admin`.
@@ -803,7 +803,7 @@ Il vend les livres et ne fait RIEN d'autre sur la plateforme.
   API `can:admin` : `GET|POST /admin/book-managers`, `PATCH …/{id}/status` (`active|suspended`),
   `POST …/{id}/password` (`AdminBookManagerController`). Journal : `book_manager.*`, jamais le mot de passe.
 - **Ce qu'il ouvre : la porte `books`** (`Gate::define('books')` = admin ou book_manager) —
-  `books`, `book-orders`, `book-order-payments`, `book-messages` et son propre compte
+  `books`, `book-orders`, `book-order-payments`, `book-messages`, `book-expenses` (§6nonies) et son propre compte
   `/admin/account*`. Toute autre route `/admin/*` lui répond 403 (`AdminAuthorizationTest`
   balaie toutes les routes).
 - **Frontend :** il se connecte par la page de connexion normale et atterrit sur
@@ -963,8 +963,8 @@ Owner : « add a new page in the book selling space that give us the analysis: p
   `buildInsights`, sa phrase dans `strings.js › admin.analysis.insights`, un cas dans le test.
 - **Limites connues** : cette page ne lit pas la dépense publicitaire (elle est sur « الإعلانات », §6sexies, vers
   laquelle le tableau des prix renvoie) — une comparaison de prix ne vaut que si l'annonce était comparable sur les
-  deux périodes (la page le dit) ; aucun coût (impression, retours) n'est
-  saisi, donc aucune marge n'est calculée. Regardé à 1366 × 768 et à 390 × 800 avec une API simulée (données
+  deux périodes (la page le dit) ; les coûts (impression, retours) et la
+  marge sont sur « المصاريف » (§6nonies), pas ici. Regardé à 1366 × 768 et à 390 × 800 avec une API simulée (données
   synthétiques) ; **pas regardé avec les vraies commandes**.
 
 ## 6sexies. « الإعلانات » — la dépense Meta à côté des commandes (2026-12-02)
@@ -1156,8 +1156,8 @@ glisser. Relu de la même façon après §f et §g (≈, cinq sources, choix d'u
 tableau des annonces tient dans sa carte. L'estimation n'a été essayée que sur des données fabriquées.
 
 **Limites connues** : les commandes d'avant cette fonction n'ont pas de source (`unknown`) ; une annonce sans les
-« URL parameters » ne donne que `meta` ; le jour de Meta est celui du fuseau du compte ; aucun coût de fabrication
-ni de retour n'est saisi, donc aucune marge ; la Conversions API (l'achat renvoyé par le serveur) n'est PAS
+« URL parameters » ne donne que `meta` ; le jour de Meta est celui du fuseau du compte ; les coûts de fabrication
+et la marge sont sur « المصاريف » (§6nonies), pas ici ; la Conversions API (l'achat renvoyé par le serveur) n'est PAS
 construite ; Meta ne sait ni les annulations ni les retours — ses « achats » sont des commandes acceptées.
 
 ## 6septies. Les étapes d'une visite, comptées par notre site (2026-12-02)
@@ -1217,7 +1217,109 @@ n'envoie RIEN** : il ouvre WhatsApp sur le numéro du client, message déjà éc
 - **Limite connue** : « sent » veut dire « WhatsApp a été ouvert sur ce numéro », pas « le message est parti » — le site
   ne peut pas le savoir. Quelqu'un qui ferme WhatsApp sans envoyer remet l'état à « Non envoyé » à la main.
 
+## 6nonies. « المصاريف » — les dépenses du projet et le coût de chaque livre (2026-12-03)
+
+Owner : « a page where to track all the expenses of the book project: ads, printing, packaging… I do not know the
+future expenses, they will be added by the admin or the library manager — add, see all of them with stats, organised
+so that the cost of each book is easy to calculate: some expenses are global, others per book, like printing (date,
+unit price, quantity) ». Puis : « mobile first, specially the add / edit », « if one book exists choose it directly »,
+« make all the parts on top of the table hidable — default shown ».
+
+### a. Une dépense — table `book_expenses` (migration `2026_12_03_000004`, modèle `BookExpense`)
+
+`spent_on` (jour), `category` (60 car.), `book_id` (`NULL` = « كل الكتب », une dépense globale), `label` (note
+facultative), `kind`, `unit_of`, `unit_price` (2 décimales), `quantity`, `amount` (دج entiers), `created_by`.
+
+| `kind` | Exemple | Ce qui entre dans le coût |
+|---|---|---|
+| `unit` — « سعر الوحدة × الكمية » : du STOCK. `unit_of` dit ce qu'UNE unité sert : `copy` (un exemplaire) ou `parcel` (un colis). Le SERVEUR calcule `amount` = prix × quantité | impression : 500 × 350 دج (`copy`) ; enveloppes : 1000 × 20 دج (`parcel`) | seulement les unités qui ont servi : exemplaires livrés, colis partis. Le reste est du stock |
+| `lump` — « مبلغ إجمالي » | un graphiste, un outil, la facture de retours du transporteur | en entier, dans la période où il a été payé |
+
+**Les catégories sont ouvertes** : sept clés proposées (`printing`, `packaging`, `ads`, `delivery`, `design`, `tools`,
+`other` — `BookExpense::CATEGORIES`, traduites par la page), et tout autre texte tapé devient une catégorie, reproposée
+ensuite. `meta_ads` est réservée (refusée à la saisie).
+
+### b. Les règles du coût — UNE source : `App\Domain\Books\ExpenseAnalytics` (la page ne recalcule rien)
+
+Les commandes sont les `kind=order` passées dans la période (jours algériens, comme §6quinquies) ; « livré » =
+l'issue `delivered` ; un colis « parti » = `delivery_status` non `NULL`.
+
+1. **Stock.** Les dépenses `unit` datées jusqu'à `to` (TOUTES, pas seulement celles de la période : un tirage d'avant
+   sert ces ventes) forment des groupes (livre, catégorie, `unit_of`) ; prix moyen = Σ montants ÷ Σ quantités. Un
+   livre est chargé du prix moyen × ses exemplaires livrés (`copy`) ou × ses colis partis (`parcel`) — avec SON
+   groupe s'il existe, sinon le groupe global de la même (catégorie, `unit_of`) ; jamais les deux.
+2. **Montant.** Un `lump` de la période est compté entier : à son livre (`direct`), ou, global, partagé entre les
+   livres au prorata de leurs exemplaires livrés (`shared`). Aucun exemplaire livré : il ne va à aucun livre mais
+   reste dans `summary.cost`.
+3. **La dépense Meta** de la période, en دج (chaque jour à SON taux, `AdsAnalytics::dzd`, §6sexies b), est un montant
+   global lu AUTOMATIQUEMENT (`meta_ads`, base `ads`) : jamais une ligne de `book_expenses`, et la page dit de ne pas
+   la saisir. Sans taux de change, elle n'est pas comptée (la page le dit et renvoie à « الإعلانات »).
+4. **Par livre** : `cost` = Σ lignes ; `costPerCopy` = ÷ exemplaires LIVRÉS ; `marginPerCopy` = prix de vente moyen −
+   coût ; `profit` = valeur des livres livrés (sans livraison) − coût ; `missingCopyCost` quand des exemplaires sont
+   livrés sans qu'aucun groupe `copy` s'applique (l'impression n'a jamais été saisie).
+5. **Résumé** : `spent` = l'argent sorti (les achats de stock EN ENTIER) ; `totalSpent` = + Meta ; `cost` = stock
+   utilisé + montants + Meta ; `stockValue` = Σ max(0, restant) × prix moyen.
+6. **`stock`** (sur toutes les commandes jusqu'à `to`) : acheté, utilisé, en route (exemplaires des colis `shipped` /
+   `in_transit`), restant = acheté − utilisé − en route. Un restant NÉGATIF est gardé tel quel : un achat n'a pas
+   été saisi (la page le signale en ambre).
+
+Choix dits à l'owner : l'emballage d'un colis RETOURNÉ est compté (il a servi), le livre non (il revient au stock —
+un livre revenu abîmé n'est pas traité) ; le frais de livraison payé par le client n'est ni un revenu ni un coût, seul
+ce que le transporteur facture se saisit.
+
+### c. API (`can:books`, `AdminBookExpenseController`)
+
+- `GET /admin/book-expenses` — `from?` / `to?` / `all?` (`SalesAnalytics::period`, 3660 jours au plus ; `all` part de la
+  première dépense, commande ou dépense Meta). Répond `from`, `to`, `days`, `books[]`, `categories[]`, `expenses[]`
+  (celles de la période, la plus récente d'abord), `ads { configured, hasRate, spend, currency, spendDzd }`,
+  `summary`, `byCategory[]` (avec la ligne `meta_ads`, `auto: true`), `byMonth[] { month, amount, ads }`,
+  `perBook[] { …, lines[] { category, basis: copy|parcel|direct|shared|ads, amount }, cost, costPerCopy,
+  marginPerCopy, profit, missingCopyCost }`, `stock[]`.
+- `POST /admin/book-expenses` (201), `PUT …/{id}`, `DELETE …/{id}` (204) : `date` (pas après aujourd'hui), `category`,
+  `bookId?`, `label?`, `kind`, puis `amount` (`lump`) ou `unitPrice` + `quantity` + `unitOf` (`unit`). Journal
+  `ActivityLogger::BOOK_EXPENSE_SAVED` / `BOOK_EXPENSE_DELETED`. L'administrateur ET le gestionnaire écrivent,
+  modifient et suppriment.
+
+### d. La page `/admin/livres/depenses` (`pages/admin/books/BookExpenses.jsx`, lien « المصاريف »)
+
+**Pensée pour le TÉLÉPHONE d'abord** (390 px), puis élargie : le gestionnaire saisit debout à l'imprimerie.
+
+- **La saisie** (`ExpenseSheet.jsx`, `Modal sheet` : plein écran au téléphone, pied fixe « حفظ ») : une colonne — le
+  genre en deux grands boutons, la catégorie en puces (+ « فئة جديدة… »), le livre en puces, prix et quantité aux
+  claviers numériques avec le total EN DIRECT (« 500 × 350 = … دج »), la date (aujourd'hui), la note. Champs de 16 px
+  et 48 px de haut au téléphone. Présélections d'un AJOUT, tant que l'utilisateur n'a pas choisi lui-même :
+  « الطباعة » → unité par exemplaire, « التغليف » → unité par colis, autre → montant ; **le livre est le SEUL livre
+  quand il n'y en a qu'un**, sinon « كل الكتب ». Chiffres arabes et virgule décimale acceptés. La logique (pure,
+  testée) est dans `expenseForm.js`.
+- **« إضافة مصروف »** : au téléphone une barre fixe en bas de l'écran (le bouton d'en-tête n'y est pas répété).
+- **Au-dessus de la liste, des cartes REPLIABLES** (`FoldCard.jsx` : ouvertes par défaut, un appui sur le titre
+  replie, choix gardé sur l'appareil — `localStorage` `sa.books.expensesHidden`) : « كيف تُحسب الأرقام », « الأرقام
+  الرئيسية » (4 tuiles), « تكلفة كل كتاب » (une carte par livre, ses lignes), « حسب الفئة », « حسب الشهر » (à partir de
+  deux mois), « المخزون ».
+- **La liste « سجلّ المصاريف »** : des CARTES au téléphone, un tableau de six colonnes dès `md` (la note sous le livre,
+  l'auteur sous la date : à 1366 px il tient dans sa carte, boutons compris) ; filtres par catégorie et par livre
+  (ce dernier dès deux livres) ; suppression confirmée.
+- La période commence sur « منذ البداية » (`usePeriod('all')` — l'argument est facultatif, les deux autres pages
+  gardent 30 jours).
+
+**Regardé** (2026-12-03) à 390 × 800 et à 1366 × 768 : ajout (quatre genres de saisie), modification et suppression
+PAR LE FORMULAIRE contre la vraie API locale ; les chiffres (coût par livre, mois, stock, restant négatif) avec une
+réponse SIMULÉE, la base locale n'ayant aucun colis livré. **Pas regardé** : sur un vrai téléphone (clavier d'iOS),
+ni avec les vraies commandes et la vraie dépense Meta.
+
+**Limites connues** : `costPerCopy` est par exemplaire livré À CE JOUR — il baisse quand les colis en route arrivent ;
+une dépense globale est partagée par exemplaires livrés, pas par chiffre d'affaires ; pas de pièce jointe (facture) ;
+les montants s'écrivent avec la virgule des milliers de `formatDa`, comme toute la librairie.
+
 ## 7. Tests
+
+`apps/api/tests/Feature/BookExpensesTest.php` (§6nonies : administrateur et gestionnaire lisent / créent / modifient /
+suppriment, élève et enseignant refusés, validation, montant d'une unité calculé par le serveur, les règles du coût
+sur de petits nombres — tirage, emballage global, montant direct et partagé entre deux livres, Meta avec taux, groupe
+du livre devant le global, stock restant, période qui exclut un vieux montant mais garde le prix d'un vieux tirage) ;
+`AdminAuthorizationTest` : `book-expenses` dans les routes de la librairie ; côté web
+`pages/admin/books/expenseForm.test.js` (présélections, seul livre, validation, total en direct, corps envoyé,
+filtres, repli) et `features/books/bookService.test.js`.
 
 `apps/api/tests/Feature/BookWhatsappTest.php` (§6octies : texte par défaut puis enregistré, administrateur et
 gestionnaire admis, élève et anonyme refusés, texte vide refusé, les trois états, date d'envoi, événement, filtre) ;

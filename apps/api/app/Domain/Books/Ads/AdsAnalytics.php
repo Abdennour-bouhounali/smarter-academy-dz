@@ -54,8 +54,7 @@ class AdsAnalytics
         $drafts = $rows->where('kind', BookOrder::KIND_INCOMPLETE)->values();
         $insights = MetaAdInsight::query()->whereBetween('date', [$fromDay, $toDay])->orderBy('date')->orderBy('id')->get();
         $rates = self::rates();
-        // La dépense d'une ligne en دج, au taux de SON jour ; null tant qu'aucun taux n'existe.
-        $dzd = $rates->isEmpty() ? null : fn (MetaAdInsight $i) => $i->spend * self::rateOn($rates, $i->date->toDateString());
+        $dzd = self::dzd($rates);
 
         $state = MetaAdState::current();
         $before = $orders->filter(fn (BookOrder $o) => self::beforeTracking($o))->values();
@@ -182,6 +181,17 @@ class AdsAnalytics
         }
 
         return $out;
+    }
+
+    /**
+     * La dépense d'une ligne Meta en دج (flottant, arrondi par l'appelant), au taux de SON jour ;
+     * null tant qu'aucun taux n'existe. Lue aussi par `ExpenseAnalytics` (« المصاريف »).
+     */
+    public static function dzd(?Collection $rates = null): ?\Closure
+    {
+        $rates ??= self::rates();
+
+        return $rates->isEmpty() ? null : fn (MetaAdInsight $i) => $i->spend * self::rateOn($rates, $i->date->toDateString());
     }
 
     /** L'historique des taux, du plus ancien au plus récent (l'ordre de rateOn). */
