@@ -37,7 +37,7 @@ export default function DirectSaleSheet({ scope, sale, books, channels, people, 
   const shared = scope === 'shared';
   // L'argent est chez l'utilisateur connecté par défaut — s'il fait partie des personnes de la vente.
   const me = people.some((p) => p.id === user?.id) ? user.id : null;
-  const [form, setForm] = useState(() => (sale ? formFromSale(sale) : emptyForm(books, me)));
+  const [form, setForm] = useState(() => (sale ? formFromSale(sale, me) : emptyForm(books, me)));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
   const today = todayIso();
@@ -78,11 +78,23 @@ export default function DirectSaleSheet({ scope, sale, books, channels, people, 
       )}
     >
       <div className="space-y-5">
+        {/* 0. L'état : une commande d'abord (le défaut), vendue quand l'argent est reçu. */}
+        <Group title={F.status}>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label={F.status}>
+            {['pending', 'sold'].map((status) => (
+              <button key={status} type="button" aria-pressed={form.status === status} onClick={() => setForm((f) => ({ ...f, status }))} className={segment(form.status === status)}>
+                <span className="text-sm font-bold">{F.statuses[status]}</span>
+                <span className="mt-0.5 text-xs opacity-80">{F.statusHints[status]}</span>
+              </button>
+            ))}
+          </div>
+        </Group>
+
         {/* 1. Le livre. */}
         <Group title={F.book}>
           <div className="flex flex-wrap gap-2">
             {books.map((b) => (
-              <button key={b.id} type="button" aria-pressed={form.bookId === b.id} onClick={() => set('bookId', b.id)} className={chip(form.bookId === b.id)}>
+              <button key={b.id} type="button" aria-pressed={form.bookId === b.id} onClick={() => setForm((f) => ({ ...f, bookId: b.id }))} className={chip(form.bookId === b.id)}>
                 <bdi>{b.title}</bdi>
               </button>
             ))}
@@ -166,6 +178,7 @@ export default function DirectSaleSheet({ scope, sale, books, channels, people, 
               )}
             </Group>
 
+            {form.status === 'sold' && (
             <Group title={F.collectedBy}>
               <div className="flex flex-wrap gap-2">
                 {people.map((p) => (
@@ -175,11 +188,12 @@ export default function DirectSaleSheet({ scope, sale, books, channels, people, 
                 ))}
               </div>
             </Group>
+            )}
           </>
         )}
 
         {/* 5. La date (aujourd'hui par défaut, jamais demain) et la note. */}
-        <Group title={F.date} htmlFor="sale-date">
+        <Group title={form.status === 'sold' ? F.date : F.orderDate} htmlFor="sale-date">
           <input id="sale-date" type="date" dir="ltr" max={today} className={field} value={form.date} onChange={set('date')} />
           <FieldError show={form.date !== '' && errors.date} text={F.errors.date} />
         </Group>

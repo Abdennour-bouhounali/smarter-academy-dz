@@ -40,12 +40,14 @@ export function channelChoices(channels = [], current = '') {
 /**
  * Le formulaire vide d'un ajout : le SEUL livre quand il n'y en a qu'un, aucune façon de vendre, aujourd'hui, la
  * part automatique, l'argent chez `userId` (l'utilisateur connecté). Le PRIX est vide : hors publicités, c'est le
- * vendeur qui le fixe à chaque vente — jamais celui de la boutique repris d'office (owner, 2026-12-03).
+ * vendeur qui le fixe à chaque vente — jamais celui de la boutique repris d'office (owner, 2026-12-03). L'état est
+ * `pending` : on saisit d'abord la COMMANDE, et « تمّ البيع » la passe à `sold` quand l'argent est reçu.
  */
 export function emptyForm(books = [], userId = null, today = todayIso()) {
   const bookId = books.length === 1 ? books[0].id : null;
   return {
     id: null,
+    status: 'pending',
     bookId,
     quantity: '',
     unitPrice: '',
@@ -59,11 +61,12 @@ export function emptyForm(books = [], userId = null, today = todayIso()) {
   };
 }
 
-/** Le formulaire d'une vente existante (modification). */
-export function formFromSale(sale) {
+/** Le formulaire d'une vente existante (modification) ; une commande sans encaisseur propose `userId`. */
+export function formFromSale(sale, userId = null) {
   const agreed = sale.agreedPercent !== null && sale.agreedPercent !== undefined;
   return {
     id: sale.id,
+    status: sale.status === 'pending' ? 'pending' : 'sold',
     bookId: sale.bookId ?? null,
     quantity: String(sale.quantity ?? ''),
     unitPrice: String(sale.unitPrice ?? ''),
@@ -73,7 +76,7 @@ export function formFromSale(sale) {
     note: sale.note ?? '',
     percentMode: agreed ? 'agreed' : 'auto',
     sellerPercent: agreed ? String(sale.agreedPercent) : '',
-    collectedBy: sale.collectedBy?.id ?? null,
+    collectedBy: sale.collectedBy?.id ?? userId,
   };
 }
 
@@ -120,15 +123,17 @@ export function saleErrors(form, scope, today = todayIso()) {
       const value = clean(form.sellerPercent);
       if (!INTEGER.test(value) || Number(value) > 100) errors.sellerPercent = true;
     }
-    if (form.collectedBy === null || form.collectedBy === undefined) errors.collectedBy = true;
+    // Personne n'a encore l'argent d'une commande : l'encaisseur n'est demandé qu'une fois vendue.
+    if (form.status === 'sold' && (form.collectedBy === null || form.collectedBy === undefined)) errors.collectedBy = true;
   }
   return errors;
 }
 
-/** Le corps envoyé à `POST` / `PUT` ; en `personal`, ni `sellerPercent` ni `collectedBy`. */
+/** Le corps envoyé à `POST` / `PUT` ; en `personal`, ni `sellerPercent` ni `collectedBy` ; pas d'encaisseur en attente. */
 export function saleBody(form, scope) {
   const body = {
     date: form.date,
+    status: form.status,
     bookId: form.bookId,
     quantity: Number(clean(form.quantity)),
     unitPrice: Number(clean(form.unitPrice)),
@@ -139,6 +144,6 @@ export function saleBody(form, scope) {
   return {
     ...body,
     sellerPercent: form.percentMode === 'agreed' ? Number(clean(form.sellerPercent)) : null,
-    collectedBy: form.collectedBy,
+    collectedBy: form.status === 'sold' ? form.collectedBy : null,
   };
 }

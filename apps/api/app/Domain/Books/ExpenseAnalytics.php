@@ -134,14 +134,14 @@ class ExpenseAnalytics
         $allOrders = BookOrder::query()->where('kind', BookOrder::KIND_ORDER)
             ->where('created_at', '<=', $end->utc())->get($columns);
 
-        // Les ventes hors du site : celles du périmètre (la période), et celles qui ont pris du stock (jusqu'à `to`).
+        // Les ventes hors du site REÇUES (`sold` — une commande pas encore payée ne compte nulle part) : celles du périmètre (la période), et celles qui ont pris du stock (jusqu'à `to`).
         $saleScopes = match ($scope) {
             self::SCOPE_TOGETHER => [BookDirectSale::SCOPE_SHARED],
             self::SCOPE_MINE => [BookDirectSale::SCOPE_PERSONAL],
             default => [BookDirectSale::SCOPE_SHARED, BookDirectSale::SCOPE_PERSONAL],
         };
-        $sales = BookDirectSale::query()->whereIn('scope', $saleScopes)->whereBetween('sold_on', [$fromDay, $toDay])->get();
-        $stockSales = BookDirectSale::query()
+        $sales = BookDirectSale::query()->sold()->whereIn('scope', $saleScopes)->whereBetween('sold_on', [$fromDay, $toDay])->get();
+        $stockSales = BookDirectSale::query()->sold()
             ->when(! $seesPersonal, fn ($q) => $q->where('scope', BookDirectSale::SCOPE_SHARED))
             ->where('sold_on', '<=', $toDay)->get();
 

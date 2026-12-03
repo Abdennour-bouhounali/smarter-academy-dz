@@ -23,6 +23,10 @@ use Illuminate\Validation\Rule;
  *   ou le gestionnaire ;
  * - « مبيعاتي الخاصة » `/admin/book-personal-sales` (`can:admin`) : les ventes `personal` de l'administrateur.
  * Une vente de l'autre périmètre répond 404 : le gestionnaire ne peut ni lire ni deviner une vente personnelle.
+ *
+ * Une vente se saisit d'abord comme une COMMANDE (`pending`, le défaut), puis `markSold` la passe à `sold` le jour
+ * où l'argent est reçu (owner, 2026-12-03). La liste montre TOUTES les commandes en attente, quelle que soit la
+ * période ; le résumé ne compte que les ventes `sold`, et dit à part ce qui attend.
  */
 class AdminBookDirectSaleController extends Controller
 {
@@ -43,7 +47,9 @@ class AdminBookDirectSaleController extends Controller
         [$from, $to] = SalesAnalytics::period($data['from'] ?? null, $data['to'] ?? null, $all,
             $first ? CarbonImmutable::createFromFormat('Y-m-d', substr((string) $first, 0, 10), SalesAnalytics::TZ)->startOfDay() : null, self::MAX_DAYS);
 
-        $sales = BookDirectSale::query()->with(self::RELATIONS)->where('scope', $scope)
+        $pending = BookDirectSale::query()->with(self::RELATIONS)->where('scope', $scope)
+            ->where('status', BookDirectSale::STATUS_PENDING)->orderByDesc('sold_on')->orderByDesc('id')->get();
+        $sales = BookDirectSale::query()->sold()->with(self::RELATIONS)->where('scope', $scope)
             ->whereBetween('sold_on', [$from->toDateString(), $to->toDateString()])->orderByDesc('sold_on')->orderByDesc('id')->get();
         $copies = (int) $sales->sum('quantity');
         $revenue = (int) $sales->sum(fn (BookDirectSale $s) => $s->amount());
@@ -61,7 +67,8 @@ class AdminBookDirectSaleController extends Controller
             'people' => $shared ? ExpenseAnalytics::people() : [],
             // L'accord d'AUJOURD'HUI (ce que la saisie annonce) ; chaque vente porte la part de l'accord de SON jour.
             'rule' => BookShareRule::termsOn($rules, CarbonImmutable::now(SalesAnalytics::TZ)->toDateString()),
-            'sales' => $sales->map(fn (BookDirectSale $s) => self::sale($s, $rules))->all(),
+            // Les commandes en attente d'abord (toutes), puis les ventes de la période.
+            'sales' => $pending->concat($sales)->map(fn (BookDirectSale $s) => self::sale($s, $rules))->all(),
             'summary' => [
                 'sales' => $sales->count(),
                 'copies' => $copies,
@@ -69,6 +76,11 @@ class AdminBookDirectSaleController extends Controller
                 'avgPrice' => $copies > 0 ? (int) round($revenue / $copies) : null,
                 'wholesaleCopies' => (int) $sales->filter(fn (BookDirectSale $s) => $s->isWholesale($rules))->sum('quantity'),
                 'collected' => $shared ? BookAccount::collected($sales) : [],
+                'pending' => [
+                    'sales' => $pending->count(),
+                    'copies' => (int) $pending->sum('quantity'),
+                    'amount' => (int) $pending->sum(fn (BookDirectSale $s) => $s->amount()),
+                ],
             ],
         ]);
     }
@@ -77,9 +89,8 @@ class AdminBookDirectSaleController extends Controller
     {
         $scope = $this->scope($request);
         $row = $this->validated($request, $scope);
-        if ($scope === BookDirectSale::SCOPE_SHARED && ! $request->has('collectedBy')) {
-            $row['collected_by'] = $request->user()?->id;
-        }
+        $row['status'] ??= BookDirectSale::STATUS_PENDING;
+        $row = $this->settled($row, $scope, $request);
         $sale = BookDirectSale::create($row + ['scope' => $scope, 'created_by' => $request->user()?->id]);
         $this->logger->log($request->user(), ActivityLogger::BOOK_DIRECT_SALE_SAVED, 'book_direct_sale', $sale->id, null, self::logged($sale));
 
@@ -91,10 +102,55 @@ class AdminBookDirectSaleController extends Controller
         $scope = $this->scope($request);
         $sale = BookDirectSale::query()->where('scope', $scope)->findOrFail($id);
         $before = self::logged($sale);
-        $sale->update($this->validated($request, $scope));
+        $row = $this->validated($request, $scope);
+        $row['status'] ??= $sale->status;
+        // Une commande qui devient vendue par le formulaire : le jour tapé est celui de l'encaissement.
+        if (! $sale->isSold() && $row['status'] === BookDirectSale::STATUS_SOLD) {
+            $row['ordered_on'] = $sale->sold_on->toDateString();
+        }
+        if ($row['status'] === BookDirectSale::STATUS_PENDING) {
+            $row['ordered_on'] = null;
+        }
+        $sale->update($this->settled($row, $scope, $request, $sale));
         $this->logger->log($request->user(), ActivityLogger::BOOK_DIRECT_SALE_SAVED, 'book_direct_sale', $sale->id, $before, self::logged($sale->refresh()));
 
         return response()->json(['sale' => self::sale($sale)]);
+    }
+
+    /** « تمّ البيع » : l'argent est reçu — la commande devient une vente, datée d'aujourd'hui (ou du jour donné). */
+    public function markSold(Request $request, int $id)
+    {
+        $scope = $this->scope($request);
+        $sale = BookDirectSale::query()->where('scope', $scope)->findOrFail($id);
+        $today = CarbonImmutable::now(SalesAnalytics::TZ)->toDateString();
+        $data = $request->validate([
+            'date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.$today],
+            'collectedBy' => ['nullable', 'integer', Rule::exists('users', 'id')->whereIn('role', [User::ROLE_ADMIN, User::ROLE_BOOK_MANAGER])],
+        ]);
+        abort_if($sale->isSold(), 409, 'Cette vente est déjà vendue.');
+        $before = self::logged($sale);
+        $sale->update([
+            'status' => BookDirectSale::STATUS_SOLD,
+            'ordered_on' => $sale->sold_on->toDateString(),
+            'sold_on' => $data['date'] ?? $today,
+            'collected_by' => $scope === BookDirectSale::SCOPE_SHARED ? ($data['collectedBy'] ?? $request->user()?->id) : null,
+        ]);
+        $this->logger->log($request->user(), ActivityLogger::BOOK_DIRECT_SALE_SAVED, 'book_direct_sale', $sale->id, $before, self::logged($sale->refresh()));
+
+        return response()->json(['sale' => self::sale($sale)]);
+    }
+
+    /** L'encaisseur suit l'état : personne tant que la commande attend ; l'utilisateur par défaut une fois vendue. */
+    private function settled(array $row, string $scope, Request $request, ?BookDirectSale $sale = null): array
+    {
+        if ($scope !== BookDirectSale::SCOPE_SHARED || $row['status'] === BookDirectSale::STATUS_PENDING) {
+            return ['collected_by' => null] + $row;
+        }
+        if (! array_key_exists('collected_by', $row) && ! $sale?->collected_by) {
+            $row['collected_by'] = $request->user()?->id;
+        }
+
+        return $row;
     }
 
     public function destroy(Request $request, int $id)
@@ -132,6 +188,7 @@ class AdminBookDirectSaleController extends Controller
             'unitPrice' => 'required|integer|min:1|max:10000000',
             'channel' => 'required|string|max:60',
             'note' => 'nullable|string|max:255',
+            'status' => ['nullable', Rule::in([BookDirectSale::STATUS_PENDING, BookDirectSale::STATUS_SOLD])],
             'sellerPercent' => 'nullable|integer|min:0|max:100',
             'collectedBy' => ['nullable', 'integer', Rule::exists('users', 'id')->whereIn('role', [User::ROLE_ADMIN, User::ROLE_BOOK_MANAGER])],
         ]);
@@ -143,6 +200,9 @@ class AdminBookDirectSaleController extends Controller
             'channel' => $data['channel'],
             'note' => filled($data['note'] ?? null) ? trim($data['note']) : null,
         ];
+        if (isset($data['status'])) {
+            $row['status'] = $data['status'];
+        }
         if ($scope !== BookDirectSale::SCOPE_SHARED) {
             return $row + ['seller_percent' => null, 'collected_by' => null];
         }
@@ -171,6 +231,8 @@ class AdminBookDirectSaleController extends Controller
         $row = [
             'id' => $s->id,
             'date' => $s->sold_on->toDateString(),
+            'status' => $s->status,
+            'orderedOn' => $s->ordered_on?->toDateString(),
             'bookId' => $s->book_id,
             'bookTitle' => $s->book?->title,
             'quantity' => $s->quantity,
@@ -199,6 +261,7 @@ class AdminBookDirectSaleController extends Controller
         return [
             'date' => $s->sold_on?->toDateString(),
             'scope' => $s->scope,
+            'status' => $s->status,
             'book_id' => $s->book_id,
             'quantity' => $s->quantity,
             'unit_price' => $s->unit_price,

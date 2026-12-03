@@ -424,9 +424,9 @@ libres ; un colis refusé sur une ligne incomplète à qui il manque nom, wilaya
 `DELETE` ; le colis chez le transporteur : `GET|POST|DELETE …/{id}/carrier`, `POST …/{id}/carrier/ready`,
 `POST …/{id}/carrier/sync`, `POST book-orders/carrier/sync` — §2septies), `book-order-payments/{id}` (DELETE ; 422 pour la ligne automatique, §2quinquies), `book-messages` (liste, PATCH
 état/note), le message WhatsApp au client (`book-whatsapp-message`, `PATCH book-orders/{id}/whatsapp`, filtre
-`whatsappStatus` — §6octies), les dépenses (`book-expenses` — §6nonies), les ventes ensemble hors du site
-(`book-direct-sales`) et « الحساب بيننا » (`book-account`) — §6decies ; `book-personal-sales`, `book-ad-payer` et
-`book-share-rule` sont `can:admin`. Gestes journalisés (`ActivityLogger::BOOK_*`). Les formes JSON
+`whatsappStatus` — §6octies), les dépenses (`book-expenses` — §6nonies). Les ventes hors du site
+(`book-direct-sales`, `book-personal-sales`), « الحساب بيننا » (`book-account`), `book-ad-payer` et
+`book-share-rule` sont `can:admin` (§6decies). Gestes journalisés (`ActivityLogger::BOOK_*`). Les formes JSON
 sont dans `Domain/Books/BookPresenter.php` (camelCase).
 Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gestionnaires eux-mêmes
 (`/admin/book-managers`, §6ter) restent `can:admin`.
@@ -808,8 +808,7 @@ Il vend les livres et ne fait RIEN d'autre sur la plateforme.
   API `can:admin` : `GET|POST /admin/book-managers`, `PATCH …/{id}/status` (`active|suspended`),
   `POST …/{id}/password` (`AdminBookManagerController`). Journal : `book_manager.*`, jamais le mot de passe.
 - **Ce qu'il ouvre : la porte `books`** (`Gate::define('books')` = admin ou book_manager) —
-  `books`, `book-orders`, `book-order-payments`, `book-messages`, `book-expenses` (§6nonies), `book-direct-sales` et
-  `book-account` (§6decies) et son propre compte
+  `books`, `book-orders`, `book-order-payments`, `book-messages`, `book-expenses` (§6nonies) et son propre compte
   `/admin/account*`. Toute autre route `/admin/*` lui répond 403 (`AdminAuthorizationTest`
   balaie toutes les routes).
 - **Frontend :** il se connecte par la page de connexion normale et atterrit sur
@@ -1353,9 +1352,31 @@ ou un texte libre, reproposé ensuite), `note`, et pour `shared` : `seller_perce
 elle compte aussitôt.
 
 **Le périmètre vient de la ROUTE, jamais du corps** (`AdminBookDirectSaleController`, `defaults('scope', …)`) :
-`GET|POST /admin/book-direct-sales`, `PUT|DELETE …/{id}` (`can:books`, lignes `shared`) et
-`GET|POST /admin/book-personal-sales`, `PUT|DELETE …/{id}` (`can:admin`, lignes `personal`). Une ligne de l'autre
-périmètre répond 404. Journal : `book_direct_sale.saved` / `.deleted`.
+`GET|POST /admin/book-direct-sales`, `PUT|DELETE …/{id}`, `POST …/{id}/sold` (lignes `shared`) et
+`GET|POST /admin/book-personal-sales`, `PUT|DELETE …/{id}`, `POST …/{id}/sold` (lignes `personal`) — les DEUX
+portes sont `can:admin`. Une ligne de l'autre périmètre répond 404. Journal : `book_direct_sale.saved` / `.deleted`.
+
+**« البيع المباشر » et « الحساب بيننا » sont à l'administrateur SEUL (owner, 2026-12-03 : « make this part الحساب
+بيننا and البيع المباشر visible only for me »)** : leurs routes sont `can:admin`, leurs pages dans `AdminOnlyOutlet`,
+leurs liens sans `roles`. Le « مسؤول المبيعات » ne saisit donc plus de vente directe et ne lit plus le compte ; les
+ventes ensemble restent comptées dans SES « المصاريف » et « تحليل المبيعات » (carte « حسب نوع البيع », ligne
+« معًا · مباشر ») — ce sont des ventes faites ensemble, l'owner n'a pas demandé de les en retirer.
+
+**Une commande d'abord, vendue ensuite (owner, 2026-12-03 : « enter first the order with default not selled, then
+when i get the cash i set as selled »)** — colonnes `status` (`pending` | `sold`) et `ordered_on` :
+
+- une vente se crée `pending` par défaut (le corps peut dire `status: sold`) : elle n'a pas d'encaisseur et ne compte
+  NULLE PART — ni revenu, ni exemplaires, ni stock, ni « الحساب بيننا », ni `byType` (`BookDirectSale::scopeSold`, la
+  seule requête des calculs) ;
+- `POST …/{id}/sold` (« تمّ البيع », `{ date?, collectedBy? }`) : `status = sold`, `ordered_on` = le jour de la
+  commande, `sold_on` = aujourd'hui (ou `date`, jamais demain), l'encaisseur = l'utilisateur par défaut (`shared`) ;
+  409 si elle est déjà vendue. Le formulaire fait la même chose par `PUT` (le jour tapé est celui de l'encaissement),
+  et peut remettre une vente en attente (`ordered_on` et l'encaisseur s'effacent) ;
+- la liste montre TOUTES les commandes en attente d'abord, quelle que soit la période, puis les ventes de la
+  période ; `summary` ne compte que les ventes, et `summary.pending { sales, copies, amount }` dit ce qui attend ;
+- les exemplaires d'une commande ne sortent pas du stock tant qu'elle n'est pas vendue (choix de Claude, dit à
+  l'owner : s'ils sont déjà remis à l'acheteur, le stock affiché est plus haut que le vrai jusqu'à l'encaissement) ;
+- les ventes saisies avant cette règle sont `sold` (migration `2026_12_03_000009`).
 
 ### b. Ce que le gestionnaire ne voit pas
 
@@ -1364,7 +1385,7 @@ Owner : le gestionnaire ne reçoit rien et ne voit rien de ce qui est vendu seul
 de l'owner, dit). Côté serveur, UN drapeau : `$seesPersonal` (= `isAdmin()`), passé à `ExpenseAnalytics` et à
 `SaleTypes`. Pour le gestionnaire : `scope` forcé à `together` (le paramètre est ignoré), aucune ligne `personal` dans
 `byType`, le stock et le premier jour de « منذ البداية » calculés sans les ventes personnelles ; `book-account` est
-toujours calculé sans elles, pour les deux comptes. Un test cherche le mot `personal` dans ses réponses.
+toujours calculé sans elles. Un test cherche le mot `personal` dans ses réponses.
 
 ### c. « المصاريف » et « تحليل المبيعات » par type (`ExpenseAnalytics`, règle 7 de son en-tête ; `SaleTypes`)
 
@@ -1388,7 +1409,7 @@ gestionnaire, `owner` pour tout autre — et pour un payeur dont le compte a ét
 
 ### e. « الحساب بيننا » — la part de chacun (`App\Domain\Books\BookAccount`, la SEULE source de la règle)
 
-`GET /admin/book-account` (`can:books`, `from` / `to` / `all`), sur ce qui est vendu ENSEMBLE dans la période :
+`GET /admin/book-account` (`can:admin` depuis le 2026-12-03, `from` / `to` / `all`), sur ce qui est vendu ENSEMBLE dans la période :
 
 1. `cost` = le stock utilisé + les montants de la période + Meta = le **capital utilisé**, par côté : un montant à qui
    l'a payé ; le stock utilisé d'un groupe (§6nonies b.1) aux payeurs de ce groupe, au prorata de ce que chacun en a
@@ -1420,10 +1441,12 @@ Les arrondis : la part du vendeur est arrondie, celle du propriétaire est le re
 
 ### f. Les pages
 
-- « البيع المباشر » `/admin/livres/ventes-directes` et « مبيعاتي الخاصة » `/admin/livres/mes-ventes` (dans
-  `AdminOnlyOutlet` ; lien sans `roles`) : UNE page, `pages/admin/books/BookDirectSales.jsx` (`scope`), sa feuille
-  `DirectSaleSheet.jsx`, sa logique `directSaleForm.js` — pensées pour le téléphone comme « المصاريف ».
-- « الحساب بيننا » `/admin/livres/compte-commun` (`BookAccount.jsx`) : les tuiles, le capital par côté, le partage, la
+- « البيع المباشر » `/admin/livres/ventes-directes` et « مبيعاتي الخاصة » `/admin/livres/mes-ventes` (toutes deux
+  dans `AdminOnlyOutlet` ; liens sans `roles`) : UNE page, `pages/admin/books/BookDirectSales.jsx` (`scope`), sa feuille
+  `DirectSaleSheet.jsx`, sa logique `directSaleForm.js` — pensées pour le téléphone comme « المصاريف ». Le
+  formulaire s'ouvre sur l'état « طلب » ; une commande porte la pastille « لم يُبَع بعد » et le bouton vert
+  « تمّ البيع » (confirmation) ; un bandeau dit le montant qui attend.
+- « الحساب بيننا » `/admin/livres/compte-commun` (`BookAccount.jsx`, `AdminOnlyOutlet`) : les tuiles, le capital par côté, le partage, la
   part du vendeur par manière de vendre, l'accord et la règle Meta (les deux formulaires pour l'administrateur seul).
 - « المصاريف » : « من دفع » dans la feuille, la liste (filtre) et la carte « حسب من دفع » ; « نوع البيع »
   (الكلّ · معًا · وحدي, administrateur seul) et la carte « حسب نوع البيع » (`SaleTypes.jsx`, aussi dans
@@ -1431,11 +1454,12 @@ Les arrondis : la part du vendeur est arrondie, celle du propriétaire est le re
 
 ## 7. Tests
 
-`apps/api/tests/Feature/BookDirectSalesTest.php` (§6decies : une vente ensemble saisie par les deux comptes, montant
+`apps/api/tests/Feature/BookDirectSalesTest.php` (§6decies : une vente ensemble saisie, montant
 calculé, gros et part convenue, périmètre de la route ; les ventes personnelles fermées au gestionnaire — 403, 404 —
 et absentes de ses dépenses, de son stock, de son analyse et du compte ; « من دفع » ; la part de chacun au dinar ; la
-règle Meta datée et une perte ; l'accord modifié à partir d'un jour) ; `AdminAuthorizationTest` : `book-direct-sales`
-et `book-account` ouverts au gestionnaire, `book-personal-sales`, `book-ad-payer`, `book-share-rule` fermés.
+règle Meta datée et une perte ; l'accord modifié à partir d'un jour ; une commande ne compte qu'une fois vendue —
+liste, résumé, stock, compte, `byType`, « تمّ البيع », 409, retour en attente) ; `AdminAuthorizationTest` :
+`book-direct-sales`, `book-account`, `book-personal-sales`, `book-ad-payer`, `book-share-rule` fermés au gestionnaire.
 
 `apps/api/tests/Feature/BookExpensesTest.php` (§6nonies : administrateur et gestionnaire lisent / créent / modifient /
 suppriment, élève et enseignant refusés, validation, montant d'une unité calculé par le serveur, les règles du coût

@@ -395,6 +395,10 @@ function AppRoutes() {
             <Route path="livres/gestionnaires" element={<AdminBookManagers />} />
             {/* « مبيعاتي الخاصة » : ce que l'administrateur vend SEUL — jamais ouvert au gestionnaire (BOOKS_STORE.md §6decies). */}
             <Route path="livres/mes-ventes" element={<AdminBookDirectSales key="personal" scope="personal" />} />
+            {/* « البيع المباشر » (vendu ensemble hors du site) et « الحساب بيننا » (la part de chacun) : à l'administrateur
+                SEUL depuis le 2026-12-03 (owner : « visible only for me ») — §6decies. */}
+            <Route path="livres/ventes-directes" element={<AdminBookDirectSales key="shared" scope="shared" />} />
+            <Route path="livres/compte-commun" element={<AdminBookAccount />} />
           </Route>
 
           {/* La librairie et « حسابي » : l'administrateur ET le gestionnaire (can:books). */}
@@ -416,9 +420,6 @@ function AppRoutes() {
           <Route path="livres/publicites" element={<AdminBookAds />} />
           {/* « المصاريف » : les dépenses du projet et le coût de chaque livre. */}
           <Route path="livres/depenses" element={<AdminBookExpenses />} />
-          {/* « البيع المباشر » (vendu ensemble hors du site) et « الحساب بيننا » (la part de chacun) — §6decies. */}
-          <Route path="livres/ventes-directes" element={<AdminBookDirectSales key="shared" scope="shared" />} />
-          <Route path="livres/compte-commun" element={<AdminBookAccount />} />
           {/* « أسعار التوصيل » : le tarif du transporteur et ses changements (BOOKS_STORE.md §2octies). */}
           <Route path="livres/tarifs" element={<AdminBookDeliveryFees />} />
         </Route>

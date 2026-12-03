@@ -123,15 +123,15 @@ export const adminNavSections = [
       { labelKey: 'nav.booksCatalog', path: '/admin/livres', icon: Library, end: true, roles: BOOKS_ROLES },
       // « تحليل المبيعات » : par jour, par prix, par wilaya (BOOKS_STORE.md §6quinquies).
       // « البيع المباشر » : vendu ENSEMBLE hors du site ; « مبيعاتي الخاصة » : l'administrateur seul (pas de `roles`) — §6decies.
-      { labelKey: 'nav.booksDirectSales', path: '/admin/livres/ventes-directes', icon: Store, roles: BOOKS_ROLES },
+      { labelKey: 'nav.booksDirectSales', path: '/admin/livres/ventes-directes', icon: Store },
       { labelKey: 'nav.booksPersonalSales', path: '/admin/livres/mes-ventes', icon: Lock },
       { labelKey: 'nav.booksAnalysis', path: '/admin/livres/analyse', icon: BarChart3, roles: BOOKS_ROLES },
       // « الإعلانات » : la dépense Meta à côté des commandes (BOOKS_STORE.md §6sexies).
       { labelKey: 'nav.booksAds', path: '/admin/livres/publicites', icon: Megaphone, roles: BOOKS_ROLES },
       // « المصاريف » : les dépenses du projet (impression, emballage…) et le coût de chaque livre.
       { labelKey: 'nav.booksExpenses', path: '/admin/livres/depenses', icon: Wallet, roles: BOOKS_ROLES },
-      // « الحساب بيننا » : la part de chacun dans ce qui est vendu ensemble.
-      { labelKey: 'nav.booksAccount', path: '/admin/livres/compte-commun', icon: Scale, roles: BOOKS_ROLES },
+      // « الحساب بيننا » : la part de chacun dans ce qui est vendu ensemble — l'administrateur seul (pas de `roles`).
+      { labelKey: 'nav.booksAccount', path: '/admin/livres/compte-commun', icon: Scale },
       // « أسعار التوصيل » : le tarif du transporteur, alerte quand un prix change (BOOKS_STORE.md §2octies).
       { labelKey: 'nav.booksFees', path: '/admin/livres/tarifs', icon: Truck, roles: BOOKS_ROLES },
       { labelKey: 'nav.booksMessages', path: '/admin/livres/messages', icon: MessageSquare, roles: BOOKS_ROLES, badge: 'book_message' },

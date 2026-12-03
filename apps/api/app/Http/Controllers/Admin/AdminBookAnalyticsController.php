@@ -35,7 +35,7 @@ class AdminBookAnalyticsController extends Controller
         // « منذ البداية » part aussi de la première vente hors du site que CE compte peut lire (§6decies).
         $seesPersonal = (bool) $request->user()?->isAdmin();
         if (! empty($data['all'])) {
-            $firstSale = BookDirectSale::query()->when($bookId, fn ($q) => $q->where('book_id', $bookId))
+            $firstSale = BookDirectSale::query()->sold()->when($bookId, fn ($q) => $q->where('book_id', $bookId))
                 ->when(! $seesPersonal, fn ($q) => $q->where('scope', BookDirectSale::SCOPE_SHARED))->min('sold_on');
             $firstSaleAt = $firstSale ? CarbonImmutable::createFromFormat('Y-m-d', substr((string) $firstSale, 0, 10), SalesAnalytics::TZ)->startOfDay() : null;
             if ($firstSaleAt && (! $first || $firstSaleAt->lessThan(CarbonImmutable::parse($first)))) {

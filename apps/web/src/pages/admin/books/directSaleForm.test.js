@@ -54,6 +54,18 @@ describe('le total et la règle automatique', () => {
   });
 });
 
+describe('une commande d’abord, vendue ensuite', () => {
+  it('un ajout s’ouvre en commande', () => {
+    expect(emptyForm(ONE_BOOK, 7, TODAY).status).toBe('pending');
+  });
+
+  it('une commande modifiée propose l’utilisateur comme encaisseur ; une vente garde le sien', () => {
+    const row = { id: 1, bookId: 4, quantity: 2, unitPrice: 1500, channel: 'hand', date: TODAY, note: null, agreedPercent: null };
+    expect(formFromSale({ ...row, status: 'pending', collectedBy: null }, 7)).toMatchObject({ status: 'pending', collectedBy: 7 });
+    expect(formFromSale({ ...row, status: 'sold', collectedBy: { id: 2 } }, 7)).toMatchObject({ status: 'sold', collectedBy: 2 });
+  });
+});
+
 describe('la validation', () => {
   const ok = { ...chooseChannel(emptyForm(ONE_BOOK, 7, TODAY), 'hand'), quantity: '3', unitPrice: '1800' };
 
@@ -79,7 +91,9 @@ describe('la validation', () => {
     expect(saleErrors(agreed, 'shared', TODAY)).toEqual({ sellerPercent: true });
     expect(saleErrors({ ...agreed, sellerPercent: '0' }, 'shared', TODAY)).toEqual({});
     expect(saleErrors({ ...agreed, sellerPercent: '101' }, 'shared', TODAY)).toEqual({ sellerPercent: true });
-    expect(saleErrors(chooseCollector(ok, null), 'shared', TODAY)).toEqual({ collectedBy: true });
+    // Une commande n'a pas encore d'encaisseur ; une vente en demande un.
+    expect(saleErrors(chooseCollector(ok, null), 'shared', TODAY)).toEqual({});
+    expect(saleErrors({ ...chooseCollector(ok, null), status: 'sold' }, 'shared', TODAY)).toEqual({ collectedBy: true });
   });
 });
 
@@ -87,16 +101,17 @@ describe('le corps envoyé', () => {
   const form = { ...chooseChannel(emptyForm(ONE_BOOK, 7, TODAY), '  سوق الحيّ ', true), quantity: '١٢', unitPrice: '1800', note: '  ' };
 
   it('personnel : ni part du vendeur ni encaisseur', () => {
-    expect(saleBody(form, 'personal')).toEqual({ date: TODAY, bookId: 4, quantity: 12, unitPrice: 1800, channel: 'سوق الحيّ', note: null });
+    expect(saleBody(form, 'personal')).toEqual({ date: TODAY, status: 'pending', bookId: 4, quantity: 12, unitPrice: 1800, channel: 'سوق الحيّ', note: null });
   });
 
-  it('partagé automatique : sellerPercent null', () => {
-    expect(saleBody(form, 'shared')).toMatchObject({ sellerPercent: null, collectedBy: 7 });
+  it('partagé automatique : sellerPercent null ; l’encaisseur seulement une fois vendue', () => {
+    expect(saleBody(form, 'shared')).toMatchObject({ status: 'pending', sellerPercent: null, collectedBy: null });
+    expect(saleBody({ ...form, status: 'sold' }, 'shared')).toMatchObject({ status: 'sold', collectedBy: 7 });
   });
 
   it('partagé convenu : le % en nombre', () => {
     const agreed = { ...choosePercentMode(form, 'agreed'), sellerPercent: '٣٠', note: ' دفعة أولى ' };
-    expect(saleBody(agreed, 'shared')).toMatchObject({ sellerPercent: 30, collectedBy: 7, note: 'دفعة أولى' });
+    expect(saleBody({ ...agreed, status: 'sold' }, 'shared')).toMatchObject({ sellerPercent: 30, collectedBy: 7, note: 'دفعة أولى' });
   });
 });
 

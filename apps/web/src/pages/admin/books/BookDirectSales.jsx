@@ -1,12 +1,12 @@
 import { useCallback, useContext, useState } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
 import { AuthContext } from '../../../context/AuthContext';
 import { AdminCard, AdminPage, Num, btnPrimary, formatDate } from '../adminUi';
 import { ConfirmDialog } from '../../../components/admin/ui/Modal';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/admin/ui/states';
 import { useAdminResource } from '../../../hooks/useAdminResource';
 import { useDocumentMeta } from '../../../hooks/useDocumentMeta';
-import { deleteBookDirectSale, fetchBookDirectSales } from '../../../features/books/bookService';
+import { deleteBookDirectSale, fetchBookDirectSales, markBookDirectSaleSold } from '../../../features/books/bookService';
 import { S, formatDa } from '../../../features/books/strings';
 import { PeriodFilter, Tile, td, th, usePeriod } from './analysisUi';
 import { Pill } from './orderUi';
@@ -18,10 +18,12 @@ const L = D.list;
 const money = (n) => (n === null || n === undefined ? '—' : formatDa(Math.round(n)));
 const CHANNEL = 'border-violet-200 bg-violet-50 text-violet-700';
 const WHOLESALE = 'border-amber-200 bg-amber-50 text-amber-700';
+const PENDING = 'border-amber-300 bg-amber-50 text-amber-800';
 /** Les boutons d'une ligne : 44 px au moins, pour le pouce (comme « سجلّ المصاريف »). */
 const rowButton = 'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 font-inter text-sm font-semibold';
 const editButton = `${rowButton} border-slate-300 bg-white text-slate-700 hover:bg-slate-50`;
 const removeButton = `${rowButton} border-rose-200 bg-white text-rose-700 hover:bg-rose-50`;
+const soldButton = `${rowButton} whitespace-nowrap border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700`;
 
 /** Le nom de qui a l'argent : « أنا » pour l'utilisateur connecté, « غير محدّد » sans personne. */
 const personName = (person, userId) => (!person ? D.collected.nobody : person.id === userId ? D.me : person.name);
@@ -30,6 +32,7 @@ const personName = (person, userId) => (!person ? D.collected.nobody : person.id
 function Channel({ sale }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1">
+      {sale.status === 'pending' && <Pill tone={PENDING}>{D.pending.pill}</Pill>}
       <Pill tone={CHANNEL}>{channelLabel(sale.channel)}</Pill>
       {sale.wholesale && <Pill tone={WHOLESALE}>{D.wholesale}</Pill>}
     </span>
@@ -43,6 +46,11 @@ const SellerPart = ({ sale }) => (
   </>
 );
 
+/** Le jour d'une ligne : celui de la vente, et dessous celui de la commande quand elle a attendu son argent. */
+const OrderedOn = ({ sale }) => (sale.orderedOn && sale.orderedOn !== sale.date
+  ? <span className="block text-xs text-slate-500">{D.pending.orderedOn} {formatDate(sale.orderedOn)}</span>
+  : null);
+
 /**
  * « البيع المباشر » (`scope="shared"`, `/admin/livres/ventes-directes`) et « مبيعاتي الخاصة » (`scope="personal"`,
  * `/admin/livres/mes-ventes`) : les ventes faites HORS DU SITE — de la main à la main, en bibliothèque, en salon, en
@@ -50,6 +58,9 @@ const SellerPart = ({ sale }) => (
  * encaissé) ; la seconde, l'administrateur seul (le gérant ne la voit pas). Même gabarit que « المصاريف » : téléphone
  * d'abord (barre fixe « إضافة بيع », feuille plein écran, cartes), un tableau dès `md`. Le serveur calcule montants,
  * règles et totaux ; après chaque écriture la page relit tout.
+ *
+ * Une vente se saisit d'abord comme une COMMANDE (« لم يُبَع بعد », en tête de liste quelle que soit la période, hors de
+ * tous les chiffres) ; « تمّ البيع » la passe à vendue quand l'argent est reçu (owner, 2026-12-03 ; §6decies).
  */
 export default function BookDirectSales({ scope }) {
   const shared = scope === 'shared';
@@ -60,6 +71,7 @@ export default function BookDirectSales({ scope }) {
   // `null` fermé ; `{ sale: null }` un ajout ; `{ sale }` une modification.
   const [sheet, setSheet] = useState(null);
   const [removing, setRemoving] = useState(null);
+  const [selling, setSelling] = useState(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
 
@@ -82,6 +94,24 @@ export default function BookDirectSales({ scope }) {
     try {
       await deleteBookDirectSale(token, scope, removing.id);
       setRemoving(null);
+      reload();
+    } catch (caught) {
+      setProblem(caught.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const askSold = (sale) => {
+    setProblem(null);
+    setSelling(sale);
+  };
+  const markSold = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      await markBookDirectSaleSold(token, scope, selling.id);
+      setSelling(null);
       reload();
     } catch (caught) {
       setProblem(caught.message);
@@ -114,6 +144,14 @@ export default function BookDirectSales({ scope }) {
               {shared && <Tile name={D.kpi.wholesale} value={s.wholesaleCopies ?? 0} hint={rule ? D.kpi.wholesaleHint(rule.wholesaleAbove) : null} />}
             </div>
 
+            {/* Ce qui attend son argent : dit à part, jamais compté. */}
+            {(s.pending?.sales ?? 0) > 0 && (
+              <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 font-inter text-sm text-amber-900">
+                <strong>{D.pending.tile}:</strong> <Num className="font-space font-bold">{formatDa(s.pending.amount)}</Num>
+                <span className="block text-xs">{D.pending.tileHint(s.pending.sales, s.pending.copies)}</span>
+              </p>
+            )}
+
             {/* Vendu ensemble : qui garde l'argent encaissé. */}
             {shared && (
               <AdminCard title={D.collected.title}>
@@ -144,18 +182,20 @@ export default function BookDirectSales({ scope }) {
                             <span>{formatDate(sale.date)}</span>
                             <Channel sale={sale} />
                           </p>
+                          <OrderedOn sale={sale} />
                           <p className="font-inter text-sm font-semibold text-slate-800"><bdi>{sale.bookTitle}</bdi></p>
                           <p className="font-inter text-xs text-slate-500"><Num>{sale.quantity} × {formatDa(sale.unitPrice)}</Num></p>
                           {shared && (
                             <p className="font-inter text-xs text-slate-600">
-                              {L.sellerPart}: <SellerPart sale={sale} /> · {L.collectedBy}: <bdi>{personName(sale.collectedBy, user?.id)}</bdi>
+                              {L.sellerPart}: <SellerPart sale={sale} />{sale.status !== 'pending' && <> · {L.collectedBy}: <bdi>{personName(sale.collectedBy, user?.id)}</bdi></>}
                             </p>
                           )}
                           {sale.note && <p className="break-words font-inter text-sm text-slate-600">{sale.note}</p>}
                         </div>
                         <Num className="shrink-0 font-space text-lg font-bold text-slate-900">{formatDa(sale.amount)}</Num>
                       </div>
-                      <div className="mt-2 flex justify-end gap-2">
+                      <div className="mt-2 flex flex-wrap justify-end gap-2">
+                        {sale.status === 'pending' && <button type="button" onClick={() => askSold(sale)} className={soldButton}><Check size={16} />{D.pending.markSold}</button>}
                         <button type="button" onClick={() => setSheet({ sale })} className={editButton}><Pencil size={16} />{L.edit}</button>
                         <button type="button" onClick={() => askRemove(sale)} className={removeButton}><Trash2 size={16} />{L.remove}</button>
                       </div>
@@ -180,6 +220,7 @@ export default function BookDirectSales({ scope }) {
                         <tr key={sale.id}>
                           <td className={td}>
                             {formatDate(sale.date)}
+                            <OrderedOn sale={sale} />
                             {sale.by && <span className="block max-w-36 truncate text-xs text-slate-500">{sale.by}</span>}
                           </td>
                           <td className="max-w-56 px-2.5 py-2.5 font-inter text-sm text-slate-800"><bdi>{sale.bookTitle}</bdi></td>
@@ -192,11 +233,12 @@ export default function BookDirectSales({ scope }) {
                           {shared && (
                             <td className={td}>
                               <SellerPart sale={sale} />
-                              <span className="block text-xs text-slate-500">{L.collectedBy}: <bdi>{personName(sale.collectedBy, user?.id)}</bdi></span>
+                              {sale.status !== 'pending' && <span className="block text-xs text-slate-500">{L.collectedBy}: <bdi>{personName(sale.collectedBy, user?.id)}</bdi></span>}
                             </td>
                           )}
                           <td className="px-2.5 py-1.5">
                             <div className="flex justify-end gap-1.5">
+                              {sale.status === 'pending' && <button type="button" onClick={() => askSold(sale)} className={soldButton}><Check size={15} />{D.pending.markSold}</button>}
                               <button type="button" onClick={() => setSheet({ sale })} className={editButton} aria-label={L.edit}><Pencil size={15} /></button>
                               <button type="button" onClick={() => askRemove(sale)} className={removeButton} aria-label={L.remove}><Trash2 size={15} /></button>
                             </div>
@@ -233,6 +275,24 @@ export default function BookDirectSales({ scope }) {
           onSaved={saved}
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(selling)}
+        onClose={() => setSelling(null)}
+        title={D.pending.confirmTitle}
+        message={(
+          <>
+            <p>{D.pending.confirm}</p>
+            {selling && <p className="mt-2 font-semibold text-slate-900"><bdi>{selling.bookTitle}</bdi> · <Num>{selling.quantity} × {formatDa(selling.unitPrice)} = {formatDa(selling.amount)}</Num></p>}
+            {problem && <p role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-rose-700">{problem}</p>}
+          </>
+        )}
+        confirmLabel={D.pending.markSold}
+        cancelLabel={D.form.cancel}
+        closeLabel={D.form.close}
+        busy={busy}
+        onConfirm={markSold}
+      />
 
       <ConfirmDialog
         open={Boolean(removing)}

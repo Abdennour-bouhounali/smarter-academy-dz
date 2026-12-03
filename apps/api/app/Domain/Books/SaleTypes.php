@@ -31,7 +31,7 @@ class SaleTypes
         $tally = SalesAnalytics::tally($orders);
         $rows = [['type' => self::ADS, 'sales' => $tally['delivered'], 'copies' => $tally['deliveredCopies'], 'revenue' => $tally['deliveredBooksRevenue']]];
 
-        $sales = BookDirectSale::query()->when($bookId, fn ($q) => $q->where('book_id', $bookId))
+        $sales = BookDirectSale::query()->sold()->when($bookId, fn ($q) => $q->where('book_id', $bookId))
             ->when(! $seesPersonal, fn ($q) => $q->where('scope', BookDirectSale::SCOPE_SHARED))
             ->whereBetween('sold_on', [$start->toDateString(), $end->toDateString()])->get()->groupBy('scope');
         $types = [self::DIRECT => BookDirectSale::SCOPE_SHARED];

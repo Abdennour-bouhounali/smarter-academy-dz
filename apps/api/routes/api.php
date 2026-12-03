@@ -763,13 +763,6 @@ Route::prefix('v1')->group(function () {
         Route::post('/book-expenses', [AdminBookExpenseController::class, 'store']);
         Route::put('/book-expenses/{id}', [AdminBookExpenseController::class, 'update'])->whereNumber('id');
         Route::delete('/book-expenses/{id}', [AdminBookExpenseController::class, 'destroy'])->whereNumber('id');
-        // « البيع المباشر » : ce qui est vendu ENSEMBLE hors du site (BOOKS_STORE.md §6decies). Le périmètre vient de la route.
-        Route::get('/book-direct-sales', [AdminBookDirectSaleController::class, 'index'])->defaults('scope', 'shared');
-        Route::post('/book-direct-sales', [AdminBookDirectSaleController::class, 'store'])->defaults('scope', 'shared');
-        Route::put('/book-direct-sales/{id}', [AdminBookDirectSaleController::class, 'update'])->whereNumber('id')->defaults('scope', 'shared');
-        Route::delete('/book-direct-sales/{id}', [AdminBookDirectSaleController::class, 'destroy'])->whereNumber('id')->defaults('scope', 'shared');
-        // « الحساب بيننا » : la part de chacun dans ce qui est vendu ensemble.
-        Route::get('/book-account', [AdminBookAccountController::class, 'show']);
         // « منذ آخر زيارة » : ce qui est arrivé depuis que ce compte a regardé (BOOKS_STORE.md §6quater).
         Route::get('/book-alerts', [AdminBookAlertsController::class, 'show']);
         Route::post('/book-alerts/seen', [AdminBookAlertsController::class, 'seen']);
@@ -826,11 +819,21 @@ Route::prefix('v1')->group(function () {
             Route::post('/book-managers', [AdminBookManagerController::class, 'store']);
             Route::patch('/book-managers/{id}/status', [AdminBookManagerController::class, 'updateStatus'])->whereNumber('id');
             Route::post('/book-managers/{id}/password', [AdminBookManagerController::class, 'resetPassword'])->whereNumber('id');
+            // « البيع المباشر » : ce qui est vendu ENSEMBLE hors du site (BOOKS_STORE.md §6decies). Le périmètre vient de la route.
+            // Depuis le 2026-12-03 (owner : « visible only for me »), cette page et « الحساب بيننا » sont à l'administrateur SEUL.
+            Route::get('/book-direct-sales', [AdminBookDirectSaleController::class, 'index'])->defaults('scope', 'shared');
+            Route::post('/book-direct-sales', [AdminBookDirectSaleController::class, 'store'])->defaults('scope', 'shared');
+            Route::put('/book-direct-sales/{id}', [AdminBookDirectSaleController::class, 'update'])->whereNumber('id')->defaults('scope', 'shared');
+            Route::delete('/book-direct-sales/{id}', [AdminBookDirectSaleController::class, 'destroy'])->whereNumber('id')->defaults('scope', 'shared');
+            Route::post('/book-direct-sales/{id}/sold', [AdminBookDirectSaleController::class, 'markSold'])->whereNumber('id')->defaults('scope', 'shared');
+            // « الحساب بيننا » : la part de chacun dans ce qui est vendu ensemble.
+            Route::get('/book-account', [AdminBookAccountController::class, 'show']);
             // « مبيعاتي الخاصة » : ce que l'administrateur vend SEUL — jamais ouvert au gestionnaire (BOOKS_STORE.md §6decies).
             Route::get('/book-personal-sales', [AdminBookDirectSaleController::class, 'index'])->defaults('scope', 'personal');
             Route::post('/book-personal-sales', [AdminBookDirectSaleController::class, 'store'])->defaults('scope', 'personal');
             Route::put('/book-personal-sales/{id}', [AdminBookDirectSaleController::class, 'update'])->whereNumber('id')->defaults('scope', 'personal');
             Route::delete('/book-personal-sales/{id}', [AdminBookDirectSaleController::class, 'destroy'])->whereNumber('id')->defaults('scope', 'personal');
+            Route::post('/book-personal-sales/{id}/sold', [AdminBookDirectSaleController::class, 'markSold'])->whereNumber('id')->defaults('scope', 'personal');
             // Qui paie les annonces Meta, à partir d'un jour (« الحساب بيننا »).
             Route::post('/book-ad-payer', [AdminBookAccountController::class, 'adPayer']);
             // L'accord de partage (capital / travail, part du vendeur, gros), daté et modifiable.

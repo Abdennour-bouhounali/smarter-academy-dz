@@ -172,6 +172,8 @@ export const deleteBookExpense = (token, id) => call(`/admin/book-expenses/${id}
 const salesPath = (scope) => (scope === 'personal' ? '/admin/book-personal-sales' : '/admin/book-direct-sales');
 export const fetchBookDirectSales = (token, scope, filters) => call(`${salesPath(scope)}${query(filters)}`, get(token), 'Impossible de charger les ventes.');
 export const saveBookDirectSale = (token, scope, body, id) => call(id ? `${salesPath(scope)}/${id}` : salesPath(scope), send(id ? 'PUT' : 'POST', token, body), 'Enregistrement impossible.');
+/** « تمّ البيع » : l'argent d'une commande est reçu — elle devient une vente, datée d'aujourd'hui. */
+export const markBookDirectSaleSold = (token, scope, id) => call(`${salesPath(scope)}/${id}/sold`, send('POST', token, {}), 'Enregistrement impossible.');
 export const deleteBookDirectSale = (token, scope, id) => call(`${salesPath(scope)}/${id}`, send('DELETE', token), 'Suppression impossible.');
 // « الحساب بيننا » : la part de chacun dans ce qui est vendu ensemble. `filters` : { from?, to?, all? }.
 // La règle de qui paie les annonces Meta (administrateur seul) : { effectiveFrom, sellerPercent }.

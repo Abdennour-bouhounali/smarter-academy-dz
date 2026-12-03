@@ -9,7 +9,9 @@ use Illuminate\Support\Collection;
 /**
  * Une vente HORS du site (BOOKS_STORE.md §6decies) : `shared` — vendue ensemble (administrateur et
  * gestionnaire) — ou `personal` — vendue par l'administrateur seul, jamais lue par le gestionnaire.
- * Elle est payée le jour même : elle compte aussitôt (pas d'état, pas de livraison).
+ * Elle se saisit d'abord comme une COMMANDE (`pending`), puis devient `sold` quand l'argent est reçu : seules les
+ * ventes `sold` comptent (chiffres, stock, compte). `sold_on` est alors le jour de l'encaissement, `ordered_on` celui
+ * de la commande ; tant qu'elle est `pending`, `sold_on` porte le jour de la commande.
  */
 class BookDirectSale extends Model
 {
@@ -17,21 +19,37 @@ class BookDirectSale extends Model
 
     public const SCOPE_PERSONAL = 'personal';
 
+    public const STATUS_PENDING = 'pending';
+
+    public const STATUS_SOLD = 'sold';
+
     /** Les manières de vendre proposées, dans l'ordre de la page ; tout autre texte est libre. */
     public const CHANNELS = ['hand', 'library', 'fair', 'school', 'bookshop', 'other'];
 
     protected $fillable = [
-        'sold_on', 'book_id', 'quantity', 'unit_price', 'scope', 'channel', 'seller_percent', 'collected_by', 'note', 'created_by',
+        'sold_on', 'ordered_on', 'status', 'book_id', 'quantity', 'unit_price', 'scope', 'channel', 'seller_percent', 'collected_by', 'note', 'created_by',
     ];
 
     protected function casts(): array
     {
         return [
             'sold_on' => 'date:Y-m-d',
+            'ordered_on' => 'date:Y-m-d',
             'quantity' => 'integer',
             'unit_price' => 'integer',
             'seller_percent' => 'integer',
         ];
+    }
+
+    /** Les ventes qui COMPTENT : l'argent est reçu. */
+    public function scopeSold($query)
+    {
+        return $query->where('status', self::STATUS_SOLD);
+    }
+
+    public function isSold(): bool
+    {
+        return $this->status === self::STATUS_SOLD;
     }
 
     public function book(): BelongsTo
