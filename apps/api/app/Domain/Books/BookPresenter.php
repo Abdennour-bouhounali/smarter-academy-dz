@@ -80,6 +80,9 @@ final class BookPresenter
             'paymentStatus' => $order->paymentStatus(),
             'callStatus' => $order->call_status,
             'deliveryStatus' => $order->delivery_status,
+            // Le message WhatsApp envoyé à la main : not_sent | sent | no_whatsapp.
+            'whatsappStatus' => $order->whatsapp_status ?? BookOrder::WHATSAPP_NOT_SENT,
+            'whatsappSentAt' => $order->whatsapp_sent_at,
             // Le colis chez le transporteur, tel qu'il le dit (null : pas encore envoyé).
             'carrier' => $order->carrier_tracking ? [
                 'tracking' => $order->carrier_tracking,

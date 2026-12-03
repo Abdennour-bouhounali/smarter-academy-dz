@@ -23,6 +23,7 @@ const isDeletable = (o) => o.kind === 'incomplete' || o.callStatus === 'cancelle
 function eventValue(type, value) {
   if (type === 'call_status') return A.callStatus[value] ?? value;
   if (type === 'delivery_status') return A.deliveryStatus[deliveryKey(value)] ?? value;
+  if (type === 'whatsapp_status') return A.customerWhatsapp.status[value] ?? value;
   // `kind` (incomplète → commande) et la création d'une ligne incomplète.
   if (type === 'kind' || value === 'incomplete') return A.orderKind[value] ?? value;
   // `status` et `created` d'avant le 2026-11-24 : l'ancien état unique.
@@ -267,7 +268,7 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
               <span className="font-semibold">{A.event[e.type] ?? e.type}</span>
               {(e.from || e.to) && (
                 <span className="text-slate-500">
-                  {['status', 'call_status', 'delivery_status'].includes(e.type) && <span dir="ltr" lang="fr">{eventValue(e.type, e.from)} → {eventValue(e.type, e.to)}</span>}
+                  {['status', 'call_status', 'delivery_status', 'whatsapp_status'].includes(e.type) && <span dir="ltr" lang="fr">{eventValue(e.type, e.from)} → {eventValue(e.type, e.to)}</span>}
                   {e.type === 'created' && <span dir="ltr" lang="fr">{eventValue(e.type, e.to)}</span>}
                   {e.type === 'kind' && <span dir="ltr" lang="fr">{eventValue(e.type, e.from)} → {eventValue(e.type, e.to)}</span>}
                   {['customer_name', 'phone', 'wilaya', 'commune', 'stopdesk', 'address', 'quantity'].includes(e.type) && <span><bdi>{shown(e.from)}</bdi> ← <bdi>{shown(e.to)}</bdi></span>}

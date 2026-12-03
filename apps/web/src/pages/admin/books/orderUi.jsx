@@ -65,6 +65,18 @@ export function CallStatusSelect({ status, onChange, disabled }) {
   return <StatusSelect ariaLabel={A.columns.call} value={status} labels={A.callStatus} tones={CALL_TONES} disabled={disabled} onChange={onChange} />;
 }
 
+const WHATSAPP_TONES = {
+  not_sent: 'bg-slate-100 text-slate-600 border-slate-200',
+  sent: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  no_whatsapp: 'bg-rose-50 text-rose-700 border-rose-200',
+};
+
+/** Le message WhatsApp d'une commande terminée : `sent` se pose seul au clic sur « إرسال », le reste à la main. */
+export function WhatsappStatusSelect({ status, onChange, disabled }) {
+  const W = A.customerWhatsapp;
+  return <StatusSelect ariaLabel={W.column} value={status ?? 'not_sent'} labels={W.status} tones={WHATSAPP_TONES} disabled={disabled} onChange={onChange} />;
+}
+
 /**
  * L'état du colis en LECTURE SEULE : il vient du transporteur (BOOKS_STORE.md §2septies), il ne
  * se choisit pas. Les libellés et les couleurs sont ceux du sélecteur.

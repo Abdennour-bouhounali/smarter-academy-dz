@@ -163,6 +163,11 @@ export const fetchBookOrder = (token, id) => call(`/admin/book-orders/${id}`, ge
 export const updateBookOrder = (token, id, body) => call(`/admin/book-orders/${id}`, send('PATCH', token, body), 'Mise à jour impossible.');
 // `patch` : { callStatus } et/ou { deliveryStatus } (null = pas encore expédiée) — libres, sans transition imposée.
 export const updateBookOrderStatus = (token, id, patch) => call(`/admin/book-orders/${id}/status`, send('PATCH', token, patch), 'Changement d’état impossible.');
+// Le message WhatsApp des commandes terminées, envoyé à la main : `status` = `not_sent` | `sent` | `no_whatsapp`.
+export const setBookOrderWhatsapp = (token, id, status) => call(`/admin/book-orders/${id}/whatsapp`, send('PATCH', token, { status }), 'Changement impossible.');
+// Le modèle du message (`{ text, isDefault, updatedAt }`), partagé par tous les comptes de la librairie.
+export const fetchBookWhatsappMessage = (token) => call('/admin/book-whatsapp-message', get(token), 'Impossible de charger le message.');
+export const saveBookWhatsappMessage = (token, text) => call('/admin/book-whatsapp-message', send('PUT', token, { text }), 'Enregistrement impossible.');
 export const addBookOrderPayment = (token, id, body) => call(`/admin/book-orders/${id}/payments`, send('POST', token, body), 'Enregistrement impossible.');
 export const removeBookOrderPayment = (token, paymentId) => call(`/admin/book-order-payments/${paymentId}`, send('DELETE', token), 'Suppression impossible.');
 export const deleteBookOrder = (token, id) => call(`/admin/book-orders/${id}`, send('DELETE', token), 'Suppression impossible.');

@@ -59,6 +59,16 @@ class BookOrder extends Model
 
     public const DELIVERY_STATUSES = [self::SHIPPED, self::IN_TRANSIT, self::DELIVERED, self::RETURNED];
 
+    // Le message WhatsApp envoyé à la main au client (whatsapp_status).
+    public const WHATSAPP_NOT_SENT = 'not_sent';
+
+    public const WHATSAPP_SENT = 'sent';
+
+    /** Le client n'a pas WhatsApp : rien à envoyer. */
+    public const WHATSAPP_NONE = 'no_whatsapp';
+
+    public const WHATSAPP_STATUSES = [self::WHATSAPP_NOT_SENT, self::WHATSAPP_SENT, self::WHATSAPP_NONE];
+
     // D'où vient la commande (adSource()).
     public const SOURCE_AD = 'ad';
 
@@ -90,10 +100,12 @@ class BookOrder extends Model
         'carrier_ready', 'carrier_sent_at', 'carrier_synced_at',
         // D'où vient la commande : l'annonce cliquée (BOOKS_STORE.md §6sexies c).
         'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'meta_click',
+        // Le message WhatsApp envoyé à la main (AdminBookOrderController::updateWhatsapp).
+        'whatsapp_status', 'whatsapp_sent_at',
     ];
 
     /** Le défaut de la colonne, aussi en mémoire avant le premier rechargement. */
-    protected $attributes = ['kind' => self::KIND_ORDER];
+    protected $attributes = ['kind' => self::KIND_ORDER, 'whatsapp_status' => self::WHATSAPP_NOT_SENT];
 
     protected function casts(): array
     {
@@ -108,6 +120,7 @@ class BookOrder extends Model
             'carrier_sent_at' => 'datetime',
             'carrier_synced_at' => 'datetime',
             'meta_click' => 'boolean',
+            'whatsapp_sent_at' => 'datetime',
         ];
     }
 

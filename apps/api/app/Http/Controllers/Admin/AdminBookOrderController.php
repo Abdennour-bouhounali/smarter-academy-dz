@@ -61,6 +61,10 @@ class AdminBookOrderController extends Controller
             $query->where('kind', $kind);
         }
 
+        if (in_array($whatsapp = $request->query('whatsappStatus'), BookOrder::WHATSAPP_STATUSES, true)) {
+            $query->where('whatsapp_status', $whatsapp);
+        }
+
         if ($call = $request->query('callStatus')) {
             $query->where('call_status', $call);
         }
@@ -317,6 +321,34 @@ class AdminBookOrderController extends Controller
             DeliveryPayment::sync($order, $request->user());
         });
         $this->logger->log($request->user(), ActivityLogger::BOOK_ORDER_UPDATED, 'book_order', $order->id, null, ['deliveryFee' => $order->delivery_fee, 'deliveryMode' => $order->delivery_mode] + ($customer !== [] ? ['completed' => array_keys($customer)] : []));
+
+        return response()->json(['order' => $this->present($order)]);
+    }
+
+    /**
+     * Le message WhatsApp envoyé À LA MAIN au client : son état, sur toute ligne, sans condition.
+     * `sent` date l'envoi, `not_sent` l'efface, `no_whatsapp` le laisse. Le texte du message est
+     * WhatsappMessage ; le navigateur y met le nom et le livre.
+     */
+    public function updateWhatsapp(Request $request, int $id)
+    {
+        $data = $request->validate(['status' => ['required', Rule::in(BookOrder::WHATSAPP_STATUSES)]]);
+        $order = $this->find($id);
+        $before = $order->whatsapp_status ?? BookOrder::WHATSAPP_NOT_SENT;
+
+        if ($data['status'] !== $before) {
+            DB::transaction(function () use ($order, $data, $before, $request) {
+                $this->event($order, 'whatsapp_status', $before, $data['status'], $request);
+                $order->whatsapp_status = $data['status'];
+                if ($data['status'] === BookOrder::WHATSAPP_SENT) {
+                    $order->whatsapp_sent_at = now();
+                } elseif ($data['status'] === BookOrder::WHATSAPP_NOT_SENT) {
+                    $order->whatsapp_sent_at = null;
+                }
+                $order->save();
+            });
+            $this->logger->log($request->user(), ActivityLogger::BOOK_ORDER_WHATSAPP, 'book_order', $order->id, ['whatsappStatus' => $before], ['whatsappStatus' => $data['status']]);
+        }
 
         return response()->json(['order' => $this->present($order)]);
     }

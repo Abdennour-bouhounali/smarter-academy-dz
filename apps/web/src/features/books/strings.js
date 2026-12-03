@@ -255,6 +255,25 @@ export const S = {
       carrier_deleted: 'حذف الطرد من شركة التوصيل',
       carrier_status: 'شركة التوصيل',
       carrier_unknown: 'إرسال دون ردّ من شركة التوصيل',
+      whatsapp_status: 'رسالة واتساب',
+    },
+    // Le message WhatsApp envoyé À LA MAIN aux clients des commandes terminées (2026-12-03). Les ÉTATS en
+    // français comme les autres ; `S.admin.whatsapp` est déjà le numéro des commandes d'un livre.
+    customerWhatsapp: {
+      column: 'واتساب',
+      title: 'رسالة واتساب',
+      hint: 'يفتح زرّ « إرسال » في كل سطر واتساب على رقم الزبون والرسالة جاهزة، ثم تضغط أنت على الإرسال.',
+      variables: 'المتغيّرات (اضغط لإدراجها):',
+      preview: 'معاينة مع أول طلب في الصفحة:',
+      unsaved: 'لم تُحفظ بعد — الأزرار تستعمل هذا النصّ.',
+      saveFailed: 'تعذّر حفظ الرسالة.',
+      empty: 'اكتب نصّ الرسالة.',
+      send: 'إرسال',
+      sendTitle: 'فتح واتساب والرسالة جاهزة',
+      invalidNumber: 'الرقم ليس رقم هاتف محمول جزائريًا صالحًا',
+      allStatuses: 'كل حالات واتساب',
+      updateFailed: 'تعذّر تغيير حالة واتساب.',
+      status: { not_sent: 'Non envoyé', sent: 'Envoyé', no_whatsapp: 'Pas de WhatsApp' },
     },
     // Le colis chez le transporteur (E-com Delivery, BOOKS_STORE.md §2septies).
     carrier: {

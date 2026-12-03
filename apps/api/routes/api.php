@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\AdminBookController;
 use App\Http\Controllers\Admin\AdminBookManagerController;
 use App\Http\Controllers\Admin\AdminBookMessageController;
 use App\Http\Controllers\Admin\AdminBookOrderController;
+use App\Http\Controllers\Admin\AdminBookWhatsappController;
 use App\Http\Controllers\Admin\AdminClassroomController;
 use App\Http\Controllers\Admin\AdminContentController;
 use App\Http\Controllers\Admin\AdminDailyChallengeController;
@@ -780,11 +781,15 @@ Route::prefix('v1')->group(function () {
         Route::get('/book-orders/{id}', [AdminBookOrderController::class, 'show'])->whereNumber('id');
         Route::patch('/book-orders/{id}', [AdminBookOrderController::class, 'update'])->whereNumber('id');
         Route::patch('/book-orders/{id}/status', [AdminBookOrderController::class, 'updateStatus'])->whereNumber('id');
+        // Le message WhatsApp envoyé à la main : son état par commande, son texte (un seul, modifiable).
+        Route::patch('/book-orders/{id}/whatsapp', [AdminBookOrderController::class, 'updateWhatsapp'])->whereNumber('id');
         Route::post('/book-orders/{id}/payments', [AdminBookOrderController::class, 'addPayment'])->whereNumber('id');
         Route::delete('/book-orders/{id}', [AdminBookOrderController::class, 'destroy'])->whereNumber('id');
         Route::delete('/book-order-payments/{id}', [AdminBookOrderController::class, 'removePayment'])->whereNumber('id');
         Route::get('/book-messages', [AdminBookMessageController::class, 'index']);
         Route::patch('/book-messages/{id}', [AdminBookMessageController::class, 'update'])->whereNumber('id');
+        Route::get('/book-whatsapp-message', [AdminBookWhatsappController::class, 'show']);
+        Route::put('/book-whatsapp-message', [AdminBookWhatsappController::class, 'update']);
 
         // « حسابي » : son propre profil, son adresse, son mot de passe.
         Route::get('/account', [AdminAccountController::class, 'show']);

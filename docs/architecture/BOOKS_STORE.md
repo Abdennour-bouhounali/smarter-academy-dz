@@ -420,7 +420,8 @@ toute ligne), `PATCH …/status` (`{ callStatus?, deliveryStatus? }`,
 libres ; un colis refusé sur une ligne incomplète à qui il manque nom, wilaya ou commune), `POST …/payments`,
 `DELETE` ; le colis chez le transporteur : `GET|POST|DELETE …/{id}/carrier`, `POST …/{id}/carrier/ready`,
 `POST …/{id}/carrier/sync`, `POST book-orders/carrier/sync` — §2septies), `book-order-payments/{id}` (DELETE ; 422 pour la ligne automatique, §2quinquies), `book-messages` (liste, PATCH
-état/note). Gestes journalisés (`ActivityLogger::BOOK_*`). Les formes JSON
+état/note), le message WhatsApp au client (`book-whatsapp-message`, `PATCH book-orders/{id}/whatsapp`, filtre
+`whatsappStatus` — §6octies). Gestes journalisés (`ActivityLogger::BOOK_*`). Les formes JSON
 sont dans `Domain/Books/BookPresenter.php` (camelCase).
 Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gestionnaires eux-mêmes
 (`/admin/book-managers`, §6ter) restent `can:admin`.
@@ -458,7 +459,8 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
   - un clic sur une ligne ouvre la fiche dans une **fenêtre** (`Modal`), avec « فتح في صفحة » ;
   - **trois pages, UNE liste** — `<AdminBookOrders view="active|ended|incomplete" />`, la portée
     `scope` (et le genre `kind`) de l'API : « طلبات الكتب » `/admin/livres/commandes` (en cours, avec
-    les chiffres), « المنتهية » `/admin/livres/terminees` (livrées, retournées, annulées) et « الطلبات
+    les chiffres), « المنتهية » `/admin/livres/terminees` (livrées, retournées, annulées ; elle seule porte la
+    carte « رسالة واتساب » et, par ligne, le bouton et l'état WhatsApp — §6octies) et « الطلبات
     غير المكتملة » `/admin/livres/incompletes` (les SEULES lignes incomplètes, en cours ou terminées :
     `scope=all` + `kind=incomplete` fixé — même tableau, mêmes options). Entrées de la section « الكتب »
     (`adminNavigation.js`), ouvertes au gestionnaire. Chaque page n'offre que les filtres d'état qui
@@ -1193,7 +1195,33 @@ compte maintenant ces étapes lui-même, pour TOUTES les sources de trafic.
   limite du limiteur) ; regardé dans aucun navigateur à la livraison de cette partie (seuls les tests ci-dessous l'ont
   vérifié).
 
+## 6octies. Un message WhatsApp au client, envoyé à la main (2026-12-03)
+
+Owner : sur « الطلبات المنتهية », l'administrateur et le gestionnaire écrivent au client sur WhatsApp. **Le site
+n'envoie RIEN** : il ouvre WhatsApp sur le numéro du client, message déjà écrit, et la personne appuie sur « envoyer ».
+
+- **Le message** : UN texte pour toute la librairie, modifiable à tout moment dans la carte « رسالة واتساب » en haut de
+  la page. Il est gardé dans `platform_settings` (clé `book_whatsapp_message`, `{ text }`) par
+  `App\Domain\Books\WhatsappMessage` ; sans ligne, le texte par défaut de cette classe.
+  `GET|PUT /admin/book-whatsapp-message` (`can:books`) → `{ text, isDefault, updatedAt }` ; `text` non vide, 2000 au plus.
+- **Les variables** sont remplacées par le NAVIGATEUR (`pages/admin/books/whatsappMessage.js`), le serveur garde le texte
+  tel quel : `{الاسم}` nom, `{الهاتف}` téléphone, `{الولاية}` wilaya, `{البلدية}` commune, `{الكتاب}` titre du livre,
+  `{رقم الطلب}` numéro de commande (vide pour une ligne incomplète). Une valeur absente laisse un vide, nettoyé ;
+  un `{…}` inconnu reste tel quel. La carte montre un aperçu sur la première commande de la page.
+- **Le bouton « إرسال »** de chaque ligne est un vrai lien `https://wa.me/213…?text=…` (nouvel onglet ; pas de fenêtre
+  bloquée). Il utilise le texte ÉCRIT en haut, enregistré ou non. Un numéro qui n'est pas un mobile algérien : pas de lien.
+- **L'état** (`book_orders.whatsapp_status`, `whatsapp_sent_at` ; `whatsappStatus`, `whatsappSentAt` dans le JSON) :
+  `not_sent` (défaut) · `sent` — posé TOUT SEUL au clic sur le bouton · `no_whatsapp` — posé À LA MAIN après l'essai.
+  Il se corrige librement dans la ligne (`PATCH /admin/book-orders/{id}/whatsapp` `{ status }`, événement
+  `whatsapp_status` dans l'historique, journal `BOOK_ORDER_WHATSAPP`) et se filtre (`whatsappStatus` de la liste).
+- **Limite connue** : « sent » veut dire « WhatsApp a été ouvert sur ce numéro », pas « le message est parti » — le site
+  ne peut pas le savoir. Quelqu'un qui ferme WhatsApp sans envoyer remet l'état à « Non envoyé » à la main.
+
 ## 7. Tests
+
+`apps/api/tests/Feature/BookWhatsappTest.php` (§6octies : texte par défaut puis enregistré, administrateur et
+gestionnaire admis, élève et anonyme refusés, texte vide refusé, les trois états, date d'envoi, événement, filtre) ;
+côté web `pages/admin/books/whatsappMessage.test.js` (variables, valeurs absentes, numéro international, lien).
 
 `apps/api/tests/Feature/BookEventsTest.php` (§6septies : chaque étape comptée et incrémentée au jour algérien, source
 classée comme celle d'une commande — annonce, Meta, autre, inconnue, source absurde acceptée —, livre inconnu ou en

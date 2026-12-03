@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ChevronDown, Columns3, ExternalLink, PackageSearch, Phone, Trash2, Truck } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Columns3, ExternalLink, MessageCircle, PackageSearch, Phone, Trash2, Truck } from 'lucide-react';
 import { AdminPage, formatDate, Num, btnSecondary } from '../adminUi';
 import DataTable from '../../../components/admin/ui/DataTable';
 import Modal, { ConfirmDialog } from '../../../components/admin/ui/Modal';
@@ -9,18 +9,21 @@ import { FilterBar, SearchInput, SelectFilter, Pagination } from '../../../compo
 import { useAdminResource } from '../../../hooks/useAdminResource';
 import { useDebounced } from '../../../hooks/useDebounced';
 import { useDocumentMeta } from '../../../hooks/useDocumentMeta';
-import { deleteBookOrder, fetchAdminBooks, fetchBookOrders, fetchBookOrderStats, markBookAlertsSeen, syncCarrierParcels, updateBookOrderStatus } from '../../../features/books/bookService';
+import { deleteBookOrder, fetchAdminBooks, fetchBookOrders, fetchBookOrderStats, markBookAlertsSeen, setBookOrderWhatsapp, syncCarrierParcels, updateBookOrderStatus } from '../../../features/books/bookService';
 import { S, formatDa } from '../../../features/books/strings';
 import { storage } from '../../../utils/storage';
 import AdminNotifications from '../notifications/AdminNotifications';
 import { AuthContext } from '../../../context/AuthContext';
-import { CallStatusSelect, DeliveryPill, CopyPhone, Pill } from './orderUi';
+import { CallStatusSelect, DeliveryPill, CopyPhone, Pill, WhatsappStatusSelect } from './orderUi';
 import { orderScope, shown } from './orderScope';
 import OrderDetailPanel from './OrderDetailPanel';
 import { CarrierLine, CarrierSendPanel } from './CarrierCard';
 import { announceBookAlerts, freshIds, useLiveRefresh } from './liveRefresh';
+import WhatsappMessageCard from './WhatsappMessageCard';
+import { whatsappLink } from './whatsappMessage';
 
 const A = S.admin;
+const W = A.customerWhatsapp;
 const HIDDEN_COLUMNS_KEY = 'admin_book_orders_hidden_columns';
 // L'état des colis est relu chez le transporteur à l'ouverture puis à ce rythme (le serveur borne aussi).
 const CARRIER_SYNC_MS = 180000;
@@ -31,6 +34,8 @@ const CARRIER_SYNC_MS = 180000;
  * - `ended` « المنتهية » : livrées, retournées ou annulées (corriger l'état ramène la commande) ;
  * - `incomplete` « غير المكتملة » : les SEULES lignes incomplètes, en cours ou terminées
  *   (`scope=all`, `kind=incomplete` fixé).
+ * `whatsapp` : la page porte le message WhatsApp envoyé à la main à chaque client (la carte en tête,
+ * le bouton et l'état sur chaque ligne, le filtre).
  * Les lignes INCOMPLÈTES (formulaire jamais envoyé) vivent AUSSI dans les deux premières comme
  * les autres (owner, 2026-11-29) : marque « غير مكتمل », « — » pour ce qui manque, filtre `kind`,
  * suppression directe. Chaque page n'offre que les filtres d'état qui peuvent y exister.
@@ -39,7 +44,7 @@ const ACTIVE_CALLS = ['new', 'contacted', 'no_answer', 'confirmed'];
 const ACTIVE_DELIVERIES = ['none', 'shipped', 'in_transit'];
 export const VIEWS = {
   active: { scope: 'active', title: A.ordersTitle, subtitle: A.ordersSubtitle, calls: ACTIVE_CALLS, deliveries: ACTIVE_DELIVERIES, stats: true },
-  ended: { scope: 'ended', title: A.endedTitle, subtitle: A.endedSubtitle, calls: Object.keys(A.callStatus), deliveries: Object.keys(A.deliveryStatus) },
+  ended: { scope: 'ended', title: A.endedTitle, subtitle: A.endedSubtitle, calls: Object.keys(A.callStatus), deliveries: Object.keys(A.deliveryStatus), whatsapp: true },
   incomplete: { scope: 'all', kind: 'incomplete', title: A.incompleteTitle, subtitle: A.incompleteSubtitle, calls: Object.keys(A.callStatus), deliveries: Object.keys(A.deliveryStatus) },
 };
 const pick = (map, keys) => keys.map((value) => ({ value, label: map[value] }));
@@ -110,6 +115,10 @@ export default function AdminBookOrders({ view = 'active' }) {
   const [callStatus, setCallStatus] = useState(() => fromUrl('callStatus', v.calls));
   const [deliveryStatus, setDeliveryStatus] = useState(() => fromUrl('deliveryStatus', v.deliveries));
   const [paymentStatus, setPaymentStatus] = useState();
+  const [whatsappFilter, setWhatsappStatus] = useState(() => fromUrl('whatsappStatus', Object.keys(W.status)));
+  const whatsappStatus = v.whatsapp ? whatsappFilter : undefined;
+  // Le texte écrit dans la carte « رسالة واتساب » (enregistré ou pas) : celui qu'ouvrent les boutons des lignes.
+  const [waText, setWaText] = useState('');
   // `incomplete` | `order` : les lignes incomplètes seules (ou les vraies commandes seules).
   const [kindFilter, setKind] = useState(() => fromUrl('kind', ['incomplete', 'order']));
   const kind = v.kind ?? kindFilter;
@@ -123,7 +132,7 @@ export default function AdminBookOrders({ view = 'active' }) {
   const [rowProblem, setRowProblem] = useState(null);
   const q = useDebounced(search, 300);
 
-  const params = useMemo(() => ({ scope, kind, search: q, callStatus, deliveryStatus, paymentStatus, bookId, page }), [scope, kind, q, callStatus, deliveryStatus, paymentStatus, bookId, page]);
+  const params = useMemo(() => ({ scope, kind, search: q, callStatus, deliveryStatus, paymentStatus, whatsappStatus, bookId, page }), [scope, kind, q, callStatus, deliveryStatus, paymentStatus, whatsappStatus, bookId, page]);
   const loader = useCallback((t) => fetchBookOrders(t, params), [params]);
   const { data, loading, error, reload, setData } = useAdminResource(loader, [loader]);
   // Les chiffres : sur la page des commandes seulement (ils comptent TOUTES les commandes).
@@ -215,6 +224,48 @@ export default function AdminBookOrders({ view = 'active' }) {
     }
   };
 
+  // Le message WhatsApp : « إرسال » ouvre WhatsApp (un vrai lien, pas de bloqueur de fenêtre) et pose `sent`
+  // tout seul ; l'état se corrige à la main (`no_whatsapp` après un essai). Il vient toujours de la liste relue.
+  const changeWhatsapp = async (order, status) => {
+    setRowProblem(null);
+    try {
+      const result = await setBookOrderWhatsapp(token, order.id, status);
+      replaceRow(result.order);
+    } catch (caught) {
+      setRowProblem(caught.message || W.updateFailed);
+    }
+  };
+  const whatsappCell = (o) => {
+    const link = whatsappLink(o, waText);
+    const status = o.whatsappStatus ?? 'not_sent';
+    return (
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {link ? (
+            <a
+              href={link}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={W.sendTitle}
+              onClick={(e) => { e.stopPropagation(); if (status !== 'sent') changeWhatsapp(o, 'sent'); }}
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-600 px-3 py-1.5 font-inter text-xs font-semibold text-white hover:bg-emerald-700"
+            >
+              <MessageCircle size={13} />{W.send}
+            </a>
+          ) : (
+            <span title={W.invalidNumber} onClick={(e) => e.stopPropagation()}>
+              <button type="button" disabled aria-label={`${W.send} — ${W.invalidNumber}`} className="inline-flex cursor-not-allowed items-center gap-1 whitespace-nowrap rounded-full bg-slate-200 px-3 py-1.5 font-inter text-xs font-semibold text-slate-500">
+                <MessageCircle size={13} />{W.send}
+              </button>
+            </span>
+          )}
+          <WhatsappStatusSelect status={status} onChange={(value) => changeWhatsapp(o, value)} />
+        </div>
+        {status === 'sent' && o.whatsappSentAt && <span className="block whitespace-nowrap text-[11px] text-slate-400">{formatDate(o.whatsappSentAt, { withTime: true })}</span>}
+      </div>
+    );
+  };
+
   // Une ligne incomplète se supprime d'ici, définitivement (une confirmation).
   const removeIncomplete = async () => {
     setDeleting(true);
@@ -288,12 +339,13 @@ export default function AdminBookOrders({ view = 'active' }) {
     { key: 'customer', label: A.columns.customer, render: (o) => (<div><span className="block font-semibold text-slate-900">{shown(o.customerName)}</span><CopyPhone phone={o.phone} className="text-xs text-slate-500" /></div>) },
     { key: 'call', label: A.columns.call, render: (o) => <CallStatusSelect status={o.callStatus} onChange={(value) => changeStatus(o, { callStatus: value })} /> },
     { key: 'delivery', label: A.columns.delivery, render: deliveryCell },
+    ...(v.whatsapp ? [{ key: 'whatsapp', label: W.column, render: whatsappCell }] : []),
     ...(severalBooks ? [{ key: 'book', label: A.columns.book, render: (o) => o.book?.title ?? '—' }] : []),
     { key: 'wilaya', label: A.columns.wilaya, render: (o) => (<div><bdi>{shown(o.wilaya)}</bdi>{o.deliveryMode && <span className="block text-[11px] text-slate-400">{A.deliveryModes[o.deliveryMode]}</span>}{o.stopdesk && <bdi className="block text-[11px] text-slate-500">{o.stopdesk.name ?? o.stopdesk.code}</bdi>}</div>) },
     { key: 'qty', label: A.columns.qty, render: (o) => <Num>{o.quantity}</Num> },
     { key: 'total', label: A.columns.total, render: (o) => (<div><Num className="whitespace-nowrap">{formatDa(o.total)}</Num>{o.deliveryFee === null && <span className="block text-[11px] text-slate-400">{A.deliveryPending}</span>}</div>) },
     { key: 'date', label: A.columns.date, render: (o) => <span className="whitespace-nowrap text-slate-500">{formatDate(o.createdAt, { withTime: true })}</span> },
-  ], [severalBooks, fresh, seenSince]); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [severalBooks, fresh, seenSince, waText, v.whatsapp]); // eslint-disable-line react-hooks/exhaustive-deps
   const columns = allColumns.filter((c) => !hidden.includes(c.key));
 
   // Sur téléphone, une commande est une CARTE : qui appeler, d'où, combien, et les deux états
@@ -329,6 +381,7 @@ export default function AdminBookOrders({ view = 'active' }) {
         <CallStatusSelect status={o.callStatus} onChange={(value) => changeStatus(o, { callStatus: value })} />
         {deliveryCell(o)}
       </div>
+      {v.whatsapp && <div className="border-t border-slate-100 pt-2.5">{whatsappCell(o)}</div>}
     </div>
   );
 
@@ -376,6 +429,9 @@ export default function AdminBookOrders({ view = 'active' }) {
       )}
       {v.stats && stats && <div className="mb-6 hidden gap-3 md:grid md:grid-cols-3 lg:grid-cols-5">{statCards}</div>}
 
+      {/* Le message WhatsApp des commandes terminées : la carte en tête, les lignes l'ouvrent tel qu'il est écrit. */}
+      {v.whatsapp && <WhatsappMessageCard token={token} previewOrder={data?.orders?.[0]} onText={setWaText} />}
+
       <div className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <FilterBar>
@@ -384,6 +440,7 @@ export default function AdminBookOrders({ view = 'active' }) {
             <SelectFilter value={callStatus} onChange={reset(setCallStatus)} label={A.columns.call} allLabel={A.allCallStatuses} options={pick(A.callStatus, v.calls)} />
             <SelectFilter value={deliveryStatus} onChange={reset(setDeliveryStatus)} label={A.columns.delivery} allLabel={A.allDeliveryStatuses} options={pick(A.deliveryStatus, v.deliveries)} />
             <SelectFilter value={paymentStatus} onChange={reset(setPaymentStatus)} label={A.columns.payment} allLabel={A.allPayments} options={pick(A.payment, Object.keys(A.payment))} />
+            {v.whatsapp && <SelectFilter value={whatsappStatus} onChange={reset(setWhatsappStatus)} label={W.column} allLabel={W.allStatuses} options={pick(W.status, Object.keys(W.status))} />}
             {/* Les lignes incomplètes seules — leur nombre (chiffres de la page des commandes). */}
             {!v.kind && (
             <SelectFilter

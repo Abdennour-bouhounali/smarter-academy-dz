@@ -251,6 +251,9 @@ class ActivityLogger
     /** Le colis chez le transporteur : envoyé, prêt à expédier, supprimé (BOOKS_STORE.md §2septies). */
     public const BOOK_ORDER_CARRIER = 'book_order.carrier';
 
+    /** Le message WhatsApp envoyé à la main au client : ancien état → nouveau. */
+    public const BOOK_ORDER_WHATSAPP = 'book_order.whatsapp';
+
     /** Les gestionnaires de la librairie : jamais le mot de passe dans le journal. */
     public const BOOK_MANAGER_CREATED = 'book_manager.created';
 
