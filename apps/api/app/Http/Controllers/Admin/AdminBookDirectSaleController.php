@@ -177,8 +177,14 @@ class AdminBookDirectSaleController extends Controller
     /** Les colonnes d'une vente depuis le corps (camelCase). La part convenue et l'encaisseur n'existent que pour `shared`. */
     private function validated(Request $request, string $scope): array
     {
-        if (is_string($request->input('channel'))) {
-            $request->merge(['channel' => trim((string) preg_replace('/\p{Cc}+/u', '', $request->input('channel')))]);
+        // Le texte libre : sans caractère de contrôle, sans espace autour ; un téléphone vide vaut « pas de téléphone ».
+        foreach (['channel', 'buyerName', 'buyerPhone'] as $key) {
+            if (is_string($request->input($key))) {
+                $request->merge([$key => trim((string) preg_replace('/\p{Cc}+/u', '', $request->input($key)))]);
+            }
+        }
+        if ($request->input('buyerPhone') === '') {
+            $request->merge(['buyerPhone' => null]);
         }
         $today = CarbonImmutable::now(SalesAnalytics::TZ)->toDateString();
         $data = $request->validate([
@@ -187,6 +193,9 @@ class AdminBookDirectSaleController extends Controller
             'quantity' => 'required|integer|min:1|max:100000',
             'unitPrice' => 'required|integer|min:1|max:10000000',
             'channel' => 'required|string|max:60',
+            // L'acheteur : une personne ou une librairie, toujours nommée ; son téléphone s'il existe.
+            'buyerName' => 'required|string|max:120',
+            'buyerPhone' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9][0-9 ]{7,18}$/'],
             'note' => 'nullable|string|max:255',
             'status' => ['nullable', Rule::in([BookDirectSale::STATUS_PENDING, BookDirectSale::STATUS_SOLD])],
             'sellerPercent' => 'nullable|integer|min:0|max:100',
@@ -198,6 +207,8 @@ class AdminBookDirectSaleController extends Controller
             'quantity' => (int) $data['quantity'],
             'unit_price' => (int) $data['unitPrice'],
             'channel' => $data['channel'],
+            'buyer_name' => $data['buyerName'],
+            'buyer_phone' => $data['buyerPhone'] ?? null,
             'note' => filled($data['note'] ?? null) ? trim($data['note']) : null,
         ];
         if (isset($data['status'])) {
@@ -239,6 +250,8 @@ class AdminBookDirectSaleController extends Controller
             'unitPrice' => $s->unit_price,
             'amount' => $s->amount(),
             'channel' => $s->channel,
+            'buyerName' => $s->buyer_name,
+            'buyerPhone' => $s->buyer_phone,
             'note' => $s->note,
             'wholesale' => $s->isWholesale($rules),
             'by' => $s->author ? ExpenseAnalytics::name($s->author) : null,
@@ -266,6 +279,8 @@ class AdminBookDirectSaleController extends Controller
             'quantity' => $s->quantity,
             'unit_price' => $s->unit_price,
             'channel' => $s->channel,
+            'buyer_name' => $s->buyer_name,
+            'buyer_phone' => $s->buyer_phone,
             'seller_percent' => $s->seller_percent,
             'collected_by' => $s->collected_by,
             'note' => $s->note,

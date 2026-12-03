@@ -1,7 +1,25 @@
-import { BookOpen, ShieldCheck, PhoneCall, Truck } from 'lucide-react';
+import { ArrowLeft, BookOpen, ShieldCheck, PhoneCall, ShoppingCart, Truck } from 'lucide-react';
 import { S, formatDa } from './strings';
 
 const TRUST_ICONS = [ShieldCheck, PhoneCall, Truck];
+
+/**
+ * Ce que porte TOUT bouton de commande de la fiche (`.book-cta`, index.css) : le disque bleu au
+ * panier, le titre, une ligne sous lui (prix, paiement à la réception), une flèche. Pur, comme
+ * BookHero : il est aussi rendu au build.
+ */
+export function OrderCtaLabel({ title, hint = null, arrow = true, icon = null }) {
+  return (
+    <>
+      <span className="book-cta-ico">{icon ?? <ShoppingCart size={18} aria-hidden="true" />}</span>
+      <span className="book-cta-txt">
+        <b>{title}</b>
+        {hint && <small>{hint}</small>}
+      </span>
+      {arrow && <ArrowLeft size={18} aria-hidden="true" className="flex-none" />}
+    </>
+  );
+}
 
 /**
  * LE PREMIER ÉCRAN de la fiche d'un livre — celui qui décide de l'achat.
@@ -12,13 +30,15 @@ const TRUST_ICONS = [ShieldCheck, PhoneCall, Truck];
  * aucun hook, aucun contexte, aucun routeur (le lien « كل الكتب » est un
  * composant passé en prop — `Link` dans l'application, `<a>` au build).
  *
- * LE FORMULAIRE EST EN HAUT (owner, 2026-12-02) : sur 298 visiteurs venus d'une annonce, 27
- * seulement laissaient un numéro — le formulaire était tout en bas d'une longue page. Sur
- * téléphone, dans l'ordre : le livre et son nom CÔTE À CÔTE (image, titre `h1`, sous-titre, un
- * ou deux chiffres de la fiche), LE FORMULAIRE (`order`, avec le bouton WhatsApp sous lui), puis
- * le texte — SON problème (`content.hook`), la solution (`hookSub`), le prix, un bouton qui
- * remonte au formulaire, trois garanties. Dès `md` : livre, nom et texte d'un côté, formulaire de
- * l'autre, sur le même écran.
+ * TÉLÉPHONE (owner et son mentor, 2026-12-03 — « increase the image of the book, even if the form
+ * goes to the bottom ») : LE LIVRE remplit le premier écran (hauteur `min(108vw, 440px)`, réservée
+ * avant l'arrivée de l'image — aucun saut), son prix sur une pastille ronde, puis le titre `h1`, le
+ * sous-titre, deux chiffres de la fiche, LE BOUTON de commande (`#book-hero-cta`, qui descend au
+ * formulaire) et les trois garanties. Le formulaire (`order`, avec le bouton WhatsApp sous lui)
+ * vient juste après, puis SON problème (`content.hook`) et la solution (`hookSub`). Le livre flotte
+ * doucement (`.book-float`) jusqu'à la commande.
+ * Dès `md` : livre, nom et texte d'un côté, formulaire de l'autre, sur le même écran (le prix et
+ * les garanties sont alors dans le texte, le bouton du haut n'existe pas).
  *
  * `order` : le formulaire, passé par la fiche React. Le build n'en a pas (le formulaire a un
  * état) : il pose à sa place une boîte de MÊME hauteur — le texte ne saute pas quand React
@@ -28,81 +48,84 @@ export default function BookHero({ book, LinkComponent = 'a', order = null }) {
   const c = book.content ?? {};
   const image = c.heroImage || book.coverImage;
   const backProps = LinkComponent === 'a' ? { href: '/books' } : { to: '/books' };
+  const trust = (className) => (
+    <ul className={className}>
+      {S.detail.trust.map((label, i) => {
+        const Icon = TRUST_ICONS[i] ?? ShieldCheck;
+        return (
+          <li key={label} className="inline-flex items-center gap-1 font-inter text-[11.5px] font-semibold text-slate-600 sm:gap-1.5 sm:text-sm sm:font-medium">
+            <Icon size={14} className="flex-none text-emerald-600" aria-hidden="true" />
+            <span className="sm:hidden">{S.detail.trustShort[i]}</span>
+            <span className="hidden sm:inline">{label}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
   return (
-    <section className="bg-gradient-to-b from-blue-50/60 to-transparent px-2 pb-8 pt-2 sm:px-4 md:pb-16 md:pt-8">
+    <section className="bg-gradient-to-b from-blue-100/70 via-blue-50/60 to-transparent px-2 pb-6 pt-2 sm:px-4 md:pb-16 md:pt-8">
       <div className="mx-auto flex max-w-6xl flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-x-10 md:gap-y-6 lg:gap-x-12">
-        {/* LE LIVRE ET SON NOM, côte à côte (maquette de l'owner, 2026-12-02) : le visiteur venu d'une
-            annonce reconnaît tout de suite ce qu'il a vu — titre, promesse, un ou deux chiffres VRAIS de
-            la fiche (`content.stats`) — et le formulaire commence juste dessous, sur le même écran.
-            Hauteur de l'image RÉSERVÉE avant son arrivée (aucun saut de mise en page). */}
-        <div className="flex items-center gap-3 px-2 sm:gap-6 sm:px-0 md:col-start-1 md:row-start-1">
-          <div className="min-w-0 flex-1">
-            <h1 className="font-space text-base font-bold leading-snug text-slate-900 sm:text-2xl lg:text-3xl">{book.title}</h1>
-            {book.subtitle && <p className="mt-1 font-inter text-xs leading-snug text-slate-600 sm:mt-2 sm:text-base">{book.subtitle}</p>}
-            {c.stats?.length > 0 && (
-              <ul className="mt-2 flex flex-wrap gap-1.5 sm:mt-3">
-                {/* Téléphone : UN chiffre (la place) ; deux dès `sm`. */}
-                {c.stats.slice(0, 2).map((st, i) => (
-                  <li key={st.title} className={`${i > 0 ? 'hidden sm:inline-flex' : 'inline-flex'} items-center gap-1 rounded-full bg-white px-2.5 py-1 font-inter text-xs font-semibold text-blue-800 ring-1 ring-blue-200`}>
-                    <BookOpen size={14} aria-hidden="true" className="flex-none text-blue-600" />
-                    <bdi dir="ltr" className="font-space font-bold">{st.number}</bdi>{st.title}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <div className="flex h-[100px] w-[26%] flex-none sm:w-[32%] items-center justify-center sm:h-[240px] md:h-[260px] lg:h-[300px]">
+        <div className="flex flex-col items-center px-2 text-center sm:px-0 md:col-start-1 md:row-start-1 md:flex-row md:gap-6 md:text-start">
+          {c.badge && <p className="inline-block rounded-full border border-blue-200 bg-white px-3 py-0.5 font-inter text-[11.5px] font-semibold text-blue-700 md:hidden">{c.badge}</p>}
+          <div className="relative -mb-7 -mt-1 flex h-[min(108vw,440px)] w-full flex-none items-center justify-center md:order-last md:m-0 md:h-[260px] md:w-[32%] lg:h-[300px]">
             {image && (
               <img
                 src={image}
                 alt={book.title}
                 fetchpriority="high"
                 decoding="async"
-                className={`max-h-full max-w-full w-auto object-contain ${c.heroImage ? 'drop-shadow-2xl' : 'rounded-md shadow-2xl'}`}
+                className={`book-float h-full w-auto max-w-none object-contain md:max-h-full md:max-w-full ${c.heroImage ? 'drop-shadow-2xl' : 'rounded-md shadow-2xl'}`}
               />
             )}
+            {/* Le prix, sur le livre : vu avant tout défilement. */}
+            <p className="absolute bottom-14 start-1 flex h-[78px] w-[78px] -rotate-6 flex-col items-center justify-center rounded-full border-2 border-blue-600 bg-white leading-tight text-blue-900 shadow-lg shadow-blue-900/20 md:hidden">
+              <span dir="ltr" className="whitespace-nowrap font-space text-[15px] font-bold">{formatDa(book.price)}</span>
+              <span className="font-inter text-[10.5px] text-slate-500">{S.detail.perCopy}</span>
+            </p>
           </div>
+          <div className="min-w-0 md:flex-1">
+            <h1 className="font-space text-[17px] font-bold leading-snug text-slate-900 sm:text-2xl lg:text-3xl">{book.title}</h1>
+            {book.subtitle && <p className="font-inter text-[12.5px] leading-snug text-slate-600 sm:mt-2 sm:text-base">{book.subtitle}</p>}
+            {c.stats?.length > 0 && (
+              <ul className="mt-1.5 flex flex-wrap justify-center gap-1.5 sm:mt-3 md:justify-start">
+                {c.stats.slice(0, 2).map((st) => (
+                  <li key={st.title} className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 font-inter text-[11.5px] font-semibold text-blue-800 ring-1 ring-blue-200 sm:py-1 sm:text-xs">
+                    <BookOpen size={13} aria-hidden="true" className="flex-none text-blue-600" />
+                    <bdi dir="ltr" className="font-space font-bold">{st.number}</bdi>{st.title}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {/* LE bouton du premier écran : il descend au formulaire et dit comment on paie. Caché dès
+              `md` : le formulaire est alors à côté, sur le même écran. */}
+          <a id="book-hero-cta" href="#order" className="book-cta mt-3 w-full md:hidden">
+            <OrderCtaLabel title={S.detail.orderCtaNow} hint={<>{S.order.submitCod} · <bdi dir="ltr">{formatDa(book.price)}</bdi></>} />
+          </a>
+          {trust('mt-2.5 flex w-full justify-between gap-2 md:hidden')}
         </div>
 
         {/* `#order` : là où mènent tous les boutons « اطلب نسختك » de la page. */}
         <div id="order" className="scroll-mt-[66px] sm:scroll-mt-20 md:col-start-2 md:row-span-2 md:row-start-1">
-          {order ?? <div aria-hidden="true" className="h-[867px] animate-pulse md:h-[917px] rounded-3xl border border-slate-200 bg-white" />}
+          {order ?? <div aria-hidden="true" className="h-[790px] animate-pulse rounded-3xl border border-slate-200 bg-white md:h-[917px]" />}
         </div>
 
         <div className="flex flex-col items-start px-2 pt-2 sm:px-0 md:col-start-1 md:row-start-2 md:pt-0">
           <LinkComponent {...backProps} className="hidden font-inter text-sm font-semibold text-blue-700 hover:underline sm:inline">{S.detail.back}</LinkComponent>
-          {c.badge && <p className="inline-block rounded-full border border-blue-200 bg-white px-3 py-1 text-xs font-semibold text-blue-700 sm:mt-4 sm:px-4 sm:py-1.5">{c.badge}</p>}
-          {/* Le PROBLÈME du visiteur, en grand, sous le formulaire. */}
-          {c.hook && <p className="mt-2 font-space text-xl font-bold leading-snug text-slate-900 sm:mt-3 sm:text-2xl lg:text-3xl">{c.hook}</p>}
+          {c.badge && <p className="hidden rounded-full border border-blue-200 bg-white px-4 py-1.5 text-xs font-semibold text-blue-700 md:mt-4 md:inline-block">{c.badge}</p>}
+          {/* Le PROBLÈME du visiteur, sous le formulaire. */}
+          {c.hook && <p className="mt-2 font-space text-[17px] font-bold leading-snug text-slate-900 sm:mt-3 sm:text-2xl lg:text-3xl">{c.hook}</p>}
           {/* La SOLUTION, juste après le problème. Avec `hookSub`, UNE phrase dit ce qu'est le livre :
               le résumé — qui la répète — ne s'affiche plus (owner : « trop de texte »). */}
-          {c.hookSub && <p className="mt-2 font-inter text-[15px] leading-relaxed text-slate-700 sm:text-base">{c.hookSub}</p>}
-          {book.summary && !c.hookSub && <p className="mt-3 font-inter text-[15px] leading-relaxed text-slate-600 sm:text-base">{book.summary}</p>}
+          {c.hookSub && <p className="mt-1.5 font-inter text-[13.5px] leading-relaxed text-slate-700 sm:mt-2 sm:text-base">{c.hookSub}</p>}
+          {book.summary && !c.hookSub && <p className="mt-2 font-inter text-[13.5px] leading-relaxed text-slate-600 sm:mt-3 sm:text-base">{book.summary}</p>}
           {book.author && <p className={`mt-3 font-inter text-sm text-slate-500 sm:mt-4 ${c.hookSub ? 'hidden md:block' : ''}`}>{book.author}</p>}
 
-          <div className="mt-3 flex items-baseline gap-2 sm:mt-6">
-            <span dir="ltr" className="font-space text-2xl font-bold text-blue-700 sm:text-3xl">{formatDa(book.price)}</span>
+          <div className="mt-6 hidden items-baseline gap-2 md:flex">
+            <span dir="ltr" className="font-space text-3xl font-bold text-blue-700">{formatDa(book.price)}</span>
             <span className="font-inter text-sm text-slate-500">{S.detail.perCopy}</span>
           </div>
-          {/* UN seul bouton, qui REMONTE au formulaire et dit comment on paie. Caché dès `md` :
-              le formulaire est alors à côté, sur le même écran. */}
-          <a id="book-hero-cta" href="#order" className="mt-3 flex w-full flex-col items-center rounded-2xl bg-blue-600 px-8 py-3 text-center text-white shadow-lg shadow-blue-600/25 transition hover:bg-blue-700 md:hidden">
-            <span className="font-space text-lg font-bold leading-tight">{S.detail.orderCta}</span>
-            <span className="font-inter text-xs font-semibold text-blue-100">{S.order.submitCod}</span>
-          </a>
-          {/* Téléphone : les garanties en UNE ligne de mots courts ; phrases complètes dès sm. */}
-          <ul className="mt-3 flex w-full justify-between gap-2 sm:mt-4 sm:w-auto sm:flex-wrap sm:justify-start sm:gap-x-4 sm:gap-y-2">
-            {S.detail.trust.map((label, i) => {
-              const Icon = TRUST_ICONS[i] ?? ShieldCheck;
-              return (
-                <li key={label} className="inline-flex items-center gap-1 font-inter text-xs font-medium text-slate-600 sm:gap-1.5 sm:text-sm">
-                  <Icon size={15} className="flex-none text-emerald-600" aria-hidden="true" />
-                  <span className="sm:hidden">{S.detail.trustShort[i]}</span>
-                  <span className="hidden sm:inline">{label}</span>
-                </li>
-              );
-            })}
-          </ul>
+          {trust('mt-4 hidden flex-wrap gap-x-4 gap-y-2 md:flex')}
         </div>
       </div>
     </section>

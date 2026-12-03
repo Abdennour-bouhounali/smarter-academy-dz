@@ -6,7 +6,8 @@ import { todayIso } from './expenseForm';
  * `directSaleForm.test.js`).
  *
  * Une vente : un livre, une quantité × un prix de la copie (entiers, en دج ; le serveur calcule le montant), une
- * « طريقة البيع » (une clé par défaut ou un texte libre), une date, une note. En `shared` (vendu ENSEMBLE) s'ajoutent
+ * « طريقة البيع » (une clé par défaut ou un texte libre), l'ACHETEUR (le nom de la personne ou de la librairie,
+ * toujours demandé ; son téléphone s'il existe — owner, 2026-12-03), une date, une note. En `shared` (vendu ENSEMBLE) s'ajoutent
  * la part du vendeur (`sellerPercent` : null = la règle automatique du jour, sinon le % convenu) et qui a encaissé
  * (`collectedBy`, un identifiant d'utilisateur). En `personal` ces deux clés n'existent pas.
  *
@@ -18,6 +19,8 @@ const D = S.admin.directSales;
 const INTEGER = /^\d+$/;
 const ARABIC_DIGITS = /[٠-٩]/g;
 const CHANNEL_MAX = 60;
+const BUYER_MAX = 120;
+const PHONE = /^\+?\d{8,19}$/;
 
 /** Ce que l'on tape au téléphone : chiffres arabes (١٢), espaces et séparateurs de milliers → « 12 ». */
 const clean = (text) => String(text ?? '')
@@ -53,6 +56,8 @@ export function emptyForm(books = [], userId = null, today = todayIso()) {
     unitPrice: '',
     channel: '',
     customChannel: false,
+    buyerName: '',
+    buyerPhone: '',
     date: today,
     note: '',
     percentMode: 'auto',
@@ -72,6 +77,8 @@ export function formFromSale(sale, userId = null) {
     unitPrice: String(sale.unitPrice ?? ''),
     channel: sale.channel ?? '',
     customChannel: false,
+    buyerName: sale.buyerName ?? '',
+    buyerPhone: sale.buyerPhone ?? '',
     date: sale.date ?? todayIso(),
     note: sale.note ?? '',
     percentMode: agreed ? 'agreed' : 'auto',
@@ -107,7 +114,7 @@ export function autoPercent(quantity, rule) {
 }
 
 /**
- * Les champs refusés : `{ bookId?, quantity?, unitPrice?, channel?, date?, sellerPercent?, collectedBy? }` (vrai =
+ * Les champs refusés : `{ bookId?, quantity?, unitPrice?, channel?, buyerName?, buyerPhone?, date?, sellerPercent?, collectedBy? }` (vrai =
  * refusé). Un champ VIDE est refusé aussi (le bouton reste éteint) ; la page n'écrit le message que sous un champ rempli.
  */
 export function saleErrors(form, scope, today = todayIso()) {
@@ -117,6 +124,10 @@ export function saleErrors(form, scope, today = todayIso()) {
   if (positiveInt(form.unitPrice) === null) errors.unitPrice = true;
   const channel = form.channel.trim();
   if (!channel || channel.length > CHANNEL_MAX) errors.channel = true;
+  const buyer = form.buyerName.trim();
+  if (!buyer || buyer.length > BUYER_MAX) errors.buyerName = true;
+  // Le téléphone est facultatif ; rempli, c'est un numéro (8 chiffres au moins, « + » permis).
+  if (form.buyerPhone.trim() && !PHONE.test(clean(form.buyerPhone))) errors.buyerPhone = true;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date) || form.date > today) errors.date = true;
   if (scope === 'shared') {
     if (form.percentMode === 'agreed') {
@@ -138,6 +149,8 @@ export function saleBody(form, scope) {
     quantity: Number(clean(form.quantity)),
     unitPrice: Number(clean(form.unitPrice)),
     channel: form.channel.trim(),
+    buyerName: form.buyerName.trim(),
+    buyerPhone: form.buyerPhone.trim() ? clean(form.buyerPhone) : null,
     note: form.note.trim() || null,
   };
   if (scope !== 'shared') return body;

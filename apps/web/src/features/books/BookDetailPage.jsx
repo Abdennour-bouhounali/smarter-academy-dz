@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Facebook, MessageCircle, X, Youtube } from 'lucide-react';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta';
 import { loadBook, peekBook, removeStaticBookShell } from './bookCache';
-import BookHero from './BookHero';
+import BookHero, { OrderCtaLabel } from './BookHero';
 import StickyOrderBar from './StickyOrderBar';
 import OrderForm from './OrderForm';
 import ContactForm from './ContactForm';
@@ -27,7 +27,7 @@ function BookDetailSkeleton() {
             <div className="h-24 animate-pulse rounded-lg bg-slate-200/50" />
             <div className="h-14 w-2/3 animate-pulse rounded-2xl bg-slate-200/70" />
           </div>
-          <div className="order-first flex h-[150px] items-center justify-center sm:h-[260px] md:order-none md:h-[300px] lg:h-[360px]">
+          <div className="order-first flex h-[min(108vw,440px)] items-center justify-center md:order-none md:h-[300px] lg:h-[360px]">
             <div className="h-full w-3/5 animate-pulse rounded-xl bg-slate-200/60" />
           </div>
         </div>
@@ -42,7 +42,8 @@ const SOCIALS = {
   facebook: { Icon: Facebook, className: 'bg-blue-600 hover:bg-blue-700' },
 };
 
-const H2 = ({ children }) => <h2 className="mb-6 text-center font-space text-2xl font-bold text-slate-900 sm:mb-8 sm:text-3xl">{children}</h2>;
+// Téléphone : 17 px (owner et son mentor, 2026-12-03 — « the font size across all the page is still big »).
+const H2 = ({ children }) => <h2 className="mb-3 text-center font-space text-[17px] font-bold text-slate-900 sm:mb-8 sm:text-3xl">{children}</h2>;
 
 /**
  * `/books/:slug` — UNE page : commande (en haut, dans le premier écran), présentation,
@@ -113,6 +114,14 @@ export default function BookDetailPage() {
   const c = book.content ?? {};
   // `content.whatsapp` : le numéro qui reçoit les commandes par WhatsApp ; absent, pas de bouton.
   const whatsapp = whatsappOrderLink(c.whatsapp, S.detail.whatsappText(book.title));
+  // Les pages de la galerie : sans l'image du premier écran ni la couverture (déjà vues en haut).
+  const pages = (book.gallery ?? []).filter((src) => src !== c.heroImage && src !== book.coverImage);
+  // Le bouton de commande des sections (méthode, pages du livre) : il remonte au formulaire.
+  const orderCta = (
+    <a href="#order" className="book-cta w-full sm:w-auto sm:px-8">
+      <OrderCtaLabel title={S.detail.orderCta} hint={<><bdi dir="ltr">{formatDa(book.price)}</bdi> · {S.order.submitCod}</>} />
+    </a>
+  );
 
   return (
     // pb-24 sous lg : la barre de commande collée ne cache jamais la fin de la page.
@@ -135,12 +144,12 @@ export default function BookDetailPage() {
               <a
                 href={whatsapp} target="_blank" rel="noopener noreferrer"
                 onClick={() => { sendStep(book.slug, 'whatsapp'); trackPixel('Contact', { content_name: book.title, content_ids: [book.slug] }); }}
-                className="mt-2 flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-2xl border border-emerald-600 bg-white px-4 py-2 text-emerald-700 transition hover:bg-emerald-50"
+                className="mt-2 flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-2xl sm:min-h-[54px] border border-emerald-600 bg-white px-4 py-2 text-emerald-700 transition hover:bg-emerald-50"
               >
-                <MessageCircle size={22} aria-hidden="true" className="flex-none" />
+                <MessageCircle size={20} aria-hidden="true" className="flex-none" />
                 <span className="text-start leading-tight">
-                  <span className="block font-space text-base font-bold">{S.detail.whatsappCta}</span>
-                  <span className="block font-inter text-xs text-slate-600">{S.detail.whatsappHint}</span>
+                  <span className="block font-space text-[13.5px] font-bold sm:text-base">{S.detail.whatsappCta}</span>
+                  <span className="block font-inter text-[10.5px] text-slate-600 sm:text-xs">{S.detail.whatsappHint}</span>
                 </span>
               </a>
             )}
@@ -152,28 +161,28 @@ export default function BookDetailPage() {
       {/* Pour qui — le visiteur (ou le parent) doit SE reconnaître ; dire aussi pour qui
           ce n'est PAS rend le reste crédible et évite les refus à la livraison. */}
       {(c.forWho?.yes?.length > 0 || c.forWho?.no?.length > 0) && (
-        <section className="mx-auto max-w-5xl px-4 py-8 sm:py-14">
+        <section className="mx-auto max-w-5xl px-4 py-5 sm:py-14">
           <H2>{S.detail.forWhoTitle}</H2>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-2.5 sm:gap-4 md:grid-cols-2">
             {c.forWho?.yes?.length > 0 && (
-              <div className="rounded-3xl border border-emerald-200 bg-emerald-50/60 p-5 sm:p-7">
-                <h3 className="font-space text-lg font-bold text-emerald-800">{S.detail.forWhoYes}</h3>
-                <ul className="mt-3 space-y-3">
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3.5 sm:rounded-3xl sm:p-7">
+                <h3 className="font-space text-[15px] font-bold text-emerald-800 sm:text-lg">{S.detail.forWhoYes}</h3>
+                <ul className="mt-1.5 space-y-1.5 sm:mt-3 sm:space-y-3">
                   {c.forWho.yes.map((line) => (
-                    <li key={line} className="flex gap-2.5 font-inter leading-relaxed text-slate-700">
-                      <Check size={20} className="mt-0.5 flex-none text-emerald-600" aria-hidden="true" />{line}
+                    <li key={line} className="flex gap-2 font-inter text-[13.5px] leading-relaxed text-slate-700 sm:gap-2.5 sm:text-base">
+                      <Check size={17} className="mt-0.5 flex-none text-emerald-600" aria-hidden="true" />{line}
                     </li>
                   ))}
                 </ul>
               </div>
             )}
             {c.forWho?.no?.length > 0 && (
-              <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
-                <h3 className="font-space text-lg font-bold text-slate-700">{S.detail.forWhoNo}</h3>
-                <ul className="mt-3 space-y-3">
+              <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:rounded-3xl sm:p-7">
+                <h3 className="font-space text-[15px] font-bold text-slate-700 sm:text-lg">{S.detail.forWhoNo}</h3>
+                <ul className="mt-1.5 space-y-1.5 sm:mt-3 sm:space-y-3">
                   {c.forWho.no.map((line) => (
-                    <li key={line} className="flex gap-2.5 font-inter leading-relaxed text-slate-600">
-                      <X size={20} className="mt-0.5 flex-none text-slate-400" aria-hidden="true" />{line}
+                    <li key={line} className="flex gap-2 font-inter text-[13.5px] leading-relaxed text-slate-600 sm:gap-2.5 sm:text-base">
+                      <X size={17} className="mt-0.5 flex-none text-slate-400" aria-hidden="true" />{line}
                     </li>
                   ))}
                 </ul>
@@ -185,13 +194,13 @@ export default function BookDetailPage() {
 
       {/* Points forts */}
       {c.highlights?.length > 0 && (
-        <section className="mx-auto max-w-6xl px-4 py-8 sm:py-14">
+        <section className="mx-auto max-w-6xl px-4 py-5 sm:py-14">
           <H2>{S.detail.highlightsTitle}</H2>
-          <div className="grid gap-4 sm:gap-6 md:grid-cols-3">
+          <div className="grid gap-2.5 sm:gap-6 md:grid-cols-3">
             {c.highlights.map((h) => (
-              <div key={h.title} className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
-                <h3 className="font-space text-xl font-bold text-slate-900">{h.title}</h3>
-                <p className="mt-3 font-inter leading-loose text-slate-600">{h.description}</p>
+              <div key={h.title} className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:rounded-3xl sm:p-7">
+                <h3 className="font-space text-[15px] font-bold text-slate-900 sm:text-xl">{h.title}</h3>
+                <p className="mt-0.5 font-inter text-[13.5px] leading-relaxed text-slate-600 sm:mt-3 sm:text-base sm:leading-loose">{h.description}</p>
               </div>
             ))}
           </div>
@@ -200,77 +209,77 @@ export default function BookDetailPage() {
 
       {/* Étapes SMART — finissent sur un bouton : le visiteur convaincu ici commande ici. */}
       {c.steps?.length > 0 && (
-        <section className="bg-slate-900 px-4 py-12 text-white sm:py-16">
+        <section className="bg-slate-900 px-4 py-6 text-white sm:py-16">
           <div className="mx-auto max-w-5xl">
             {/* Couleur EXPLICITE : index.css colore h1–h6, l'héritage du blanc ne suffit pas sur fond sombre. */}
-            <h2 className="mb-8 text-center font-space text-2xl font-bold text-white sm:mb-10 sm:text-3xl">{S.detail.stepsTitle}</h2>
+            <h2 className="mb-3 text-center font-space text-[17px] font-bold text-white sm:mb-10 sm:text-3xl">{S.detail.stepsTitle}</h2>
             {/* Téléphone : la lettre À CÔTÉ du texte (cinq cartes compactes, pas cinq écrans). */}
-            <ol className="grid gap-3 sm:gap-4 md:grid-cols-5">
+            <ol className="grid gap-2 sm:gap-4 md:grid-cols-5">
               {c.steps.map((st) => (
-                <li key={st.letter} className="flex gap-4 rounded-2xl bg-white/5 p-4 ring-1 ring-white/10 sm:p-5 md:block">
-                  <span dir="ltr" className="flex-none font-space text-3xl font-bold text-blue-400 sm:text-4xl">{st.letter}</span>
+                <li key={st.letter} className="flex gap-3 rounded-2xl bg-white/5 px-3 py-2.5 ring-1 ring-white/10 sm:gap-4 sm:p-5 md:block">
+                  <span dir="ltr" className="w-6 flex-none text-center font-space text-xl font-bold text-blue-400 sm:w-auto sm:text-4xl">{st.letter}</span>
                   <div>
-                    <h3 className="font-space text-base font-bold text-white md:mt-2">{st.title}</h3>
-                    <p className="mt-1 font-inter text-sm leading-relaxed text-slate-300 md:mt-2">{st.description}</p>
+                    <h3 className="font-space text-[13.5px] font-bold text-white sm:text-base md:mt-2">{st.title}</h3>
+                    <p className="font-inter text-[12.5px] leading-relaxed text-slate-300 sm:mt-1 sm:text-sm md:mt-2">{st.description}</p>
                   </div>
                 </li>
               ))}
             </ol>
-            <div className="mt-8 text-center">
-              <a href="#order" className="inline-flex w-full flex-col items-center rounded-2xl bg-blue-500 px-8 py-3 text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-600 sm:w-auto">
-                <span className="font-space text-lg font-bold leading-tight">{S.detail.orderCta}</span>
-                <span dir="rtl" className="font-inter text-xs font-semibold text-blue-100">{formatDa(book.price)} · {S.order.submitCod}</span>
-              </a>
-            </div>
+            <div className="mt-4 flex justify-center sm:mt-8">{orderCta}</div>
           </div>
         </section>
       )}
 
       {/* Chiffres — ce qu'il y a DANS le livre. */}
       {c.stats?.length > 0 && (
-        <section className="mx-auto max-w-6xl px-4 py-6 sm:py-10">
+        <section className="mx-auto max-w-6xl px-4 py-5 sm:py-10">
           <H2>{S.detail.statsTitle}</H2>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
             {c.stats.map((st) => (
-              <div key={st.title} className="rounded-2xl border border-slate-200 bg-white p-4 text-center sm:p-5">
-                <p dir="ltr" className="font-space text-3xl font-bold text-blue-700 sm:text-4xl">{st.number}</p>
-                <p className="mt-1 font-space text-base font-bold text-slate-900">{st.title}</p>
-                <p className="mt-1 font-inter text-sm text-slate-500">{st.description}</p>
+              <div key={st.title} className="rounded-2xl border border-slate-200 bg-white p-2.5 text-center sm:p-5">
+                <p dir="ltr" className="font-space text-[21px] font-bold leading-tight text-blue-700 sm:text-4xl">{st.number}</p>
+                <p className="font-space text-[13.5px] font-bold text-slate-900 sm:mt-1 sm:text-base">{st.title}</p>
+                <p className="font-inter text-[11.5px] text-slate-500 sm:mt-1 sm:text-sm">{st.description}</p>
               </div>
             ))}
           </div>
         </section>
       )}
 
-      {/* Galerie — la PREUVE juste après le premier écran : de vraies pages, lisibles. */}
-      {book.gallery?.length > 1 && (
-        <section className="mx-auto max-w-6xl py-8 sm:px-4 sm:py-14">
+      {/* Galerie — de vraies pages, lisibles. Téléphone : L'UNE SOUS L'AUTRE, chacune sur toute la
+          largeur (owner et son mentor, 2026-12-03 — plus de bande à faire glisser de côté), avec sa
+          légende quand la fiche en porte une (`content.galleryCaptions[src]`). Le livre du premier
+          écran et la couverture n'y sont pas répétés. La section finit sur un bouton de commande. */}
+      {pages.length > 0 && (
+        <section className="mx-auto max-w-6xl px-4 py-5 sm:py-14">
           <H2>{S.detail.galleryTitle}</H2>
-          <p className="-mt-4 mb-5 px-4 text-center font-inter text-sm text-slate-500 sm:-mt-6 sm:mb-8">{S.detail.galleryHint}</p>
-          {/* Téléphone : un carrousel qu'on fait glisser du pouce (une page à la fois),
-              au lieu de quatre rangées de grandes images à faire défiler. */}
-          <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-4">
-            {book.gallery.map((src) => (
-              <button key={src} type="button" onClick={() => setZoom(src)} aria-label={S.detail.galleryZoom} className="w-[72%] flex-none snap-center sm:w-full">
-                <img src={src} alt="" loading="lazy" decoding="async" className="aspect-[3/4] w-full rounded-2xl border border-slate-200 bg-white object-cover shadow-sm" />
-              </button>
+          <p className="-mt-2 mb-3 text-center font-inter text-[12.5px] text-slate-500 sm:-mt-6 sm:mb-8 sm:text-sm">{S.detail.galleryHint}</p>
+          <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+            {pages.map((src) => (
+              <figure key={src}>
+                {c.galleryCaptions?.[src] && <figcaption className="mb-1 font-space text-[13.5px] font-bold text-slate-900 sm:text-sm">{c.galleryCaptions[src]}</figcaption>}
+                <button type="button" onClick={() => setZoom(src)} aria-label={S.detail.galleryZoom} className="block w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:rounded-2xl">
+                  <img src={src} alt="" loading="lazy" decoding="async" className="h-auto w-full sm:aspect-[3/4] sm:object-contain" />
+                </button>
+              </figure>
             ))}
           </div>
+          <div className="mt-4 flex justify-center sm:mt-8">{orderCta}</div>
         </section>
       )}
 
       {/* Avis de lecteurs — `content.testimonials` = [{ text, name, role? }] : la section n'existe
           que si la fiche en porte (de VRAIS avis, fournis par l'owner — aucun n'est écrit ici). */}
       {c.testimonials?.length > 0 && (
-        <section className="mx-auto max-w-6xl px-4 py-8 sm:py-14">
+        <section className="mx-auto max-w-6xl px-4 py-5 sm:py-14">
           <H2>{S.detail.testimonialsTitle}</H2>
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-2.5 sm:gap-4 md:grid-cols-3">
             {c.testimonials.map((t) => (
-              <figure key={`${t.name}-${t.text}`} className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
-                <blockquote className="font-inter leading-loose text-slate-700">{t.text}</blockquote>
-                <figcaption className="mt-3 font-space text-base font-bold text-slate-900">
+              <figure key={`${t.name}-${t.text}`} className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:rounded-3xl sm:p-7">
+                <blockquote className="font-inter text-[13.5px] leading-relaxed text-slate-700 sm:text-base sm:leading-loose">{t.text}</blockquote>
+                <figcaption className="mt-2 font-space text-[13.5px] font-bold text-slate-900 sm:mt-3 sm:text-base">
                   {t.name}
-                  {t.role && <span className="block font-inter text-sm font-normal text-slate-500">{t.role}</span>}
+                  {t.role && <span className="block font-inter text-[11.5px] font-normal text-slate-500 sm:text-sm">{t.role}</span>}
                 </figcaption>
               </figure>
             ))}
@@ -280,18 +289,18 @@ export default function BookDetailPage() {
 
       {/* L'auteur — qui parle ? Photo ronde + références (content.authorBio, fournies par lui). */}
       {c.authorBio?.lines?.length > 0 && (
-        <section className="mx-auto max-w-3xl px-4 py-8 sm:py-14">
+        <section className="mx-auto max-w-3xl px-4 py-5 sm:py-14">
           <H2>{S.detail.authorTitle}</H2>
-          <div className="flex flex-col items-center gap-5 rounded-3xl border border-slate-200 bg-white p-5 text-center sm:flex-row sm:items-center sm:gap-8 sm:p-8 sm:text-start">
+          <div className="flex flex-col items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 text-center sm:gap-5 sm:rounded-3xl sm:flex-row sm:items-center sm:gap-8 sm:p-8 sm:text-start">
             {c.authorBio.photo && (
-              <img src={c.authorBio.photo} alt={c.authorBio.name ?? ''} width="144" height="144" loading="lazy" decoding="async" className="h-32 w-32 flex-none rounded-full border-4 border-white object-cover shadow-lg ring-1 ring-slate-200 sm:h-36 sm:w-36" />
+              <img src={c.authorBio.photo} alt={c.authorBio.name ?? ''} width="144" height="144" loading="lazy" decoding="async" className="h-[84px] w-[84px] flex-none rounded-full border-4 border-white object-cover shadow-lg ring-1 ring-slate-200 sm:h-36 sm:w-36" />
             )}
             <div>
-              {c.authorBio.name && <p className="font-space text-xl font-bold text-slate-900">{c.authorBio.name}</p>}
-              <ul className="mt-3 space-y-2.5 text-start">
+              {c.authorBio.name && <p className="font-space text-[15px] font-bold text-slate-900 sm:text-xl">{c.authorBio.name}</p>}
+              <ul className="mt-1.5 space-y-1.5 text-start sm:mt-3 sm:space-y-2.5">
                 {c.authorBio.lines.map((line) => (
-                  <li key={line} className="flex gap-2.5 font-inter leading-relaxed text-slate-700">
-                    <Check size={18} className="mt-1 flex-none text-blue-600" aria-hidden="true" />{line}
+                  <li key={line} className="flex gap-2 font-inter text-[13.5px] leading-relaxed text-slate-700 sm:gap-2.5 sm:text-base">
+                    <Check size={16} className="mt-1 flex-none text-blue-600" aria-hidden="true" />{line}
                   </li>
                 ))}
               </ul>
@@ -302,16 +311,16 @@ export default function BookDetailPage() {
 
       {/* FAQ — les objections qui restent après le formulaire. */}
       {c.faq?.length > 0 && (
-        <section className="mx-auto max-w-3xl px-4 py-10 sm:py-16">
+        <section className="mx-auto max-w-3xl px-4 py-5 sm:py-16">
           <H2>{S.detail.faqTitle}</H2>
-          <div className="space-y-3">
+          <div className="space-y-2 sm:space-y-3">
             {c.faq.map((item, i) => (
               <div key={item.question} className="rounded-2xl border border-slate-200 bg-white">
-                <button type="button" aria-expanded={openFaq === i} onClick={() => setOpenFaq(openFaq === i ? -1 : i)} className="flex w-full items-center justify-between gap-4 p-4 text-start font-space text-base font-bold text-slate-900 sm:p-5 sm:text-lg">
+                <button type="button" aria-expanded={openFaq === i} onClick={() => setOpenFaq(openFaq === i ? -1 : i)} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-start font-space text-[13.5px] font-bold text-slate-900 sm:gap-4 sm:p-5 sm:text-lg">
                   {item.question}
-                  <ChevronDown size={18} className={`flex-none transition ${openFaq === i ? 'rotate-180' : ''}`} />
+                  <ChevronDown size={16} className={`flex-none transition ${openFaq === i ? 'rotate-180' : ''}`} />
                 </button>
-                {openFaq === i && <p className="px-5 pb-5 font-inter leading-loose text-slate-600">{item.answer}</p>}
+                {openFaq === i && <p className="px-3 pb-3 font-inter text-[13.5px] leading-relaxed text-slate-600 sm:px-5 sm:pb-5 sm:text-base sm:leading-loose">{item.answer}</p>}
               </div>
             ))}
           </div>
@@ -320,15 +329,15 @@ export default function BookDetailPage() {
 
       {/* Chaînes */}
       {c.socials?.some((x) => SOCIALS[x.network]) && (
-        <section className="mx-auto max-w-3xl px-4 py-8 text-center sm:py-14">
+        <section className="mx-auto max-w-3xl px-4 py-5 text-center sm:py-14">
           <H2>{S.detail.socialsTitle}</H2>
-          <p className="-mt-4 mb-6 font-inter text-slate-600">{S.detail.socialsSubtitle}</p>
-          <div className="flex flex-wrap justify-center gap-3">
+          <p className="-mt-2 mb-3 font-inter text-[12.5px] text-slate-600 sm:-mt-4 sm:mb-6 sm:text-base">{S.detail.socialsSubtitle}</p>
+          <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
             {c.socials.filter((x) => SOCIALS[x.network]).map(({ network, url }) => {
               const { Icon, className } = SOCIALS[network];
               return (
-                <a key={network} href={url} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-2 rounded-2xl px-6 py-3 font-space text-base font-bold text-white transition ${className}`}>
-                  <Icon size={20} aria-hidden="true" />
+                <a key={network} href={url} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-space text-[13.5px] font-bold text-white transition sm:gap-2 sm:rounded-2xl sm:px-6 sm:py-3 sm:text-base ${className}`}>
+                  <Icon size={17} aria-hidden="true" />
                   {S.detail.socials[network]}
                 </a>
               );
@@ -339,11 +348,11 @@ export default function BookDetailPage() {
 
       {/* Contact — REPLIÉ : un second formulaire de six champs faisait concurrence à la
           commande. Ouvert d'office si l'on arrive par « #contact ». */}
-      <section id="contact" className="scroll-mt-20 bg-slate-50 px-4 py-10 sm:py-14">
+      <section id="contact" className="scroll-mt-20 bg-slate-50 px-4 py-6 sm:py-14">
         <details className="mx-auto max-w-3xl" open={contactOpen} onToggle={(e) => setContactOpen(e.currentTarget.open)}>
           <summary className="flex min-h-14 cursor-pointer list-none flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-3 text-center hover:bg-slate-50">
-            <span className="font-space text-lg font-bold text-slate-900">{S.detail.contactTitle}</span>
-            <span className="mt-1 font-inter text-sm text-slate-600">{S.detail.contactSubtitle}</span>
+            <span className="font-space text-[15px] font-bold text-slate-900 sm:text-lg">{S.detail.contactTitle}</span>
+            <span className="mt-0.5 font-inter text-[12.5px] text-slate-600 sm:mt-1 sm:text-sm">{S.detail.contactSubtitle}</span>
           </summary>
           <div className="mt-6">
             <ContactForm bookSlug={book.slug} />

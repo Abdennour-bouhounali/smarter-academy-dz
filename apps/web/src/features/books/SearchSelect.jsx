@@ -139,12 +139,12 @@ const SearchSelect = forwardRef(function SearchSelect(
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
         onClick={() => setOpen((o) => !o)}
-        className={`flex h-[50px] w-full items-center gap-2 rounded-2xl border bg-slate-50 px-3 text-start font-inter text-base transition focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:border-dashed disabled:opacity-70 ${invalid ? 'border-rose-400' : open ? 'border-blue-500 bg-white' : 'border-slate-200'}`}
+        className={`flex h-[46px] w-full items-center gap-2 sm:h-[50px] rounded-2xl border bg-slate-50 px-3 text-start font-inter text-base transition focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:border-dashed disabled:opacity-70 ${invalid ? 'border-rose-400' : open ? 'border-blue-500 bg-white' : 'border-slate-200'}`}
       >
         {/* Le libellé est DANS le champ, en petit au-dessus de la valeur : le formulaire
             de commande tient sur un écran de téléphone (2026-11-26). */}
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
-          <span className="font-inter text-xs font-semibold text-slate-500">{label}</span>
+          <span className="font-inter text-[10.5px] font-semibold text-slate-500 sm:text-xs">{label}</span>
           <span className="flex min-w-0 items-center gap-1.5">
             {selected?.code != null && (
               <span dir="ltr" className="flex-none rounded bg-blue-50 px-1 font-space text-xs font-bold tabular-nums text-blue-700">

@@ -27,7 +27,7 @@ class BookDirectSale extends Model
     public const CHANNELS = ['hand', 'library', 'fair', 'school', 'bookshop', 'other'];
 
     protected $fillable = [
-        'sold_on', 'ordered_on', 'status', 'book_id', 'quantity', 'unit_price', 'scope', 'channel', 'seller_percent', 'collected_by', 'note', 'created_by',
+        'sold_on', 'ordered_on', 'status', 'book_id', 'quantity', 'unit_price', 'scope', 'channel', 'buyer_name', 'buyer_phone', 'seller_percent', 'collected_by', 'note', 'created_by',
     ];
 
     protected function casts(): array

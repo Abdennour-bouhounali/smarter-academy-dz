@@ -46,6 +46,14 @@ const SellerPart = ({ sale }) => (
   </>
 );
 
+/** L'acheteur d'une ligne : son nom, et son téléphone (un lien d'appel) s'il existe. Rien sur une vente d'avant cette règle. */
+const Buyer = ({ sale, className = '' }) => (sale.buyerName ? (
+  <span className={`block break-words font-inter text-sm font-semibold text-slate-800 ${className}`}>
+    <bdi>{sale.buyerName}</bdi>
+    {sale.buyerPhone && <a href={`tel:${sale.buyerPhone}`} dir="ltr" className="block w-fit font-space text-xs font-medium text-blue-700 underline">{sale.buyerPhone}</a>}
+  </span>
+) : null);
+
 /** Le jour d'une ligne : celui de la vente, et dessous celui de la commande quand elle a attendu son argent. */
 const OrderedOn = ({ sale }) => (sale.orderedOn && sale.orderedOn !== sale.date
   ? <span className="block text-xs text-slate-500">{D.pending.orderedOn} {formatDate(sale.orderedOn)}</span>
@@ -190,6 +198,7 @@ export default function BookDirectSales({ scope }) {
                               {L.sellerPart}: <SellerPart sale={sale} />{sale.status !== 'pending' && <> · {L.collectedBy}: <bdi>{personName(sale.collectedBy, user?.id)}</bdi></>}
                             </p>
                           )}
+                          <Buyer sale={sale} />
                           {sale.note && <p className="break-words font-inter text-sm text-slate-600">{sale.note}</p>}
                         </div>
                         <Num className="shrink-0 font-space text-lg font-bold text-slate-900">{formatDa(sale.amount)}</Num>
@@ -209,7 +218,7 @@ export default function BookDirectSales({ scope }) {
                   <table className="w-full">
                     <thead>
                       <tr className="border-b border-slate-200">
-                        <th className={th}>{L.date}</th><th className={th}>{L.book}</th><th className={th}>{L.channel}</th>
+                        <th className={th}>{L.date}</th><th className={th}>{L.book}</th><th className={th}>{L.channel} · {L.buyer}</th>
                         <th className={th}>{L.detail}</th><th className={th}>{L.amount}</th>
                         {shared && <th className={th}>{L.sellerPart}</th>}
                         <th className={th}><span className="sr-only">{L.edit}</span></th>
@@ -226,6 +235,7 @@ export default function BookDirectSales({ scope }) {
                           <td className="max-w-56 px-2.5 py-2.5 font-inter text-sm text-slate-800"><bdi>{sale.bookTitle}</bdi></td>
                           <td className="max-w-56 px-2.5 py-2.5 font-inter text-sm text-slate-800">
                             <Channel sale={sale} />
+                            <Buyer sale={sale} className="mt-1" />
                             {sale.note && <span className="block break-words text-xs text-slate-500">{sale.note}</span>}
                           </td>
                           <td className={td}><Num>{sale.quantity} × {formatDa(sale.unitPrice)}</Num></td>

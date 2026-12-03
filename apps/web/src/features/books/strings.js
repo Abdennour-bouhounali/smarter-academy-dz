@@ -22,6 +22,8 @@ export const S = {
     notFound: 'هذا الكتاب غير موجود.',
     back: 'كل الكتب',
     orderCta: 'اطلب نسختك',
+    // Le bouton du premier écran (sous le livre).
+    orderCtaNow: 'اطلب نسختك الآن',
     perCopy: 'للنسخة',
     // Ce qui rassure AVANT le clic — trois faits vérifiés (BOOKS_STORE.md §2–§3) :
     // aucun paiement en ligne, un appel de confirmation, toutes les wilayas acceptées
@@ -107,6 +109,8 @@ export const S = {
     deliveryChooseWilaya: '+ التوصيل حسب الولاية',
     submit: 'أرسل الطلب',
     submitCod: 'الدفع عند الاستلام',
+    // Sous « أرسل الطلب », DANS le bouton : ce qu'il paiera, frais compris (seulement quand le frais est connu).
+    submitHint: (amount) => `تدفع ${amount} عند الاستلام`,
     sending: 'جارٍ الإرسال…',
     failed: 'تعذّر إرسال الطلب. تحقق من البيانات وحاول مجددًا.',
     // Le tarif du transporteur a changé entre l'affichage et l'envoi : rien n'est enregistré (409).
@@ -761,6 +765,7 @@ export const S = {
         date: 'التاريخ',
         book: 'الكتاب',
         channel: 'طريقة البيع',
+        buyer: 'المشتري',
         detail: 'الكمية × السعر',
         amount: 'المبلغ',
         sellerPart: 'حصّة البائع',
@@ -782,6 +787,8 @@ export const S = {
         channel: 'طريقة البيع',
         newChannel: 'طريقة جديدة…',
         newChannelName: 'اسم الطريقة الجديدة',
+        buyerName: 'اسم المشتري (شخص أو مكتبة)',
+        buyerPhone: 'رقم الهاتف (إن وُجد)',
         quantity: 'الكمية (نسخ)',
         unitPrice: 'سعر النسخة (دج)',
         date: 'تاريخ البيع',
@@ -799,6 +806,7 @@ export const S = {
         errors: {
           quantity: 'الكمية عدد صحيح أكبر من 0.',
           unitPrice: 'السعر عدد صحيح بالدينار، أكبر من 0.',
+          buyerPhone: 'رقم هاتف غير صحيح.',
           date: 'التاريخ لا يتجاوز اليوم.',
           sellerPercent: 'نسبة بين 0 و100، دون فاصلة.',
         },

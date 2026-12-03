@@ -67,7 +67,7 @@ describe('une commande d’abord, vendue ensuite', () => {
 });
 
 describe('la validation', () => {
-  const ok = { ...chooseChannel(emptyForm(ONE_BOOK, 7, TODAY), 'hand'), quantity: '3', unitPrice: '1800' };
+  const ok = { ...chooseChannel(emptyForm(ONE_BOOK, 7, TODAY), 'hand'), quantity: '3', unitPrice: '1800', buyerName: 'مكتبة النور' };
 
   it('une vente complète passe, dans les deux portées', () => {
     expect(saleErrors(ok, 'shared', TODAY)).toEqual({});
@@ -75,11 +75,20 @@ describe('la validation', () => {
   });
 
   it('refuse le vide, le zéro, un prix décimal, une façon trop longue', () => {
-    expect(saleErrors(emptyForm(TWO_BOOKS, 7, TODAY), 'personal', TODAY)).toEqual({ bookId: true, quantity: true, unitPrice: true, channel: true });
+    expect(saleErrors(emptyForm(TWO_BOOKS, 7, TODAY), 'personal', TODAY)).toEqual({ bookId: true, quantity: true, unitPrice: true, channel: true, buyerName: true });
     expect(saleErrors({ ...ok, quantity: '0' }, 'personal', TODAY)).toEqual({ quantity: true });
     expect(saleErrors({ ...ok, unitPrice: '1800.5' }, 'personal', TODAY)).toEqual({ unitPrice: true });
     expect(saleErrors({ ...ok, channel: '   ' }, 'personal', TODAY)).toEqual({ channel: true });
     expect(saleErrors({ ...ok, channel: 'x'.repeat(61) }, 'personal', TODAY)).toEqual({ channel: true });
+  });
+
+  it('l’acheteur : un nom toujours ; le téléphone facultatif, mais un numéro s’il est rempli', () => {
+    expect(saleErrors({ ...ok, buyerName: '  ' }, 'personal', TODAY)).toEqual({ buyerName: true });
+    expect(saleErrors({ ...ok, buyerPhone: '' }, 'personal', TODAY)).toEqual({});
+    expect(saleErrors({ ...ok, buyerPhone: '+213 555 12 34 56' }, 'personal', TODAY)).toEqual({});
+    expect(saleErrors({ ...ok, buyerPhone: 'abc' }, 'personal', TODAY)).toEqual({ buyerPhone: true });
+    expect(saleErrors({ ...ok, buyerPhone: '123' }, 'personal', TODAY)).toEqual({ buyerPhone: true });
+    expect(saleBody({ ...ok, buyerPhone: '  ' }, 'personal').buyerPhone).toBeNull();
   });
 
   it('refuse une date future', () => {
@@ -98,10 +107,10 @@ describe('la validation', () => {
 });
 
 describe('le corps envoyé', () => {
-  const form = { ...chooseChannel(emptyForm(ONE_BOOK, 7, TODAY), '  سوق الحيّ ', true), quantity: '١٢', unitPrice: '1800', note: '  ' };
+  const form = { ...chooseChannel(emptyForm(ONE_BOOK, 7, TODAY), '  سوق الحيّ ', true), quantity: '١٢', unitPrice: '1800', buyerName: ' مكتبة النور ', buyerPhone: ' ٠٥٥٥ 12 34 56 ', note: '  ' };
 
   it('personnel : ni part du vendeur ni encaisseur', () => {
-    expect(saleBody(form, 'personal')).toEqual({ date: TODAY, status: 'pending', bookId: 4, quantity: 12, unitPrice: 1800, channel: 'سوق الحيّ', note: null });
+    expect(saleBody(form, 'personal')).toEqual({ date: TODAY, status: 'pending', bookId: 4, quantity: 12, unitPrice: 1800, channel: 'سوق الحيّ', buyerName: 'مكتبة النور', buyerPhone: '0555123456', note: null });
   });
 
   it('partagé automatique : sellerPercent null ; l’encaisseur seulement une fois vendue', () => {

@@ -17,17 +17,24 @@ class BookSeeder extends Seeder
             'summary' => 'الكتاب لا يعطيك حلولًا جاهزة لتحفظها، بل يدرّبك على طريقة تفكير من خمس مراحل: حلّل، ترجم، حدّد الهدف، اربط المعطيات، ثم تحقّق.',
             'price' => 1400,
             'cover_image' => '/images/books/smart-protocol/front-cover.webp',
-            // Pages intérieures d'abord : la couverture est déjà dans le premier écran.
+            // Pages intérieures dans l'ordre du livre ; la fiche n'affiche ni la couverture ni le livre du premier écran.
             'gallery' => [
-                '/images/books/smart-protocol/prtocole.webp',
-                '/images/books/smart-protocol/tranlation_section.webp',
+                '/images/books/smart-protocol/protocol.webp',
                 '/images/books/smart-protocol/solving-techniques.webp',
+                '/images/books/smart-protocol/tranlation_section.webp',
                 '/images/books/smart-protocol/bac_2016_exercice.webp',
+                '/images/books/smart-protocol/back-cover.webp',
                 '/images/books/smart-protocol/front-cover.webp',
                 '/images/books/smart-protocol/book-3d.webp',
-                '/images/books/smart-protocol/back-cover.webp',
             ],
             'content' => [
+                'galleryCaptions' => [
+                    '/images/books/smart-protocol/protocol.webp' => 'صفحة 3 · البروتوكول كلّه في جدول واحد',
+                    '/images/books/smart-protocol/solving-techniques.webp' => 'صفحة 15 · تقنيات تحليلية، مع مثال محلول',
+                    '/images/books/smart-protocol/tranlation_section.webp' => 'صفحة 30 · التحليل الاستراتيجي لأسئلة البكالوريا',
+                    '/images/books/smart-protocol/bac_2016_exercice.webp' => 'صفحة 107 · تمرين بكالوريا 2016، شعبة رياضيات',
+                    '/images/books/smart-protocol/back-cover.webp' => 'الغلاف الخلفي للكتاب',
+                ],
                 // Image principale de la page (maquette 3D : scripts/book-mockup.py).
                 'heroImage' => '/images/books/smart-protocol/book-3d.webp',
                 'badge' => 'للبكالوريا — جميع الشعب العلمية والتقنية',

@@ -129,6 +129,17 @@ export default function DirectSaleSheet({ scope, sale, books, channels, people, 
           )}
         </Group>
 
+        {/* 2bis. L'acheteur : le nom de la personne ou de la librairie (toujours), son téléphone s'il existe. */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Group title={F.buyerName} htmlFor="sale-buyer-name">
+            <input id="sale-buyer-name" maxLength={120} autoComplete="off" className={field} value={form.buyerName} onChange={set('buyerName')} />
+          </Group>
+          <Group title={F.buyerPhone} htmlFor="sale-buyer-phone">
+            <input id="sale-buyer-phone" type="tel" inputMode="tel" dir="ltr" maxLength={20} autoComplete="off" className={field} value={form.buyerPhone} onChange={set('buyerPhone')} />
+            <FieldError show={errors.buyerPhone} text={F.errors.buyerPhone} />
+          </Group>
+        </div>
+
         {/* 3. Les nombres : quantité × prix de la copie, et le total en direct. */}
         <div className="space-y-3 rounded-xl bg-slate-50 p-3">
           <div className="grid grid-cols-2 gap-3">

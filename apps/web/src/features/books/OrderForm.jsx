@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, BookOpen, Minus, Phone, PhoneCall, Plus, CheckCircle2, Loader2, MapPin, Home, ShieldCheck, ShoppingCart, Store, ExternalLink, Truck, User } from 'lucide-react';
+import { BookOpen, Minus, Phone, PhoneCall, Plus, CheckCircle2, Loader2, MapPin, Home, ShieldCheck, Store, ExternalLink, Truck, User } from 'lucide-react';
 import { deliveryFeeChange, fetchWilayaPlaces, fetchWilayas, forgetDelivery, sendBookOrderDraft, submitBookOrder } from './bookService';
 import { S, formatDa } from './strings';
 import SearchSelect from './SearchSelect';
+import { OrderCtaLabel } from './BookHero';
 import { normalizePhone, validateOrder } from './orderValidation';
 import { trackPixel, trackPurchase } from './metaPixel';
 import { deliveryFeeFor, orderTotal } from './delivery';
@@ -15,15 +16,16 @@ import { availableModes, communeOptions, pickStopdesk, resolveMode, sortStopdesk
 // entier tient sur l'écran d'un téléphone de 360 × 600 sans défiler (2026-11-26).
 // Une icône à DROITE de chaque champ tapé (la fiche est toujours en RTL ; le champ du téléphone est
 // LTR, d'où des classes physiques `pr` / `right` et non `ps` / `start`). Fond doux, blanc au focus.
-const fieldBase = 'h-[50px] w-full rounded-2xl border bg-slate-50 pb-1 pl-3 pt-[18px] font-inter text-base font-semibold text-slate-900 transition placeholder:text-sm placeholder:font-normal placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100';
+// La valeur tapée reste à 16 px (`text-base`) : en dessous, Safari sur iPhone ZOOME la page au toucher du champ.
+const fieldBase = 'h-[46px] w-full rounded-2xl border bg-slate-50 pb-0.5 pl-3 pt-4 font-inter text-base sm:h-[50px] sm:pb-1 sm:pt-[18px] font-semibold text-slate-900 transition placeholder:text-sm placeholder:font-normal placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100';
 const field = `${fieldBase} pr-9 sm:pr-11`;
-const lbl = 'pointer-events-none absolute right-9 top-1.5 sm:right-11 font-inter text-xs font-semibold leading-none text-slate-500';
+const lbl = 'pointer-events-none absolute right-9 top-1.5 sm:right-11 font-inter text-[10.5px] font-semibold leading-none text-slate-500 sm:text-xs';
 const fieldIcon = 'pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-blue-600 sm:right-3';
 // Les trois garanties sous le bouton (`S.detail.trustShort`, dans cet ordre).
 const TRUST_ICONS = [ShieldCheck, PhoneCall, Truck];
 // Les champs repliés (courriel, note) : sans icône.
 const plainField = `${fieldBase} pr-3`;
-const plainLbl = 'pointer-events-none absolute right-3 top-1.5 font-inter text-xs font-semibold leading-none text-slate-500';
+const plainLbl = 'pointer-events-none absolute right-3 top-1.5 font-inter text-[10.5px] font-semibold leading-none text-slate-500 sm:text-xs';
 const errCls = 'mt-1 font-inter text-xs font-medium text-rose-600';
 
 // `wilayaId` : le numéro de la wilaya CHEZ LE TRANSPORTEUR ; `commune` et `stopdeskCode` : ses noms et codes (2026-12-02).
@@ -94,8 +96,9 @@ function clearDraft(slug) {
  *   la commune du client viennent d'abord.
  * - Chaque champ dit son erreur en arabe (au départ du champ, puis à l'envoi) ;
  *   un refus du serveur (422) revient sous le champ concerné.
- * - Le bouton BAT 3 fois quand le formulaire devient complet — jamais sur un
- *   formulaire vide, jamais sous `prefers-reduced-motion` (conseil 2026-11-13).
+ * - Le bouton (`.book-cta`, index.css) vit du chargement de la page jusqu'à la commande (owner,
+ *   2026-12-03) : la commande partie, `data-book-ordered` est posé sur <html> et tout se repose —
+ *   lui, les autres boutons de la fiche et le livre du premier écran. Jamais sous `prefers-reduced-motion`.
  * `website` est le pot de miel (champ caché) : un humain ne le remplit pas.
  * - Commande INCOMPLÈTE (2026-11-28) : dès que le téléphone est valide, ce qui est tapé part
  *   au serveur (`sendBookOrderDraft`) ~1,5 s après la dernière frappe et une fois à la
@@ -115,7 +118,6 @@ export default function OrderForm({ book }) {
   // Le tarif a changé à l'envoi (409) : `{ wilayaId, mode, quantity, total }` — dit tant que ces choix restent.
   const [feeChanged, setFeeChanged] = useState(null);
   const [done, setDone] = useState(null);
-  const [pulseKey, setPulseKey] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
   const startedRef = useRef(false);
   const nameRef = useRef(null);
@@ -212,12 +214,12 @@ export default function OrderForm({ book }) {
   const errors = { ...localErrors, ...serverErrors };
   const ready = Object.keys(localErrors).length === 0;
 
-  // Le battement se rejoue chaque fois que le formulaire DEVIENT complet.
-  const wasReady = useRef(ready);
+  // La commande est partie : les boutons de commande et le livre du premier écran se reposent (index.css).
   useEffect(() => {
-    if (ready && !wasReady.current) setPulseKey((k) => k + 1);
-    wasReady.current = ready;
-  }, [ready]);
+    if (!done) return undefined;
+    document.documentElement.setAttribute('data-book-ordered', '');
+    return () => document.documentElement.removeAttribute('data-book-ordered');
+  }, [done]);
 
   const clearServer = (...keys) => setServerErrors((e) => {
     const next = { ...e };
@@ -385,19 +387,19 @@ export default function OrderForm({ book }) {
       {/* L'en-tête en DEUX moitiés, bord à bord comme deux onglets (maquette de l'owner, 2026-12-02) :
           ce que c'est, et comment on paie — la réponse à la première crainte, avant le premier champ. */}
       <div className="-mx-3 -mt-3 mb-3 grid grid-cols-2 border-b border-slate-200 sm:-mx-6 sm:-mt-6 sm:mb-5">
-        <h2 className="-mb-px flex items-center justify-center gap-2 whitespace-nowrap border-b-2 border-blue-600 bg-blue-50 px-2 py-2.5 font-space text-[15px] font-bold text-blue-700 sm:text-base">
-          <BookOpen size={20} aria-hidden="true" className="flex-none" />{S.detail.orderTitle}
+        <h2 className="-mb-px flex items-center justify-center gap-1.5 whitespace-nowrap border-b-2 border-blue-600 bg-blue-50 px-2 py-2 font-space text-[13.5px] font-bold text-blue-700 sm:gap-2 sm:py-2.5 sm:text-base">
+          <BookOpen size={17} aria-hidden="true" className="flex-none" />{S.detail.orderTitle}
         </h2>
-        <p className="flex items-center justify-center gap-1 whitespace-nowrap px-1 py-2.5 font-space text-[13px] font-bold text-slate-700 sm:gap-1.5 sm:text-sm">
-          <ShieldCheck size={18} aria-hidden="true" className="flex-none text-emerald-600" />{S.order.submitCod}
+        <p className="flex items-center justify-center gap-1 whitespace-nowrap px-1 py-2 font-space text-[12.5px] font-bold text-slate-700 sm:gap-1.5 sm:py-2.5 sm:text-sm">
+          <ShieldCheck size={16} aria-hidden="true" className="flex-none text-emerald-600" />{S.order.submitCod}
         </p>
       </div>
 
-      <div className="grid gap-3 sm:gap-4">
+      <div className="grid gap-2.5 sm:gap-4">
         {/* Téléphone et nom sur TOUTE la largeur, l'un sous l'autre, à toutes les tailles : côte à côte, un
             numéro de dix chiffres et un nom complet étaient COUPÉS dans leur champ (owner, 2026-12-03, sur la
             page en ligne — à 360 px, et encore dans la demi-page d'un ordinateur). */}
-        <div className="grid gap-3 sm:gap-4">
+        <div className="grid gap-2.5 sm:gap-4">
           {/* LE TÉLÉPHONE D'ABORD (owner, 2026-12-02) : dès qu'il est valide, ce qui est tapé est gardé
               (commande incomplète) — un visiteur qui s'arrête là laisse un numéro à rappeler. */}
           <div>
@@ -429,7 +431,7 @@ export default function OrderForm({ book }) {
         </div>
 
         {/* La wilaya et la commune côte à côte, même sur 360 px : leur libellé est dans le champ. */}
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
           <div className="min-w-0">
             <SearchSelect
               ref={wilayaRef} id="bo-wilaya" label={S.order.wilaya} value={form.wilayaId} options={wilayaChoices}
@@ -466,10 +468,10 @@ export default function OrderForm({ book }) {
         {/* Le mode de livraison : deux CARTES à bouton radio (maquette de l'owner), chacune dit SON frais.
             Après la wilaya, pas avant : c'est elle qui fixe les deux frais. */}
         <fieldset className="min-w-0">
-          <legend className="mb-1.5 flex items-center gap-1.5 font-space text-sm font-bold text-slate-900">
-            <Truck size={17} aria-hidden="true" className="flex-none text-blue-600" />{S.order.deliveryMode}
+          <legend className="mb-1 flex items-center gap-1.5 font-space text-[12.5px] font-bold text-slate-900 sm:mb-1.5 sm:text-sm">
+            <Truck size={15} aria-hidden="true" className="flex-none text-blue-600" />{S.order.deliveryMode}
           </legend>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
             {FORM_MODES.map((value) => {
               const served = modes[value];
               const checked = mode === value;
@@ -478,7 +480,7 @@ export default function OrderForm({ book }) {
               return (
                 <label
                   key={value}
-                  className={`flex min-h-[54px] min-w-0 items-center gap-1.5 rounded-2xl border px-2 py-1.5 transition sm:gap-2 sm:px-3 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-blue-100 ${!served ? 'cursor-not-allowed border-dashed border-slate-200 bg-slate-50 text-slate-400' : checked ? 'cursor-pointer border-blue-600 bg-blue-50 ring-1 ring-blue-600' : 'cursor-pointer border-slate-200 bg-white hover:border-blue-300'}`}
+                  className={`flex min-h-[46px] min-w-0 items-center gap-1.5 rounded-2xl border px-2 py-1 sm:min-h-[54px] sm:py-1.5 transition sm:gap-2 sm:px-3 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-blue-100 ${!served ? 'cursor-not-allowed border-dashed border-slate-200 bg-slate-50 text-slate-400' : checked ? 'cursor-pointer border-blue-600 bg-blue-50 ring-1 ring-blue-600' : 'cursor-pointer border-slate-200 bg-white hover:border-blue-300'}`}
                 >
                   <input
                     type="radio" name="bo-delivery" value={value} checked={checked} disabled={!served}
@@ -490,10 +492,10 @@ export default function OrderForm({ book }) {
                   </span>
                   <Icon size={20} aria-hidden="true" className={`hidden flex-none min-[400px]:block ${served ? 'text-blue-600' : 'text-slate-300'}`} />
                   <span className="min-w-0 leading-tight">
-                    <span className={`block whitespace-nowrap font-inter text-[13px] font-bold sm:text-sm ${served ? 'text-slate-900' : ''}`}>{S.order.deliveryModes[value]}</span>
+                    <span className={`block whitespace-nowrap font-inter text-[12.5px] font-bold sm:text-sm ${served ? 'text-slate-900' : ''}`}>{S.order.deliveryModes[value]}</span>
                     {!served
-                      ? <span className="block font-inter text-xs">{S.order.modeUnavailable}</span>
-                      : modeFee !== null && <span dir="ltr" className={`block text-end font-space text-xs font-bold ${checked ? 'text-blue-700' : 'text-slate-500'}`}>{formatDa(modeFee)}</span>}
+                      ? <span className="block font-inter text-[11.5px] sm:text-xs">{S.order.modeUnavailable}</span>
+                      : modeFee !== null && <span dir="ltr" className={`block text-end font-space text-[11.5px] font-bold sm:text-xs ${checked ? 'text-blue-700' : 'text-slate-500'}`}>{formatDa(modeFee)}</span>}
                   </span>
                 </label>
               );
@@ -506,32 +508,32 @@ export default function OrderForm({ book }) {
             défile DANS sa boîte, le formulaire ne s'allonge pas. */}
         {mode === 'desk' && selectedWilaya && (placesLoading || stopdesks.length > 0) && (
           <fieldset className="min-w-0" aria-describedby="bo-desk-err">
-            <legend className="mb-1 font-inter text-xs font-semibold text-slate-500">{S.order.stopdesk}</legend>
+            <legend className="mb-1 font-inter text-[11.5px] font-semibold text-slate-500 sm:text-xs">{S.order.stopdesk}</legend>
             {placesLoading ? <p className="font-inter text-sm text-slate-400">…</p> : (
               <div
                 ref={deskRef} tabIndex={-1}
-                className={`max-h-[232px] space-y-1.5 overflow-y-auto overscroll-contain rounded-xl border p-1.5 outline-none ${shownError('stopdeskCode') ? 'border-rose-400' : 'border-slate-300'}`}
+                className={`max-h-[168px] space-y-1.5 overflow-y-auto sm:max-h-[232px] overscroll-contain rounded-xl border p-1.5 outline-none ${shownError('stopdeskCode') ? 'border-rose-400' : 'border-slate-300'}`}
               >
                 {stopdesks.map((desk) => {
                   const checked = deskCode === desk.code;
                   return (
                     <div key={desk.code} className={`flex items-stretch gap-1 rounded-lg border transition ${checked ? 'border-blue-500 bg-blue-50/60 ring-1 ring-blue-500' : 'border-slate-200 bg-white'}`}>
-                      <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-start gap-2.5 px-2.5 py-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-300">
+                      <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-start gap-2 px-2 py-1.5 sm:gap-2.5 sm:px-2.5 sm:py-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-300">
                         <input
                           type="radio" name="bo-desk" value={desk.code} checked={checked} onChange={() => pickDesk(desk.code)}
                           className="mt-1 h-4 w-4 flex-none accent-blue-600"
                         />
                         {/* Le texte du transporteur est FRANÇAIS : lu de gauche à droite, aligné contre le bouton. */}
                         <span dir="ltr" lang="fr" className="min-w-0 flex-1 text-end font-inter leading-snug">
-                          <span className="block text-base font-bold text-slate-900">{desk.name}</span>
-                          {desk.address && <span className="block text-sm text-slate-600">{desk.address}</span>}
-                          {desk.commune && <span className="block text-xs text-slate-500">{desk.commune}</span>}
+                          <span className="block text-[13.5px] font-bold text-slate-900 sm:text-base">{desk.name}</span>
+                          {desk.address && <span className="block text-[11.5px] text-slate-600 sm:text-sm">{desk.address}</span>}
+                          {desk.commune && <span className="block text-[10.5px] text-slate-500 sm:text-xs">{desk.commune}</span>}
                         </span>
                       </label>
                       {desk.map && (
                         <a
                           href={desk.map} target="_blank" rel="noopener noreferrer"
-                          className="flex min-h-11 w-16 flex-none flex-col items-center justify-center gap-0.5 rounded-e-lg border-s border-slate-200 px-1 text-center font-inter text-[11px] font-semibold leading-tight text-blue-700 hover:bg-blue-50"
+                          className="flex min-h-11 w-16 flex-none flex-col items-center justify-center gap-0.5 rounded-e-lg border-s border-slate-200 px-1 text-center font-inter text-[10.5px] sm:text-[11px] font-semibold leading-tight text-blue-700 hover:bg-blue-50"
                         >
                           <ExternalLink size={14} aria-hidden="true" />
                           {S.order.map}
@@ -554,11 +556,11 @@ export default function OrderForm({ book }) {
 
       {/* La quantité et le total sur UNE ligne juste au-dessus du bouton : le client voit ce
           qu'il paiera. Jamais un total qui tait un frais CONNU : le libellé dit si le frais y est. */}
-      <div className="mt-3.5 grid grid-cols-[auto_1px_1fr] items-center gap-3 rounded-2xl bg-blue-50 px-3 py-2 ring-1 ring-blue-100 sm:mt-5 sm:p-3">
+      <div className="mt-2.5 grid grid-cols-[auto_1px_1fr] items-center gap-3 rounded-2xl bg-blue-50 px-3 py-1.5 ring-1 ring-blue-100 sm:mt-5 sm:p-3">
         <div>
-          <label htmlFor="bo-qty" className="mb-1 block text-center font-inter text-xs font-bold text-blue-700">{S.order.quantity}</label>
+          <label htmlFor="bo-qty" className="mb-0.5 block text-center font-inter text-[10.5px] font-bold text-blue-700 sm:mb-1 sm:text-xs">{S.order.quantity}</label>
           <div className="inline-flex flex-none items-center rounded-xl bg-white shadow-sm ring-1 ring-blue-100">
-            <button type="button" onClick={() => setQty(-1)} disabled={qty <= 1} aria-label="-" className="flex h-11 w-10 items-center justify-center rounded-s-xl text-slate-700 enabled:hover:bg-slate-100 disabled:opacity-30"><Minus size={16} /></button>
+            <button type="button" onClick={() => setQty(-1)} disabled={qty <= 1} aria-label="-" className="flex h-10 w-10 items-center justify-center rounded-s-xl sm:h-11 text-slate-700 enabled:hover:bg-slate-100 disabled:opacity-30"><Minus size={16} /></button>
             {/* Le nombre se TAPE aussi (chiffres arabes ou latins), borné à 1–10 ; vide le temps de la frappe. */}
             <input
               id="bo-qty" dir="ltr" type="text" inputMode="numeric" autoComplete="off" enterKeyHint="done"
@@ -570,16 +572,16 @@ export default function OrderForm({ book }) {
               }}
               onBlur={() => setForm((f) => ({ ...f, quantity: Math.max(1, Number(f.quantity) || 1) }))}
               onFocus={(event) => event.target.select()}
-              className="h-11 w-9 border-0 bg-transparent text-center font-space text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-200"
+              className="h-10 w-9 border-0 bg-transparent sm:h-11 text-center font-space text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-200"
             />
-            <button type="button" onClick={() => setQty(1)} disabled={Number(form.quantity) >= 10} aria-label="+" className="flex h-11 w-10 items-center justify-center rounded-e-xl text-slate-700 enabled:hover:bg-slate-100 disabled:opacity-30"><Plus size={16} /></button>
+            <button type="button" onClick={() => setQty(1)} disabled={Number(form.quantity) >= 10} aria-label="+" className="flex h-10 w-10 items-center justify-center rounded-e-xl sm:h-11 text-slate-700 enabled:hover:bg-slate-100 disabled:opacity-30"><Plus size={16} /></button>
           </div>
         </div>
-        <div aria-hidden="true" className="h-14 bg-blue-200" />
+        <div aria-hidden="true" className="h-12 bg-blue-200 sm:h-14" />
         <div className="min-w-0 text-center leading-tight" aria-live="polite">
-          <p className="font-inter text-xs font-bold text-blue-700">{fee !== null ? S.order.totalOnDelivery : S.order.total}</p>
-          <p dir="ltr" className="font-space text-xl font-bold leading-tight text-blue-700">{formatDa(total)}</p>
-          <p className="whitespace-nowrap font-inter text-xs text-slate-500">{breakdown}</p>
+          <p className="font-inter text-[10.5px] font-bold text-blue-700 sm:text-xs">{fee !== null ? S.order.totalOnDelivery : S.order.total}</p>
+          <p dir="ltr" className="font-space text-lg font-bold leading-tight text-blue-700 sm:text-xl">{formatDa(total)}</p>
+          <p className="whitespace-nowrap font-inter text-[10.5px] text-slate-500 sm:text-xs">{breakdown}</p>
         </div>
       </div>
       {serverErrors.quantity && <p className={errCls}>{S.order.errors.quantity}</p>}
@@ -592,27 +594,24 @@ export default function OrderForm({ book }) {
       )}
       {error && <p role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 font-inter text-sm text-rose-700">{error}</p>}
 
-      {/* `key` change quand le formulaire devient complet : l'animation repart de zéro. */}
-      <button
-        key={pulseKey}
-        type="submit"
-        disabled={busy}
-        data-ready={ready || undefined}
-        className={`mt-3.5 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-6 py-2.5 font-space text-lg font-bold text-white shadow-lg shadow-blue-600/30 transition hover:bg-blue-700 active:scale-[0.99] disabled:opacity-60 sm:mt-5 sm:min-h-[60px] ${pulseKey > 0 ? 'motion-safe:animate-cta-ready' : ''}`}
-      >
-        {busy ? <Loader2 size={18} className="animate-spin" /> : <ShoppingCart size={22} aria-hidden="true" />}
-        {busy ? S.order.sending : S.order.submit}
-        {!busy && <ArrowLeft size={20} aria-hidden="true" />}
+      {/* Le bouton dit ce que le client paiera, frais compris, dès que le frais est connu. */}
+      <button type="submit" disabled={busy} data-ready={ready || undefined} className="book-cta mt-2.5 w-full sm:mt-5 sm:min-h-[60px]">
+        <OrderCtaLabel
+          title={busy ? S.order.sending : S.order.submit}
+          hint={busy ? null : (fee !== null ? S.order.submitHint(formatDa(total)) : S.order.submitCod)}
+          arrow={!busy}
+          icon={busy ? <Loader2 size={18} className="animate-spin" /> : null}
+        />
       </button>
 
       {/* Trois garanties SOUS le bouton, là où la main hésite (maquette de l'owner) — les mêmes faits
           vérifiés que sur le reste de la fiche : aucun paiement en ligne, un appel, toutes les wilayas. */}
-      <ul className="mt-3 grid grid-cols-3 divide-x divide-x-reverse divide-slate-200">
+      <ul className="mt-2.5 grid grid-cols-3 divide-x divide-x-reverse divide-slate-200 sm:mt-3">
         {S.detail.trustShort.map((label, i) => {
           const Icon = TRUST_ICONS[i] ?? ShieldCheck;
           return (
-            <li key={label} className="flex items-center justify-center gap-1 px-1 text-center font-inter text-xs font-semibold leading-tight text-slate-600">
-              <Icon size={16} aria-hidden="true" className="flex-none text-emerald-600" />{label}
+            <li key={label} className="flex items-center justify-center gap-1 px-1 text-center font-inter text-[11.5px] font-semibold leading-tight text-slate-600 sm:text-xs">
+              <Icon size={14} aria-hidden="true" className="flex-none text-emerald-600" />{label}
             </li>
           );
         })}
@@ -621,7 +620,7 @@ export default function OrderForm({ book }) {
       {/* Les champs FACULTATIFS sont repliés derrière un lien : chaque champ visible de plus
           coûte des commandes, surtout sur téléphone. Ouverts d'office s'ils sont déjà remplis.
           À côté, la ligne discrète de la commande incomplète. */}
-      <div className="-mb-2 mt-1 flex items-center justify-between gap-3 font-inter text-xs">
+      <div className="-mb-2 mt-1 flex items-center justify-between gap-3 font-inter text-[10.5px] sm:text-xs">
         <p className="min-w-0 text-slate-500">{S.order.draftNotice}</p>
         {!showMore && (
           <button type="button" onClick={() => setMoreOpen(true)} aria-expanded={false} aria-controls="bo-more" className="flex min-h-11 flex-none items-center font-semibold text-blue-700 hover:underline">

@@ -550,6 +550,42 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
 - **LE FORMULAIRE EN HAUT, et l'ordre d'une page de vente (owner, 2026-12-02) — REMPLACE l'ordre des deux puces
   ci-dessus.** Mesure du jour : 298 pages chargées depuis les annonces, 27 numéros de téléphone laissés ; le formulaire
   était tout en bas de la page.
+  - **La fiche sur téléphone, 2026-12-03 (owner et son mentor ; maquette `docs/experiments/book-landing-proposal-2026-12-03/`,
+    inspirée d'une page de vente algérienne lue à 473 px). CE QUI SUIT PRIME sur les descriptions plus anciennes du
+    premier écran, des tailles et de la galerie ; l'ORDRE des idées de la page ne change pas.**
+    - **Le livre en grand** : `BookHero` réserve `h-[min(108vw,440px)]` (390 px à 360 px de large, contre 100 px
+      avant), le prix sur une pastille ronde posée sur le livre, puis titre (17 px), sous-titre, deux chiffres de la
+      fiche, LE bouton de commande (`#book-hero-cta`) et les trois garanties. Le formulaire commence à ~640 px : il
+      n'est plus dans le premier écran d'un téléphone, c'est voulu (« even if the form goes to the bottom »). Le
+      problème (`hook`) et la solution (`hookSub`) restent sous le formulaire. Dès `md`, rien ne change de place.
+    - **Les tailles** (« the font size across all the page is still big ») : sur téléphone, titres de section 17 px
+      (24 avant), titres de carte 15 px, texte courant 13,5 px (16 avant), petits textes 11,5–12,5 px, chiffres 21 px
+      (30 avant) ; les champs font 46 px. **Le texte TAPÉ dans un champ reste à 16 px** : en dessous, Safari sur
+      iPhone zoome la page au toucher du champ. Les tailles `sm:` et plus sont celles d'avant.
+    - **LE bouton de commande** : UNE classe, `.book-cta` (`index.css`, `@layer components`), pour le bouton du premier
+      écran, « أرسل الطلب », ceux des sections et la barre collée (`.book-cta-compact`) ; son contenu est
+      `OrderCtaLabel` (exporté par `BookHero.jsx`, pur). Orange → rouge, un disque BLEU qui porte le panier, un halo
+      bleu qui bat, un reflet qui passe. **Il vit du chargement jusqu'à la commande** : `OrderForm` pose
+      `data-book-ordered` sur `<html>` tant que l'écran de succès est affiché, et les boutons comme le livre
+      (`.book-float`) se reposent. Seuls `transform`, `box-shadow` et un pseudo-élément sont animés (aucune mise en
+      page) ; rien ne bouge sous `prefers-reduced-motion`. C'est un écart VOULU à WCAG 2.2.2 (mouvement de plus de
+      5 s), demandé par l'owner. « أرسل الطلب » dit sous lui ce qui sera payé, frais compris
+      (`S.order.submitHint`), ou « الدفع عند الاستلام » tant que le frais est inconnu.
+    - **Les pages du livre l'une sous l'autre** (« the images of the book could be vertical not horizontal ») : plus de
+      carrousel ; sur téléphone chaque page prend toute la largeur, à sa hauteur naturelle, sous sa légende
+      `content.galleryCaptions[src]` (facultative, une chaîne par image). L'image du premier écran
+      (`content.heroImage`) et la couverture (`coverImage`) ne sont pas répétées dans la galerie. La section finit sur
+      un bouton de commande. Migration `2026_12_03_000011` (fiche `smart-protocol`) : la page du protocole remise À
+      L'ENDROIT (`protocol.webp` remplace `prtocole.webp`, qui était couchée dans un cadre portrait), les pages dans
+      l'ordre du livre, les cinq légendes. `prtocole.webp` reste dans `public/` le temps qu'aucune page en cache ne
+      le demande plus.
+    - **Vitesse — la page doit s'afficher en moins de 1,2 s (owner, 2026-12-03).** Mesuré le 2026-12-03 sur le build
+      servi en local, téléphone 360 × 740, réseau 4G simulé (9 Mbit/s, 60 ms) et processeur ralenti 4× : premier
+      affichage 400 ms, plus grand élément (le livre) 444 ms, `load` 1098 ms, CLS 0,007. NON mesuré sur le serveur
+      de production ni sur un vrai téléphone. Ce qui tient ce chiffre et ne doit pas se perdre : le premier écran
+      rendu au build (§6bis), l'image du livre préchargée, la hauteur du livre et celle du formulaire RÉSERVÉES
+      (boîte de 790 px au build — à remesurer si le formulaire change), les pages de la galerie en `loading="lazy"`,
+      aucune bibliothèque ajoutée.
   - **Premier écran (`BookHero`)**, sur téléphone dans cet ordre : le livre et son nom (ci-dessous), **le formulaire**
     (`#order`, prop `order` de `BookHero`), **le bouton WhatsApp** juste sous lui, puis le texte qui était au-dessus :
     badge, `content.hook` (le problème), `hookSub` (la solution, juste après le problème — plus de `order-last`), prix,
@@ -721,9 +757,9 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
     يُحدَّد بالهاتف » — jamais un total qui tait un frais connu. L'écran de
     succès redit le montant à payer à la réception. La valeur du `Lead` reste celle du
     livre, sans la livraison (celle de `Purchase` inclut la livraison) ;
-  - **le bouton bat 3 fois (≈ 3,6 s, `animate-cta-ready`) quand le formulaire DEVIENT complet**,
-    jamais sur un formulaire vide ni sous `prefers-reduced-motion` (`motion-safe:`) : le
-    « clignotement » demandé par le propriétaire, conforme WCAG 2.2.2 ;
+  - **le bouton vit du chargement de la page jusqu'à la commande** (`.book-cta`, depuis le 2026-12-03 — voir
+    « La fiche sur téléphone, 2026-12-03 » plus haut) ; les 3 battements de `animate-cta-ready` (2026-11-13) et leur
+    animation Tailwind sont supprimés. Jamais sous `prefers-reduced-motion` ;
   - garanties : « التوصيل إلى كل ولايات الوطن » (et non « 58 ») ; le paiement à la réception est
     la pastille verte de l'en-tête du formulaire (téléphone) et la troisième carte d'étape (ordinateur).
 - **Aucun saut de mise en page** : squelettes à la forme des cartes / de la présentation pendant le
@@ -1361,6 +1397,12 @@ portes sont `can:admin`. Une ligne de l'autre périmètre répond 404. Journal :
 leurs liens sans `roles`. Le « مسؤول المبيعات » ne saisit donc plus de vente directe et ne lit plus le compte ; les
 ventes ensemble restent comptées dans SES « المصاريف » et « تحليل المبيعات » (carte « حسب نوع البيع », ligne
 « معًا · مباشر ») — ce sont des ventes faites ensemble, l'owner n'a pas demandé de les en retirer.
+
+**L'acheteur de chaque vente hors publicités (owner, 2026-12-03 : « i have to specify the personal name or library
+and phone number if exist »)** — colonnes `buyer_name` (120) et `buyer_phone` (20), dans les deux périmètres :
+`buyerName` est OBLIGATOIRE à chaque création ou modification (NULL seulement sur les ventes d'avant cette règle —
+les modifier demande alors le nom), `buyerPhone` est facultatif (« + » permis, 8 chiffres au moins ; vide = NULL).
+La page écrit le nom sous la manière de vendre, et le téléphone en lien d'appel (`tel:`).
 
 **Une commande d'abord, vendue ensuite (owner, 2026-12-03 : « enter first the order with default not selled, then
 when i get the cash i set as selled »)** — colonnes `status` (`pending` | `sold`) et `ordered_on` :

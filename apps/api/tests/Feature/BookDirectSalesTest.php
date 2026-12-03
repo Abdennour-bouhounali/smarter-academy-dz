@@ -78,7 +78,7 @@ class BookDirectSalesTest extends TestCase
         foreach ([$this->admin] as $user) {
             $h = $this->as($user);
             $r = $this->withHeaders($h)->postJson('/api/v1/admin/book-direct-sales', [
-                'date' => '2026-11-10', 'bookId' => $this->book->id, 'quantity' => 81, 'unitPrice' => 1300, 'channel' => "  bookshop\u{0007} ",
+                'date' => '2026-11-10', 'bookId' => $this->book->id, 'quantity' => 81, 'unitPrice' => 1300, 'buyerName' => 'مكتبة النور', 'channel' => "  bookshop\u{0007} ",
                 'note' => 'مكتبة', 'amount' => 1, 'scope' => 'personal', 'status' => 'sold',
             ])->assertCreated();
             // Le montant est calculé ; plus de 80 exemplaires : 50 % ; l'encaisseur par défaut est celui qui saisit.
@@ -91,7 +91,7 @@ class BookDirectSalesTest extends TestCase
             $this->assertSame('shared', BookDirectSale::find($id)->scope);
 
             $this->withHeaders($h)->putJson("/api/v1/admin/book-direct-sales/{$id}", [
-                'date' => '2026-11-11', 'bookId' => $this->book->id, 'quantity' => 5, 'unitPrice' => 1800, 'channel' => 'في السوق',
+                'date' => '2026-11-11', 'bookId' => $this->book->id, 'quantity' => 5, 'unitPrice' => 1800, 'buyerName' => 'مكتبة النور', 'channel' => 'في السوق',
                 'sellerPercent' => 20, 'collectedBy' => $this->admin->id,
             ])->assertOk()->assertJsonPath('sale.amount', 9000)->assertJsonPath('sale.sellerPercent', 20)->assertJsonPath('sale.sellerRule', 'agreed')
                 ->assertJsonPath('sale.wholesale', false)->assertJsonPath('sale.collectedBy.id', $this->admin->id);
@@ -116,9 +116,13 @@ class BookDirectSalesTest extends TestCase
         $h = $this->as($this->admin);
         $student = User::factory()->create(['role' => User::ROLE_STUDENT]);
         $post = fn (array $over) => $this->withHeaders($h)->postJson('/api/v1/admin/book-direct-sales', $over + [
-            'date' => '2026-11-10', 'bookId' => $this->book->id, 'quantity' => 1, 'unitPrice' => 1800, 'channel' => 'hand', 'status' => 'sold',
+            'date' => '2026-11-10', 'bookId' => $this->book->id, 'quantity' => 1, 'unitPrice' => 1800, 'buyerName' => 'مكتبة النور', 'channel' => 'hand', 'status' => 'sold',
         ]);
         $post(['status' => 'paid'])->assertStatus(422)->assertJsonValidationErrors('status');
+        // L'acheteur est toujours nommé ; son téléphone, s'il existe, est un numéro.
+        $post(['buyerName' => '  '])->assertStatus(422)->assertJsonValidationErrors('buyerName');
+        $post(['buyerPhone' => 'abc'])->assertStatus(422)->assertJsonValidationErrors('buyerPhone');
+        $post(['buyerPhone' => '12'])->assertStatus(422)->assertJsonValidationErrors('buyerPhone');
         $post(['quantity' => 0])->assertStatus(422)->assertJsonValidationErrors('quantity');
         $post(['unitPrice' => 0])->assertStatus(422)->assertJsonValidationErrors('unitPrice');
         $post(['bookId' => 99999])->assertStatus(422)->assertJsonValidationErrors('bookId');
@@ -129,13 +133,16 @@ class BookDirectSalesTest extends TestCase
         $post(['date' => '2026-11-16'])->assertStatus(422)->assertJsonValidationErrors('date');
         $this->assertSame(0, BookDirectSale::count());
         $post([])->assertCreated()->assertJsonPath('sale.sellerPercent', 40)->assertJsonPath('sale.sellerRule', 'direct');
+        $post(['buyerName' => "  أحمد\u{0007} ", 'buyerPhone' => ' 0555 12 34 56 '])->assertCreated()
+            ->assertJsonPath('sale.buyerName', 'أحمد')->assertJsonPath('sale.buyerPhone', '0555 12 34 56');
+        $post(['buyerPhone' => ''])->assertCreated()->assertJsonPath('sale.buyerName', 'مكتبة النور')->assertJsonPath('sale.buyerPhone', null);
     }
 
     public function test_les_ventes_personnelles_sont_a_l_administrateur_seul(): void
     {
         $admin = $this->as($this->admin);
         $manager = $this->as($this->manager);
-        $body = ['date' => '2026-11-10', 'bookId' => $this->book->id, 'quantity' => 10, 'unitPrice' => 1500, 'channel' => 'school', 'sellerPercent' => 30, 'collectedBy' => $this->manager->id, 'status' => 'sold'];
+        $body = ['date' => '2026-11-10', 'bookId' => $this->book->id, 'quantity' => 10, 'unitPrice' => 1500, 'buyerName' => 'مكتبة النور', 'channel' => 'school', 'sellerPercent' => 30, 'collectedBy' => $this->manager->id, 'status' => 'sold'];
 
         $r = $this->withHeaders($admin)->postJson('/api/v1/admin/book-personal-sales', $body)->assertCreated()
             ->assertJsonPath('sale.amount', 15000)->assertJsonMissingPath('sale.sellerPercent')->assertJsonMissingPath('sale.collectedBy');
@@ -171,7 +178,7 @@ class BookDirectSalesTest extends TestCase
     {
         $admin = $this->as($this->admin);
         $this->expense(['spent_on' => '2026-11-01', 'category' => 'printing', 'kind' => 'unit', 'unit_of' => 'copy', 'unit_price' => 200, 'quantity' => 100, 'amount' => 20000, 'paid_by' => $this->admin->id]);
-        $body = ['date' => '2026-11-03', 'bookId' => $this->book->id, 'quantity' => 4, 'unitPrice' => 1500, 'channel' => 'school'];
+        $body = ['date' => '2026-11-03', 'bookId' => $this->book->id, 'quantity' => 4, 'unitPrice' => 1500, 'buyerName' => 'مكتبة النور', 'channel' => 'school'];
         foreach (['book-direct-sales' => true, 'book-personal-sales' => false] as $door => $shared) {
             // Sans état : une commande, sans encaisseur.
             $r = $this->withHeaders($admin)->postJson("/api/v1/admin/{$door}", $body)->assertCreated()

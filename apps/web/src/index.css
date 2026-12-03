@@ -220,6 +220,82 @@
     outline: 2px solid var(--sa-premium-strong);
     outline-offset: 2px;
   }
+
+  /* LE BOUTON DE COMMANDE d'un livre (`/books/:slug`, BOOKS_STORE.md §4 — owner et son mentor,
+     2026-12-03) : orange → rouge, un disque BLEU qui porte le panier, un halo bleu qui bat et un
+     reflet qui passe. Il vit DÈS LE CHARGEMENT de la page et jusqu'à la commande : `OrderForm` pose
+     `data-book-ordered` sur <html> quand la commande est partie, et tout se repose (le livre du
+     premier écran aussi, `.book-float`). Rien ne bouge sous `prefers-reduced-motion`.
+     Seuls `transform`, `box-shadow` et un pseudo-élément sont animés : aucune mise en page. */
+  .book-cta {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 54px;
+    padding: 7px 14px;
+    border-radius: 16px;
+    color: #fff;
+    font-family: 'Space Grotesk', 'Cairo', 'Tajawal', sans-serif;
+    background: linear-gradient(100deg, #f97316, #dc2626);
+    box-shadow: 0 12px 22px -12px rgba(220, 38, 38, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 0 0 rgba(37, 99, 235, 0.65);
+    animation: bookCtaBeat 1.9s ease-in-out infinite;
+  }
+  .book-cta::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.4) 50%, transparent 60%);
+    transform: translateX(130%);
+    animation: bookCtaShine 2.8s ease-in-out infinite;
+  }
+  .book-cta:disabled { opacity: 0.7; }
+  .book-cta:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+  .book-cta-ico {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    background: #2563eb;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
+  }
+  .book-cta-txt {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.3;
+    text-shadow: 0 1px 1px rgba(127, 29, 29, 0.45);
+  }
+  .book-cta-txt b { font-size: 16px; font-weight: 700; }
+  .book-cta-txt small { font-family: 'Inter', 'Cairo', 'Tajawal', sans-serif; font-size: 11.5px; font-weight: 600; }
+  /* La barre collée : le même bouton, plus bas. */
+  .book-cta-compact { min-height: 44px; padding: 5px 16px 5px 12px; border-radius: 13px; }
+  .book-cta-compact .book-cta-ico { width: 28px; height: 28px; }
+  .book-cta-compact .book-cta-txt b { font-size: 15px; }
+  .book-float { animation: bookFloat 5s ease-in-out infinite; transform-origin: 50% 90%; }
+  [data-book-ordered] .book-cta,
+  [data-book-ordered] .book-cta::after,
+  [data-book-ordered] .book-float { animation: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .book-cta, .book-cta::after, .book-float { animation: none; }
+  }
+  @keyframes bookCtaBeat {
+    0%, 100% { transform: scale(1); box-shadow: 0 12px 22px -12px rgba(220, 38, 38, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 0 0 rgba(37, 99, 235, 0.65); }
+    55% { transform: scale(1.022); box-shadow: 0 14px 26px -12px rgba(220, 38, 38, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 0 11px rgba(37, 99, 235, 0); }
+  }
+  @keyframes bookCtaShine {
+    0%, 35% { transform: translateX(130%); }
+    75%, 100% { transform: translateX(-130%); }
+  }
+  @keyframes bookFloat {
+    0%, 100% { transform: translateY(0) rotate(-1.2deg); }
+    50% { transform: translateY(-9px) rotate(1.2deg); }
+  }
 }
 
 @layer utilities {

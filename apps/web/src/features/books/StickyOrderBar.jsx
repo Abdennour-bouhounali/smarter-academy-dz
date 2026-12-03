@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { S, formatDa } from './strings';
+import { OrderCtaLabel } from './BookHero';
 
 /**
  * La barre de commande COLLÉE en bas de l'écran (téléphone et tablette, < lg).
@@ -32,16 +33,16 @@ export default function StickyOrderBar({ book }) {
   return (
     <div
       aria-hidden={!shown}
-      className={`fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 pt-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur transition-transform duration-300 lg:hidden ${shown ? 'translate-y-0' : 'pointer-events-none translate-y-full'}`}
+      className={`fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 pt-2 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur transition-transform duration-300 lg:hidden ${shown ? 'translate-y-0' : 'pointer-events-none translate-y-full'}`}
       style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
     >
       <div className="mx-auto flex max-w-3xl items-center gap-3">
         <div className="min-w-0 flex-1">
-          <p dir="ltr" className="text-end font-space text-xl font-bold leading-none text-blue-700">{formatDa(book.price)}</p>
-          <p className="mt-1 truncate font-inter text-xs text-slate-500">{S.detail.stickyHint}</p>
+          <p dir="ltr" className="text-end font-space text-[17px] font-bold leading-none text-blue-700 sm:text-xl">{formatDa(book.price)}</p>
+          <p className="mt-1 truncate font-inter text-[10.5px] text-slate-500 sm:text-xs">{S.detail.stickyHint}</p>
         </div>
-        <a href="#order" tabIndex={shown ? 0 : -1} className="flex-none rounded-xl bg-blue-600 px-6 py-3 font-space text-base font-bold text-white shadow-lg shadow-blue-600/25 hover:bg-blue-700">
-          {S.detail.orderCta}
+        <a href="#order" tabIndex={shown ? 0 : -1} className="book-cta book-cta-compact flex-none">
+          <OrderCtaLabel title={S.detail.orderCta} arrow={false} />
         </a>
       </div>
     </div>
