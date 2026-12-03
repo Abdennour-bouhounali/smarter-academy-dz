@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مقترح صفحة طلب الكتاب</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* PROPOSAL 2026-12-03 — the book order page on a phone.
+   Layout idea: one phone column; the book fills the first screen, the order button follows it
+   everywhere, the form comes right after, then the same order of ideas as today in smaller type. */
+:root {
+  color-scheme: light;
+  --blue: #2563eb;        /* the brand blue: shapes, links, the selected state */
+  --blue-ink: #1e3a8a;    /* dark blue for figures on a tint */
+  --blue-tint: #eff6ff;
+  --ink: #0f172a;         /* text only */
+  --text: #334155;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --surface: #ffffff;
+  --page: #f8fafc;
+  --ok: #059669;
+  --cta-from: #f97316;    /* the order button: orange … */
+  --cta-to: #dc2626;      /* … to red */
+  --font-display: "Space Grotesk", "Cairo", "Tajawal", sans-serif;
+  --font-body: "Inter", "Cairo", "Tajawal", sans-serif;
+  /* the type scale — smaller than today's page at every step */
+  --fs-2xs: 10.5px;
+  --fs-xs: 11.5px;
+  --fs-sm: 12.5px;
+  --fs-base: 13.5px;
+  --fs-md: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 21px;
+}
+* { box-sizing: border-box; }
+html { background: #e2e8f0; scroll-behavior: smooth; }
+body {
+  margin: 0 auto; max-width: 440px; min-height: 100%;
+  background: var(--page); color: var(--text);
+  font-family: var(--font-body); font-size: var(--fs-base); line-height: 1.7;
+  -webkit-text-size-adjust: 100%;
+  padding-bottom: 84px; /* the stuck order bar never hides the end of the page */
+}
+h1, h2, h3, p, ul, ol, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+img { max-width: 100%; display: block; }
+h1, h2, h3 { font-family: var(--font-display); color: var(--ink); text-wrap: balance; line-height: 1.45; }
+.num { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; }
+svg.lucide { flex: none; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+/* ── the note of the proposal ─────────────────────────────── */
+.mock-note { background: var(--ink); color: #cbd5e1; text-align: center; font-size: var(--fs-2xs); padding: 4px 12px; }
+
+/* ── the top bar ──────────────────────────────────────────── */
+.top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 14px; background: rgba(255,255,255,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.top svg.mark { width: 24px; height: 24px; }
+.top b { font-family: var(--font-display); font-size: var(--fs-sm); color: var(--ink); }
+.top span { margin-inline-start: auto; font-size: var(--fs-2xs); color: var(--muted); }
+
+/* ── the first screen: THE BOOK ───────────────────────────── */
+.hero { position: relative; padding: 10px 16px 14px; text-align: center; overflow: hidden;
+  background: radial-gradient(120% 62% at 50% 30%, #dbeafe 0%, #eff6ff 46%, var(--page) 100%); }
+.badge { display: inline-block; border: 1px solid #bfdbfe; background: var(--surface); color: var(--blue); border-radius: 999px; padding: 2px 12px; font-size: var(--fs-xs); font-weight: 600; }
+.book-stage { position: relative; display: flex; justify-content: center; margin: -4px 0 -30px; }
+.book { height: min(108vw, 440px); width: auto; max-width: none; filter: drop-shadow(0 18px 22px rgba(30,58,138,.28)); animation: book-float 5s ease-in-out infinite; transform-origin: 50% 90%; }
+.price-tag { position: absolute; inset-inline-start: 6px; bottom: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 78px; height: 78px; border-radius: 50%; background: var(--surface); border: 2px solid var(--blue); color: var(--blue-ink); box-shadow: 0 8px 18px -8px rgba(30,58,138,.5); transform: rotate(-8deg); line-height: 1.2; }
+.price-tag .num { font-size: 16px; }
+.price-tag small { font-size: var(--fs-2xs); color: var(--muted); }
+.hero h1 { font-size: var(--fs-lg); font-weight: 700; }
+.hero .sub { font-size: var(--fs-sm); color: var(--muted); }
+.chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chips li { display: inline-flex; align-items: center; gap: 4px; background: var(--surface); border: 1px solid #bfdbfe; border-radius: 999px; padding: 1px 10px; font-size: var(--fs-xs); font-weight: 600; color: var(--blue-ink); }
+.chips svg { width: 13px; height: 13px; color: var(--blue); }
+.hero .cta { margin-top: 12px; }
+.trust { display: flex; justify-content: space-between; gap: 6px; margin-top: 10px; }
+.trust li { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); font-weight: 600; color: var(--text); }
+.trust svg { width: 14px; height: 14px; color: var(--ok); }
+
+/* ── THE ORDER BUTTON: orange → red, a blue disc and a blue halo, alive from the load to the order ── */
+.cta { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px; padding: 7px 14px; border: 0; border-radius: 16px; cursor: pointer; text-decoration: none; color: #fff; font-family: var(--font-display);
+  background: linear-gradient(100deg, var(--cta-from), var(--cta-to));
+  box-shadow: 0 12px 22px -12px rgba(220,38,38,.85), inset 0 1px 0 rgba(255,255,255,.28), 0 0 0 0 rgba(37,99,235,.6);
+  animation: cta-beat 1.9s ease-in-out infinite; }
+.cta::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.4) 50%, transparent 60%); transform: translateX(130%); animation: cta-shine 2.8s ease-in-out infinite; }
+.cta-ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 2px rgba(255,255,255,.9); }
+.cta-ico svg { width: 18px; height: 18px; }
+.cta-txt { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.3; text-shadow: 0 1px 1px rgba(127,29,29,.45); }
+.cta-txt b { font-size: 16px; font-weight: 700; }
+.cta-txt small { font-family: var(--font-body); font-size: var(--fs-xs); font-weight: 600; opacity: .95; }
+.cta > svg { width: 18px; height: 18px; }
+.cta:active { transform: scale(.985); }
+@keyframes cta-beat {
+  0%, 100% { transform: scale(1); box-shadow: 0 12px 22px -12px rgba(220,38,38,.85), inset 0 1px 0 rgba(255,255,255,.28), 0 0 0 0 rgba(37,99,235,.65); }
+  55% { transform: scale(1.022); box-shadow: 0 14px 26px -12px rgba(220,38,38,.9), inset 0 1px 0 rgba(255,255,255,.28), 0 0 0 11px rgba(37,99,235,0); }
+}
+@keyframes cta-shine { 0%, 35% { transform: translateX(130%); } 75%, 100% { transform: translateX(-130%); } }
+@keyframes book-float { 0%, 100% { transform: translateY(0) rotate(-1.2deg); } 50% { transform: translateY(-9px) rotate(1.2deg); } }
+/* the order is sent: everything rests */
+body.ordered .cta, body.ordered .cta::after, body.ordered .book { animation: none; }
+@media (prefers-reduced-motion: reduce) { .cta, .cta::after, .book { animation: none; } html { scroll-behavior: auto; } }
+
+/* ── the order form ───────────────────────────────────────── */
+.order-wrap { padding: 4px 10px 0; scroll-margin-top: 54px; }
+.order { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 10px; box-shadow: 0 16px 30px -22px rgba(30,58,138,.45); overflow: hidden; }
+.order-head { display: grid; grid-template-columns: 1fr 1fr; margin: -10px -10px 10px; border-bottom: 1px solid var(--line); }
+.order-head > * { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 4px; font-family: var(--font-display); font-weight: 700; white-space: nowrap; }
+.order-head h2 { font-size: var(--fs-base); color: var(--blue); background: var(--blue-tint); border-bottom: 2px solid var(--blue); margin-bottom: -1px; }
+.order-head p { font-size: var(--fs-sm); color: var(--text); }
+.order-head svg { width: 16px; height: 16px; }
+.order-head p svg { color: var(--ok); }
+.fields { display: grid; gap: 9px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.fld { position: relative; min-width: 0; }
+.fld > svg { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--blue); pointer-events: none; }
+.fld label { position: absolute; right: 34px; top: 5px; font-size: var(--fs-2xs); font-weight: 600; color: var(--muted); line-height: 1; pointer-events: none; }
+/* 16px in a field: under it, iPhone Safari zooms the whole page when the field is touched */
+.fld input, .fld select { width: 100%; height: 46px; border: 1px solid var(--line); border-radius: 14px; background: #f8fafc; padding: 16px 34px 2px 10px; font: 600 16px var(--font-body); color: var(--ink); appearance: none; }
+.fld input:focus, .fld select:focus { outline: none; border-color: var(--blue); background: var(--surface); box-shadow: 0 0 0 4px #dbeafe; }
+.fld input[type="tel"] { direction: ltr; text-align: end; letter-spacing: .02em; }
+.fld select { font-size: 14.5px; }
+.legend { display: flex; align-items: center; gap: 5px; margin-bottom: 5px; font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 700; color: var(--ink); }
+.legend svg { width: 15px; height: 15px; color: var(--blue); }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.mode { display: flex; align-items: center; gap: 7px; min-height: 46px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); cursor: pointer; }
+.mode input { position: absolute; opacity: 0; pointer-events: none; }
+.mode .dot { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #cbd5e1; background: #fff; display: grid; place-items: center; }
+.mode svg { width: 17px; height: 17px; color: var(--blue); }
+.mode .t { display: block; font-size: var(--fs-sm); font-weight: 700; color: var(--ink); line-height: 1.3; white-space: nowrap; }
+.mode .f { display: block; font-size: var(--fs-xs); color: var(--muted); line-height: 1.3; text-align: end; }
+.mode:has(input:checked) { border-color: var(--blue); background: var(--blue-tint); box-shadow: 0 0 0 1px var(--blue); }
+.mode:has(input:checked) .dot { border-color: var(--blue); }
+.mode:has(input:checked) .dot::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
+.mode:has(input:checked) .f { color: var(--blue); }
+.mode:has(input:focus-visible) { outline: 3px solid var(--blue); outline-offset: 2px; }
+.desk-legend { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); margin-bottom: 3px; }
+.desks { max-height: 150px; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 5px; border: 1px solid #cbd5e1; border-radius: 12px; padding: 5px; }
+.desk { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.desk:has(input:checked) { border-color: var(--blue); background: var(--blue-tint); }
+.desk label { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; cursor: pointer; }
+.desk input { flex: none; margin-top: 4px; width: 15px; height: 15px; accent-color: var(--blue); }
+.desk .d { flex: 1; min-width: 0; direction: ltr; text-align: end; line-height: 1.35; }
+.desk .d b { display: block; font-size: var(--fs-base); color: var(--ink); }
+.desk .d span { display: block; font-size: var(--fs-xs); color: var(--muted); }
+.desk a { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 52px; border-inline-start: 1px solid var(--line); font-size: 9.5px; font-weight: 600; line-height: 1.25; text-align: center; color: var(--blue); text-decoration: none; }
+.desk a svg { width: 12px; height: 12px; }
+.total { display: grid; grid-template-columns: auto 1px 1fr; align-items: center; gap: 10px; margin-top: 10px; padding: 6px 10px; border-radius: 14px; background: var(--blue-tint); border: 1px solid #dbeafe; }
+.total .bar { height: 44px; background: #bfdbfe; }
+.total .k { display: block; text-align: center; font-size: var(--fs-2xs); font-weight: 700; color: var(--blue); }
+.qty { display: inline-flex; align-items: center; background: var(--surface); border: 1px solid #dbeafe; border-radius: 10px; }
+.qty button { width: 34px; height: 36px; border: 0; background: none; color: var(--text); display: grid; place-items: center; cursor: pointer; }
+.qty button svg { width: 14px; height: 14px; }
+.qty output { width: 26px; text-align: center; font-size: var(--fs-md); color: var(--ink); }
+.sum { text-align: center; line-height: 1.3; }
+.sum .v { display: block; font-size: 18px; color: var(--blue); }
+.sum .b { display: block; font-size: var(--fs-2xs); color: var(--muted); direction: ltr; }
+.order .cta { margin-top: 10px; }
+.order .trust { justify-content: space-around; }
+.draft-note { margin-top: 6px; display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-2xs); color: var(--muted); }
+.draft-note a { flex: none; color: var(--blue); font-weight: 600; text-decoration: none; }
+.err { margin-top: 3px; font-size: var(--fs-xs); font-weight: 600; color: #e11d48; }
+.wa { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; min-height: 46px; border: 1px solid var(--ok); border-radius: 14px; background: var(--surface); color: #047857; text-decoration: none; line-height: 1.3; }
+.wa svg { width: 19px; height: 19px; }
+.wa b { display: block; font-family: var(--font-display); font-size: var(--fs-base); }
+.wa small { display: block; font-size: var(--fs-2xs); color: var(--muted); }
+.done { text-align: center; padding: 18px 12px; border: 1px solid #a7f3d0; background: #ecfdf5; border-radius: 20px; }
+.done svg { width: 38px; height: 38px; color: var(--ok); }
+.done h3 { font-size: var(--fs-lg); margin-top: 4px; }
+.done p { font-size: var(--fs-sm); }
+.done .ref { display: inline-block; margin-top: 8px; padding: 3px 12px; background: #fff; border-radius: 9px; font-size: var(--fs-md); color: var(--ink); direction: ltr; }
+[hidden] { display: none !important; }
+
+/* ── the sections: the same order of ideas, smaller type ──── */
+.sec { padding: 22px 16px 0; }
+.sec > h2 { text-align: center; font-size: var(--fs-lg); font-weight: 700; margin-bottom: 10px; }
+.pitch { padding: 18px 16px 0; }
+.pitch .hook { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 700; color: var(--ink); line-height: 1.5; text-wrap: balance; }
+.pitch .hook-sub { margin-top: 4px; font-size: var(--fs-base); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+.stack { display: grid; gap: 9px; }
+.card h3 { font-size: var(--fs-md); font-weight: 700; }
+.card p { margin-top: 2px; font-size: var(--fs-base); color: var(--text); }
+.who-yes { border-color: #a7f3d0; background: #f0fdf9; }
+.who-yes h3 { color: #065f46; }
+.who-no h3 { color: var(--text); }
+.ticks { display: grid; gap: 5px; margin-top: 6px; }
+.ticks li { display: flex; gap: 7px; font-size: var(--fs-base); line-height: 1.6; }
+.ticks svg { width: 16px; height: 16px; margin-top: 3px; }
+.who-yes .ticks svg { color: var(--ok); }
+.who-no .ticks svg { color: #94a3b8; }
+.who-no .ticks li { color: var(--muted); }
+.steps { margin-top: 22px; padding: 20px 16px; background: var(--ink); }
+.steps h2 { color: #fff; text-align: center; font-size: var(--fs-lg); margin-bottom: 10px; }
+.steps ol { display: grid; gap: 7px; }
+.steps li { display: flex; gap: 12px; align-items: flex-start; padding: 9px 12px; border-radius: 13px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+.steps .l { flex: none; width: 22px; font-size: var(--fs-xl); line-height: 1.25; color: #60a5fa; direction: ltr; text-align: center; }
+.steps h3 { color: #fff; font-size: var(--fs-base); font-weight: 700; }
+.steps p { color: #cbd5e1; font-size: var(--fs-sm); line-height: 1.6; }
+.steps .cta { margin-top: 14px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stats li { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 9px 8px; text-align: center; line-height: 1.45; }
+.stats .num { display: block; font-size: var(--fs-xl); color: var(--blue); direction: ltr; }
+.stats b { display: block; font-family: var(--font-display); font-size: var(--fs-base); color: var(--ink); }
+.stats span { display: block; font-size: var(--fs-xs); color: var(--muted); }
+/* the pages of the book: ONE UNDER THE OTHER, each as wide as the screen */
+.gallery-hint { text-align: center; font-size: var(--fs-sm); color: var(--muted); margin: -6px 0 10px; }
+.pages { display: grid; gap: 14px; }
+.pages figcaption { display: flex; align-items: baseline; gap: 7px; margin-bottom: 5px; font-family: var(--font-display); font-size: var(--fs-base); font-weight: 700; color: var(--ink); }
+.pages figcaption .num { flex: none; font-size: var(--fs-xs); color: var(--blue); background: var(--blue-tint); border: 1px solid #bfdbfe; border-radius: 999px; padding: 0 8px; }
+.pages button { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; cursor: zoom-in; box-shadow: 0 10px 20px -16px rgba(15,23,42,.5); }
+.pages img { width: 100%; height: auto; }
+.sec .cta { margin-top: 14px; }
+.author { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.author img { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; border: 3px solid #fff; box-shadow: 0 0 0 1px var(--line), 0 8px 16px -8px rgba(15,23,42,.4); }
+.author .name { font-family: var(--font-display); font-size: var(--fs-md); font-weight: 700; color: var(--ink); }
+.author .ticks { text-align: start; margin-top: 0; }
+.author .ticks svg { color: var(--blue); }
+.faq details { background: var(--surface); border: 1px solid var(--line); border-radius: 13px; }
+.faq summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; cursor: pointer; list-style: none; font-family: var(--font-display); font-size: var(--fs-base); font-weight: 700; color: var(--ink); }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary svg { width: 15px; height: 15px; transition: transform .2s; }
+.faq details[open] summary svg { transform: rotate(180deg); }
+.faq p { padding: 0 12px 11px; font-size: var(--fs-base); }
+.socials { display: flex; justify-content: center; gap: 8px; }
+.socials a { display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: 12px; color: #fff; text-decoration: none; font-family: var(--font-display); font-size: var(--fs-base); font-weight: 700; }
+.socials svg { width: 16px; height: 16px; }
+.socials .yt { background: #dc2626; }
+.socials .fb { background: var(--blue); }
+.ask { display: block; text-align: center; text-decoration: none; }
+.ask b { display: block; font-family: var(--font-display); font-size: var(--fs-md); color: var(--ink); }
+.ask span { display: block; font-size: var(--fs-sm); color: var(--muted); }
+
+/* ── the stuck order bar ──────────────────────────────────── */
+.bar-order { position: fixed; z-index: 40; bottom: 0; left: 50%; width: min(100%, 440px); transform: translate(-50%, 0); display: flex; align-items: center; gap: 12px; padding: 8px 14px 10px; background: rgba(255,255,255,.96); backdrop-filter: blur(8px); border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(15,23,42,.08); transition: transform .3s; }
+.bar-order.off { transform: translate(-50%, 110%); pointer-events: none; }
+.bar-order .p { flex: 1; min-width: 0; line-height: 1.3; }
+.bar-order .p .num { display: block; font-size: var(--fs-lg); color: var(--blue); direction: ltr; text-align: end; }
+.bar-order .p small { display: block; font-size: var(--fs-2xs); color: var(--muted); }
+.bar-order .cta { width: auto; min-height: 44px; padding: 5px 16px 5px 12px; border-radius: 13px; }
+.bar-order .cta-ico { width: 28px; height: 28px; }
+.bar-order .cta-ico svg { width: 15px; height: 15px; }
+.bar-order .cta b { font-size: var(--fs-md); font-weight: 700; }
+
+/* ── a page, enlarged ─────────────────────────────────────── */
+.zoom { position: fixed; inset: 0; z-index: 80; background: rgba(2,6,23,.93); overflow: auto; padding: 54px 8px 8px; }
+.zoom img { margin: 0 auto; border-radius: 8px; max-width: none; }
+.zoom img.tall { width: 100%; max-width: 760px; }
+.zoom img.wide { height: calc(100vh - 70px); width: auto; }
+.zoom button { position: fixed; top: 8px; inset-inline-end: 8px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.16); color: #fff; display: grid; place-items: center; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<p class="mock-note">مقترح للمراجعة · 2026-12-03 · النموذج هنا تجريبي ولا يرسل أي طلب</p>
+
+<header class="top">
+  <svg class="mark" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="mr" gradientUnits="userSpaceOnUse" x1="40" y1="170" x2="160" y2="40"><stop offset="0" stop-color="#0b2a6f"/><stop offset="1" stop-color="#3b5bdb"/></linearGradient><linearGradient id="mt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><path d="M159.96,101.91 A60,60 0 1 1 102.09,44.04" fill="none" stroke="url(#mr)" stroke-width="22" stroke-linecap="round"/><polygon points="116.98,72.57 146.43,89.57 146.43,55.57 116.98,38.57" fill="#0b2a6f"/><polygon points="175.87,72.57 146.43,89.57 146.43,55.57 175.87,38.57" fill="#4f46e5"/><polygon points="146.43,21.57 175.87,38.57 146.43,55.57 116.98,38.57" fill="url(#mt)"/></svg>
+  <b dir="ltr">Smarter Academy</b>
+  <span>الدفع عند الاستلام · كل الولايات</span>
+</header>
+
+<main>
+  <!-- 1 · THE BOOK, as large as the screen allows -->
+  <section class="hero">
+    <p class="badge">للبكالوريا — جميع الشعب العلمية والتقنية</p>
+    <div class="book-stage">
+      <img class="book" src="img/book-3d.webp" width="879" height="1075" alt="كتاب بروتوكول SMART لحل المسائل الرياضية">
+      <p class="price-tag"><span class="num" dir="ltr">1,200 دج</span><small>للنسخة</small></p>
+    </div>
+    <h1>بروتوكول <span dir="ltr">SMART</span> لحل المسائل الرياضية</h1>
+    <p class="sub">منهجية التفكير الرياضي</p>
+    <ul class="chips">
+      <li><i data-lucide="book-open"></i><span class="num" dir="ltr">+40</span> تمرين تدريبي</li>
+      <li><i data-lucide="book-open"></i><span class="num" dir="ltr">293</span> سؤال تحليل ذكي</li>
+    </ul>
+    <a class="cta" id="hero-cta" href="#order">
+      <span class="cta-ico"><i data-lucide="shopping-cart"></i></span>
+      <span class="cta-txt"><b>اطلب نسختك الآن</b><small>الدفع عند الاستلام · <bdi dir="ltr">1,200 دج</bdi></small></span>
+      <i data-lucide="arrow-left"></i>
+    </a>
+    <ul class="trust">
+      <li><i data-lucide="shield-check"></i>دون دفع إلكتروني</li>
+      <li><i data-lucide="phone-call"></i>نتصل بك</li>
+      <li><i data-lucide="truck"></i>كل الولايات</li>
+    </ul>
+  </section>
+
+  <!-- 2 · THE FORM — the same fields, in the same order, as today -->
+  <div class="order-wrap" id="order">
+    <form class="order" id="order-form" novalidate>
+      <div class="order-head">
+        <h2><i data-lucide="book-open"></i>نموذج الطلب</h2>
+        <p><i data-lucide="shield-check"></i>الدفع عند الاستلام</p>
+      </div>
+      <div class="fields">
+        <div>
+          <div class="fld"><i data-lucide="phone"></i><label for="f-phone">رقم الهاتف</label><input id="f-phone" type="tel" inputmode="tel" autocomplete="tel"></div>
+          <p class="err" id="f-phone-err" hidden>اكتب رقم هاتفك لنتصل بك</p>
+        </div>
+        <div class="fld"><i data-lucide="user"></i><label for="f-name">الاسم الكامل</label><input id="f-name" autocomplete="name"></div>
+        <div class="two">
+          <div class="fld"><i data-lucide="map-pin"></i><label for="f-wilaya">الولاية</label>
+            <select id="f-wilaya"><option>16 Alger</option><option>09 Blida</option><option>31 Oran</option><option>25 Constantine</option></select></div>
+          <div class="fld"><i data-lucide="map-pin"></i><label for="f-commune">البلدية</label>
+            <select id="f-commune"><option value="">اختر البلدية</option><option>Draria</option><option>Hussein Dey</option><option>Bab Ezzouar</option><option>Kouba</option></select></div>
+        </div>
+        <fieldset>
+          <legend class="legend"><i data-lucide="truck"></i>طريقة الاستلام</legend>
+          <div class="two">
+            <label class="mode"><input type="radio" name="mode" value="300" id="f-mode-desk" checked><span class="dot"></span><i data-lucide="store"></i><span><span class="t">مكتب التوصيل</span><span class="f num" dir="ltr">300 دج</span></span></label>
+            <label class="mode"><input type="radio" name="mode" value="500" id="f-mode-home"><span class="dot"></span><i data-lucide="house"></i><span><span class="t">إلى المنزل</span><span class="f num" dir="ltr">500 دج</span></span></label>
+          </div>
+        </fieldset>
+        <fieldset id="desk-box">
+          <legend class="desk-legend">اختر مكتب الاستلام</legend>
+          <div class="desks">
+            <div class="desk"><label><input type="radio" name="desk" id="f-desk-1"><span class="d" lang="fr"><b>Alger - Draria</b><span>Draria Boudjemaa Temime Al Ansar.</span></span></label><a href="#order"><i data-lucide="external-link"></i>عرض على الخريطة</a></div>
+            <div class="desk"><label><input type="radio" name="desk" id="f-desk-2"><span class="d" lang="fr"><b>Alger - Hussein Dey</b><span>Rue Layache Yahia N06, Hussein Dey en face Mosquée De Brossette</span></span></label><a href="#order"><i data-lucide="external-link"></i>عرض على الخريطة</a></div>
+          </div>
+        </fieldset>
+      </div>
+      <div class="total">
+        <div>
+          <span class="k">عدد النسخ</span>
+          <div class="qty">
+            <button type="button" id="q-minus" aria-label="نسخة أقل"><i data-lucide="minus"></i></button>
+            <output class="num" id="q-val" dir="ltr">1</output>
+            <button type="button" id="q-plus" aria-label="نسخة أكثر"><i data-lucide="plus"></i></button>
+          </div>
+        </div>
+        <div class="bar" aria-hidden="true"></div>
+        <div class="sum" aria-live="polite">
+          <span class="k">المجموع عند الاستلام</span>
+          <span class="v num" id="t-val" dir="ltr">1,500 دج</span>
+          <span class="b" id="t-break">1 × 1200 + 300</span>
+        </div>
+      </div>
+      <button class="cta" type="submit">
+        <span class="cta-ico"><i data-lucide="shopping-cart"></i></span>
+        <span class="cta-txt"><b>أرسل الطلب</b><small>تدفع <bdi dir="ltr" id="t-btn">1,500 دج</bdi> عند الاستلام</small></span>
+        <i data-lucide="arrow-left"></i>
+      </button>
+      <ul class="trust">
+        <li><i data-lucide="shield-check"></i>دون دفع إلكتروني</li>
+        <li><i data-lucide="phone-call"></i>نتصل بك</li>
+        <li><i data-lucide="truck"></i>كل الولايات</li>
+      </ul>
+      <p class="draft-note"><span>نحفظ ما تكتبه هنا لنتّصل بك إن لم يكتمل طلبك.</span><a href="#order">+ ملاحظة أو بريد</a></p>
+    </form>
+    <div class="done" id="order-done" hidden tabindex="-1" role="status">
+      <i data-lucide="circle-check"></i>
+      <h3>تم استلام طلبك</h3>
+      <p>هذا ما يراه الزبون بعد الإرسال: الزر والكتاب يتوقفان عن الحركة.</p>
+      <p class="ref num">تجريبي — لم يُرسل شيء</p>
+    </div>
+    <a class="wa" href="#order">
+      <i data-lucide="message-circle"></i>
+      <span><b>أو اطلب عبر واتساب</b><small>راسلنا ونسجّل طلبك معك</small></span>
+    </a>
+  </div>
+
+  <!-- 3 · his problem, then the solution -->
+  <section class="pitch">
+    <p class="hook">تفهم الدرس وتحفظ القوانين… لكنك لا تعرف من أين تبدأ حلّ التمرين؟</p>
+    <p class="hook-sub">بروتوكول SMART يدرّبك على طريقة تفكير من 5 مراحل تطبّقها على أي تمرين في البكالوريا.</p>
+  </section>
+
+  <section class="sec">
+    <h2>هل هذا الكتاب لك؟</h2>
+    <div class="stack">
+      <div class="card who-yes">
+        <h3>هو لك إذا كنت…</h3>
+        <ul class="ticks">
+          <li><i data-lucide="check"></i>تفهم الدروس وتحفظ القوانين، لكنك تتوقف أمام التمرين ولا تعرف من أين تبدأ.</li>
+          <li><i data-lucide="check"></i>تحضّر للبكالوريا في شعبة علمية أو تقنية.</li>
+          <li><i data-lucide="check"></i>تريد طريقة تفكير ثابتة تطبّقها على كل تمرين، بدل حفظ حلول جاهزة.</li>
+          <li><i data-lucide="check"></i>أستاذ يبحث عن إطار منهجي يطبّقه مع تلاميذه في القسم.</li>
+        </ul>
+      </div>
+      <div class="card who-no">
+        <h3>ليس لك إذا كنت…</h3>
+        <ul class="ticks">
+          <li><i data-lucide="x"></i>تبحث عن ملخّص للدروس أو عن حلول جاهزة للحفظ.</li>
+          <li><i data-lucide="x"></i>تريد كتاب تمارين مكرّرة دون منهجية.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>لماذا هذا الكتاب؟</h2>
+    <div class="stack">
+      <div class="card"><h3>تملك الأدوات</h3><p>أنت تحفظ القوانين وتفهم الدرس، لكنك تفتقد «كتيب التعليمات» الذي يخبرك كيف ومتى تستخدمها.</p></div>
+      <div class="card"><h3>البكالوريا ليست عشوائية</h3><p>المواضيع تُبنى بمنطق دقيق: السؤال الأول مفتاح الثاني، والمتأخر يحمل تلميحًا لما سبقه.</p></div>
+      <div class="card"><h3>القراءة التحليلية تغيّر كل شيء</h3><p>حين تترجم المطلوب إلى أهداف واضحة، يتحول الحل من فوضى إلى خطوات منظمة.</p></div>
+    </div>
+  </section>
+
+  <section class="steps">
+    <h2>مراحل البروتوكول</h2>
+    <ol>
+      <li><span class="l num">S</span><div><h3>Scan — حلّل التمرين</h3><p>اقرأ التمرين كاملًا قبل أن تحلّ أي سؤال: السؤال المتأخر غالبًا تلميح لما سبقه.</p></div></li>
+      <li><span class="l num">M</span><div><h3>Math Translate — ترجم</h3><p>حوّل كل عبارة في النص إلى علاقة رياضية دقيقة.</p></div></li>
+      <li><span class="l num">A</span><div><h3>Aim — حدّد الهدف</h3><p>اعرف ما الذي تبحث عنه رياضيًا قبل أن تبدأ الحساب.</p></div></li>
+      <li><span class="l num">R</span><div><h3>Relate — اربط</h3><p>اجرد المعطيات، صفّها، ثم اربطها بالهدف خطوة بخطوة.</p></div></li>
+      <li><span class="l num">T</span><div><h3>Test — تحقّق</h3><p>اختبر منطقية النتيجة قبل أن تسلّم ورقتك.</p></div></li>
+    </ol>
+    <a class="cta" href="#order">
+      <span class="cta-ico"><i data-lucide="shopping-cart"></i></span>
+      <span class="cta-txt"><b>اطلب نسختك</b><small><bdi dir="ltr">1,200 دج</bdi> · الدفع عند الاستلام</small></span>
+      <i data-lucide="arrow-left"></i>
+    </a>
+  </section>
+
+  <section class="sec">
+    <h2>ماذا ستجد داخل الكتاب؟</h2>
+    <ul class="stats">
+      <li><span class="num">+40</span><b>تمرين تدريبي</b><span>من الترجمة إلى التفكير الاستراتيجي</span></li>
+      <li><span class="num">293</span><b>سؤال تحليل ذكي</b><span>لتعلم كيف تقرأ التمرين قبل الحل</span></li>
+      <li><span class="num">19</span><b>تدريب على المنهجية</b><span>لبناء طريقة تفكير ثابتة</span></li>
+      <li><span class="num">5</span><b>مراحل SMART</b><span>من التحليل إلى التحقق</span></li>
+    </ul>
+  </section>
+
+  <!-- the pages: one under the other, never a strip to swipe sideways -->
+  <section class="sec">
+    <h2>تصفّح الكتاب من الداخل</h2>
+    <p class="gallery-hint">صفحات حقيقية من الكتاب — اضغط على صفحة لتكبيرها.</p>
+    <div class="pages">
+      <figure>
+        <figcaption><span class="num">صفحة 3</span>البروتوكول كلّه في جدول واحد</figcaption>
+        <button type="button" data-zoom="wide" aria-label="تكبير الصفحة"><img src="img/protocol-upright.webp" width="1260" height="860" alt="" loading="lazy" decoding="async"></button>
+      </figure>
+      <figure>
+        <figcaption><span class="num">صفحة 15</span>تقنيات تحليلية، مع مثال محلول</figcaption>
+        <button type="button" data-zoom="tall" aria-label="تكبير الصفحة"><img src="img/solving-techniques.webp" width="1004" height="1417" alt="" loading="lazy" decoding="async"></button>
+      </figure>
+      <figure>
+        <figcaption><span class="num">صفحة 30</span>التحليل الاستراتيجي لأسئلة البكالوريا</figcaption>
+        <button type="button" data-zoom="tall" aria-label="تكبير الصفحة"><img src="img/tranlation_section.webp" width="1004" height="1417" alt="" loading="lazy" decoding="async"></button>
+      </figure>
+      <figure>
+        <figcaption><span class="num">صفحة 107</span>تمرين بكالوريا 2016، شعبة رياضيات</figcaption>
+        <button type="button" data-zoom="tall" aria-label="تكبير الصفحة"><img src="img/bac_2016_exercice.webp" width="1004" height="1417" alt="" loading="lazy" decoding="async"></button>
+      </figure>
+      <figure>
+        <figcaption><span class="num">الغلاف</span>الغلاف الخلفي للكتاب</figcaption>
+        <button type="button" data-zoom="tall" aria-label="تكبير الصفحة"><img src="img/back-cover.webp" width="980" height="1400" alt="" loading="lazy" decoding="async"></button>
+      </figure>
+    </div>
+    <a class="cta" href="#order">
+      <span class="cta-ico"><i data-lucide="shopping-cart"></i></span>
+      <span class="cta-txt"><b>اطلب نسختك</b><small><bdi dir="ltr">1,200 دج</bdi> · الدفع عند الاستلام</small></span>
+      <i data-lucide="arrow-left"></i>
+    </a>
+  </section>
+
+  <section class="sec">
+    <h2>من كتب هذا الكتاب؟</h2>
+    <div class="card author">
+      <img src="img/author.webp" width="480" height="480" alt="أ. عبد النور" loading="lazy" decoding="async">
+      <p class="name">أ. عبد النور</p>
+      <ul class="ticks">
+        <li><i data-lucide="check"></i>أستاذ دعم مدرسي في الرياضيات، خبرة أكثر من 5 سنوات (معهد عمي سعيد ومؤسسة الرضوان الخاصة).</li>
+        <li><i data-lucide="check"></i>مهندس دولة في الإلكترونيك، متخرج من المدرسة الوطنية متعددة التقنيات بالجزائر العاصمة.</li>
+        <li><i data-lucide="check"></i>ماستر 2 ذكاء اصطناعي ومعالجة البيانات، جامعة Paul Sabatier Toulouse 3 بفرنسا.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec faq">
+    <h2>أسئلة شائعة</h2>
+    <div class="stack">
+      <details open><summary>هل هذا مجرد كتاب تمارين آخر؟<i data-lucide="chevron-down"></i></summary><p>لا. إنه بروتوكول للتفكير. لا حشو ولا تمارين مكررة، بل بناء المنهجية التي تمكّنك من حل أي تمرين.</p></details>
+      <details><summary>هل أحتاج لأن أكون ممتازًا في الرياضيات؟<i data-lucide="chevron-down"></i></summary><p>الكتاب مصمم للطلاب الذين يفهمون الدروس ويحفظون القوانين لكنهم يعجزون عن الانطلاق في الحل.</p></details>
+      <details><summary>لأي مستوى تعليمي هو موجّه؟<i data-lucide="chevron-down"></i></summary><p>لطلاب البكالوريا — جميع الشعب التي تدرس الرياضيات.</p></details>
+      <details><summary>هل يمكن للأساتذة استخدامه؟<i data-lucide="chevron-down"></i></summary><p>نعم. بروتوكول SMART إطار منهجي قابل للتدريس والتطبيق داخل القسم.</p></details>
+      <details><summary>كيف أدفع؟<i data-lucide="chevron-down"></i></summary><p>لا يوجد أي دفع إلكتروني: ترسل طلبك، نتصل بك لتأكيد الطلب وإخبارك بتكلفة التوصيل، ثم تدفع نقدًا عند استلام الكتاب.</p></details>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>تابعنا</h2>
+    <p class="gallery-hint">شروحات ونصائح حول منهجية SMART على قنواتنا.</p>
+    <div class="socials">
+      <a class="yt" href="https://www.youtube.com/@SmartMathProtocol"><i data-lucide="youtube"></i>يوتيوب</a>
+      <a class="fb" href="https://www.facebook.com/SmartMathProtocol"><i data-lucide="facebook"></i>فيسبوك</a>
+    </div>
+  </section>
+
+  <section class="sec">
+    <a class="card ask" href="#order"><b>عندك سؤال قبل الطلب؟</b><span>سؤال عن الكتاب، طلب كمية للأساتذة أو المؤسسات، أو ملاحظة؟ اضغط هنا واكتب لنا.</span></a>
+  </section>
+</main>
+
+<!-- the order bar: it appears as soon as the first button leaves the screen, and hides over the form -->
+<div class="bar-order off" id="bar-order">
+  <div class="p"><span class="num">1,200 دج</span><small>دون دفع إلكتروني</small></div>
+  <a class="cta" href="#order"><span class="cta-ico"><i data-lucide="shopping-cart"></i></span><b>اطلب نسختك</b></a>
+</div>
+
+<div class="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="تصفّح الكتاب من الداخل">
+  <button type="button" id="zoom-close" aria-label="إغلاق"><i data-lucide="x"></i></button>
+  <img id="zoom-img" alt="">
+</div>
+
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script>
+(() => {
+  if (window.lucide) window.lucide.createIcons({ attrs: { 'aria-hidden': 'true', 'stroke-width': 2 } });
+  const $ = (id) => document.getElementById(id);
+  const PRICE = 1200;
+  const da = (n) => `${n.toLocaleString('en-US')} دج`;
+
+  // every « اطلب نسختك » goes up to the form
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href="#order"]');
+    if (!link) return;
+    event.preventDefault();
+    if (link.closest('#order')) return; // the mock's own links (map, note, WhatsApp) go nowhere
+    $('order').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  // the copies and the total
+  let qty = 1;
+  const fee = () => Number(document.querySelector('input[name="mode"]:checked').value);
+  const paint = () => {
+    const total = qty * PRICE + fee();
+    $('q-val').textContent = qty;
+    $('t-val').textContent = da(total);
+    $('t-btn').textContent = da(total);
+    $('t-break').textContent = `${qty} × ${PRICE} + ${fee()}`;
+    $('desk-box').hidden = !$('f-mode-desk').checked;
+  };
+  $('q-minus').addEventListener('click', () => { qty = Math.max(1, qty - 1); paint(); });
+  $('q-plus').addEventListener('click', () => { qty = Math.min(10, qty + 1); paint(); });
+  document.querySelectorAll('input[name="mode"]').forEach((el) => el.addEventListener('change', paint));
+  paint();
+
+  // the order is "sent": the success message, and everything stops moving
+  $('order-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const empty = $('f-phone').value.trim() === '';
+    $('f-phone-err').hidden = !empty;
+    if (empty) { $('f-phone').focus(); return; }
+    $('order-form').hidden = true;
+    $('order-done').hidden = false;
+    document.body.classList.add('ordered');
+    $('bar-order').classList.add('off');
+    $('order-done').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('order-done').focus({ preventScroll: true });
+  });
+
+  // the stuck bar: shown when neither the first button nor the form is on screen
+  if ('IntersectionObserver' in window) {
+    const seen = { hero: true, order: false };
+    const sync = () => $('bar-order').classList.toggle('off', seen.hero || seen.order || document.body.classList.contains('ordered'));
+    new IntersectionObserver(([e]) => { seen.hero = e.isIntersecting; sync(); }, { threshold: 1 }).observe($('hero-cta'));
+    new IntersectionObserver(([e]) => { seen.order = e.isIntersecting; sync(); }).observe($('order'));
+  }
+
+  // a page of the book, enlarged
+  const close = () => { $('zoom').hidden = true; };
+  document.querySelectorAll('[data-zoom]').forEach((button) => button.addEventListener('click', () => {
+    const img = button.querySelector('img');
+    $('zoom-img').src = img.currentSrc || img.src;
+    $('zoom-img').className = button.dataset.zoom;
+    $('zoom').hidden = false;
+    $('zoom').scrollTo(0, 0);
+  }));
+  $('zoom').addEventListener('click', close);
+  window.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+})();
+</script>
+</body>
+</html>

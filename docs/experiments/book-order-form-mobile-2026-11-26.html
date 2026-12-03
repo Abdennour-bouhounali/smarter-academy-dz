@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نموذج طلب الكتاب — تصميم الهاتف بدون تمرير</title>
+<style>
+  :root { --blue:#2563eb; --blue-50:#eff6ff; --slate-50:#f8fafc; --slate-200:#e2e8f0; --slate-300:#cbd5e1; --slate-400:#94a3b8; --slate-500:#64748b; --slate-700:#334155; --slate-900:#0f172a; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: system-ui, "Segoe UI", Tahoma, sans-serif; background: #e9edf3; color: var(--slate-900); padding: 32px 16px 64px; }
+  h1 { font-size: 22px; text-align: center; }
+  .lead { max-width: 760px; margin: 10px auto 28px; text-align: center; color: var(--slate-700); line-height: 1.7; font-size: 15px; }
+  .row { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; align-items: flex-start; }
+  .col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .cap { font-weight: 700; font-size: 15px; }
+  .cap small { display: block; font-weight: 400; color: var(--slate-500); font-size: 12px; margin-top: 2px; text-align: center; }
+
+  .phone { width: 384px; border-radius: 34px; background: #111827; padding: 12px; box-shadow: 0 20px 40px rgba(15,23,42,.25); }
+  .screen { width: 360px; height: 600px; border-radius: 24px; overflow: hidden; background: var(--slate-50); position: relative; }
+  .screen.tall { overflow: visible; height: auto; }
+  .fold { position: absolute; inset-inline: -12px; top: 600px; border-top: 3px dashed #e11d48; z-index: 5; }
+  .fold span { position: absolute; top: 4px; inset-inline-start: 16px; background: #e11d48; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+  .ok { position: absolute; bottom: 8px; inset-inline-start: 50%; transform: translateX(50%); background: #059669; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
+
+  .old { padding: 16px; }
+  .old h2 { font-size: 22px; margin-bottom: 14px; }
+  .old .step { display: flex; gap: 10px; align-items: flex-start; background: #fff; border: 1px solid var(--slate-200); border-radius: 16px; padding: 14px; margin-bottom: 10px; font-size: 13px; line-height: 1.6; color: var(--slate-700); }
+  .old .step b { flex: none; width: 26px; height: 26px; border-radius: 99px; background: var(--blue); color: #fff; display: grid; place-items: center; font-size: 13px; }
+  .old .card { background: #fff; border: 1px solid var(--slate-200); border-radius: 24px; padding: 16px; margin-top: 14px; }
+  .old label, .old .lg { display: block; font-size: 13px; font-weight: 600; color: var(--slate-700); margin-bottom: 6px; }
+  .old .in { height: 56px; border: 1px solid var(--slate-300); border-radius: 12px; background: #fff; padding: 0 14px; display: flex; align-items: center; color: var(--slate-400); font-size: 15px; }
+  .old .f { margin-bottom: 16px; }
+  .old .hint { font-size: 11px; color: var(--slate-500); margin-top: 6px; }
+  .old .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .old .mode { border: 1px solid var(--slate-300); border-radius: 12px; padding: 12px; font-size: 13px; font-weight: 600; min-height: 76px; }
+  .old .mode.on { border-color: var(--blue); background: var(--blue-50); box-shadow: 0 0 0 2px #bfdbfe; }
+  .old .qty { display: inline-flex; gap: 12px; align-items: center; border: 1px solid var(--slate-300); border-radius: 12px; padding: 4px; }
+  .old .qty i { width: 44px; height: 44px; display: grid; place-items: center; font-style: normal; }
+  .old .more { color: var(--blue); font-size: 13px; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+  .old dl { background: var(--slate-50); border-radius: 16px; padding: 16px; margin-top: 24px; font-size: 13px; }
+  .old dl div { display: flex; justify-content: space-between; padding: 4px 0; }
+  .old .btn { margin-top: 20px; min-height: 60px; border-radius: 16px; background: var(--blue); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 17px; text-align: center; line-height: 1.2; }
+  .old .btn small { display: block; font-size: 11px; color: #dbeafe; font-weight: 600; }
+  .old .foot { text-align: center; font-size: 11px; color: var(--slate-500); margin-top: 12px; }
+
+  .new { padding: 10px 10px 0; height: 100%; }
+  .new .card { background: #fff; border: 1px solid var(--slate-200); border-radius: 22px; padding: 14px; box-shadow: 0 1px 2px rgba(15,23,42,.05); }
+  .new .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .new .head h2 { font-size: 18px; }
+  .new .badge { font-size: 11px; font-weight: 700; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 99px; padding: 3px 9px; white-space: nowrap; }
+  .new .steps { display: flex; gap: 6px; margin: 8px 0 12px; font-size: 11px; color: var(--slate-500); }
+  .new .steps span { display: inline-flex; gap: 4px; align-items: center; }
+  .new .steps b { width: 16px; height: 16px; border-radius: 99px; background: var(--blue-50); color: var(--blue); display: grid; place-items: center; font-size: 10px; }
+  .new .stack { display: grid; gap: 10px; }
+  .new .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .fl { position: relative; height: 50px; border: 1px solid var(--slate-300); border-radius: 12px; background: #fff; padding: 0 12px; display: flex; flex-direction: column; justify-content: center; }
+  .fl .l { font-size: 15px; color: var(--slate-400); }
+  .fl.filled .l { font-size: 11px; color: var(--slate-500); font-weight: 600; line-height: 1.1; }
+  .fl .v { font-size: 15px; font-weight: 600; color: var(--slate-900); line-height: 1.3; }
+  .fl .v.ltr { direction: ltr; text-align: end; letter-spacing: .5px; }
+  .fl.sel::after { content: "⌄"; position: absolute; inset-inline-end: 12px; top: 11px; color: var(--slate-400); font-size: 16px; }
+  .fl.focus { border-color: var(--blue); box-shadow: 0 0 0 3px #bfdbfe; }
+  .fl.off { background: var(--slate-50); }
+  .fl.err { border-color: #fb7185; }
+  .errline { font-size: 11px; color: #e11d48; font-weight: 600; margin-top: -6px; }
+
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--slate-300); border-radius: 12px; padding: 3px; background: var(--slate-50); }
+  .seg div { height: 46px; border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--slate-700); line-height: 1.25; }
+  .seg div small { font-size: 12px; font-weight: 700; color: var(--slate-500); direction: ltr; }
+  .seg div.on { background: #fff; color: var(--blue); box-shadow: 0 1px 3px rgba(15,23,42,.15), 0 0 0 1.5px var(--blue); }
+  .seg div.on small { color: var(--slate-900); }
+
+  .sum { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--slate-50); border-radius: 14px; padding: 6px 6px 6px 12px; margin-top: 12px; }
+  .stepper { display: inline-flex; align-items: center; border: 1px solid var(--slate-300); border-radius: 10px; background: #fff; }
+  .stepper i { width: 38px; height: 38px; display: grid; place-items: center; font-style: normal; font-size: 18px; color: var(--slate-700); }
+  .stepper i.dim { color: var(--slate-300); }
+  .stepper b { width: 26px; text-align: center; font-size: 16px; }
+  .tot { text-align: end; line-height: 1.25; }
+  .tot .t { font-size: 11px; color: var(--slate-500); font-weight: 600; }
+  .tot .n { font-size: 19px; font-weight: 800; direction: ltr; }
+  .tot .bd { font-size: 10px; color: var(--slate-500); direction: rtl; }
+  .new .btn { margin-top: 10px; height: 54px; border-radius: 14px; background: var(--blue); color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; font-size: 17px; box-shadow: 0 8px 18px rgba(37,99,235,.25); }
+  .new .foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 9px; font-size: 11px; color: var(--slate-500); }
+  .new .foot a { color: var(--blue); font-weight: 600; text-decoration: none; white-space: nowrap; }
+
+  .keyboard { position: absolute; inset-inline: 0; bottom: 0; height: 250px; background: #d1d5db; border-top: 1px solid #9ca3af; display: grid; place-items: center; color: #4b5563; font-size: 13px; font-weight: 600; }
+
+  .notes { max-width: 980px; margin: 40px auto 0; background: #fff; border-radius: 18px; padding: 22px 26px; line-height: 1.8; font-size: 14px; color: var(--slate-700); }
+  .notes h3 { font-size: 16px; color: var(--slate-900); margin: 14px 0 4px; }
+  .notes h3:first-child { margin-top: 0; }
+  .notes ul { padding-inline-start: 20px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 6px; }
+  td, th { border-bottom: 1px solid var(--slate-200); padding: 6px 8px; text-align: start; }
+  th { color: var(--slate-500); font-weight: 600; }
+  td.n { direction: ltr; text-align: end; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+
+<h1>نموذج طلب الكتاب على الهاتف — كل شيء في شاشة واحدة</h1>
+<p class="lead">
+  الإطار = <b>360 × 600 px</b>، أي ما يراه زائر على هاتف Android عادي بعد خصم شريط المتصفح.
+  الخط الأحمر المنقّط هو نهاية الشاشة. النموذج الحالي يبلغ نحو <b>1 240 px</b> مع الخطوات الثلاث فوقه،
+  فيمرّر الزائر مرّتين قبل أن يرى زرّ «أرسل الطلب». المقترح يبلغ نحو <b>470 px</b>: الحقول والمجموع والزرّ كلّها في شاشة واحدة.
+</p>
+
+<div class="row">
+
+  <div class="col">
+    <div class="cap">١ · الآن<small>الخطوات + 7 كتل عمودية: يحتاج تمريرًا</small></div>
+    <div class="phone"><div class="screen tall">
+      <div class="fold"><span>نهاية الشاشة (600 px)</span></div>
+      <div class="old">
+        <h2>نموذج الطلب</h2>
+        <div class="step"><b>1</b>تملأ النموذج في أقل من دقيقة.</div>
+        <div class="step"><b>2</b>نتصل بك لتأكيد الطلب والعنوان.</div>
+        <div class="step"><b>3</b>تستلم الكتاب وتدفع عند الاستلام.</div>
+        <div class="card">
+          <div class="f"><label>الاسم الكامل</label><div class="in"></div></div>
+          <div class="f"><label>رقم الهاتف</label><div class="in" style="direction:ltr;justify-content:flex-end">xx xx xx xx xx</div><p class="hint">نتصل بك على هذا الرقم لتأكيد الطلب</p></div>
+          <div class="f"><label>الولاية</label><div class="in">اختر الولاية</div></div>
+          <div class="f"><label>البلدية</label><div class="in" style="background:#f8fafc">اختر البلدية</div><p class="hint">📍 العنوان الدقيق نطلبه منك عند الاتصال</p></div>
+          <div class="f"><span class="lg">طريقة الاستلام</span>
+            <div class="two"><div class="mode on">🏠 التوصيل إلى المنزل</div><div class="mode">🏪 الاستلام من مكتب التوصيل</div></div>
+            <p class="hint">اختر الولاية لترى تكلفة التوصيل</p></div>
+          <div class="f"><span class="lg">عدد النسخ</span><div class="qty"><i>−</i><b>1</b><i>+</i></div></div>
+          <div class="more">+ بريد إلكتروني أو ملاحظة (اختياري)</div>
+          <dl>
+            <div><dt>سعر النسخة</dt><dd>1 400 دج</dd></div>
+            <div><dt>التوصيل</dt><dd style="color:#64748b">اختر الولاية لترى تكلفة التوصيل</dd></div>
+            <div style="border-top:1px solid #e2e8f0;padding-top:8px"><dt><b>المجموع دون التوصيل</b></dt><dd><b>1 400 دج</b></dd></div>
+          </dl>
+          <div class="btn"><span>أرسل الطلب<small>الدفع عند الاستلام</small></span></div>
+          <p class="foot">لا دفع إلكتروني: تدفع نقدًا عند استلام الكتاب.</p>
+        </div>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="col">
+    <div class="cap">٢ · المقترح — عند الوصول<small>بعد النقر على «اطلب الآن» في الشريط السفلي</small></div>
+    <div class="phone"><div class="screen">
+      <div class="new">
+        <div class="card">
+          <div class="head"><h2>نموذج الطلب</h2><span class="badge">💵 الدفع عند الاستلام</span></div>
+          <div class="steps"><span><b>1</b>تطلب</span>·<span><b>2</b>نتصل بك للتأكيد</span>·<span><b>3</b>تدفع عند الاستلام</span></div>
+          <div class="stack">
+            <div class="fl"><span class="l">الاسم الكامل</span></div>
+            <div class="fl"><span class="l">رقم الهاتف · 05 / 06 / 07</span></div>
+            <div class="two">
+              <div class="fl sel"><span class="l">الولاية</span></div>
+              <div class="fl sel off"><span class="l">البلدية</span></div>
+            </div>
+            <div class="seg">
+              <div class="on">🏠 إلى المنزل<small>—</small></div>
+              <div>🏪 مكتب التوصيل<small>—</small></div>
+            </div>
+          </div>
+          <div class="sum">
+            <div class="stepper"><i class="dim">−</i><b>1</b><i>+</i></div>
+            <div class="tot"><div class="t">المجموع دون التوصيل</div><div class="n">1 400 دج</div><div class="bd">اختر الولاية لترى تكلفة التوصيل</div></div>
+          </div>
+          <div class="btn">أرسل الطلب</div>
+          <div class="foot"><span>نتصل بك لتأكيد الطلب والعنوان</span><a href="#">+ ملاحظة</a></div>
+        </div>
+      </div>
+      <span class="ok">✓ كل النموذج ظاهر · ~470 px</span>
+    </div></div>
+  </div>
+
+  <div class="col">
+    <div class="cap">٣ · المقترح — مملوء وجاهز<small>الولاية تُظهر تكلفة كل طريقة، والمجموع يتحدّث</small></div>
+    <div class="phone"><div class="screen">
+      <div class="new">
+        <div class="card">
+          <div class="head"><h2>نموذج الطلب</h2><span class="badge">💵 الدفع عند الاستلام</span></div>
+          <div class="steps"><span><b>1</b>تطلب</span>·<span><b>2</b>نتصل بك للتأكيد</span>·<span><b>3</b>تدفع عند الاستلام</span></div>
+          <div class="stack">
+            <div class="fl filled"><span class="l">الاسم الكامل</span><span class="v">أمين بلقاسم</span></div>
+            <div class="fl filled"><span class="l">رقم الهاتف</span><span class="v ltr">0661 23 45 67</span></div>
+            <div class="two">
+              <div class="fl filled sel"><span class="l">الولاية</span><span class="v">16 الجزائر</span></div>
+              <div class="fl filled sel"><span class="l">البلدية</span><span class="v">باب الزوار</span></div>
+            </div>
+            <div class="seg">
+              <div>🏠 إلى المنزل<small>600 دج</small></div>
+              <div class="on">🏪 مكتب التوصيل<small>400 دج</small></div>
+            </div>
+          </div>
+          <div class="sum">
+            <div class="stepper"><i>−</i><b>2</b><i>+</i></div>
+            <div class="tot"><div class="t">المجموع عند الاستلام</div><div class="n">3 200 دج</div><div class="bd">2 × 1 400 + 400 توصيل</div></div>
+          </div>
+          <div class="btn">أرسل الطلب</div>
+          <div class="foot"><span>نتصل بك لتأكيد الطلب والعنوان</span><a href="#">+ ملاحظة</a></div>
+        </div>
+      </div>
+      <span class="ok">✓ الزرّ والمجموع ظاهران دون تمرير</span>
+    </div></div>
+  </div>
+
+  <div class="col">
+    <div class="cap">٤ · مع لوحة المفاتيح وخطأ<small>الحقل المكتوب يبقى فوق اللوحة، والخطأ سطر واحد</small></div>
+    <div class="phone"><div class="screen">
+      <div class="new">
+        <div class="card">
+          <div class="head"><h2>نموذج الطلب</h2><span class="badge">💵 الدفع عند الاستلام</span></div>
+          <div class="steps"><span><b>1</b>تطلب</span>·<span><b>2</b>نتصل بك للتأكيد</span>·<span><b>3</b>تدفع عند الاستلام</span></div>
+          <div class="stack">
+            <div class="fl filled"><span class="l">الاسم الكامل</span><span class="v">أمين بلقاسم</span></div>
+            <div class="fl filled err focus"><span class="l">رقم الهاتف</span><span class="v ltr">0661 23 45|</span></div>
+            <p class="errline">تأكّد من الرقم: 10 أرقام تبدأ بـ 05 أو 06 أو 07</p>
+          </div>
+        </div>
+      </div>
+      <div class="keyboard">لوحة المفاتيح الرقمية</div>
+    </div></div>
+  </div>
+
+</div>
+
+<div class="notes">
+  <h3>ما الذي يتغيّر (الواجهة فقط — لا شيء في الخادم ولا في التحقّق)</h3>
+  <ul>
+    <li><b>الخطوات الثلاث</b>: من ثلاث بطاقات (≈ 200 px) إلى سطر واحد داخل البطاقة، وشارة «الدفع عند الاستلام» في العنوان. على الحاسوب تبقى البطاقات كما هي.</li>
+    <li><b>الاسم والهاتف</b>: الاسم يدخل في الحقل (libellé flottant) بدل سطر فوقه؛ الارتفاع 50 px (أكبر من حدّ اللمس 44 px). تلميح الهاتف يصبح جزءًا من الاسم «05 / 06 / 07».</li>
+    <li><b>الولاية والبلدية</b>: جنبًا إلى جنب. البحث بالرقم أو بالاسم أو باسم بلدية يبقى كما هو (نفس SearchSelect بملء الشاشة).</li>
+    <li><b>طريقة الاستلام</b>: مُبدِّل من قطعتين في سطر واحد، والتكلفة داخل كل قطعة.</li>
+    <li><b>الكمية + المجموع</b>: سطر واحد فوق الزرّ، مع التفصيل الصغير «2 × 1 400 + 400 توصيل». القاعدة نفسها: لا مجموع يُخفي تكلفة توصيل معروفة.</li>
+    <li><b>الحقول الاختيارية</b>: رابط صغير «+ ملاحظة» في السطر الأخير، يفتح البريد والملاحظة تحت الزرّ. جملة «لا دفع إلكتروني» تحلّ محلّها الشارة الخضراء.</li>
+    <li><b>الوصول</b>: «اطلب الآن» في الشريط السفلي ينقل إلى البطاقة نفسها (وليس إلى العنوان فوقها)، فتملأ الشاشة من أوّلها.</li>
+  </ul>
+
+  <h3>ميزانية الارتفاع (هاتف، px)</h3>
+  <table>
+    <tr><th>الكتلة</th><th style="text-align:end">الآن</th><th style="text-align:end">المقترح</th></tr>
+    <tr><td>عنوان القسم + الخطوات الثلاث</td><td class="n">≈ 290</td><td class="n">≈ 60</td></tr>
+    <tr><td>الاسم + الهاتف (مع التلميح)</td><td class="n">≈ 200</td><td class="n">110</td></tr>
+    <tr><td>الولاية + البلدية</td><td class="n">≈ 200</td><td class="n">60</td></tr>
+    <tr><td>طريقة الاستلام</td><td class="n">≈ 140</td><td class="n">64</td></tr>
+    <tr><td>الكمية + الاختياري + الملخّص</td><td class="n">≈ 270</td><td class="n">≈ 65</td></tr>
+    <tr><td>الزرّ + الجملة الأخيرة + الهوامش</td><td class="n">≈ 140</td><td class="n">≈ 110</td></tr>
+    <tr><th>المجموع</th><th style="text-align:end">≈ 1 240</th><th style="text-align:end">≈ 470</th></tr>
+  </table>
+  <p style="margin-top:8px">يبقى ≈ 130 px من الهامش، فيتّسع النموذج حتى لهاتف صغير (360 × 560) أو لرسالة خطأ أو اثنتين.</p>
+
+  <h3>ما لا يتغيّر</h3>
+  <ul>
+    <li>المسودّة في sessionStorage، حقل العسل، أحداث Meta Pixel، نبضة الزرّ حين يكتمل النموذج، رسائل الأخطاء بالعربية وأخطاء 422 تحت حقلها، شاشة النجاح.</li>
+  </ul>
+</div>
+
+</body>
+</html>
