@@ -1,4 +1,5 @@
 import { sendBookEvent } from './bookService';
+import { isStaffVisit } from './staffPreview';
 import { readAdSource } from './adSource';
 import { normalizePhone } from './orderValidation';
 
@@ -46,6 +47,8 @@ export function markStep(slug, step, storage = defaultStorage()) {
 
 /** Envoie le pas s'il n'est pas déjà parti pendant cette visite. Silencieux. */
 export function sendStep(slug, step) {
+  // Une visite du personnel (« صفحات الزوار », staffPreview.js) n'est pas un pas de visiteur.
+  if (isStaffVisit()) return;
   if (!markStep(slug, step)) return;
   sendBookEvent(slug, { step, source: readAdSource() ?? undefined });
 }

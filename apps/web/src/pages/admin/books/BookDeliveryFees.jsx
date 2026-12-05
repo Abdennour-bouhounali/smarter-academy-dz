@@ -1,5 +1,6 @@
 import { useCallback, useContext, useMemo, useState } from 'react';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Building2, RefreshCw } from 'lucide-react';
+import WilayaDesksModal from './WilayaDesksModal';
 import { AuthContext } from '../../../context/AuthContext';
 import { AdminPage, AdminCard, formatDate, Num, btnPrimary, btnSecondary } from '../adminUi';
 import DataTable from '../../../components/admin/ui/DataTable';
@@ -54,6 +55,8 @@ export default function AdminBookDeliveryFees() {
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
+  // La wilaya dont la fenêtre des bureaux est ouverte (owner, 2026-12-05).
+  const [desksOf, setDesksOf] = useState(null);
 
   const run = async (action) => {
     setBusy(true);
@@ -102,20 +105,33 @@ export default function AdminBookDeliveryFees() {
         )}
 
         <div className="max-w-sm"><SearchInput value={search} onChange={setSearch} placeholder={F.search} label={F.search} /></div>
+        <p className="font-inter text-sm text-slate-600">{F.desks.hint}</p>
         <DataTable
           stackOnMobile
           rows={rows}
           loading={loading && !data}
           error={error}
           onRetry={reload}
+          onRowClick={setDesksOf}
           empty={<EmptyState title={F.empty} />}
           columns={[
             { key: 'id', label: F.number, render: (w) => <Num className="font-space font-bold text-slate-500">{String(w.id).padStart(2, '0')}</Num> },
             { key: 'name', label: F.wilaya, render: (w) => <bdi className="font-semibold text-slate-900">{w.name}</bdi> },
             { key: 'home', label: F.home, render: (w) => price(w.home, w.delivery?.home) },
             { key: 'desk', label: F.desk, render: (w) => price(w.desk, w.delivery?.desk) },
+            {
+              key: 'desks',
+              label: F.desks.column,
+              // Le clic sur la ligne ouvre la même fenêtre ; le bouton la rend visible.
+              render: (w) => (
+                <button type="button" onClick={(e) => { e.stopPropagation(); setDesksOf(w); }} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-blue-200 bg-blue-50 px-3 py-1 font-inter text-xs font-semibold text-blue-700 hover:bg-blue-100">
+                  <Building2 size={13} aria-hidden="true" />{F.desks.open(Array.isArray(w.places?.stopdesks) ? w.places.stopdesks.length : null)}
+                </button>
+              ),
+            },
           ]}
         />
+        <WilayaDesksModal wilaya={desksOf} onClose={() => setDesksOf(null)} />
 
         {/* L'historique : les changements déjà lus des 60 derniers jours, en retrait. */}
         {data && (

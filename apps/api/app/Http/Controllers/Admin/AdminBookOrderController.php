@@ -48,7 +48,11 @@ class AdminBookOrderController extends Controller
 
     public function index(Request $request)
     {
-        $query = BookOrder::with(['book:id,title,slug', 'payments']);
+        $query = BookOrder::with(['book:id,title,slug', 'payments'])
+            // L'état d'appel d'AVANT le dernier changement : le bouton « استرجاع » d'une commande annulée (§2nonies).
+            ->select('book_orders.*')->addSelect(['previous_call_status' => BookOrderEvent::select('from_value')
+                ->whereColumn('book_order_id', 'book_orders.id')->where('type', 'call_status')
+                ->latest('id')->limit(1)]);
         // Les deux genres vivent dans la même liste (owner, 2026-11-29) : une ligne incomplète est
         // en cours ou terminée comme une commande. `kind` filtre DANS la portée.
         // `all` : sans condition d'état — la page des seules lignes incomplètes (avec `kind`).
@@ -175,13 +179,15 @@ class AdminBookOrderController extends Controller
     {
         $data = $request->validate([
             'callStatus' => ['sometimes', 'required', Rule::in(BookOrder::CALL_STATUSES)],
+            // Le nombre d'appels sans réponse (BOOKS_STORE.md §2nonies) : posé tel quel (« +1 », « −1 », annulation).
+            'callAttempts' => 'sometimes|required|integer|min:0|max:999',
             'deliveryStatus' => ['sometimes', 'nullable', Rule::in(BookOrder::DELIVERY_STATUSES)],
         ]);
         if ($data === []) {
             throw ValidationException::withMessages(['callStatus' => ['Aucun état à changer.']]);
         }
         $order = $this->find($id);
-        $before = ['callStatus' => $order->call_status, 'deliveryStatus' => $order->delivery_status];
+        $before = ['callStatus' => $order->call_status, 'callAttempts' => $order->call_attempts, 'deliveryStatus' => $order->delivery_status];
         // Un colis ne part pas sans nom, wilaya et commune ; avec eux, la ligne devient une commande.
         $ships = ($data['deliveryStatus'] ?? null) !== null;
         if ($ships && $order->isIncomplete() && ($missing = $this->missing($order)) !== []) {
@@ -189,9 +195,22 @@ class AdminBookOrderController extends Controller
         }
 
         DB::transaction(function () use ($order, $data, $request, $ships) {
+            $attempts = $order->call_attempts;
             if (array_key_exists('callStatus', $data) && $data['callStatus'] !== $order->call_status) {
                 $this->event($order, 'call_status', $order->call_status, $data['callStatus'], $request);
                 $order->call_status = $data['callStatus'];
+                // Passer à « Pas de réponse », c'est un appel de plus — sauf si la requête dit le nombre
+                // (l'annulation d'un changement remet celui d'avant).
+                if ($data['callStatus'] === BookOrder::CALL_NO_ANSWER) {
+                    $attempts++;
+                }
+            }
+            if (array_key_exists('callAttempts', $data)) {
+                $attempts = $data['callAttempts'];
+            }
+            if ($attempts !== $order->call_attempts) {
+                $this->event($order, 'call_attempts', (string) $order->call_attempts, (string) $attempts, $request);
+                $order->call_attempts = $attempts;
             }
             if (array_key_exists('deliveryStatus', $data) && $data['deliveryStatus'] !== $order->delivery_status) {
                 $this->event($order, 'delivery_status', $order->delivery_status, $data['deliveryStatus'], $request);
@@ -203,7 +222,7 @@ class AdminBookOrderController extends Controller
             $order->save();
             DeliveryPayment::sync($order, $request->user());
         });
-        $this->logger->log($request->user(), ActivityLogger::BOOK_ORDER_STATUS, 'book_order', $order->id, $before, ['callStatus' => $order->call_status, 'deliveryStatus' => $order->delivery_status]);
+        $this->logger->log($request->user(), ActivityLogger::BOOK_ORDER_STATUS, 'book_order', $order->id, $before, ['callStatus' => $order->call_status, 'callAttempts' => $order->call_attempts, 'deliveryStatus' => $order->delivery_status]);
 
         return response()->json(['order' => $this->present($order)]);
     }

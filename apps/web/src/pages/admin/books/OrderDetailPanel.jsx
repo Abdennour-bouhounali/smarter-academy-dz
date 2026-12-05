@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
-import { Phone, Trash2, MapPin, ChevronDown } from 'lucide-react';
+import { Phone, Trash2, MapPin, ChevronDown, Undo2 } from 'lucide-react';
 import { AuthContext } from '../../../context/AuthContext';
 import { AdminCard, formatDate, Num, btnPrimary, btnDanger, input, label } from '../adminUi';
 import { ConfirmDialog } from '../../../components/admin/ui/Modal';
@@ -11,7 +11,7 @@ import {
 } from '../../../features/books/bookService';
 import { S, formatDa } from '../../../features/books/strings';
 import { DELIVERY_MODES, deliveryFeeFor } from '../../../features/books/delivery';
-import { Pill, PAYMENT_TONES, CallStatusSelect, DeliveryPill, CopyPhone, deliveryKey } from './orderUi';
+import { Pill, PAYMENT_TONES, CallControl, ChangeText, DeliveryPill, CopyPhone, deliveryKey, describeCallChange } from './orderUi';
 import { missingFields, shown } from './orderScope';
 import CustomerEditCard from './CustomerEditCard';
 import CarrierCard from './CarrierCard';
@@ -68,6 +68,8 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
   useEffect(() => { fetchWilayas().then((d) => setWilayas(d.wilayas ?? [])).catch(() => setWilayas([])); }, []);
   const [pay, setPay] = useState({ kind: 'payment', amount: '', method: 'cash_on_delivery', note: '' });
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // Le dernier changement de l'appel fait ICI, pour « تراجع » (§2nonies) — la page seule n'a pas la barre de la liste.
+  const [sheetChange, setSheetChange] = useState(null);
   const loaded = data?.order;
   // Le titre de la fenêtre ou de la page (la référence) vient de la fiche chargée.
   useEffect(() => { if (loaded) onLoaded?.(loaded); }, [loaded?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -83,7 +85,8 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
       const result = await action();
       if (result?.order) {
         setData({ order: result.order });
-        onChange?.(result.order);
+        // La commande d'AVANT aussi : la liste en tire la barre « تراجع » (§2nonies).
+        onChange?.(result.order, o);
       }
       return true;
     } catch (caught) {
@@ -159,8 +162,31 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-3">
               <span className="font-inter text-xs font-semibold text-slate-500">{A.columns.call}</span>
-              <CallStatusSelect status={o.callStatus} disabled={busy} onChange={(callStatus) => run(() => updateBookOrderStatus(token, o.id, { callStatus }))} />
+              <CallControl
+                order={o}
+                disabled={busy}
+                withRemove
+                onPatch={async (patch) => {
+                  const before = o;
+                  let after = null;
+                  const ok = await run(async () => { const r = await updateBookOrderStatus(token, o.id, patch); after = r.order; return r; });
+                  if (ok && after) setSheetChange(describeCallChange(before, after));
+                }}
+              />
             </div>
+            {sheetChange && (
+              <p className="flex flex-wrap items-center justify-end gap-2 font-inter text-xs text-slate-500">
+                <ChangeText change={sheetChange} />
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => { if (await run(() => updateBookOrderStatus(token, o.id, sheetChange.before))) setSheetChange(null); }}
+                  className="inline-flex items-center gap-1 rounded-full bg-blue-600 px-2.5 py-1 font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                >
+                  <Undo2 size={12} aria-hidden="true" />{A.undo.undo}
+                </button>
+              </p>
+            )}
             <div className="flex items-center justify-between gap-3">
               <span className="font-inter text-xs font-semibold text-slate-500">{A.columns.delivery}</span>
               {/* L'état du colis se LIT : il vient du transporteur, jamais d'un choix (owner, 2026-11-30). */}
@@ -269,6 +295,7 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
               {(e.from || e.to) && (
                 <span className="text-slate-500">
                   {['status', 'call_status', 'delivery_status', 'whatsapp_status'].includes(e.type) && <span dir="ltr" lang="fr">{eventValue(e.type, e.from)} → {eventValue(e.type, e.to)}</span>}
+                  {e.type === 'call_attempts' && <span dir="ltr"><Num>{e.from}</Num> → <Num>{e.to}</Num></span>}
                   {e.type === 'created' && <span dir="ltr" lang="fr">{eventValue(e.type, e.to)}</span>}
                   {e.type === 'kind' && <span dir="ltr" lang="fr">{eventValue(e.type, e.from)} → {eventValue(e.type, e.to)}</span>}
                   {['customer_name', 'phone', 'wilaya', 'commune', 'stopdesk', 'address', 'quantity'].includes(e.type) && <span><bdi>{shown(e.from)}</bdi> ← <bdi>{shown(e.to)}</bdi></span>}

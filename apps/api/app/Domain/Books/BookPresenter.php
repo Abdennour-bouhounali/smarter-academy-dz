@@ -79,6 +79,9 @@ final class BookPresenter
             'paidAmount' => $order->paidAmount(),
             'paymentStatus' => $order->paymentStatus(),
             'callStatus' => $order->call_status,
+            // Les appels sans réponse ; l'état d'appel d'avant le dernier changement (« استرجاع ») — §2nonies.
+            'callAttempts' => (int) ($order->call_attempts ?? 0),
+            'previousCallStatus' => self::previousCallStatus($order),
             'deliveryStatus' => $order->delivery_status,
             // Le message WhatsApp envoyé à la main : not_sent | sent | no_whatsapp.
             'whatsappStatus' => $order->whatsapp_status ?? BookOrder::WHATSAPP_NOT_SENT,
@@ -125,6 +128,22 @@ final class BookPresenter
         }
 
         return $data;
+    }
+
+    /**
+     * L'état d'appel d'avant le dernier changement (null : jamais changé). La liste le lit d'une sous-requête
+     * (`previous_call_status`), la fiche de son historique chargé.
+     */
+    private static function previousCallStatus(BookOrder $order): ?string
+    {
+        if (array_key_exists('previous_call_status', $order->getAttributes())) {
+            return $order->getAttributes()['previous_call_status'];
+        }
+        if (! $order->relationLoaded('events')) {
+            return null;
+        }
+
+        return $order->events->where('type', 'call_status')->sortByDesc('id')->first()?->from_value;
     }
 
     /** `{ kind, adId, adName, campaignName }` ; null quand la source est inconnue. */

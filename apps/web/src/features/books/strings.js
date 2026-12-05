@@ -260,6 +260,7 @@ export const S = {
       carrier_status: 'شركة التوصيل',
       carrier_unknown: 'إرسال دون ردّ من شركة التوصيل',
       whatsapp_status: 'رسالة واتساب',
+      call_attempts: 'عدد محاولات الاتصال',
     },
     // Le message WhatsApp envoyé À LA MAIN aux clients des commandes terminées (2026-12-03). Les ÉTATS en
     // français comme les autres ; `S.admin.whatsapp` est déjà le numéro des commandes d'un livre.
@@ -327,6 +328,28 @@ export const S = {
     incompleteTitle: 'الطلبات غير المكتملة',
     incompleteSubtitle: 'زوّار كتبوا رقم هاتفهم دون إرسال النموذج: اتصل بهم وأكمل معلوماتهم، فيصبح الطلب كاملًا تلقائيًا.',
     noIncomplete: 'لا توجد طلبات غير مكتملة.',
+    // Une page par fin (owner, 2026-12-05) : livrées, annulées, retournées — BOOKS_STORE.md §4.
+    deliveredTitle: 'الطلبات المسلَّمة',
+    deliveredSubtitle: 'كل طلب سلّمته شركة التوصيل للزبون.',
+    cancelledTitle: 'الطلبات الملغاة',
+    cancelledSubtitle: 'الطلبات التي أُلغيت عند الاتصال. أُلغي طلب خطأً؟ زر « استرجاع » يعيده إلى حالته السابقة.',
+    returnedTitle: 'الطلبات المرتجعة',
+    returnedSubtitle: 'الطرود التي رجعت من شركة التوصيل دون أن تُسلَّم.',
+    // Les appels sans réponse (owner, 2026-12-05 — §2nonies).
+    callAttempts: {
+      count: (n) => (n === 1 ? 'محاولة اتصال واحدة دون رد' : `${n} محاولات اتصال دون رد`),
+      add: 'اتصلتُ مرة أخرى دون رد: +1',
+      remove: 'إنقاص محاولة',
+    },
+    // Reprendre un changement fait par erreur (owner, 2026-12-05 — §2nonies).
+    undo: {
+      attemptsLabel: 'محاولات الاتصال',
+      undo: 'تراجع',
+      undone: 'تم التراجع.',
+      dismiss: 'إخفاء',
+      restore: 'استرجاع',
+      restoreTitle: (label) => `إرجاع الطلب إلى حالته السابقة « ${label} »`,
+    },
     // « منذ آخر زيارة » et la liste qui se met à jour seule (2026-11-29).
     newMark: 'جديد',
     newSinceVisit: (n) => (n === 1 ? 'طلب جديد منذ آخر زيارتك.' : `${n} طلبات جديدة منذ آخر زيارتك.`),
@@ -960,6 +983,23 @@ export const S = {
       notConfigured: 'لم تُضبط مفاتيح شركة التوصيل على الخادم بعد: الأسعار المعروضة هي آخر نسخة محفوظة.',
       // La ligne de la liste des commandes (le nombre de prix changés, non lus).
       listAlert: (n) => (n === 1 ? 'تغيّر سعر توصيل واحد عند شركة التوصيل — اطّلع عليه' : `تغيّر ${n} من أسعار التوصيل عند شركة التوصيل — اطّلع عليها`),
+      // Les bureaux d'une wilaya, dans une grande fenêtre (owner, 2026-12-05).
+      desks: {
+        column: 'المكاتب',
+        open: (n) => (n === null ? 'عرض المكاتب' : n === 0 ? 'لا مكتب' : n === 1 ? 'مكتب واحد' : `${n} مكاتب`),
+        hint: 'اضغط على ولاية لرؤية كل مكاتب شركة التوصيل فيها، مع رابط الخريطة جاهزًا للنسخ.',
+        title: (name) => `مكاتب شركة التوصيل — ${name}`,
+        none: 'لا يوجد مكتب لشركة التوصيل في هذه الولاية.',
+        failed: 'تعذّر تحميل المكاتب. حاول مجددًا.',
+        commune: 'البلدية:',
+        phone: 'الهاتف:',
+        code: 'الرمز:',
+        map: 'فتح الخريطة',
+        copy: 'نسخ الرابط',
+        copyAll: 'نسخ المكتب كاملًا',
+        copied: 'نُسخ',
+        close: 'إغلاق',
+      },
     },
     // Changer le mode change le frais (owner, 2026-12-02).
     feeFollowsMode: 'سعر التوصيل حُدّث حسب طريقة الاستلام.',

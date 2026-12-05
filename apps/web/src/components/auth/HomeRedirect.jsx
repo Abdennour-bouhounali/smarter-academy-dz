@@ -1,7 +1,9 @@
 import { useContext } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import Home from '../../pages/Home';
 import { AuthContext } from '../../context/AuthContext';
+
+const STAFF_ROLES = ['admin', 'book_manager'];
 
 /**
  * « / » n'est pas la même page pour tout le monde.
@@ -38,6 +40,13 @@ import { AuthContext } from '../../context/AuthContext';
  */
 export default function HomeRedirect() {
   const { user, loading } = useContext(AuthContext);
+  const { search } = useLocation();
+
+  // « صفحات الزوار » du tableau de bord (BOOKS_STORE.md §6undecies) : l'administrateur et le gestionnaire
+  // ouvrent l'accueil avec `?apercu=1` pour le voir comme un visiteur.
+  if (!loading && STAFF_ROLES.includes(user?.role) && new URLSearchParams(search).get('apercu') === '1') {
+    return <Home />;
+  }
 
   if (!loading && user?.role === 'student') {
     return <Navigate to="/espace" replace />;

@@ -1,6 +1,6 @@
 import { useContext, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { LogOut, ExternalLink, Menu, X } from 'lucide-react';
+import { LogOut, Menu, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { PanelStartClose, PanelStartOpen } from '../common/DirectionalIcons';
 import { AuthContext } from '../../context/AuthContext';
@@ -8,6 +8,7 @@ import { adminNavSectionsFor } from '../../data/adminNavigation';
 import { getDisplayName, getInitials } from '../../utils/userDisplay';
 import { ADMIN_GRADIENT } from '../../pages/admin/adminUi';
 import { useBookAlerts } from '../../pages/admin/books/useBookAlerts';
+import VisitorPagesMenu from './VisitorPagesMenu';
 
 /** La pastille « جديد » d'un lien : le nombre de nouveautés depuis la dernière visite (BOOKS_STORE.md §6quater). */
 function NewBadge({ count, active }) {
@@ -196,17 +197,9 @@ export default function AdminSidebar({ collapsed, onToggle }) {
         </button>
       </div>
 
-      {!collapsed && (
-        <NavLink
-          to="/"
-          className="mx-3 mb-3 flex items-center gap-2 rounded-lg px-2 py-1.5 font-inter text-xs text-slate-400 transition-colors hover:bg-slate-50 hover:text-slate-700"
-        >
-          {/* Icône SÉMANTIQUE (« lien sortant »), pas directionnelle : elle ne
-              se retourne pas en RTL. */}
-          <ExternalLink size={14} className="shrink-0" />
-          <span>{t('common.seeSite')}</span>
-        </NavLink>
-      )}
+      {/* « صفحات الزوار » (2026-12-05) remplace « عرض الموقع » : « / » renvoyait un compte connecté
+          à son espace. Comprimée, la barre n'en montre rien (comme avant). */}
+      {!collapsed && <VisitorPagesMenu />}
     </aside>
   );
 }
@@ -288,6 +281,7 @@ export function AdminMobileBar() {
               </div>
             </div>
           ))}
+          <div className="-mx-3 mt-2 border-t border-slate-100 pt-2"><VisitorPagesMenu onNavigate={() => setOpen(false)} /></div>
         </nav>
       )}
     </div>

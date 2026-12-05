@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, BarChart3, BookOpen, Flag, Users, KeyRound, Package,
-  UserCog, ScrollText, Library, ShoppingBag, MessageSquare, UserCheck, GraduationCap, School, Building2, BadgeCheck, Inbox, CreditCard, SlidersHorizontal, Flame, PackageCheck, FilePen, Truck, Megaphone, Wallet, Store, Lock, Scale } from 'lucide-react';
+  UserCog, ScrollText, Library, ShoppingBag, MessageSquare, UserCheck, GraduationCap, School, Building2, BadgeCheck, Inbox, CreditCard, SlidersHorizontal, Flame, PackageCheck, FilePen, Truck, Megaphone, Wallet, Store, Lock, Scale, CircleCheck, CircleX, Undo2 } from 'lucide-react';
 
 /**
  * L'arborescence du panneau d'administration (spec §4).
@@ -119,6 +119,10 @@ export const adminNavSections = [
       // La même liste (BOOKS_STORE.md §4) : en cours (ci-dessus), terminées (livrées, retournées,
       // annulées) et, à part, les seules lignes incomplètes — qui vivent AUSSI dans les deux autres.
       { labelKey: 'nav.booksEnded', path: '/admin/livres/terminees', icon: PackageCheck, roles: BOOKS_ROLES },
+      // Une page par fin (owner, 2026-12-05) : livrées, annulées, retournées — la même liste, un filtre fixe.
+      { labelKey: 'nav.booksDelivered', path: '/admin/livres/livrees', icon: CircleCheck, roles: BOOKS_ROLES },
+      { labelKey: 'nav.booksCancelled', path: '/admin/livres/annulees', icon: CircleX, roles: BOOKS_ROLES },
+      { labelKey: 'nav.booksReturned', path: '/admin/livres/retours', icon: Undo2, roles: BOOKS_ROLES },
       { labelKey: 'nav.booksIncomplete', path: '/admin/livres/incompletes', icon: FilePen, roles: BOOKS_ROLES, badge: 'incomplete' },
       { labelKey: 'nav.booksCatalog', path: '/admin/livres', icon: Library, end: true, roles: BOOKS_ROLES },
       // « تحليل المبيعات » : par jour, par prix, par wilaya (BOOKS_STORE.md §6quinquies).

@@ -94,7 +94,7 @@ class BookOrder extends Model
         'reference', 'legacy_reference', 'kind', 'draft_token', 'book_id', 'customer_name', 'phone', 'email', 'wilaya', 'wilaya_id', 'commune',
         // Le bureau du transporteur choisi par le client (retrait au bureau).
         'stopdesk_code', 'stopdesk_name',
-        'address', 'customer_note', 'quantity', 'unit_price', 'delivery_fee', 'delivery_mode', 'call_status', 'delivery_status', 'admin_note',
+        'address', 'customer_note', 'quantity', 'unit_price', 'delivery_fee', 'delivery_mode', 'call_status', 'call_attempts', 'delivery_status', 'admin_note',
         // Le colis chez le transporteur (Domain\Books\Carrier, BOOKS_STORE.md §2septies).
         'carrier_tracking', 'carrier_situation_id', 'carrier_situation', 'carrier_state_id', 'carrier_state',
         'carrier_ready', 'carrier_sent_at', 'carrier_synced_at',
@@ -105,12 +105,13 @@ class BookOrder extends Model
     ];
 
     /** Le défaut de la colonne, aussi en mémoire avant le premier rechargement. */
-    protected $attributes = ['kind' => self::KIND_ORDER, 'whatsapp_status' => self::WHATSAPP_NOT_SENT];
+    protected $attributes = ['kind' => self::KIND_ORDER, 'whatsapp_status' => self::WHATSAPP_NOT_SENT, 'call_attempts' => 0];
 
     protected function casts(): array
     {
         return [
             'quantity' => 'integer',
+            'call_attempts' => 'integer',
             'unit_price' => 'integer',
             'delivery_fee' => 'integer',
             'wilaya_id' => 'integer',

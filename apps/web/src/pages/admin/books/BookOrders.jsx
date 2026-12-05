@@ -14,8 +14,8 @@ import { S, formatDa } from '../../../features/books/strings';
 import { storage } from '../../../utils/storage';
 import AdminNotifications from '../notifications/AdminNotifications';
 import { AuthContext } from '../../../context/AuthContext';
-import { CallStatusSelect, DeliveryPill, CopyPhone, Pill, WhatsappStatusSelect } from './orderUi';
-import { orderScope, shown } from './orderScope';
+import { CallControl, DeliveryPill, CopyPhone, Pill, UndoBar, WhatsappStatusSelect, describeCallChange } from './orderUi';
+import { matchesFixed, orderScope, shown } from './orderScope';
 import OrderDetailPanel from './OrderDetailPanel';
 import { CarrierLine, CarrierSendPanel } from './CarrierCard';
 import { announceBookAlerts, freshIds, useLiveRefresh } from './liveRefresh';
@@ -29,9 +29,10 @@ const HIDDEN_COLUMNS_KEY = 'admin_book_orders_hidden_columns';
 const CARRIER_SYNC_MS = 180000;
 
 /**
- * Trois pages, UNE liste (BOOKS_STORE.md §4) — la portée `scope` et le genre `kind` de l'API :
+ * Six pages, UNE liste (BOOKS_STORE.md §4) — la portée `scope` et le genre `kind` de l'API :
  * - `active` « طلبات الكتب » : en cours, avec les chiffres ;
  * - `ended` « المنتهية » : livrées, retournées ou annulées (corriger l'état ramène la commande) ;
+ * - `delivered` / `cancelled` / `returned` : les mêmes, une fin chacune (filtre fixe `fixed`) ;
  * - `incomplete` « غير المكتملة » : les SEULES lignes incomplètes, en cours ou terminées
  *   (`scope=all`, `kind=incomplete` fixé).
  * `whatsapp` : la page porte le message WhatsApp envoyé à la main à chaque client (la carte en tête,
@@ -42,10 +43,19 @@ const CARRIER_SYNC_MS = 180000;
  */
 const ACTIVE_CALLS = ['new', 'contacted', 'no_answer', 'confirmed'];
 const ACTIVE_DELIVERIES = ['none', 'shipped', 'in_transit'];
+const ALL_CALLS = Object.keys(A.callStatus);
+const ALL_DELIVERIES = Object.keys(A.deliveryStatus);
+/**
+ * `fixed` : un filtre d'état posé par la page et non modifiable (owner, 2026-12-05 : une page « Livrée »,
+ * une « Annulée », une « Retour ») — même liste, portée `ended` ; une ligne qui n'y répond plus la quitte.
+ */
 export const VIEWS = {
   active: { scope: 'active', title: A.ordersTitle, subtitle: A.ordersSubtitle, calls: ACTIVE_CALLS, deliveries: ACTIVE_DELIVERIES, stats: true },
-  ended: { scope: 'ended', title: A.endedTitle, subtitle: A.endedSubtitle, calls: Object.keys(A.callStatus), deliveries: Object.keys(A.deliveryStatus), whatsapp: true },
-  incomplete: { scope: 'all', kind: 'incomplete', title: A.incompleteTitle, subtitle: A.incompleteSubtitle, calls: Object.keys(A.callStatus), deliveries: Object.keys(A.deliveryStatus) },
+  ended: { scope: 'ended', title: A.endedTitle, subtitle: A.endedSubtitle, calls: ALL_CALLS, deliveries: ALL_DELIVERIES, whatsapp: true },
+  delivered: { scope: 'ended', fixed: { deliveryStatus: 'delivered' }, title: A.deliveredTitle, subtitle: A.deliveredSubtitle, calls: ALL_CALLS, deliveries: ALL_DELIVERIES, whatsapp: true },
+  cancelled: { scope: 'ended', fixed: { callStatus: 'cancelled' }, title: A.cancelledTitle, subtitle: A.cancelledSubtitle, calls: ALL_CALLS, deliveries: ALL_DELIVERIES },
+  returned: { scope: 'ended', fixed: { deliveryStatus: 'returned' }, title: A.returnedTitle, subtitle: A.returnedSubtitle, calls: ALL_CALLS, deliveries: ALL_DELIVERIES },
+  incomplete: { scope: 'all', kind: 'incomplete', title: A.incompleteTitle, subtitle: A.incompleteSubtitle, calls: ALL_CALLS, deliveries: ALL_DELIVERIES },
 };
 const pick = (map, keys) => keys.map((value) => ({ value, label: map[value] }));
 
@@ -112,8 +122,11 @@ export default function AdminBookOrders({ view = 'active' }) {
   const [searchParams] = useSearchParams();
   const fromUrl = (key, allowed) => (allowed?.includes(searchParams.get(key)) ? searchParams.get(key) : undefined);
   const [search, setSearch] = useState('');
-  const [callStatus, setCallStatus] = useState(() => fromUrl('callStatus', v.calls));
-  const [deliveryStatus, setDeliveryStatus] = useState(() => fromUrl('deliveryStatus', v.deliveries));
+  // Un filtre FIXE de la page (Livrée, Annulée, Retour) l'emporte et n'est pas proposé.
+  const [callFilter, setCallStatus] = useState(() => fromUrl('callStatus', v.calls));
+  const [deliveryFilter, setDeliveryStatus] = useState(() => fromUrl('deliveryStatus', v.deliveries));
+  const callStatus = v.fixed?.callStatus ?? callFilter;
+  const deliveryStatus = v.fixed?.deliveryStatus ?? deliveryFilter;
   const [paymentStatus, setPaymentStatus] = useState();
   const [whatsappFilter, setWhatsappStatus] = useState(() => fromUrl('whatsappStatus', Object.keys(W.status)));
   const whatsappStatus = v.whatsapp ? whatsappFilter : undefined;
@@ -203,25 +216,52 @@ export default function AdminBookOrders({ view = 'active' }) {
   // la QUITTE si elle n'appartient plus à cette page (terminée, rouverte, convertie) : rien
   // n'est supprimé, elle est sur l'autre page.
   const replaceRow = useCallback((order) => {
-    const stays = (scope === 'all' || orderScope(order) === scope) && (!kind || order.kind === kind);
+    const stays = (scope === 'all' || orderScope(order) === scope) && (!kind || order.kind === kind) && matchesFixed(order, v.fixed);
     setData((current) => current && {
       ...current,
       orders: stays ? current.orders.map((o) => (o.id === order.id ? { ...o, ...order } : o)) : current.orders.filter((o) => o.id !== order.id),
       total: stays ? current.total : Math.max(0, current.total - (current.orders.some((o) => o.id === order.id) ? 1 : 0)),
     });
     reloadStats();
-  }, [setData, reloadStats, scope, kind]);
+  }, [setData, reloadStats, scope, kind, v.fixed]);
 
   // L'APPEL se change dans la liste. L'état du COLIS ne s'y choisit plus (owner, 2026-11-30) : il
   // vient du transporteur ; une commande pas encore envoyée porte le bouton qui ouvre l'envoi.
+  // Chaque changement de l'appel (état, nombre d'appels) se REPREND : la barre « تراجع » garde le
+  // dernier (owner, 2026-12-05 — BOOKS_STORE.md §2nonies).
+  const [lastChange, setLastChange] = useState(null);
+  const [undoing, setUndoing] = useState(false);
   const changeStatus = async (order, patch) => {
     setRowProblem(null);
     try {
       const result = await updateBookOrderStatus(token, order.id, patch);
       replaceRow(result.order);
+      const change = describeCallChange(order, result.order);
+      if (change) setLastChange(change);
     } catch (caught) {
       setRowProblem(caught.message || A.statusUpdateFailed);
     }
+  };
+  const undoLast = async () => {
+    if (!lastChange) return;
+    setUndoing(true);
+    setRowProblem(null);
+    try {
+      await updateBookOrderStatus(token, lastChange.id, lastChange.before);
+      setLastChange(null);
+      // La ligne a pu quitter la page (annulée) : la liste est relue pour qu'elle y revienne.
+      await silentRefresh();
+    } catch (caught) {
+      setRowProblem(caught.message || A.statusUpdateFailed);
+    } finally {
+      setUndoing(false);
+    }
+  };
+  // Un changement fait dans la FICHE se reprend aussi d'ici : elle remonte la ligne d'après et celle d'avant.
+  const changedInSheet = (after, before) => {
+    replaceRow(after);
+    const change = before && describeCallChange(before, after);
+    if (change) setLastChange(change);
   };
 
   // Le message WhatsApp : « إرسال » ouvre WhatsApp (un vrai lien, pas de bloqueur de fenêtre) et pose `sent`
@@ -337,7 +377,7 @@ export default function AdminBookOrders({ view = 'active' }) {
       ),
     },
     { key: 'customer', label: A.columns.customer, render: (o) => (<div><span className="block font-semibold text-slate-900">{shown(o.customerName)}</span><CopyPhone phone={o.phone} className="text-xs text-slate-500" /></div>) },
-    { key: 'call', label: A.columns.call, render: (o) => <CallStatusSelect status={o.callStatus} onChange={(value) => changeStatus(o, { callStatus: value })} /> },
+    { key: 'call', label: A.columns.call, render: (o) => <CallControl order={o} onPatch={(patch) => changeStatus(o, patch)} /> },
     { key: 'delivery', label: A.columns.delivery, render: deliveryCell },
     ...(v.whatsapp ? [{ key: 'whatsapp', label: W.column, render: whatsappCell }] : []),
     ...(severalBooks ? [{ key: 'book', label: A.columns.book, render: (o) => o.book?.title ?? '—' }] : []),
@@ -378,7 +418,7 @@ export default function AdminBookOrders({ view = 'active' }) {
         <span className="shrink-0 whitespace-nowrap"><Num>{o.quantity}</Num> × · <Num className="text-sm font-bold text-slate-900">{formatDa(o.total)}</Num></span>
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5">
-        <CallStatusSelect status={o.callStatus} onChange={(value) => changeStatus(o, { callStatus: value })} />
+        <CallControl order={o} onPatch={(patch) => changeStatus(o, patch)} />
         {deliveryCell(o)}
       </div>
       {v.whatsapp && <div className="border-t border-slate-100 pt-2.5">{whatsappCell(o)}</div>}
@@ -437,8 +477,8 @@ export default function AdminBookOrders({ view = 'active' }) {
           <FilterBar>
             <SearchInput value={search} onChange={reset(setSearch)} placeholder={A.searchPlaceholder} />
             {severalBooks && <SelectFilter value={bookId} onChange={reset(setBookId)} label={A.columns.book} allLabel={A.allBooks} options={booksData.books.map((b) => ({ value: String(b.id), label: b.title }))} />}
-            <SelectFilter value={callStatus} onChange={reset(setCallStatus)} label={A.columns.call} allLabel={A.allCallStatuses} options={pick(A.callStatus, v.calls)} />
-            <SelectFilter value={deliveryStatus} onChange={reset(setDeliveryStatus)} label={A.columns.delivery} allLabel={A.allDeliveryStatuses} options={pick(A.deliveryStatus, v.deliveries)} />
+            {!v.fixed?.callStatus && <SelectFilter value={callStatus} onChange={reset(setCallStatus)} label={A.columns.call} allLabel={A.allCallStatuses} options={pick(A.callStatus, v.calls)} />}
+            {!v.fixed?.deliveryStatus && <SelectFilter value={deliveryStatus} onChange={reset(setDeliveryStatus)} label={A.columns.delivery} allLabel={A.allDeliveryStatuses} options={pick(A.deliveryStatus, v.deliveries)} />}
             <SelectFilter value={paymentStatus} onChange={reset(setPaymentStatus)} label={A.columns.payment} allLabel={A.allPayments} options={pick(A.payment, Object.keys(A.payment))} />
             {v.whatsapp && <SelectFilter value={whatsappStatus} onChange={reset(setWhatsappStatus)} label={W.column} allLabel={W.allStatuses} options={pick(W.status, Object.keys(W.status))} />}
             {/* Les lignes incomplètes seules — leur nombre (chiffres de la page des commandes). */}
@@ -472,6 +512,7 @@ export default function AdminBookOrders({ view = 'active' }) {
           renderCard={renderCard}
         />
         <Pagination meta={meta} onPage={setPage} />
+        <UndoBar change={lastChange} busy={undoing} onUndo={undoLast} onDismiss={() => setLastChange(null)} />
       </div>
 
       <Modal
@@ -487,7 +528,7 @@ export default function AdminBookOrders({ view = 'active' }) {
         {openId !== null && (
           <OrderDetailPanel
             orderId={openId}
-            onChange={replaceRow}
+            onChange={changedInSheet}
             onDeleted={() => { closeModal(); reload(); reloadStats(); }}
           />
         )}

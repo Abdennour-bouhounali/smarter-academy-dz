@@ -25,6 +25,7 @@ contact) est porté ; son backend est remplacé par l'API Laravel.
 | `books` | un livre : `slug`, titre, prix (DA, entier), `status` (`draft` \| `published`), `content` JSON (badge, stats, steps, highlights, faq), `gallery` JSON |
 | `book_orders` | une commande — ou une commande **incomplète** (`kind`, §2quater, 2026-11-28 ; migration `2026_11_28_000001` : `kind` `order` \| `incomplete`, indexé ; `draft_token` ; `customer_name`, `wilaya`, `commune` deviennent `NULL`-ables) : client, wilaya/commune, adresse **facultative** (`NULL` depuis le 2026-11-13, migration `2026_11_13_000001`), `quantity`, `unit_price` **figé**, `delivery_mode` (`home` \| `desk` \| `NULL`, migration `2026_11_22_000001`), `delivery_fee` **NULLABLE** (calculé à la commande par le tarif, §2bis ; `NULL` = à fixer à l'appel), `call_status`, `delivery_status` (migration `2026_11_24_000001`, qui a remplacé `status`) |
 | `book_prices` | l'historique du prix d'un livre (migration `2026_11_28_000002`, §2ter) : `book_id`, `price`, `effective_from`, `changed_by` (`users`, `NULL` à la suppression du compte), `note` facultative |
+| `book_orders.call_attempts` | le nombre d'appels SANS RÉPONSE (migration `2026_12_05_000001`, §2nonies) |
 | `book_orders.carrier_*` | le colis chez le transporteur (numéro de suivi, situation, état logistique, dates — §2septies, 2026-11-30) |
 | `book_order_payments` | un encaissement = UNE ligne (`payment` ou `refund`, montant, méthode, date ; `automatic` — migration `2026_11_29_000001` — pour la ligne posée par « Livrée », §2quinquies) |
 | `book_order_events` | l'historique d'une commande (création, états, livraison, paiements) |
@@ -230,6 +231,32 @@ Owner : « A-001, A-002 … A-100, B-001 … » au lieu de `BK-261128-KAEH`.
   et la recherche de l'administration trouve une commande par l'un ou l'autre. Les lignes incomplètes ont
   reçu `DRAFT-<id>`. `down()` remet l'ancien numéro.
 
+## 2nonies. Les appels sans réponse, et reprendre un changement fait par erreur (2026-12-05)
+
+Owner : « when the user calls the client and sets “no answer”, he can raise the number of calls » ; « the user can
+always change a status by mistake — keep a simple system of track that allows him to undo it, especially when he
+changes it to “Annulée” ».
+
+- **Le nombre d'appels** — `book_orders.call_attempts` (entier ≥ 0, défaut 0). Chaque PASSAGE à « Pas de réponse »
+  compte un appel (`AdminBookOrderController::updateStatus`) ; `PATCH …/status` accepte `callAttempts` (0–999), posé
+  TEL QUEL — « +1 » de la liste et de la fiche, « −1 » de la fiche, et la reprise d'un changement. Quand la requête
+  porte `callAttempts`, il l'emporte sur le compte automatique. Chaque changement laisse un événement `call_attempts`
+  (ancien → nouveau). Rattrapage de la migration : le nombre de passages à `no_answer` déjà dans l'historique, au
+  moins 1 pour une commande qui y est encore.
+- **À l'écran** (`orderUi.jsx › CallControl`, liste, carte téléphone et fiche) : sous « Pas de réponse », une pastille
+  « ×n » et « + » (« اتصلتُ مرة أخرى دون رد ») ; la fiche ajoute « − » (au-dessus de 1).
+- **Reprendre — deux chemins, rien de nouveau côté serveur que des champs lus** (l'état reste LIBRE, §2) :
+  - la barre « تراجع » (`UndoBar`, liste) garde le DERNIER changement de l'appel (état ou nombre d'appels, fait dans
+    la liste ou dans la fiche ouverte depuis elle) jusqu'à ce qu'on la ferme ou qu'un autre changement la remplace ;
+    elle renvoie l'état ET le nombre d'avant, puis relit la liste (une commande annulée, partie de la page, y revient).
+    Une annulation s'y montre en rouge. La fiche a la même reprise en ligne (la page seule n'a pas la barre) ;
+  - « استرجاع » sur toute commande ANNULÉE (liste, page « الملغاة », fiche), même des jours après : la commande
+    reprend `previousCallStatus` — l'état d'avant le DERNIER changement de l'appel, lu dans l'historique (une
+    sous-requête dans la liste, l'historique chargé dans la fiche). Le nombre d'appels est renvoyé tel quel (revenir à
+    « Pas de réponse » ne compte pas un appel).
+- Rien ne touche le colis ni le transporteur : annuler l'appel d'une commande déjà expédiée ne supprime pas son colis
+  (règle du §2septies, inchangée).
+
 ## 2septies. Le transporteur : envoyer un colis en un clic, suivre son état (2026-11-30)
 
 Owner : « après l'appel de confirmation, un bouton envoie la commande au site du transporteur au
@@ -308,7 +335,10 @@ Le transporteur est **E-com Delivery** (API v2, `https://ecom-dz.com/api_v2`).
 - **Pas fait** : les webhooks du transporteur (l'état arrive par relecture, pas en temps réel) ; un
   compte « stock » (`ref_article` du catalogue du transporteur — `books:carrier-check` le signale) ;
   l'impression du bordereau, la demande de ramassage, les réclamations ; la modification d'un colis
-  envoyé (le supprimer puis le renvoyer). **Vérifié contre le vrai transporteur le 2026-12-02** (compte du
+  envoyé (le supprimer puis le renvoyer). **Conséquence constatée par l'owner le 2026-12-05** : un client qui rappelle
+  APRÈS l'envoi pour passer du domicile au bureau (ou l'inverse) — la commande change chez nous (mode, bureau, frais,
+  total), le colis chez le transporteur garde l'ancien mode, l'ancienne adresse et l'ANCIEN montant à ramasser. La fiche
+  le dit seulement (« carrierWarning »). Rapport et choix soumis à l'owner ; rien n'est changé tant qu'il n'a pas décidé. **Vérifié contre le vrai transporteur le 2026-12-02** (compte du
   propriétaire, depuis la base locale) : un colis au bureau et un colis à domicile créés par `CarrierParcels::send`,
   relus (bon bureau, bonne commune, bon total, bon tarif), puis supprimés. Les états APRÈS « En Préparation »
   (ramassage, livraison, retour) ne l'ont pas été : le classement de `CarrierStatus` reste le mien.
@@ -365,6 +395,11 @@ SUPPRIMÉE. Il n'existe plus qu'une liste, la sienne.
   liste des commandes (`POST /admin/book-orders/carrier/sync` rend `feeChanges`). Le nouveau prix s'applique
   AUSSITÔT aux nouvelles commandes et aux changements de mode ; les commandes déjà reçues gardent leur frais figé.
   Routes : `GET /admin/book-delivery-fees`, `POST …/refresh` (relit maintenant), `POST …/seen`.
+  **Les bureaux d'une wilaya (owner, 2026-12-05)** : un clic sur une wilaya (ou son bouton « عرض المكاتب ») ouvre une
+  GRANDE fenêtre (`WilayaDesksModal.jsx`) avec TOUS les bureaux du transporteur de cette wilaya — nom, adresse,
+  commune, téléphone, code, le lien de la carte écrit en entier, et trois boutons : « نسخ الرابط », « نسخ المكتب
+  كاملًا » (nom, adresse, commune, téléphone, lien — une ligne chacun, `deskText.js`) et « فتح الخريطة ». La liste est
+  la copie du serveur (`fetchWilayaPlaces`), aucun appel au transporteur.
 - **Tout en UNE demande, dès l'ouverture de la page (owner, 2026-12-02 : « make all the best changes that increase
   the speed of the load », après un conseil)** : `GET /books/delivery` rend chaque wilaya (`CarrierPlaces::present`)
   avec `places: { communes, stopdesks } | null` — toute la copie, ~20 Ko compressés, lue de la base SANS jamais appeler
@@ -419,8 +454,8 @@ TOUTES les commandes `kind=order` (terminées comprises, incomplètes exclues), 
 commandes que `expectedRevenue` / `deliveredRevenue`) et `incompleteOrders` (le nombre de lignes
 incomplètes, à part) ; `book-analytics` (§6quinquies) ;
 fiche (avec `kind`), `PATCH` livraison (frais, mode)/note (+ nom, téléphone, wilaya, commune, adresse, quantité de
-toute ligne), `PATCH …/status` (`{ callStatus?, deliveryStatus? }`,
-libres ; un colis refusé sur une ligne incomplète à qui il manque nom, wilaya ou commune), `POST …/payments`,
+toute ligne), `PATCH …/status` (`{ callStatus?, callAttempts?, deliveryStatus? }`,
+libres — la commande présentée porte `callAttempts` et `previousCallStatus`, §2nonies ; un colis refusé sur une ligne incomplète à qui il manque nom, wilaya ou commune), `POST …/payments`,
 `DELETE` ; le colis chez le transporteur : `GET|POST|DELETE …/{id}/carrier`, `POST …/{id}/carrier/ready`,
 `POST …/{id}/carrier/sync`, `POST book-orders/carrier/sync` — §2septies), `book-order-payments/{id}` (DELETE ; 422 pour la ligne automatique, §2quinquies), `book-messages` (liste, PATCH
 état/note), le message WhatsApp au client (`book-whatsapp-message`, `PATCH book-orders/{id}/whatsapp`, filtre
@@ -471,8 +506,12 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
     (`adminNavigation.js`), ouvertes au gestionnaire. Chaque page n'offre que les filtres d'état qui
     peuvent y exister (en cours : pas « Annulée », ni « Livrée » / « Retour »). Une ligne dont l'état
     change de page quitte la liste sur place (`orderScope.js`, même règle que `BookOrder::isEnded`) —
-    rien n'est supprimé. Les anciennes adresses `/admin/livres/livrees` et `/admin/livres/retours`
-    (2026-11-24) ouvrent les terminées, l'état du colis présélectionné ;
+    rien n'est supprimé. **Une page par fin (owner, 2026-12-05)** — « المسلَّمة » `/admin/livres/livrees`,
+    « الملغاة » `/admin/livres/annulees`, « المرتجعة » `/admin/livres/retours` : la même liste, portée `ended`, avec un
+    filtre FIXE (`VIEWS[*].fixed` : colis `delivered`, appel `cancelled`, colis `returned`) que la page ne propose pas ;
+    une ligne qui n'y répond plus la quitte (`orderScope.js › matchesFixed`). « المسلَّمة » porte, comme « المنتهية »
+    (qui reste), le message WhatsApp ; « الملغاة » porte « استرجاع » sur chaque ligne (§2nonies). Les adresses
+    `livrees` et `retours` redirigeaient vers les terminées depuis le 2026-11-24 ; elles sont maintenant ces pages ;
   - **les lignes incomplètes DANS la liste aussi (2026-11-29)** — en plus de leur page, elles sont
     mêlées aux autres dans « طلبات الكتب » et « المنتهية » ; une ligne qui devient une commande quitte
     d'elle-même la page des incomplètes et reste dans « طلبات الكتب ». Partout : mêmes colonnes et mêmes sélecteurs d'appel et de colis, une pastille « غير مكتمل » sous le numéro,
@@ -1494,7 +1533,33 @@ Les arrondis : la part du vendeur est arrondie, celle du propriétaire est le re
   (الكلّ · معًا · وحدي, administrateur seul) et la carte « حسب نوع البيع » (`SaleTypes.jsx`, aussi dans
   « تحليل المبيعات »).
 
+## 6undecies. « صفحات الزوار » — les pages publiques depuis le tableau de bord (2026-12-05)
+
+Owner : « when we enter the dashboard we cannot access the visitor pages, especially the purchase page — add easy
+access to the purchase page for the library manager, and for the admin all the visitor pages ». « عرض الموقع » menait
+à « / », que `HomeRedirect` renvoie à l'espace d'un compte connecté.
+
+- **Le menu** `components/admin/VisitorPagesMenu.jsx`, en pied de la barre latérale (à la place de « عرض الموقع ») et
+  dans le tiroir du téléphone : la page d'achat de chaque livre PUBLIÉ (« صفحة الشراء — titre », lus à la première
+  ouverture du menu) et « كل الكتب » pour les deux rôles ; l'administrateur a en plus l'accueil, la méthode, « من
+  نحن », la FAQ, le contact, le guide « حماية الجهاز », la confidentialité et les CGU. Chaque lien s'ouvre dans un
+  NOUVEL onglet avec `?apercu=1` (`staffPreview.js › previewPath`) : le tableau de bord reste ouvert.
+- **L'accueil** : `HomeRedirect` montre la page d'accueil à un `admin` ou `book_manager` quand l'adresse porte
+  `?apercu=1` (sinon il le renvoie à son espace, comme avant).
+- **Les chiffres des annonces ne sont pas faussés** : le menu MARQUE l'appareil (`localStorage.sa_staff_device`,
+  `markStaffDevice`). Sur un appareil marqué, ou pour une adresse `?apercu=1`, le Pixel ne part pas (ni le `PageView`
+  du `<head>` — `earlyPageViewScript` lit la même marque —, ni les événements de React) et les pas de visite (§6septies)
+  non plus (`pageSteps.js › sendStep`). **Une COMMANDE, elle, part toujours** (une commande saisie pour un client est
+  une vraie commande ; son `Purchase` Pixel ne part pas depuis un appareil marqué). La marque reste sur l'appareil ;
+  pour la retirer : effacer les données du site dans le navigateur.
+
 ## 7. Tests
+
+`apps/api/tests/Feature/BookStoreTest.php › test_pas_de_reponse_compte_les_appels_et_un_changement_se_reprend`
+(§2nonies : un appel par passage à « Pas de réponse », « +1 » sans changer l'état, 422 sous 0, `previousCallStatus`
+dans la liste des annulées, la reprise remet état et nombre, un événement par changement du nombre) ; côté web
+`pages/admin/books/deskText.test.js` (`deskText`, `matchesFixed`) et `features/books/staffPreview.test.js`
+(`previewPath`, la garde du script du `<head>` avant `PageView`).
 
 `apps/api/tests/Feature/BookDirectSalesTest.php` (§6decies : une vente ensemble saisie, montant
 calculé, gros et part convenue, périmètre de la route ; les ventes personnelles fermées au gestionnaire — 403, 404 —

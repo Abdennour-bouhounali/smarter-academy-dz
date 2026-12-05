@@ -407,13 +407,14 @@ function AppRoutes() {
           <Route path="livres" element={<AdminBookCatalog />} />
           <Route path="livres/commandes" element={<AdminBookOrders />} />
           <Route path="livres/commandes/:id" element={<AdminBookOrderDetail />} />
-          {/* Les portées de la même liste (BOOKS_STORE.md §4). Les anciennes pages « المسلَّمة » et
-              « المرتجعة » s'ouvrent sur les terminées, l'état du colis présélectionné. */}
+          {/* Les portées de la même liste (BOOKS_STORE.md §4). */}
           <Route path="livres/terminees" element={<AdminBookOrders key="ended" view="ended" />} />
           {/* Les lignes incomplètes : DANS la liste des commandes ET sur leur page (la même liste, `kind` fixé). */}
           <Route path="livres/incompletes" element={<AdminBookOrders key="incomplete" view="incomplete" />} />
-          <Route path="livres/livrees" element={<Navigate to="/admin/livres/terminees?deliveryStatus=delivered" replace />} />
-          <Route path="livres/retours" element={<Navigate to="/admin/livres/terminees?deliveryStatus=returned" replace />} />
+          {/* Une page par fin (owner, 2026-12-05) : livrées, annulées, retournées — BOOKS_STORE.md §4. */}
+          <Route path="livres/livrees" element={<AdminBookOrders key="delivered" view="delivered" />} />
+          <Route path="livres/annulees" element={<AdminBookOrders key="cancelled" view="cancelled" />} />
+          <Route path="livres/retours" element={<AdminBookOrders key="returned" view="returned" />} />
           <Route path="livres/messages" element={<AdminBookMessages />} />
           <Route path="livres/analyse" element={<AdminBookAnalysis />} />
           {/* « الإعلانات » : la dépense Meta à côté des commandes (BOOKS_STORE.md §6sexies). */}

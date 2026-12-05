@@ -700,6 +700,31 @@ class BookStoreTest extends TestCase
             ->assertOk()->assertJsonPath('order.kind', 'order')->assertJsonPath('order.deliveryStatus', 'shipped');
     }
 
+    // ── Appels sans réponse et annulation d'un changement (2026-12-05, §2nonies) ──
+
+    public function test_pas_de_reponse_compte_les_appels_et_un_changement_se_reprend(): void
+    {
+        $id = $this->placedOrder();
+        $h = ['Authorization' => 'Bearer '.$this->admin()];
+        $status = fn (array $body) => $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id/status", $body);
+
+        $status(['callStatus' => 'no_answer'])->assertOk()->assertJsonPath('order.callAttempts', 1)->assertJsonPath('order.previousCallStatus', 'new');
+        // « +1 » : un appel de plus, l'état ne bouge pas.
+        $status(['callAttempts' => 2])->assertOk()->assertJsonPath('order.callAttempts', 2)->assertJsonPath('order.callStatus', 'no_answer');
+        $status(['callAttempts' => -1])->assertStatus(422);
+        // Revenir à « Pas de réponse » après un autre état : encore un appel.
+        $status(['callStatus' => 'contacted'])->assertOk()->assertJsonPath('order.callAttempts', 2);
+        $status(['callStatus' => 'no_answer'])->assertOk()->assertJsonPath('order.callAttempts', 3);
+
+        // Annulée par erreur : la liste des annulées donne l'état d'avant, et la reprise remet état ET nombre.
+        $status(['callStatus' => 'cancelled'])->assertOk();
+        $row = collect($this->withHeaders($h)->getJson('/api/v1/admin/book-orders?scope=ended&callStatus=cancelled')->assertOk()->json('orders'))->firstWhere('id', $id);
+        $this->assertSame('no_answer', $row['previousCallStatus']);
+        $this->assertSame(3, $row['callAttempts']);
+        $status(['callStatus' => 'no_answer', 'callAttempts' => 3])->assertOk()->assertJsonPath('order.callAttempts', 3)->assertJsonPath('order.callStatus', 'no_answer');
+        $this->assertSame(3, BookOrderEvent::where('book_order_id', $id)->where('type', 'call_attempts')->count());
+    }
+
     // ── « Livrée » encaisse toute seule (2026-11-29) ───────────────────────
 
     /** Une commande de 2 × 1400 + 500 (Alger, domicile) = 3300. */

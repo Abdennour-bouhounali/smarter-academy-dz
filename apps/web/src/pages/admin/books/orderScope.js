@@ -13,6 +13,14 @@ export function orderScope(order) {
 }
 
 /**
+ * La ligne répond-elle encore au filtre FIXE d'une page (« الطلبات المسلَّمة » : `{ deliveryStatus: 'delivered' }`,
+ * « الملغاة » : `{ callStatus: 'cancelled' }`…) ? Le colis `null` se lit `none`, comme le paramètre de l'API.
+ */
+export function matchesFixed(order, fixed) {
+  return Object.entries(fixed ?? {}).every(([key, value]) => (key === 'deliveryStatus' ? (order.deliveryStatus ?? 'none') : order[key]) === value);
+}
+
+/**
  * Ce qui manque à une ligne incomplète pour être une commande (et pour qu'un colis parte) :
  * les clés de l'API, dans l'ordre du formulaire. Vide = la ligne devient une commande à la
  * sauvegarde (le serveur le fait seul).

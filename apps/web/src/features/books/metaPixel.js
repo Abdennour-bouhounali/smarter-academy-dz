@@ -26,6 +26,9 @@
  * pas ce `PageView` (`trackPageView`) ; `ViewContent` reste envoyé par elle, avec le prix
  * relu à l'API. Toujours limité aux pages des livres : aucune autre page ne reçoit ce script.
  */
+// Avec l'extension : ce module est aussi chargé par la configuration de Vite (vite-plugin-share-pages.js), en Node.
+import { PREVIEW_PARAM, STAFF_DEVICE_KEY, isStaffVisit } from './staffPreview.js';
+
 const META_PIXEL_ID = '29440028942323985';
 const FBEVENTS_URL = 'https://connect.facebook.net/en_US/fbevents.js';
 /** Le drapeau posé par le HTML : le slug dont `PageView` est déjà parti. */
@@ -36,7 +39,9 @@ const EARLY_FLAG = '__SA_PIXEL_PAGEVIEW__';
  * suite. Même règle qu'ici pour localhost. Texte pur (le build l'écrit, rien ne l'exécute ici).
  */
 export function earlyPageViewScript(slug) {
+  // Un appareil du tableau de bord ou une page ouverte par « صفحات الزوار » (`staffPreview.js`) : rien ne part.
   return `(function(w,d){var l=w.location,h=l.hostname;if((h==='localhost'||h==='127.0.0.1')&&!/[?&]pixel=1\\b/.test(l.search))return;`
+    + `if(/[?&]${PREVIEW_PARAM}=1\\b/.test(l.search))return;try{if(w.localStorage.getItem('${STAFF_DEVICE_KEY}')==='1')return;}catch(e){}`
     + `if(!w.fbq){var n=w.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!w._fbq)w._fbq=n;`
     + `n.push=n;n.loaded=true;n.version='2.0';n.queue=[];var t=d.createElement('script');t.async=true;t.src='${FBEVENTS_URL}';`
     + `d.head.appendChild(t);w.fbq('init','${META_PIXEL_ID}');}`
@@ -47,6 +52,7 @@ function allowed() {
   if (typeof window === 'undefined') return false;
   const { hostname, search } = window.location;
   const local = hostname === 'localhost' || hostname === '127.0.0.1';
+  if (isStaffVisit()) return false;
   return !local || /[?&]pixel=1\b/.test(search);
 }
 

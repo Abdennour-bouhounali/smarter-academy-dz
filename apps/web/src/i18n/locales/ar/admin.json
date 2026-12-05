@@ -43,7 +43,6 @@
     "emptyTitle": "لا توجد نتائج",
     "emptyHint": "لا يوجد ما يطابق هذه التصفية.",
     "dash": "—",
-    "seeSite": "عرض الموقع",
     "menu": "القائمة",
     "openMenu": "فتح القائمة",
     "closeMenu": "إغلاق القائمة",
@@ -109,6 +108,9 @@
     "books": "الكتب",
     "booksOrders": "الطلبات",
     "booksEnded": "المنتهية",
+    "booksDelivered": "المسلَّمة",
+    "booksCancelled": "الملغاة",
+    "booksReturned": "المرتجعة",
     "booksIncomplete": "غير المكتملة",
     "booksCatalog": "الكتب",
     "booksAnalysis": "تحليل المبيعات",
@@ -120,6 +122,23 @@
     "booksFees": "أسعار التوصيل",
     "booksMessages": "الرسائل",
     "booksManagers": "مسؤولو المبيعات"
+  },
+  "visitorPages": {
+    "title": "صفحات الزوار",
+    "loading": "جارٍ التحميل…",
+    "purchase": "صفحة الشراء — {{title}}",
+    "books": "كل الكتب",
+    "hint": "تُفتح في نافذة جديدة كما يراها الزائر. زياراتك من هذا الجهاز لا تُحتسب في إحصاءات الإعلانات.",
+    "pages": {
+      "home": "الصفحة الرئيسية",
+      "methode": "الطريقة",
+      "about": "من نحن",
+      "faq": "الأسئلة الشائعة",
+      "contact": "اتصل بنا",
+      "himaya": "دليل حماية الجهاز",
+      "privacy": "سياسة الخصوصية",
+      "terms": "شروط الاستخدام"
+    }
   },
   "dashboard": {
     "metaTitle": "لوحة التحكم — الإدارة",
