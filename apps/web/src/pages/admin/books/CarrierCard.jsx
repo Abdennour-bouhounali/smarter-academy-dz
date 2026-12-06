@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { RefreshCw, Send, Trash2, Truck } from 'lucide-react';
+import { AlertTriangle, RefreshCw, Send, Trash2, Truck } from 'lucide-react';
 import { AdminCard, formatDate, Num, btnPrimary, btnSecondary, btnDanger, input, label } from '../adminUi';
 import {
   fetchCarrierOptions, sendOrderToCarrier, linkCarrierParcel, markCarrierParcelReady, deleteCarrierParcel, refreshCarrierParcel,
+  pushCarrierChanges, acknowledgeCarrierChanges,
 } from '../../../features/books/bookService';
 import { LoadingState } from '../../../components/admin/ui/states';
 import { S, formatDa } from '../../../features/books/strings';
@@ -11,13 +12,80 @@ import { matchCommune, pickStopdesk } from '../../../features/books/places';
 const A = S.admin;
 const C = A.carrier;
 
-/** Le numéro de suivi et ce que le transporteur dit du colis — liste et fiche. */
+const Y = C.sync;
+
+/** Ce que la commande porte et qu'AUCUNE réclamation en cours ne demande : à repousser ou à corriger à la main. */
+const uncovered = (sync) => (sync?.pending ?? []).filter((field) => !(sync.covered ?? []).includes(field));
+const outOfSync = (carrier) => uncovered(carrier?.sync).length > 0 || Boolean(carrier?.sync?.error);
+
+/** Le numéro de suivi et ce que le transporteur dit du colis — liste et fiche. La liste y dit aussi un colis qui ne suit plus la commande. */
 export function CarrierLine({ carrier, className = '' }) {
   if (!carrier) return null;
   return (
-    <span dir="ltr" lang="fr" className={`block font-inter text-[11px] text-slate-500 ${className}`}>
-      <span className="font-mono-jetbrains">{carrier.tracking}</span>{carrier.status ? ` · ${carrier.status}` : ''}
-    </span>
+    <>
+      <span dir="ltr" lang="fr" className={`block font-inter text-[11px] text-slate-500 ${className}`}>
+        <span className="font-mono-jetbrains">{carrier.tracking}</span>{carrier.status ? ` · ${carrier.status}` : ''}
+      </span>
+      {outOfSync(carrier) && (
+        <span className={`mt-0.5 flex items-center gap-1 font-inter text-[11px] font-semibold text-rose-700 ${className}`}>
+          <AlertTriangle size={12} aria-hidden="true" />{Y.listWarning}
+        </span>
+      )}
+    </>
+  );
+}
+
+const fieldNames = (fields) => fields.map((field) => Y.fields[field] ?? field).join('، ');
+
+/**
+ * Une commande corrigée APRÈS l'envoi (BOOKS_STORE.md §2decies). Le serveur pousse l'écart tout seul à
+ * l'enregistrement ; ici on voit ce qui reste : un écart refusé ou non réclamable (rouge — réessayer, ou
+ * « صُحِّح يدويًا » après l'avoir corrigé sur le site du transporteur), une réclamation en cours (bleu), et
+ * les dernières réclamations avec ce que le transporteur en a fait.
+ */
+function SyncNotice({ order, token, busy, run }) {
+  const sync = order.carrier?.sync;
+  if (!sync) return null;
+  const left = uncovered(sync);
+  const waiting = (sync.covered ?? []).length > 0;
+  if (!left.length && !sync.error && !waiting && !(sync.claims ?? []).length) return null;
+  return (
+    <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
+      {(left.length > 0 || sync.error) && (
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 font-inter text-sm text-rose-800">
+          <p className="flex items-center gap-1.5 font-bold"><AlertTriangle size={15} aria-hidden="true" />{Y.title}</p>
+          {left.length > 0 && <p className="mt-1 font-semibold">{fieldNames(left)}</p>}
+          {sync.error && <p dir="ltr" lang="fr" className="mt-1 text-start text-xs">{sync.error}</p>}
+          <p className="mt-1 text-xs">{sync.retryAt ? Y.retrySoon : Y.manualHint}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" disabled={busy} onClick={() => run(() => pushCarrierChanges(token, order.id))} className={btnSecondary}><RefreshCw size={14} />{Y.retry}</button>
+            <button type="button" disabled={busy} onClick={() => window.confirm(Y.confirmAcknowledge) && run(() => acknowledgeCarrierChanges(token, order.id))} className={btnSecondary}>{Y.acknowledge}</button>
+          </div>
+        </div>
+      )}
+      {waiting && (
+        <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 font-inter text-sm text-blue-800">
+          <p className="font-bold">{Y.claimedTitle} · <span className="font-semibold">{fieldNames(sync.covered)}</span></p>
+          <p className="mt-1 text-xs">{Y.claimedHint}</p>
+        </div>
+      )}
+      {(sync.claims ?? []).length > 0 && (
+        <div>
+          <p className="mb-1 font-inter text-xs text-slate-500">{Y.claims}</p>
+          <ul className="space-y-1">
+            {sync.claims.map((claim) => (
+              <li key={claim.id} className="flex flex-wrap items-baseline gap-x-2 font-inter text-xs text-slate-700">
+                <bdi dir="ltr" className="font-mono-jetbrains font-semibold">{claim.reference}</bdi>
+                <span>{Y.claimTypes[claim.type] ?? claim.type}</span>
+                <bdi dir="ltr" lang="fr" className={`font-semibold ${claim.status === 3 ? 'text-rose-700' : claim.status === 2 ? 'text-emerald-700' : 'text-blue-700'}`}>{claim.statusLabel}</bdi>
+                {claim.remark && <bdi dir="ltr" lang="fr" className="text-slate-500">{claim.remark}</bdi>}
+                <span className="text-slate-400">{formatDate(claim.at, { withTime: true })}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -248,6 +316,7 @@ export default function CarrierCard({ order, token, busy, run }) {
             )}
           </div>
         </div>
+        <SyncNotice order={order} token={token} busy={busy} run={run} />
       </AdminCard>
     );
   }

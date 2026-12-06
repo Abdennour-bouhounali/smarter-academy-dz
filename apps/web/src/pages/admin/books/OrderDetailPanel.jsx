@@ -236,7 +236,7 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
             <input id="anote" className={input} value={noteValue} onChange={(e) => setNote(e.target.value)} />
           </div>
         </div>
-        {modeChanged && o.carrier && <p className="mt-3 font-inter text-xs text-amber-700">{A.editCustomer.carrierWarning}</p>}
+        {modeChanged && o.carrier && <p className="mt-3 font-inter text-xs text-amber-700">{o.carrier.ready ? A.editCustomer.carrierWillClaim : A.editCustomer.carrierWillUpdate}</p>}
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button type="button" disabled={busy || (fee === null && note === null && mode === null)} onClick={saveDetails} className={btnPrimary}>{A.save}</button>
           {/* Le total qui sera demandé au client, avant même d'enregistrer. */}
@@ -305,6 +305,10 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
                   {e.type === 'auto_payment_removed' && formatDa(e.from)}
                   {['carrier_sent', 'carrier_ready', 'carrier_deleted'].includes(e.type) && <span dir="ltr" className="font-mono-jetbrains">{e.to ?? e.from}</span>}
                   {e.type === 'carrier_status' && <span dir="ltr" lang="fr">{e.to}</span>}
+                  {e.type === 'carrier_updated' && (e.from ?? '').split(',').filter(Boolean).map((f) => A.carrier.sync.fields[f] ?? f).join('، ')}
+                  {e.type === 'carrier_claim' && <span dir="ltr" lang="fr">{A.carrier.sync.claimTypes[e.from] ? `${e.to ?? ''}` : `${e.from ?? ''} → ${e.to ?? ''}`}</span>}
+                  {e.type === 'carrier_claim' && A.carrier.sync.claimTypes[e.from] && ` · ${A.carrier.sync.claimTypes[e.from]}`}
+                  {e.type === 'carrier_ack' && <span dir="ltr" className="font-mono-jetbrains">{e.to}</span>}
                 </span>
               )}
               <span className="text-slate-400">· {formatDate(e.createdAt, { withTime: true })}{e.by ? ` · ${e.by}` : ''}</span>

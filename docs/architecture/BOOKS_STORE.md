@@ -27,6 +27,7 @@ contact) est porté ; son backend est remplacé par l'API Laravel.
 | `book_prices` | l'historique du prix d'un livre (migration `2026_11_28_000002`, §2ter) : `book_id`, `price`, `effective_from`, `changed_by` (`users`, `NULL` à la suppression du compte), `note` facultative |
 | `book_orders.call_attempts` | le nombre d'appels SANS RÉPONSE (migration `2026_12_05_000001`, §2nonies) |
 | `book_orders.carrier_*` | le colis chez le transporteur (numéro de suivi, situation, état logistique, dates — §2septies, 2026-11-30) |
+| `book_orders.carrier_parcel`, `carrier_sync_error`, `carrier_retry_at` ; table `book_order_claims` | ce que le transporteur PORTE, le dernier refus, le prochain essai ; les réclamations ouvertes chez lui (migration `2026_12_05_000002`, §2decies) |
 | `book_order_payments` | un encaissement = UNE ligne (`payment` ou `refund`, montant, méthode, date ; `automatic` — migration `2026_11_29_000001` — pour la ligne posée par « Livrée », §2quinquies) |
 | `book_order_events` | l'historique d'une commande (création, états, livraison, paiements) |
 | `book_messages` | la boîte de réception des formulaires de contact des pages livres |
@@ -334,14 +335,59 @@ Le transporteur est **E-com Delivery** (API v2, `https://ecom-dz.com/api_v2`).
   - Une panne du transporteur ne casse jamais la liste (`changed: null`, `problem`).
 - **Pas fait** : les webhooks du transporteur (l'état arrive par relecture, pas en temps réel) ; un
   compte « stock » (`ref_article` du catalogue du transporteur — `books:carrier-check` le signale) ;
-  l'impression du bordereau, la demande de ramassage, les réclamations ; la modification d'un colis
-  envoyé (le supprimer puis le renvoyer). **Conséquence constatée par l'owner le 2026-12-05** : un client qui rappelle
-  APRÈS l'envoi pour passer du domicile au bureau (ou l'inverse) — la commande change chez nous (mode, bureau, frais,
-  total), le colis chez le transporteur garde l'ancien mode, l'ancienne adresse et l'ANCIEN montant à ramasser. La fiche
-  le dit seulement (« carrierWarning »). Rapport et choix soumis à l'owner ; rien n'est changé tant qu'il n'a pas décidé. **Vérifié contre le vrai transporteur le 2026-12-02** (compte du
+  l'impression du bordereau, la demande de ramassage. La modification d'un colis envoyé et les réclamations
+  sont FAITES depuis le 2026-12-05 : §2decies. **Vérifié contre le vrai transporteur le 2026-12-02** (compte du
   propriétaire, depuis la base locale) : un colis au bureau et un colis à domicile créés par `CarrierParcels::send`,
   relus (bon bureau, bonne commune, bon total, bon tarif), puis supprimés. Les états APRÈS « En Préparation »
   (ramassage, livraison, retour) ne l'ont pas été : le classement de `CarrierStatus` reste le mien.
+
+## 2decies. Une commande corrigée APRÈS l'envoi : le colis suit (2026-12-05)
+
+Owner, 2026-12-05 : « when we confirm the order of a client, the system sends the order to the delivery platform, but if
+later the client calls to change the destination to home or desk, it does not update in the delivery website ». Avant,
+toute correction après « إرسال » restait chez nous : le transporteur gardait l'ancien mode, l'ancienne adresse et
+l'ANCIEN montant à ramasser. Choix de l'owner (sur la documentation de l'API v2 du transporteur) : **modifier le colis
+tant qu'il est en préparation, ouvrir une réclamation ensuite**.
+
+- **Le code** : `Domain/Books/Carrier/CarrierSync.php` ; le client `EcomDelivery` a gagné `update` (`PUT /colis/{tracking}`),
+  `detail`, `claimReasons`, `openClaim`, `cancelClaim`, `claimsSince`.
+- **Ce que le transporteur porte** : `book_orders.carrier_parcel` = `{ state, extras }`. `state` est l'état de la commande
+  au dernier accord (`name`, `phone`, `wilaya`, `mode`, `commune`, `desk`, `address`, `quantity`, `total` —
+  `CarrierSync::state`) ; `extras` est ce qui n'est écrit QUE chez lui, saisi à l'envoi (second téléphone, adresse,
+  désignation, note) et redit tel quel à chaque modification. Posé à l'envoi (`remember`), effacé à la suppression du
+  colis (`forget`). Un colis d'avant cette fonction, rattaché ou retrouvé après une réponse perdue : lu chez le
+  transporteur au premier besoin (`GET /colis/{tracking}` ; l'adresse n'y est pas, elle n'est donc pas comparée).
+- **L'écart** : `CarrierSync::pending` = les champs où la commande diffère de `state`. Rien n'est comparé pour un colis
+  livré ou revenu.
+- **Quand** : `AdminBookOrderController::update` appelle `push` APRÈS son enregistrement. `push` ne lève jamais : la
+  commande est toujours enregistrée, et la réponse porte `carrierSync` = `none | updated | claimed | manual | failed`.
+  - **Colis en préparation** (`carrier_ready` faux) : `PUT /colis/{tracking}` avec TOUT le colis (mêmes champs que la
+    création, sans `id_externe` ni `confirmee`). Le numéro de suivi ne change pas ; le transporteur refait le bordereau.
+    Un refus métier revient en 200 `ok:false` ; s'il dit que le colis n'est plus en préparation, la commande passe
+    `carrier_ready` et on réclame.
+  - **Colis « prêt à expédier »** : une réclamation par nature de changement, le motif étant le premier motif actif du
+    compte dont le `type_champ` convient — `livraison` (mode, commune, bureau, adresse, dans la MÊME wilaya ; le bureau y
+    est nommé par son numéro `id_stopdesk`, pas par son code), `montant` (le total), `telephone`. Une réclamation DEMANDE :
+    un agent l'applique ou la refuse. Déjà demandée telle quelle, ou refusée telle quelle : pas rouverte. Une réclamation
+    ouverte qui ne demande plus ce que la commande porte est annulée si le transporteur le permet encore.
+  - **À la main** : le nom, la quantité, une autre wilaya (aucune réclamation ne déplace un colis de wilaya — ni la
+    livraison ni le montant ne partent alors), une réclamation refusée, un compte sans motif du bon type.
+- **Un refus** est gardé (`carrier_sync_error`) et montré. S'il tient à l'heure (guichet des réclamations fermé, quota,
+  panne — `CarrierException::$retryable`), `carrier_retry_at` est posé à 30 minutes et la relecture des colis
+  (`CarrierParcels::refreshAll`) le repousse toute seule (`retryDue`, 10 commandes par lecture).
+- **Le suivi des réclamations** : la même relecture lit les réclamations ouvertes (`refreshClaims`,
+  `GET /reclamations?date_debut=`). « Traité » : `state` prend ce qu'elle demandait — la commande et le transporteur sont
+  d'accord. « Refusée » : l'écart reste, à corriger à la main.
+- **L'écran** (`CarrierCard.jsx › SyncNotice`, sous le numéro de suivi) : un encadré rouge « الطرد عند شركة التوصيل لا يطابق
+  الطلب » avec les champs, le motif du transporteur, « أعد المحاولة » (`POST …/carrier/push`) et « صُحِّح يدويًا »
+  (`POST …/carrier/acknowledge` : `state` devient l'état de la commande) ; un encadré bleu quand une réclamation en
+  cours couvre l'écart ; les quatre dernières réclamations avec leur état et la remarque du transporteur. La liste dit
+  « الطرد لا يطابق الطلب » sous le numéro de suivi d'une ligne à corriger. L'historique porte `carrier_updated`,
+  `carrier_claim`, `carrier_ack`.
+- **Non vérifié contre le vrai transporteur** : les clés locales sont refusées (401) depuis le 2026-12-05. Tout est
+  écrit sur sa documentation et testé contre une API simulée ; les libellés et les `type_champ` RÉELS des motifs du compte,
+  et le texte exact du refus « plus en préparation » (reconnu au mot « préparation »), restent à voir sur un vrai colis.
+- **Pas fait** : la quantité et le nom d'un colis prêt (aucun motif de réclamation ne les porte) ; les webhooks.
 
 ## 2octies. Les lieux et le tarif SONT ceux du transporteur (2026-12-02)
 
@@ -451,13 +497,16 @@ condition d'état : la page des lignes incomplètes) — les DEUX genres dans ch
 `deliveryStatus=none` = pas encore expédiée ; `stats` → `byCall`, `byDelivery` et les montants sur
 TOUTES les commandes `kind=order` (terminées comprises, incomplètes exclues), plus
 `expectedBooksRevenue` / `deliveredBooksRevenue` (prix × quantité, sans livraison, sur les mêmes
-commandes que `expectedRevenue` / `deliveredRevenue`) et `incompleteOrders` (le nombre de lignes
-incomplètes, à part) ; `book-analytics` (§6quinquies) ;
+commandes que `expectedRevenue` / `deliveredRevenue`), `collectedBooks` (l'encaissé, part des livres seule :
+min(encaissé, prix × quantité) par commande), `incompleteOrders` (le nombre de lignes incomplètes, à part) et
+`incompleteToCall` (les incomplètes encore à appeler : `new` ou `no_answer`, les annulées exclues). Les cartes de la
+page n'affichent QUE des montants sans livraison (owner, 2026-12-06) : « CA attendu (livres) » (+ livrés), « Encaissé
+(livres) », plus de « CA attendu » ni de « Livré non encaissé » ; la carte « Incomplètes à appeler » = `incompleteToCall` ; `book-analytics` (§6quinquies) ;
 fiche (avec `kind`), `PATCH` livraison (frais, mode)/note (+ nom, téléphone, wilaya, commune, adresse, quantité de
 toute ligne), `PATCH …/status` (`{ callStatus?, callAttempts?, deliveryStatus? }`,
 libres — la commande présentée porte `callAttempts` et `previousCallStatus`, §2nonies ; un colis refusé sur une ligne incomplète à qui il manque nom, wilaya ou commune), `POST …/payments`,
 `DELETE` ; le colis chez le transporteur : `GET|POST|DELETE …/{id}/carrier`, `POST …/{id}/carrier/ready`,
-`POST …/{id}/carrier/sync`, `POST book-orders/carrier/sync` — §2septies), `book-order-payments/{id}` (DELETE ; 422 pour la ligne automatique, §2quinquies), `book-messages` (liste, PATCH
+`POST …/{id}/carrier/sync`, `POST book-orders/carrier/sync` — §2septies ; `POST …/{id}/carrier/push` et `POST …/{id}/carrier/acknowledge`, et `carrierSync` dans la réponse de `PATCH book-orders/{id}` ; la commande présentée porte `carrier.sync` = `{ pending, covered, error, retryAt, claims }` — §2decies), `book-order-payments/{id}` (DELETE ; 422 pour la ligne automatique, §2quinquies), `book-messages` (liste, PATCH
 état/note), le message WhatsApp au client (`book-whatsapp-message`, `PATCH book-orders/{id}/whatsapp`, filtre
 `whatsappStatus` — §6octies), les dépenses (`book-expenses` — §6nonies). Les ventes hors du site
 (`book-direct-sales`, `book-personal-sales`), « الحساب بيننا » (`book-account`), `book-ad-payer` et
@@ -1626,6 +1675,7 @@ révoque pas le téléphone ; la déconnexion ne révoque que son jeton) ;
 `features/books/delivery.test.js`, `features/books/orderDraft.test.js`, `features/books/serviceWorker.test.js`,
 `pages/admin/books/orderScope.test.js`, `pages/admin/books/liveRefresh.test.js` et
 `context/sessionRules.test.js` côté web ;
+`tests/Feature/BookCarrierSyncTest.php` (2026-12-05, §2decies, transporteur simulé : colis en préparation modifié par `PUT` avec tout le colis et le même numéro, une correction qui ne touche pas le colis n'appelle personne, refus gardé et montré puis « صُحِّح يدويًا », colis prêt → réclamations livraison et montant, pas rouvertes, « Traité » met d'accord et « Refusée » reste à la main, guichet fermé réessayé à la relecture, autre wilaya à la main, colis sorti de préparation chez le transporteur → réclamation) ;
 `tests/Feature/BookCarrierTest.php` (2026-11-30, transporteur SIMULÉ par `Http::fake` : options, sans
 clés, envoi à domicile et au bureau, commande non confirmée refusée, rattachement par numéro de suivi,
 refus de ligne en 201, un seul colis, réponse perdue reprise sans

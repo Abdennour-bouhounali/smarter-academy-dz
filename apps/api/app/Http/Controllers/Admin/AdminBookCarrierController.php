@@ -7,6 +7,7 @@ use App\Domain\Books\BookPresenter;
 use App\Domain\Books\Carrier\CarrierException;
 use App\Domain\Books\Carrier\CarrierParcels;
 use App\Domain\Books\Carrier\CarrierPlaces;
+use App\Domain\Books\Carrier\CarrierSync;
 use App\Http\Controllers\Controller;
 use App\Models\BookOrder;
 use App\Models\CarrierFeeChange;
@@ -22,7 +23,7 @@ use Illuminate\Validation\ValidationException;
  */
 class AdminBookCarrierController extends Controller
 {
-    public function __construct(private CarrierParcels $parcels, private CarrierPlaces $places, private ActivityLogger $logger) {}
+    public function __construct(private CarrierParcels $parcels, private CarrierPlaces $places, private CarrierSync $carrierSync, private ActivityLogger $logger) {}
 
     /** Les communes et les bureaux du transporteur pour la wilaya de la commande. */
     public function options(int $id)
@@ -62,6 +63,25 @@ class AdminBookCarrierController extends Controller
     public function cancel(Request $request, int $id)
     {
         return $this->act($request, $id, 'deleted', fn (BookOrder $order) => $this->parcels->cancel($order, $request->user()));
+    }
+
+    /**
+     * Repousse chez le transporteur ce que la commande porte et pas lui (§2decies) : modification si le
+     * colis est en préparation, réclamation sinon. `carrierSync` : none | updated | claimed | manual | failed.
+     */
+    public function push(Request $request, int $id)
+    {
+        $order = $this->find($id);
+        $outcome = $this->carrierSync->push($order, $request->user());
+        $this->logger->log($request->user(), ActivityLogger::BOOK_ORDER_CARRIER, 'book_order', $order->id, null, ['action' => 'push', 'outcome' => $outcome, 'tracking' => $order->carrier_tracking]);
+
+        return response()->json(['order' => $this->present($order), 'carrierSync' => $outcome]);
+    }
+
+    /** « صُحِّح يدويًا » : le colis a été corrigé sur le site du transporteur. */
+    public function acknowledge(Request $request, int $id)
+    {
+        return $this->act($request, $id, 'acknowledged', fn (BookOrder $order) => $this->carrierSync->acknowledge($order, $request->user()));
     }
 
     /** Relit CE colis, tout de suite. */

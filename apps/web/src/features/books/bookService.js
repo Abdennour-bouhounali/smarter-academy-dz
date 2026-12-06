@@ -200,6 +200,9 @@ export const linkCarrierParcel = (token, id, tracking) => call(`/admin/book-orde
 export const markCarrierParcelReady = (token, id) => call(`/admin/book-orders/${id}/carrier/ready`, send('POST', token), 'Action impossible.');
 export const deleteCarrierParcel = (token, id) => call(`/admin/book-orders/${id}/carrier`, send('DELETE', token), 'Suppression impossible.');
 export const refreshCarrierParcel = (token, id) => call(`/admin/book-orders/${id}/carrier/sync`, send('POST', token), 'Lecture impossible.');
+// Une commande corrigée après l'envoi (BOOKS_STORE.md §2decies) : repousser l'écart, ou le dire corrigé à la main.
+export const pushCarrierChanges = (token, id) => call(`/admin/book-orders/${id}/carrier/push`, send('POST', token), 'Mise à jour du colis impossible.');
+export const acknowledgeCarrierChanges = (token, id) => call(`/admin/book-orders/${id}/carrier/acknowledge`, send('POST', token), 'Action impossible.');
 export const syncCarrierParcels = (token) => call('/admin/book-orders/carrier/sync', send('POST', token), 'Lecture impossible.');
 // « أسعار التوصيل » : le tarif du transporteur par wilaya et ses changements (BOOKS_STORE.md §2octies).
 export const fetchDeliveryFees = (token) => call('/admin/book-delivery-fees', get(token), 'Impossible de charger les prix de livraison.');

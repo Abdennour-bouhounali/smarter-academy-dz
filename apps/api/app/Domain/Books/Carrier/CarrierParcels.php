@@ -22,7 +22,8 @@ use Illuminate\Support\Str;
  *   vérifiée chez le transporteur (par notre numéro de commande) avant toute nouvelle création ;
  * - le montant à ramasser est le TOTAL de la commande, jamais un montant saisi à l'envoi ;
  * - l'état lu ne réécrit l'état de la commande que lorsqu'il CHANGE chez le transporteur :
- *   une correction à la main (libre) n'est pas écrasée à chaque lecture.
+ *   une correction à la main (libre) n'est pas écrasée à chaque lecture ;
+ * - une commande corrigée APRÈS l'envoi : son colis suit (CarrierSync, §2decies).
  */
 class CarrierParcels
 {
@@ -32,7 +33,7 @@ class CarrierParcels
     /** Au-delà, un colis jamais terminé n'est plus relu. */
     private const FOLLOW_DAYS = 90;
 
-    public function __construct(private EcomDelivery $carrier, private CarrierPlaces $places) {}
+    public function __construct(private EcomDelivery $carrier, private CarrierPlaces $places, private CarrierSync $sync) {}
 
     public function configured(): bool
     {
@@ -109,7 +110,8 @@ class CarrierParcels
                 $order->delivery_fee = DeliveryFees::whenModeBecomes($order, $mode);
                 $order->delivery_mode = $mode;
             }
-            $parcel ??= $this->create($order, $wilayaId, $stopdesk, $ready, $data, $by);
+            $sent = $adopted ? null : $this->parcel($order, $wilayaId, $stopdesk, $ready, $data);
+            $parcel ??= $this->create($order, $sent, $by);
             // La commande garde le bureau du colis parti (ou plus aucun, à domicile).
             if (! $adopted) {
                 $wilaya = $this->places->find($wilayaId);
@@ -123,8 +125,12 @@ class CarrierParcels
                 }
             }
 
-            DB::transaction(function () use ($order, $parcel, $before, $ready, $adopted, $by) {
+            DB::transaction(function () use ($order, $parcel, $sent, $before, $ready, $adopted, $by) {
                 $order->carrier_tracking = $parcel['tracking'];
+                // Ce que le transporteur porte désormais (un colis retrouvé se lira chez lui au premier écart).
+                if ($sent !== null) {
+                    $this->sync->remember($order, $sent);
+                }
                 $order->carrier_ready = $ready && ! $adopted;
                 $order->carrier_sent_at = now();
                 $this->event($order, 'carrier_sent', null, $parcel['tracking'], $by);
@@ -197,6 +203,7 @@ class CarrierParcels
                 $this->event($order, 'delivery_status', $order->delivery_status, null, $by);
                 $order->delivery_status = null;
             }
+            $this->sync->forget($order);
             $order->fill([
                 'carrier_tracking' => null, 'carrier_situation_id' => null, 'carrier_situation' => null,
                 'carrier_state_id' => null, 'carrier_state' => null, 'carrier_ready' => false,
@@ -240,6 +247,13 @@ class CarrierParcels
                     }
                 }
             });
+        // Les réclamations ouvertes, et ce qu'un guichet fermé avait refusé : une panne ici ne casse pas la lecture.
+        try {
+            $this->sync->refreshClaims();
+            $this->sync->retryDue();
+        } catch (CarrierException) {
+            // La prochaine lecture réessaiera.
+        }
 
         return $changed;
     }
@@ -281,9 +295,10 @@ class CarrierParcels
         return true;
     }
 
-    private function create(BookOrder $order, int $wilayaId, bool $stopdesk, bool $ready, array $data, User $by): array
+    /** Le colis tel qu'il part : la commande, et ce qui est saisi à l'envoi. */
+    private function parcel(BookOrder $order, int $wilayaId, bool $stopdesk, bool $ready, array $data): array
     {
-        $parcel = [
+        return [
             'nom_complet' => Str::limit((string) $order->customer_name, 60, ''),
             'mobile_1' => (string) $order->phone,
             'mobile_2' => (string) ($data['phone2'] ?? ''),
@@ -297,7 +312,10 @@ class CarrierParcels
             'id_externe' => Str::limit((string) $order->reference, 20, ''),
             'confirmee' => $ready ? 1 : 0,
         ] + ($stopdesk ? ['code_stopdesk' => (string) $data['stopdeskCode']] : ['commune' => (string) $data['commune']]);
+    }
 
+    private function create(BookOrder $order, array $parcel, User $by): array
+    {
         try {
             return $this->carrier->create($parcel);
         } catch (CarrierException $e) {

@@ -196,14 +196,12 @@ export const S = {
       delivered: 'Livrées',
       returned: 'Retours',
       copies: 'Exemplaires livrés',
-      expected: 'CA attendu',
-      // La valeur des livres seule, sans la livraison (2026-11-28) : attendue, puis livrée.
-      booksExpected: 'Livres attendus (hors livraison)',
+      // Les montants sont ceux des LIVRES seuls, sans la livraison (owner, 2026-12-06) : attendu, livré, encaissé.
+      booksExpected: 'CA attendu (livres)',
       booksDelivered: 'Livrés :',
-      collected: 'Encaissé',
-      toCollect: 'Livré non encaissé',
-      // Les formulaires jamais envoyés : comptés à part, hors de tout autre chiffre.
-      incomplete: 'Incomplètes (non envoyées)',
+      collected: 'Encaissé (livres)',
+      // Les formulaires jamais envoyés encore à appeler : nouveaux ou sans réponse (annulés exclus).
+      incomplete: 'Incomplètes à appeler',
     },
     // Le genre d'une ligne (kind) — l'historique d'une commande incomplète devenue commande.
     orderKind: { order: 'Commande', incomplete: 'Incomplète' },
@@ -259,6 +257,9 @@ export const S = {
       carrier_deleted: 'حذف الطرد من شركة التوصيل',
       carrier_status: 'شركة التوصيل',
       carrier_unknown: 'إرسال دون ردّ من شركة التوصيل',
+      carrier_updated: 'تحديث الطرد عند شركة التوصيل',
+      carrier_claim: 'طلب تعديل عند شركة التوصيل',
+      carrier_ack: 'تصحيح يدوي عند شركة التوصيل',
       whatsapp_status: 'رسالة واتساب',
       call_attempts: 'عدد محاولات الاتصال',
     },
@@ -320,6 +321,21 @@ export const S = {
       markReady: 'جاهز للشحن',
       deleteParcel: 'حذف الطرد',
       confirmDelete: 'حذف الطرد من عند شركة التوصيل؟ يعود الطلب إلى « Non expédiée ».',
+      // Une commande corrigée APRÈS l'envoi du colis (owner, 2026-12-05 — §2decies).
+      sync: {
+        title: 'الطرد عند شركة التوصيل لا يطابق الطلب',
+        fields: { name: 'الاسم', phone: 'الهاتف', wilaya: 'الولاية', mode: 'طريقة الاستلام', commune: 'البلدية', desk: 'مكتب الاستلام', address: 'العنوان', quantity: 'الكمية', total: 'المبلغ' },
+        manualHint: 'صحّح هذا في موقع شركة التوصيل، ثم اضغط « صُحِّح يدويًا ». أو أعد المحاولة من هنا.',
+        retrySoon: 'شبّاك شركة التوصيل مغلق الآن: ستُعاد المحاولة تلقائيًا.',
+        retry: 'أعد المحاولة',
+        acknowledge: 'صُحِّح يدويًا',
+        confirmAcknowledge: 'هل صحّحت الطرد في موقع شركة التوصيل؟ يختفي هذا التنبيه.',
+        claimedTitle: 'طُلب التعديل من شركة التوصيل',
+        claimedHint: 'الطرد جاهز للشحن فلا يُعدَّل مباشرة: أُرسل طلب تعديل، وموظف الشركة يطبّقه أو يرفضه.',
+        claims: 'طلبات التعديل',
+        claimTypes: { livraison: 'التوصيل', montant: 'المبلغ', telephone: 'الهاتف' },
+        listWarning: 'الطرد لا يطابق الطلب',
+      },
     },
     columns: { ref: 'الطلب', customer: 'الزبون', book: 'الكتاب', wilaya: 'الولاية', qty: 'الكمية', total: 'المجموع', status: 'الحالة', call: 'الاتصال', delivery: 'التوصيل', payment: 'الدفع', date: 'التاريخ' },
     columnsMenu: 'الأعمدة',
@@ -1016,7 +1032,8 @@ export const S = {
       address: 'العنوان (اختياري)',
       newFee: 'سعر التوصيل الجديد:',
       feeHint: 'كل تغيير يُسجَّل في سجلّ الطلب.',
-      carrierWarning: 'الطرد أُرسل إلى شركة التوصيل: التعديل هنا لا يغيّره عندها.',
+      carrierWillUpdate: 'الطرد قيد التحضير: عند الحفظ يُحدَّث عند شركة التوصيل تلقائيًا.',
+      carrierWillClaim: 'الطرد جاهز للشحن: عند الحفظ يُرسل طلب تعديل إلى شركة التوصيل.',
       errors: {
         name: 'اكتب اسم الزبون',
         phone: 'رقم غير صحيح: 10 أرقام تبدأ بـ 05 أو 06 أو 07',

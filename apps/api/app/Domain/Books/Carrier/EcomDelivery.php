@@ -6,6 +6,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 /**
  * Le client de l'API du transporteur des livres — E-com Delivery, API v2
@@ -59,11 +60,13 @@ class EcomDelivery
             ->sortBy('name')->values()->all();
     }
 
-    /** @return array<int, array{code:string, name:string, commune:?string, address:?string, phone:?string, map:?string}> les bureaux d'une wilaya */
+    /** @return array<int, array{id:?int, code:string, name:string, commune:?string, address:?string, phone:?string, map:?string}> les bureaux d'une wilaya */
     public function stopdesks(int $wilayaId): array
     {
         return collect($this->read($this->send('get', '/stopdesks', ['id_wilaya' => $wilayaId])))
             ->map(fn (array $row) => [
+                // Le numéro du bureau : une réclamation « livraison » le nomme par lui, pas par son code.
+                'id' => isset($row['id']) ? (int) $row['id'] : null,
                 'code' => (string) $row['code_stopdesk'],
                 'name' => (string) $row['nom_bureau'],
                 'commune' => $row['commune'] ?? null,
@@ -112,6 +115,80 @@ class EcomDelivery
     }
 
     /**
+     * Modifie un colis ENCORE EN PRÉPARATION (`PUT /colis/{tracking}`) : mêmes champs que la création, sans
+     * `id_externe` ni `confirmee`. Le numéro de suivi ne change pas et le bordereau est refait chez lui.
+     * Un refus métier revient en 200 avec `ok:false` : `notEditable` dit que le colis a quitté la préparation.
+     *
+     * @return array{ok:bool, notEditable:bool, error:?string}
+     */
+    public function update(string $tracking, array $parcel): array
+    {
+        $row = $this->read($this->send('put', '/colis/'.rawurlencode($tracking), $parcel));
+        $error = $row['erreur'] ?? null;
+
+        return [
+            'ok' => (bool) ($row['ok'] ?? false),
+            'notEditable' => ! ($row['ok'] ?? false) && Str::contains(Str::ascii(Str::lower((string) $error)), 'preparation'),
+            'error' => $error,
+        ];
+    }
+
+    /** Le colis tel que le transporteur le porte (`nom_complet`, `mobile`, `commune`, `stopdesk`, `total`…). */
+    public function detail(string $tracking): array
+    {
+        return $this->read($this->send('get', '/colis/'.rawurlencode($tracking)));
+    }
+
+    /** @return array<int, array{id:int, label:string, type:string}> les motifs de réclamation actifs du compte */
+    public function claimReasons(): array
+    {
+        return collect($this->read($this->send('get', '/reclamations/motifs')))
+            ->map(fn (array $row) => ['id' => (int) $row['id'], 'label' => (string) ($row['libelle'] ?? ''), 'type' => (string) ($row['type_champ'] ?? '')])
+            ->values()->all();
+    }
+
+    /** Ouvre une réclamation : elle DEMANDE, un agent applique. Rend `id`, `reference`, `situation`, `situation_libelle`. */
+    public function openClaim(string $tracking, int $reasonId, array $value, string $remark): array
+    {
+        return $this->read($this->send('post', '/reclamations', [
+            'tracking' => $tracking, 'id_motif' => $reasonId, 'valeur' => $value, 'remarque' => Str::limit($remark, 250, ''),
+        ]));
+    }
+
+    /** Annule une réclamation encore en instance ; faux si un bureau l'a déjà prise (409). */
+    public function cancelClaim(int $id): bool
+    {
+        $response = $this->send('post', '/reclamations/'.$id.'/annuler');
+        if (in_array($response->status(), [404, 409], true)) {
+            return false;
+        }
+        $this->read($response);
+
+        return true;
+    }
+
+    /**
+     * Nos réclamations depuis une date (une borne est obligatoire chez lui, sinon la liste revient vide).
+     *
+     * @return array<int, array> par identifiant de réclamation
+     */
+    public function claimsSince(string $date): array
+    {
+        $found = [];
+        for ($offset = 0; $offset < 1000; $offset += 200) {
+            $items = $this->read($this->send('get', '/reclamations', ['date_debut' => $date, 'limit' => 200, 'offset' => $offset]))['items'] ?? [];
+            foreach ($items as $row) {
+                $found[(int) $row['id']] = $row;
+            }
+            if (count($items) < 200) {
+                break;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
      * L'état de colis par leur numéro de suivi (100 au plus par appel).
      *
      * @param  array<int, string>  $trackings
@@ -140,7 +217,7 @@ class EcomDelivery
         try {
             return $this->request()->{$method}($path, $body);
         } catch (ConnectionException) {
-            throw new CarrierException('Le transporteur ne répond pas. Réessayez dans un instant.');
+            throw new CarrierException('Le transporteur ne répond pas. Réessayez dans un instant.', false, true);
         }
     }
 
@@ -174,7 +251,10 @@ class EcomDelivery
             filled($error['message'] ?? null) => 'Le transporteur refuse : '.$error['message'],
             default => 'Erreur du transporteur (HTTP '.$response->status().').',
         };
+        // Un refus qui tient au MOMENT : quota, panne, guichet (ramassage, réclamations) fermé à cette heure.
+        $later = in_array($response->status(), [429, 503], true)
+            || in_array($error['code'] ?? null, ['jour_non_autorise', 'heure_non_ouverte', 'heure_depassee'], true);
 
-        throw new CarrierException($message);
+        throw new CarrierException($message, false, $later);
     }
 }

@@ -437,12 +437,9 @@ export default function AdminBookOrders({ view = 'active' }) {
       <Stat label={A.stats.delivered} value={stats.byDelivery.delivered ?? 0} tone="text-emerald-600" />
       <Stat label={A.stats.returned} value={stats.byDelivery.returned ?? 0} tone="text-rose-600" />
       <Stat label={A.stats.copies} value={stats.copiesDelivered} />
-      <Stat label={A.stats.expected} value={formatDa(stats.expectedRevenue)} />
-      {/* La valeur des LIVRES seule (sans la livraison) : attendue, et livrée en détail. */}
       <Stat label={A.stats.booksExpected} value={formatDa(stats.expectedBooksRevenue)} hint={`${A.stats.booksDelivered} ${formatDa(stats.deliveredBooksRevenue)}`} />
-      <Stat label={A.stats.collected} value={formatDa(stats.collected)} tone="text-emerald-600" />
-      <Stat label={A.stats.toCollect} value={formatDa(stats.toCollect)} tone={stats.toCollect > 0 ? 'text-rose-600' : undefined} />
-      <Stat label={A.stats.incomplete} value={stats.incompleteOrders ?? 0} tone="text-slate-500" />
+      <Stat label={A.stats.collected} value={formatDa(stats.collectedBooks)} tone="text-emerald-600" />
+      <Stat label={A.stats.incomplete} value={stats.incompleteToCall ?? 0} tone="text-slate-500" />
     </>
   );
 

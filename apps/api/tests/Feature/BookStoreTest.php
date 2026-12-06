@@ -396,7 +396,7 @@ class BookStoreTest extends TestCase
         $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id/status", ['deliveryStatus' => 'delivered'])->assertOk();
         $stats = $this->withHeaders($h)->getJson('/api/v1/admin/book-orders/stats')->assertOk();
         $stats->assertJsonPath('byCall.confirmed', 1)->assertJsonPath('byDelivery.delivered', 1)
-            ->assertJsonPath('collected', 3400)->assertJsonPath('deliveredRevenue', 3400)->assertJsonPath('toCollect', 0)->assertJsonPath('copiesDelivered', 2);
+            ->assertJsonPath('collected', 3400)->assertJsonPath('deliveredRevenue', 3400)->assertJsonPath('collectedBooks', 2800)->assertJsonPath('copiesDelivered', 2);
 
         $detail = $this->withHeaders($h)->getJson("/api/v1/admin/book-orders/$id")->assertOk();
         $this->assertGreaterThanOrEqual(5, count($detail->json('order.events')));
@@ -620,12 +620,14 @@ class BookStoreTest extends TestCase
         $make('B', 'order', 'confirmed', 'delivered', 1, 300); // livrée : 1300, livres 1000
         $make('C', 'order', 'cancelled', null, 3, 500);     // annulée : hors attendu
         $make('D', 'incomplete', 'new', null, 5, 500);      // hors de tout chiffre
+        $make('E', 'incomplete', 'no_answer', null, 1, 500); // incomplète encore à appeler
+        $make('F', 'incomplete', 'cancelled', null, 1, 500); // incomplète annulée : pas à appeler
 
         $stats = $this->withHeaders(['Authorization' => 'Bearer '.$this->admin()])->getJson('/api/v1/admin/book-orders/stats')->assertOk();
         $stats->assertJsonPath('totalOrders', 3)->assertJsonPath('byCall.new', 1)->assertJsonPath('byCall.cancelled', 1)
             ->assertJsonPath('expectedRevenue', 2500 + 1300)->assertJsonPath('expectedBooksRevenue', 2000 + 1000)
             ->assertJsonPath('deliveredRevenue', 1300)->assertJsonPath('deliveredBooksRevenue', 1000)
-            ->assertJsonPath('incompleteOrders', 1);
+            ->assertJsonPath('incompleteOrders', 3)->assertJsonPath('incompleteToCall', 2);
     }
 
     public function test_l_admin_complete_une_ligne_incomplete_qui_devient_commande_toute_seule(): void
@@ -749,7 +751,7 @@ class BookStoreTest extends TestCase
         $this->assertCount(1, $res->json('order.payments'));
         $this->assertDatabaseHas('book_order_events', ['book_order_id' => $id, 'type' => 'auto_payment', 'to_value' => '3300']);
         $this->withHeaders(['Authorization' => 'Bearer '.$this->admin()])->getJson('/api/v1/admin/book-orders/stats')
-            ->assertJsonPath('collected', 3300)->assertJsonPath('toCollect', 0);
+            ->assertJsonPath('collected', 3300)->assertJsonPath('collectedBooks', 2800);
 
         // Le même état renvoyé ne double rien.
         $this->setDelivery($id, 'delivered')->assertOk()->assertJsonCount(1, 'order.payments');

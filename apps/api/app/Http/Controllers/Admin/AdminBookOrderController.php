@@ -6,6 +6,7 @@ use App\Domain\Admin\ActivityLogger;
 use App\Domain\Books\Ads\AdsAnalytics;
 use App\Domain\Books\BookPresenter;
 use App\Domain\Books\Carrier\CarrierPlaces;
+use App\Domain\Books\Carrier\CarrierSync;
 use App\Domain\Books\DeliveryFees;
 use App\Domain\Books\DeliveryPayment;
 use App\Domain\Books\OrderNumber;
@@ -44,11 +45,11 @@ class AdminBookOrderController extends Controller
     /** Ce qu'une COMMANDE ne peut pas perdre (une ligne incomplète, si). */
     private const REQUIRED_ON_ORDER = ['customerName', 'phone', 'wilaya', 'commune'];
 
-    public function __construct(private ActivityLogger $logger, private CarrierPlaces $places) {}
+    public function __construct(private ActivityLogger $logger, private CarrierPlaces $places, private CarrierSync $carrierSync) {}
 
     public function index(Request $request)
     {
-        $query = BookOrder::with(['book:id,title,slug', 'payments'])
+        $query = BookOrder::with(['book:id,title,slug', 'payments', 'claims'])
             // L'état d'appel d'AVANT le dernier changement : le bouton « استرجاع » d'une commande annulée (§2nonies).
             ->select('book_orders.*')->addSelect(['previous_call_status' => BookOrderEvent::select('from_value')
                 ->whereColumn('book_order_id', 'book_orders.id')->where('type', 'call_status')
@@ -126,7 +127,7 @@ class AdminBookOrderController extends Controller
         $expectedBooks = 0;   // les mêmes, valeur des livres seule (sans livraison)
         $deliveredBooks = 0;
         $collected = 0;  // encaissé net
-        $toCollect = 0;  // livré mais pas (entièrement) encaissé
+        $collectedBooks = 0;  // encaissé, part des livres seule (sans livraison)
         $copies = 0;
 
         foreach ($orders as $o) {
@@ -136,6 +137,7 @@ class AdminBookOrderController extends Controller
             }
             $paid = $o->paidAmount();
             $collected += $paid;
+            $collectedBooks += min(max(0, $paid), $o->subtotal());
             if ($o->isLive()) {
                 $expected += $o->total();
                 $expectedBooks += $o->subtotal();
@@ -144,7 +146,6 @@ class AdminBookOrderController extends Controller
                 $delivered += $o->total();
                 $deliveredBooks += $o->subtotal();
                 $copies += $o->quantity;
-                $toCollect += max(0, $o->total() - $paid);
             }
         }
 
@@ -157,9 +158,14 @@ class AdminBookOrderController extends Controller
             'expectedBooksRevenue' => $expectedBooks,
             'deliveredBooksRevenue' => $deliveredBooks,
             'collected' => $collected,
-            'toCollect' => $toCollect,
+            'collectedBooks' => $collectedBooks,
             'copiesDelivered' => $copies,
             'incompleteOrders' => BookOrder::incomplete()
+                ->when($request->query('bookId'), fn ($q, $id) => $q->where('book_id', (int) $id))
+                ->count(),
+            // Les incomplètes encore à appeler : nouvelles ou sans réponse (les annulées n'y sont pas).
+            'incompleteToCall' => BookOrder::incomplete()
+                ->whereIn('call_status', [BookOrder::CALL_NEW, BookOrder::CALL_NO_ANSWER])
                 ->when($request->query('bookId'), fn ($q, $id) => $q->where('book_id', (int) $id))
                 ->count(),
         ]);
@@ -339,9 +345,12 @@ class AdminBookOrderController extends Controller
             $order->save();
             DeliveryPayment::sync($order, $request->user());
         });
-        $this->logger->log($request->user(), ActivityLogger::BOOK_ORDER_UPDATED, 'book_order', $order->id, null, ['deliveryFee' => $order->delivery_fee, 'deliveryMode' => $order->delivery_mode] + ($customer !== [] ? ['completed' => array_keys($customer)] : []));
+        // Le colis déjà chez le transporteur suit la commande (§2decies) : modifié s'il est en préparation,
+        // réclamé sinon. Un refus ne défait pas l'enregistrement : il est gardé sur la commande et montré.
+        $carrierSync = $this->carrierSync->push($order, $request->user());
+        $this->logger->log($request->user(), ActivityLogger::BOOK_ORDER_UPDATED, 'book_order', $order->id, null, ['deliveryFee' => $order->delivery_fee, 'deliveryMode' => $order->delivery_mode] + ($customer !== [] ? ['completed' => array_keys($customer)] : []) + ($carrierSync !== 'none' ? ['carrierSync' => $carrierSync] : []));
 
-        return response()->json(['order' => $this->present($order)]);
+        return response()->json(['order' => $this->present($order), 'carrierSync' => $carrierSync]);
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Domain\Books;
 
 use App\Domain\Books\Ads\AdsAnalytics;
 use App\Domain\Books\Carrier\CarrierStatus;
+use App\Domain\Books\Carrier\CarrierSync;
 use App\Models\Book;
 use App\Models\BookMessage;
 use App\Models\BookOrder;
@@ -94,6 +95,8 @@ final class BookPresenter
                 'ready' => (bool) $order->carrier_ready,
                 'sentAt' => $order->carrier_sent_at,
                 'syncedAt' => $order->carrier_synced_at,
+                // Ce que la commande porte et que le transporteur ne porte pas encore (§2decies).
+                'sync' => CarrierSync::present($order),
             ] : null,
             // D'où vient la commande (BOOKS_STORE.md §6sexies c) ; null : rien de connu.
             'source' => self::source($order, $detail, $adNames),

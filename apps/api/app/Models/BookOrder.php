@@ -98,6 +98,8 @@ class BookOrder extends Model
         // Le colis chez le transporteur (Domain\Books\Carrier, BOOKS_STORE.md §2septies).
         'carrier_tracking', 'carrier_situation_id', 'carrier_situation', 'carrier_state_id', 'carrier_state',
         'carrier_ready', 'carrier_sent_at', 'carrier_synced_at',
+        // Ce que le transporteur porte, le dernier refus, le prochain essai (BOOKS_STORE.md §2decies).
+        'carrier_parcel', 'carrier_sync_error', 'carrier_retry_at',
         // D'où vient la commande : l'annonce cliquée (BOOKS_STORE.md §6sexies c).
         'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'meta_click',
         // Le message WhatsApp envoyé à la main (AdminBookOrderController::updateWhatsapp).
@@ -120,6 +122,8 @@ class BookOrder extends Model
             'carrier_ready' => 'boolean',
             'carrier_sent_at' => 'datetime',
             'carrier_synced_at' => 'datetime',
+            'carrier_parcel' => 'array',
+            'carrier_retry_at' => 'datetime',
             'meta_click' => 'boolean',
             'whatsapp_sent_at' => 'datetime',
         ];
@@ -138,6 +142,12 @@ class BookOrder extends Model
     public function events(): HasMany
     {
         return $this->hasMany(BookOrderEvent::class);
+    }
+
+    /** Les réclamations ouvertes chez le transporteur pour son colis (§2decies). */
+    public function claims(): HasMany
+    {
+        return $this->hasMany(BookOrderClaim::class)->latest('id');
     }
 
     public function scopeOrders(Builder $query): Builder
