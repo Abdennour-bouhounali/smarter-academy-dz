@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Domain\Admin\ActivityLogger;
 use App\Models\AdminActivityLog;
 use App\Models\Book;
+use App\Models\BookAdCost;
 use App\Models\BookExpense;
 use App\Models\BookOrder;
 use App\Models\MetaAdInsight;
@@ -54,6 +55,13 @@ class BookExpensesTest extends TestCase
         return BookExpense::create($row + ['book_id' => null, 'label' => null, 'unit_of' => null, 'unit_price' => null, 'quantity' => null]);
     }
 
+    /** Un paiement des annonces saisi sur « تكاليف الإعلانات » (§6duodecies) : le SEUL coût des annonces compté. */
+    private function adCost(string $date, float $usd, float $rate): void
+    {
+        BookAdCost::create(['spent_on' => $date, 'usd' => $usd, 'rate' => $rate, 'amount' => BookAdCost::amountOf($usd, $rate)]);
+    }
+
+    /** Une ligne lue chez Meta : l'analyse de « الإعلانات », jamais un coût depuis le 2026-12-08. */
     private function insight(string $date, float $spend): void
     {
         MetaAdInsight::create([
@@ -152,10 +160,9 @@ class BookExpensesTest extends TestCase
         // Un montant d'octobre : hors période, jamais imputé en novembre.
         $this->expense(['spent_on' => '2026-10-10', 'category' => 'other', 'kind' => 'lump', 'amount' => 5000]);
 
-        // Meta : 10 + 2 USD à 250 دج = 3000 دج.
-        MetaAdRate::create(['rate' => 250, 'effective_from' => '2026-11-01']);
-        $this->insight('2026-11-10', 10);
-        $this->insight('2026-11-12', 2);
+        // Les annonces, saisies à la main : 10 + 2 USD à 250 دج = 3000 دج.
+        $this->adCost('2026-11-10', 10, 250);
+        $this->adCost('2026-11-12', 2, 250);
 
         // A : 2 + 1 exemplaires livrés (2000 + 1200 دج), un colis retourné. B : 1 livré, 2 en route, 1 en attente.
         $this->order($a, ['quantity' => 2, 'delivery_status' => 'delivered']);
@@ -171,22 +178,23 @@ class BookExpensesTest extends TestCase
             ->assertJsonPath('from', '2026-11-01')->assertJsonPath('to', '2026-11-15')->assertJsonPath('days', 15)
             ->assertJsonCount(2, 'books')->assertJsonCount(4, 'expenses')
             ->assertJsonPath('expenses.0.category', 'tools')->assertJsonPath('expenses.3.category', 'printing')
-            ->assertJsonPath('ads', ['configured' => false, 'hasRate' => true, 'spend' => 12, 'currency' => 'USD', 'spendDzd' => 3000]);
+            ->assertJsonPath('adCosts', ['count' => 2, 'usd' => 12, 'amount' => 3000])->assertJsonMissingPath('ads');
 
         $this->assertSame([
-            'spent' => 5510, 'adsSpendDzd' => 3000, 'totalSpent' => 8510, 'deliveredCopies' => 4, 'deliveredBooksRevenue' => 4200,
-            // unités imputées 600 + 151.5 + 300 + 101 ; montants 600 + 900 ; Meta 3000 → 5652.5
+            'spent' => 5510, 'deliveredCopies' => 4, 'deliveredBooksRevenue' => 4200,
+            // unités imputées 600 + 151.5 + 300 + 101 ; montants 600 + 900 ; annonces 3000 → 5652.5
             'cost' => 5653, 'costPerCopy' => 1413, 'profit' => -1453,
             // 94 × 200 + 7 × 300 + 14 × 50.5
             'stockValue' => 21607,
         ], $r->json('summary'));
 
         $byCat = collect($r->json('byCategory'))->keyBy('category');
-        $this->assertSame(['category' => 'meta_ads', 'amount' => 3000, 'count' => 0, 'auto' => true], $byCat['meta_ads']);
-        $this->assertSame(['category' => 'packaging', 'amount' => 1010, 'count' => 1, 'auto' => false], $byCat['packaging']);
-        $this->assertCount(5, $byCat);
+        // « المصاريف » ne parle que des dépenses : plus de ligne automatique des annonces.
+        $this->assertFalse($byCat->has('meta_ads'));
+        $this->assertSame(['category' => 'packaging', 'amount' => 1010, 'count' => 1], $byCat['packaging']);
+        $this->assertCount(4, $byCat);
         $this->assertFalse($byCat->has('other'));
-        $this->assertSame([['month' => '2026-11', 'amount' => 5510, 'ads' => 3000]], $r->json('byMonth'));
+        $this->assertSame([['month' => '2026-11', 'amount' => 5510]], $r->json('byMonth'));
 
         $perBook = collect($r->json('perBook'))->keyBy('bookId');
         $this->assertSame($a->id, $r->json('perBook.0.bookId'));
@@ -226,10 +234,10 @@ class BookExpensesTest extends TestCase
             ->assertJsonPath('from', '2026-10-01')->assertJsonPath('summary.spent', 30510);
         $oct = $this->withHeaders($this->as(User::ROLE_ADMIN))->getJson('/api/v1/admin/book-expenses?from=2026-10-01&to=2026-10-31')->assertOk();
         $this->assertSame(5600, $oct->json('perBook.0.cost'));
-        $this->assertSame(['spent' => 25000, 'adsSpendDzd' => 0, 'totalSpent' => 25000, 'deliveredCopies' => 3, 'deliveredBooksRevenue' => 3000,
+        $this->assertSame(['spent' => 25000, 'deliveredCopies' => 3, 'deliveredBooksRevenue' => 3000,
             'cost' => 5600, 'costPerCopy' => 1867, 'profit' => -2600, 'stockValue' => 19400], $oct->json('summary'));
-        // Un taux existe, aucune dépense Meta en octobre : 0, pas null.
-        $this->assertSame(0, $oct->json('ads.spendDzd'));
+        // Aucune annonce payée en octobre.
+        $this->assertSame(['count' => 0, 'usd' => 0, 'amount' => 0], $oct->json('adCosts'));
         $this->assertCount(1, $oct->json('perBook'));
         // En octobre, le tirage global de novembre n'existe pas encore : seul le groupe de A.
         $this->assertCount(1, $oct->json('stock'));
@@ -245,7 +253,7 @@ class BookExpensesTest extends TestCase
         $this->order($b, ['call_status' => 'new'], '2026-11-14 12:00:00');
 
         $r = $this->withHeaders($this->as(User::ROLE_ADMIN))->getJson('/api/v1/admin/book-expenses?from=2026-11-05&to=2026-11-14')->assertOk()
-            ->assertJsonPath('ads.spendDzd', null)->assertJsonPath('ads.hasRate', false)
+            ->assertJsonPath('adCosts.amount', 0)
             ->assertJsonPath('summary.costPerCopy', null)->assertJsonPath('summary.cost', 900)->assertJsonPath('summary.spent', 1400)
             ->assertJsonPath('summary.profit', -900)->assertJsonPath('summary.stockValue', 500);
         // B a une commande, aucun exemplaire livré : ses ratios sont nuls, rien ne lui est imputé.
@@ -260,5 +268,30 @@ class BookExpensesTest extends TestCase
         $r = $this->withHeaders($this->as(User::ROLE_ADMIN))->getJson('/api/v1/admin/book-expenses?from=2026-11-05&to=2026-11-15')->assertOk();
         $this->assertTrue($r->json('perBook.0.missingCopyCost'));
         $this->assertSame([['category' => 'tools', 'basis' => 'shared', 'amount' => 900]], $r->json('perBook.0.lines'));
+    }
+
+    /** Depuis le 2026-12-08 (§6duodecies), la dépense LUE chez Meta n'est plus un coût : seuls les paiements saisis comptent. */
+    public function test_la_depense_meta_seule_n_est_plus_comptee(): void
+    {
+        $a = $this->book('a', 'Livre A');
+        $this->order($a, ['quantity' => 2, 'delivery_status' => 'delivered']);
+        MetaAdRate::create(['rate' => 250, 'effective_from' => '2026-11-01']);
+        $this->insight('2026-11-10', 10);
+
+        $url = '/api/v1/admin/book-expenses?from=2026-11-01&to=2026-11-15';
+        $this->withHeaders($this->as(User::ROLE_ADMIN))->getJson($url)->assertOk()
+            ->assertJsonPath('summary.cost', 0)->assertJsonPath('summary.profit', 2000)
+            ->assertJsonPath('adCosts', ['count' => 0, 'usd' => 0, 'amount' => 0])->assertJsonPath('perBook.0.lines', []);
+
+        // Un paiement saisi le 14 (50,5 $ à 245,5 دج = 12 397,75 → 12 398) : compté entier, au seul livre vendu.
+        $this->adCost('2026-11-14', 50.5, 245.5);
+        // Un paiement d'octobre : hors période.
+        $this->adCost('2026-10-30', 100, 240);
+        $this->withHeaders($this->as(User::ROLE_ADMIN))->getJson($url)->assertOk()
+            ->assertJsonPath('summary.cost', 12398)->assertJsonPath('summary.spent', 0)
+            ->assertJsonPath('adCosts', ['count' => 1, 'usd' => 50.5, 'amount' => 12398])
+            ->assertJsonPath('perBook.0.lines', [['category' => 'meta_ads', 'basis' => 'ads', 'amount' => 12398]]);
+        // `all` part du premier paiement d'annonces quand il est le plus ancien.
+        $this->withHeaders($this->as(User::ROLE_ADMIN))->getJson('/api/v1/admin/book-expenses?all=1')->assertOk()->assertJsonPath('from', '2026-10-30');
     }
 }

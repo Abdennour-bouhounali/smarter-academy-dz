@@ -4,6 +4,7 @@ namespace App\Domain\Books\Carrier;
 
 use App\Domain\Books\DeliveryFees;
 use App\Domain\Books\DeliveryPayment;
+use App\Domain\Push\AdminPush;
 use App\Models\BookOrder;
 use App\Models\BookOrderEvent;
 use App\Models\User;
@@ -277,6 +278,7 @@ class CarrierParcels
             return false;
         }
 
+        $wasReturned = $order->delivery_status === BookOrder::RETURNED;
         DB::transaction(function () use ($order, $situationId, $stateId, $situation, $state) {
             $this->event($order, 'carrier_status', CarrierStatus::label($order->carrier_situation, $order->carrier_state), CarrierStatus::label($situation, $state), null);
             $order->fill([
@@ -291,6 +293,11 @@ class CarrierParcels
             $order->save();
             DeliveryPayment::sync($order);
         });
+        // Le colis DEVIENT « Retour » chez le transporteur : notification (BOOKS_STORE.md §6quater, 2026-12-08) —
+        // directe dans le planificateur, après la réponse sous une requête (`soon`).
+        if (! $wasReturned && $order->delivery_status === BookOrder::RETURNED) {
+            AdminPush::soon('book_returned', $order->id);
+        }
 
         return true;
     }

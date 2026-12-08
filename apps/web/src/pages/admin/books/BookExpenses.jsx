@@ -1,6 +1,6 @@
 import { useCallback, useContext, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Info, Plus } from 'lucide-react';
+import { Info, Plus } from 'lucide-react';
 import { AuthContext } from '../../../context/AuthContext';
 import { AdminPage, Num, btnPrimary } from '../adminUi';
 import { ConfirmDialog } from '../../../components/admin/ui/Modal';
@@ -24,8 +24,9 @@ const signed = (n) => <span className={n < 0 ? 'text-rose-700' : n > 0 ? 'text-e
  * « المصاريف » (`/admin/livres/depenses`) : les dépenses du projet du livre — impression, emballage, design… —
  * saisies par l'administrateur ou le « مسؤول المبيعات », souvent DEBOUT À L'IMPRIMERIE : la page est pensée pour
  * un téléphone de 390 px d'abord (l'action « إضافة مصروف » aussi en barre fixe sous le pouce, la saisie dans une
- * feuille plein écran), puis élargie jusqu'au portable. Les chiffres (coût de chaque livre, stock, Meta lue
- * automatiquement) sont calculés par le serveur ; après chaque écriture la page relit tout.
+ * feuille plein écran), puis élargie jusqu'au portable. Les chiffres (coût de chaque livre, stock) sont calculés par
+ * le serveur ; après chaque écriture la page relit tout. Les annonces ont leur page (« تكاليف الإعلانات »,
+ * §6duodecies) : elles entrent dans le coût de chaque livre, et cette page n'en dit qu'UNE ligne, avec le lien.
  * L'administrateur choisit aussi le TYPE de vente compté (§6decies : « الكلّ · معًا · وحدي ») ; le gestionnaire ne
  * voit que « معًا » (le serveur l'impose), donc pas de choix pour lui.
  */
@@ -65,7 +66,7 @@ export default function AdminBookExpenses() {
   };
 
   const s = data?.summary;
-  const ads = data?.ads;
+  const adCosts = data?.adCosts;
   const books = data?.books ?? [];
   const people = data?.people ?? [];
   const addButton = (extra = '') => <button type="button" onClick={openAdd} className={`${btnPrimary} ${extra}`}><Plus size={16} />{E.add}</button>;
@@ -83,7 +84,7 @@ export default function AdminBookExpenses() {
 
         {data && (
           <div className={`space-y-6 md:space-y-8 ${loading ? 'opacity-60' : ''}`}>
-            {/* Ce que veulent dire les chiffres, en deux mots — et la dépense Meta à ne pas saisir. */}
+            {/* Ce que veulent dire les chiffres, en deux mots — et la ligne des annonces, saisies sur leur page. */}
             <div className="space-y-2">
               {data.scope === 'mine' && (
                 <p className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 font-inter text-sm text-blue-800">
@@ -91,10 +92,13 @@ export default function AdminBookExpenses() {
                   <span>{E.notes.mine}</span>
                 </p>
               )}
-              {ads?.configured && !ads.hasRate && (
-                <p className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 font-inter text-sm text-amber-800">
-                  <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-                  <span>{E.notes.noRate} <Link to="/admin/livres/publicites" className="font-semibold text-blue-700 underline">{E.notes.noRateLink}</Link></span>
+              {/* Sous « وحدي », aucune annonce n'est comptée (la note du dessus le dit) : pas de ligne. */}
+              {adCosts && data.scope !== 'mine' && (
+                <p className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 font-inter text-sm text-slate-700">
+                  {adCosts.amount > 0
+                    ? <>{E.adCosts.countedLead} <Num className="font-semibold text-slate-900">{formatDa(adCosts.amount)}</Num> {E.adCosts.countedTail}</>
+                    : E.adCosts.none}{' '}
+                  <Link to="/admin/livres/cout-publicites" className="font-semibold text-nav-accent underline">{E.adCosts.link}</Link>
                 </p>
               )}
               <FoldCard id="notes" title={E.notes.title}>
@@ -104,7 +108,6 @@ export default function AdminBookExpenses() {
                     <p>{E.notes.kinds}</p>
                     <p>{E.notes.shared}</p>
                     <p>{E.notes.direct}</p>
-                    <p className="font-semibold text-slate-700">{E.notes.ads}</p>
                   </div>
                 </div>
               </FoldCard>
@@ -113,11 +116,7 @@ export default function AdminBookExpenses() {
             <FoldCard id="kpi" title={E.kpi.title}>
             {/* Les quatre chiffres : 2 colonnes au téléphone, 4 au portable. */}
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Tile
-                name={E.kpi.spent}
-                value={money(s.totalSpent)}
-                hint={s.adsSpendDzd === null || s.adsSpendDzd === undefined ? null : E.kpi.spentHint(money(s.spent), money(s.adsSpendDzd))}
-              />
+              <Tile name={E.kpi.spent} value={money(s.spent)} hint={E.kpi.spentHint} />
               <Tile name={E.kpi.costPerCopy} value={money(s.costPerCopy)} hint={E.kpi.costPerCopyHint(s.deliveredCopies ?? 0)} />
               <Tile name={E.kpi.profit} value={signed(s.profit)} hint={E.kpi.profitHint} />
               <Tile name={E.kpi.stock} value={money(s.stockValue)} hint={E.kpi.stockHint} />

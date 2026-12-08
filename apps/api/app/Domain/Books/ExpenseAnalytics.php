@@ -2,13 +2,11 @@
 
 namespace App\Domain\Books;
 
-use App\Domain\Books\Ads\AdsAnalytics;
 use App\Models\Book;
+use App\Models\BookAdCost;
 use App\Models\BookDirectSale;
 use App\Models\BookExpense;
 use App\Models\BookOrder;
-use App\Models\MetaAdInsight;
-use App\Models\MetaAdState;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -34,17 +32,22 @@ use Illuminate\Support\Collection;
  *    une ligne par catégorie) ; global, partagé entre les livres au prorata de leurs exemplaires
  *    livrés (`shared`, une ligne par catégorie). Aucun exemplaire livré dans la période : les
  *    montants globaux ne vont à aucun livre (ils restent dans `summary.cost`).
- * 3. La dépense META de la période, en دج (chaque jour à SON taux, `AdsAnalytics::dzd`), est un
- *    montant global : ligne `ads`, catégorie `meta_ads`. Lue automatiquement, jamais une ligne de
- *    `book_expenses`. Aucun taux : `spendDzd` null, rien n'est imputé.
+ * 3. LE COÛT DES ANNONCES (depuis le 2026-12-08, §6duodecies) = Σ `amount` des `book_ad_costs` dont
+ *    `spent_on` est dans la période : les paiements saisis à la main (« تكاليف الإعلانات », dollars × prix
+ *    du dollar payé). Un montant GLOBAL compté en entier dans la période de son jour, comme un `lump` global :
+ *    ligne `ads`, catégorie `meta_ads` (clé gardée pour la page). Jamais une ligne de `book_expenses`. La
+ *    dépense LUE chez Meta (`meta_ad_insights`) n'entre plus dans aucun coût : elle reste l'analyse de
+ *    « الإعلانات ».
  * 4. Par livre : `cost` = Σ lignes ; `costPerCopy` = cost ÷ exemplaires livrés ; `marginPerCopy` =
  *    avgPrice − costPerCopy ; `profit` = valeur livrée − cost ; `missingCopyCost` = le livre a des
  *    exemplaires livrés mais aucun groupe `copy` ne s'applique à lui (l'impression n'a jamais été
  *    saisie). Figure tout livre qui a une commande dans la période ou une ligne.
  * 5. `summary` : `spent` = Σ des dépenses de la période (les achats à l'unité EN ENTIER : l'argent
- *    sorti) ; `totalSpent` = spent + Meta en دج ; `cost` = Σ des coûts unitaires imputés + tous les
- *    montants de la période + Meta (il compte aussi un montant global qu'aucun livre n'a reçu) ;
- *    `costPerCopy`, `profit` comme par livre ; `stockValue` = Σ max(0, restant) × prix moyen.
+ *    sorti ; SANS les annonces, qui ont leur page) ; `cost` = Σ des coûts unitaires imputés + tous les
+ *    montants de la période + les annonces (il compte aussi un montant global qu'aucun livre n'a reçu) ;
+ *    `costPerCopy`, `profit` comme par livre ; `stockValue` = Σ max(0, restant) × prix moyen. `adCosts`
+ *    dit combien d'annonces la période compte (`count`, `usd`, `amount`) — la page « المصاريف » n'en
+ *    montre que cette ligne.
  * 6. `stock` : une ligne par groupe, sur TOUTES les commandes passées jusqu'à la fin de `to`. `copy` :
  *    `used` = exemplaires livrés, `enRoute` = exemplaires des colis `shipped` / `in_transit` ;
  *    `parcel` : `used` = commandes dont le colis est parti, `enRoute` = 0. Le groupe d'un livre compte
@@ -58,7 +61,7 @@ use Illuminate\Support\Collection;
  *    `together` = commandes + ventes `shared` ; `mine` = ventes `personal` ; `all` = tout. Dans tout
  *    ce qui précède, « exemplaires livrés » se lit « exemplaires vendus du périmètre » et la valeur
  *    livrée comprend ces ventes (`deliveredCopies`, `deliveredBooksRevenue` gardent leur nom).
- *    Les colis, les montants et Meta ne servent QUE les ventes ensemble (owner : « when i sell alone i
+ *    Les colis, les montants et les annonces ne servent QUE les ventes ensemble (owner : « when i sell alone i
  *    use only my own capital ») : sous `mine` seul le stock par exemplaire est imputé ; un montant
  *    global se partage au prorata des exemplaires vendus ENSEMBLE.
  *    `$seesPersonal` = false (le gestionnaire) force `together` et retire les ventes `personal` de
@@ -86,13 +89,13 @@ class ExpenseAnalytics
 
     public const SIDE_SELLER = 'seller';
 
-    /** Le premier jour connu, pour `all` : première dépense, première commande, première dépense Meta. */
+    /** Le premier jour connu, pour `all` : première dépense, première commande, premier coût d'annonces saisi, première vente. */
     public static function first(bool $seesPersonal = true): ?CarbonImmutable
     {
         $firstSale = BookDirectSale::query()->when(! $seesPersonal, fn ($q) => $q->where('scope', BookDirectSale::SCOPE_SHARED))->min('sold_on');
         $firstExpense = BookExpense::query()->min('spent_on');
         $firstOrder = BookOrder::query()->where('kind', BookOrder::KIND_ORDER)->min('created_at');
-        $firstSpend = MetaAdInsight::query()->min('date');
+        $firstSpend = BookAdCost::query()->min('spent_on');
         $day = fn ($v) => CarbonImmutable::createFromFormat('Y-m-d', substr((string) $v, 0, 10), SalesAnalytics::TZ)->startOfDay();
 
         return collect([
@@ -108,7 +111,7 @@ class ExpenseAnalytics
      *
      * @return array{start: CarbonImmutable, end: CarbonImmutable, fromDay: string, toDay: string, scope: string, books: Collection,
      *     titles: Collection, expenses: Collection, units: Collection, groups: array, periodOrders: Collection, sales: Collection,
-     *     allOrders: Collection, stockSales: Collection, insights: Collection, rates: Collection, dzd: ?\Closure, together: bool}
+     *     allOrders: Collection, stockSales: Collection, adCosts: Collection, together: bool}
      */
     public static function gather(CarbonImmutable $from, CarbonImmutable $to, string $scope, bool $seesPersonal): array
     {
@@ -145,34 +148,34 @@ class ExpenseAnalytics
             ->when(! $seesPersonal, fn ($q) => $q->where('scope', BookDirectSale::SCOPE_SHARED))
             ->where('sold_on', '<=', $toDay)->get();
 
-        $rates = AdsAnalytics::rates();
-
         return [
             'start' => $start, 'end' => $end, 'fromDay' => $fromDay, 'toDay' => $toDay, 'scope' => $scope, 'together' => $together,
             'books' => $books, 'titles' => $books->pluck('title', 'id'), 'expenses' => $expenses, 'units' => $units,
             'groups' => self::groups($units), 'periodOrders' => $periodOrders, 'sales' => $sales, 'allOrders' => $allOrders,
-            'stockSales' => $stockSales, 'insights' => MetaAdInsight::query()->whereBetween('date', [$fromDay, $toDay])->get(),
-            'rates' => $rates, 'dzd' => AdsAnalytics::dzd($rates),
+            'stockSales' => $stockSales,
+            // Règle 3 : les paiements des annonces saisis à la main, chacun compté le jour où il a été payé.
+            'adCosts' => BookAdCost::query()->whereBetween('spent_on', [$fromDay, $toDay])->get(),
         ];
     }
 
-    public static function build(CarbonImmutable $from, CarbonImmutable $to, bool $configured, string $scope = self::SCOPE_ALL, bool $seesPersonal = true): array
+    public static function build(CarbonImmutable $from, CarbonImmutable $to, string $scope = self::SCOPE_ALL, bool $seesPersonal = true): array
     {
         $g = self::gather($from, $to, $scope, $seesPersonal);
         ['start' => $start, 'fromDay' => $fromDay, 'toDay' => $toDay, 'books' => $books, 'titles' => $titles, 'expenses' => $expenses,
-            'groups' => $groups, 'insights' => $insights, 'rates' => $rates, 'dzd' => $dzd, 'together' => $together] = $g;
+            'groups' => $groups, 'adCosts' => $adCosts, 'together' => $together] = $g;
 
-        // Meta : la dépense de la période, en دج jour par jour.
-        $adsDzd = $dzd === null ? null : (float) $insights->sum($dzd);
-        $adsByMonth = $dzd === null ? collect() : $insights->groupBy(fn (MetaAdInsight $i) => $i->date->format('Y-m'))
-            ->map(fn (Collection $rows) => (float) $rows->sum($dzd));
+        // Règle 3 : les annonces de la période, saisies à la main.
+        $adsDzd = (float) $adCosts->sum('amount');
 
         $stats = self::bookStats($g['periodOrders'], $g['sales']);
         $totalCopies = array_sum(array_column($stats, 'deliveredCopies'));
         $totalTogether = array_sum(array_column($stats, 'togetherCopies'));
         $totalRevenue = array_sum(array_column($stats, 'deliveredBooksRevenue'));
 
-        // Les montants et Meta ne servent que les ventes ensemble : sous `mine`, aucun n'est imputé.
+        // Les montants et les annonces ne servent que les ventes ensemble : sous `mine`, aucun n'est imputé.
+        // LE CHOIX (de Claude, 2026-12-08, à dire à l'owner) : le coût des annonces saisi sur « تكاليف الإعلانات » RESTE
+        // dans le coût de chaque livre, `summary.cost`, `costPerCopy` et `profit` (le coût d'un livre reste vrai) ; la page
+        // « المصاريف » ne le montre que sur une ligne. Pour l'en sortir, c'est ICI : `$chargedAds = null`.
         $lumps = $together ? $expenses->where('kind', BookExpense::KIND_LUMP) : collect();
         $chargedAds = $together ? $adsDzd : null;
         $directLumps = $lumps->whereNotNull('book_id')->groupBy('book_id');
@@ -239,9 +242,6 @@ class ExpenseAnalytics
         $stock = self::stock($groups, $g['allOrders'], $g['stockSales'], $titles);
         $cost = $chargedUnits + (float) $lumps->sum('amount') + ($chargedAds ?? 0);
         $spent = (int) $expenses->sum('amount');
-        $adsSpendDzd = $adsDzd === null ? null : (int) round($adsDzd);
-
-        $state = MetaAdState::current();
 
         return [
             'from' => $fromDay,
@@ -252,17 +252,14 @@ class ExpenseAnalytics
             'categories' => self::categories(),
             'people' => self::people(),
             'expenses' => $expenses->map(fn (BookExpense $e) => self::expense($e))->all(),
-            'ads' => [
-                'configured' => $configured,
-                'hasRate' => $rates->isNotEmpty(),
-                'spend' => round($insights->sum('spend'), 2),
-                'currency' => $state->currency ?? $insights->first()?->currency,
-                'spendDzd' => $adsSpendDzd,
+            // Les annonces de la période (« تكاليف الإعلانات ») : la page n'en dit qu'une ligne, avec le lien.
+            'adCosts' => [
+                'count' => $adCosts->count(),
+                'usd' => round((float) $adCosts->sum('usd'), 2),
+                'amount' => (int) $adCosts->sum('amount'),
             ],
             'summary' => [
                 'spent' => $spent,
-                'adsSpendDzd' => $adsSpendDzd,
-                'totalSpent' => $spent + ($adsSpendDzd ?? 0),
                 'deliveredCopies' => $totalCopies,
                 'deliveredBooksRevenue' => $totalRevenue,
                 'cost' => (int) round($cost),
@@ -270,8 +267,8 @@ class ExpenseAnalytics
                 'profit' => (int) round($totalRevenue - $cost),
                 'stockValue' => (int) round(array_sum(array_column($stock, 'rawValue'))),
             ],
-            'byCategory' => self::byCategory($expenses, $adsSpendDzd),
-            'byMonth' => self::byMonth($expenses, $adsByMonth, $start, $to->startOfDay()),
+            'byCategory' => self::byCategory($expenses),
+            'byMonth' => self::byMonth($expenses, $start, $to->startOfDay()),
             'byPayer' => self::byPayer($expenses),
             'byType' => SaleTypes::build($from, $to, null, $seesPersonal),
             'perBook' => $perBook,
@@ -492,33 +489,28 @@ class ExpenseAnalytics
         return $rows;
     }
 
-    private static function byCategory(Collection $expenses, ?int $adsSpendDzd): array
+    private static function byCategory(Collection $expenses): array
     {
         $rows = $expenses->groupBy('category')->map(fn (Collection $rows, $category) => [
             'category' => (string) $category,
             'amount' => (int) $rows->sum('amount'),
             'count' => $rows->count(),
-            'auto' => false,
         ])->values()->all();
-        if ($adsSpendDzd !== null && $adsSpendDzd > 0) {
-            $rows[] = ['category' => BookExpense::META_ADS, 'amount' => $adsSpendDzd, 'count' => 0, 'auto' => true];
-        }
         usort($rows, fn ($a, $b) => $b['amount'] <=> $a['amount']);
 
         return $rows;
     }
 
-    /** Chaque mois de la période qui a une dépense saisie ou une dépense Meta (en دج), du plus ancien au plus récent. */
-    private static function byMonth(Collection $expenses, Collection $adsByMonth, CarbonImmutable $from, CarbonImmutable $to): array
+    /** Chaque mois de la période qui a une dépense saisie, du plus ancien au plus récent (les annonces ont leur page). */
+    private static function byMonth(Collection $expenses, CarbonImmutable $from, CarbonImmutable $to): array
     {
         $amounts = $expenses->groupBy(fn (BookExpense $e) => $e->spent_on->format('Y-m'))->map(fn (Collection $rows) => (int) $rows->sum('amount'));
         $out = [];
         for ($m = $from->startOfMonth(); $m->lessThanOrEqualTo($to); $m = $m->addMonthNoOverflow()) {
             $key = $m->format('Y-m');
             $amount = $amounts->get($key, 0);
-            $ads = (int) round($adsByMonth->get($key, 0));
-            if ($amount > 0 || $ads > 0) {
-                $out[] = ['month' => $key, 'amount' => $amount, 'ads' => $ads];
+            if ($amount > 0) {
+                $out[] = ['month' => $key, 'amount' => $amount];
             }
         }
 

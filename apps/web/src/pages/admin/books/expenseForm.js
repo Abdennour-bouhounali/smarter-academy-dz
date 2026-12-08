@@ -12,8 +12,8 @@ import { S } from '../../../features/books/strings';
 
 const E = S.admin.expenses;
 
-/** Le prix unitaire : jusqu'à deux décimales ; une quantité et un montant : des entiers. */
-const DECIMAL = /^\d+(\.\d{1,2})?$/;
+/** Le prix unitaire : jusqu'à deux décimales ; une quantité et un montant : des entiers. `DECIMAL` sert aussi « تكاليف الإعلانات ». */
+export const DECIMAL = /^\d+(\.\d{1,2})?$/;
 const INTEGER = /^\d+$/;
 const ARABIC_DIGITS = /[٠-٩]/g;
 
@@ -21,9 +21,10 @@ const ARABIC_DIGITS = /[٠-٩]/g;
 export const todayIso = (now = new Date()) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
 /**
- * Ce que l'on tape au téléphone : chiffres arabes (٣٥٠), virgule décimale (350,5), espaces → « 350.5 ».
+ * Ce que l'on tape au téléphone : chiffres arabes (٣٥٠), virgule décimale (350,5), espaces → « 350.5 ». Partagé avec
+ * `adCostForm.js` (dollars et prix du dollar).
  */
-const clean = (text) => String(text ?? '')
+export const cleanNumber = (text) => String(text ?? '')
   .replace(ARABIC_DIGITS, (d) => String(d.charCodeAt(0) - 0x0660))
   .replace(/[,٫]/g, '.')
   .replace(/\s/g, '');
@@ -106,12 +107,12 @@ export const chooseBook = (form, bookId) => ({ ...form, bookId, bookChosen: true
 /** Le montant en direct : prix × quantité arrondi au dinar (unité), ou le montant (global) ; null si incomplet. */
 export function liveTotal(form) {
   if (form.kind === 'unit') {
-    const price = clean(form.unitPrice);
-    const quantity = clean(form.quantity);
+    const price = cleanNumber(form.unitPrice);
+    const quantity = cleanNumber(form.quantity);
     if (!DECIMAL.test(price) || !INTEGER.test(quantity)) return null;
     return Math.round(Number(price) * Number(quantity));
   }
-  const amount = clean(form.amount);
+  const amount = cleanNumber(form.amount);
   return INTEGER.test(amount) ? Number(amount) : null;
 }
 
@@ -123,13 +124,13 @@ export function expenseErrors(form, today = todayIso()) {
   const errors = {};
   if (!form.category.trim()) errors.category = true;
   if (form.kind === 'unit') {
-    const price = clean(form.unitPrice);
-    const quantity = clean(form.quantity);
+    const price = cleanNumber(form.unitPrice);
+    const quantity = cleanNumber(form.quantity);
     if (!DECIMAL.test(price) || Number(price) <= 0) errors.unitPrice = true;
     if (!INTEGER.test(quantity) || Number(quantity) <= 0) errors.quantity = true;
     if (!['copy', 'parcel'].includes(form.unitOf)) errors.unitOf = true;
   } else {
-    const amount = clean(form.amount);
+    const amount = cleanNumber(form.amount);
     if (!INTEGER.test(amount) || Number(amount) <= 0) errors.amount = true;
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date) || form.date > today) errors.date = true;
@@ -147,9 +148,9 @@ export function expenseBody(form) {
     ...(form.paidBy ? { paidBy: form.paidBy } : {}),
   };
   if (form.kind === 'unit') {
-    return { ...common, kind: 'unit', unitPrice: Number(clean(form.unitPrice)), quantity: Number(clean(form.quantity)), unitOf: form.unitOf };
+    return { ...common, kind: 'unit', unitPrice: Number(cleanNumber(form.unitPrice)), quantity: Number(cleanNumber(form.quantity)), unitOf: form.unitOf };
   }
-  return { ...common, kind: 'lump', amount: Number(clean(form.amount)) };
+  return { ...common, kind: 'lump', amount: Number(cleanNumber(form.amount)) };
 }
 
 /**
@@ -169,9 +170,16 @@ export const peopleMeFirst = (people = [], userId = null) => [
   ...people.filter((p) => String(p.id) !== String(userId)),
 ];
 
+/**
+ * La catégorie « الإعلانات » n'est plus proposée (2026-12-08) : le coût des annonces a sa page, « تكاليف الإعلانات ».
+ * Une ancienne dépense de cette catégorie garde sa puce quand on la modifie.
+ */
+const RETIRED = ['ads'];
+
 /** Les catégories proposées : celles de l'API (défauts puis libres déjà utilisées), plus celle de la dépense modifiée. */
 export function categoryChoices(categories = [], current = '') {
-  return current && !categories.includes(current) ? [...categories, current] : categories;
+  const offered = categories.filter((c) => !RETIRED.includes(c) || c === current);
+  return current && !offered.includes(current) ? [...offered, current] : offered;
 }
 
 /** Les parties repliées de la page (`FoldCard`) : `id` entre dans la liste, ou en sort. */

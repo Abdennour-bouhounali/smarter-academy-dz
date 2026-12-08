@@ -121,7 +121,6 @@ export default function ExpenseSheet({ expense, books, categories, people = [], 
               />
             </div>
           )}
-          {!form.customCategory && form.category === 'ads' && <p className="mt-2 font-inter text-xs font-semibold text-amber-700">{F.adsHint}</p>}
         </Group>
 
         {/* 3. Le livre, ou « كل الكتب ». */}

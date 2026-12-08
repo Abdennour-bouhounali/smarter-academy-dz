@@ -1,4 +1,5 @@
 import { useCallback, useContext, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Check, Copy, RefreshCw, Save } from 'lucide-react';
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { AuthContext } from '../../../context/AuthContext';
@@ -117,6 +118,10 @@ function RateBox({ data, onSaved }) {
           : <span className="font-semibold text-amber-700">{R.none}</span>}
       </p>
       <p className="mt-1 font-inter text-xs text-slate-500">{R.hint}</p>
+      {/* §6duodecies : ce taux ne sert qu'à lire cette page ; le coût compté dans les comptes est saisi ailleurs. */}
+      <p className="mt-1 font-inter text-xs text-slate-500">
+        {R.accounts} <Link to="/admin/livres/cout-publicites" className="font-semibold text-nav-accent underline">{R.accountsLink}</Link>
+      </p>
       <div className="mt-3 grid gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-[10rem_10rem_auto] sm:items-end">
         <div>
           <label className={label} htmlFor="ads-rate">{R.value(currency)}</label>

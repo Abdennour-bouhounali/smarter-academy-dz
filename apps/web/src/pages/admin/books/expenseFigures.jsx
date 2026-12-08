@@ -3,7 +3,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { Num } from '../adminUi';
 import FoldCard from './FoldCard';
 import { S, formatDa } from '../../../features/books/strings';
-import { AXIS, BLUE, BarRow, LIGHT_BLUE, TOOLTIP, td, th } from './analysisUi';
+import { AXIS, BLUE, BarRow, TOOLTIP, td, th } from './analysisUi';
 import { categoryLabel } from './expenseForm';
 
 /**
@@ -73,7 +73,7 @@ export function BookCosts({ books }) {
   );
 }
 
-/** « حسب الفئة » : une barre par catégorie (Meta comprise quand elle est lue). */
+/** « حسب الفئة » : une barre par catégorie de dépense saisie (les annonces ont leur page). */
 export function ByCategory({ rows }) {
   const max = Math.max(0, ...rows.map((r) => r.amount ?? 0));
   return (
@@ -110,12 +110,13 @@ export function ByPayer({ rows }) {
   );
 }
 
-/** « حسب الشهر » : les dépenses saisies et, empilée dessus, la dépense Meta. Rien sous deux mois. */
-export function ByMonth({ rows }) {
-  const M = E.byMonth;
-  const withAds = rows.some((r) => (r.ads ?? 0) > 0);
+/**
+ * « حسب الشهر » : une barre par mois, le montant en دج (`amount`). Rien sous deux mois (la page décide). Repris par
+ * « تكاليف الإعلانات » avec son `id` de repli, son titre et le nom de sa barre.
+ */
+export function ByMonth({ rows, id = 'byMonth', title = E.byMonth.title, name = E.byMonth.entered }) {
   return (
-    <FoldCard id="byMonth" title={M.title}>
+    <FoldCard id={id} title={title}>
       {/* Un axe du temps se lit du passé vers le futur : le graphique reste LTR (comme les autres pages). */}
       <div dir="ltr" className="h-56">
         <ResponsiveContainer width="100%" height="100%">
@@ -124,17 +125,10 @@ export function ByMonth({ rows }) {
             <XAxis dataKey="month" tick={AXIS} tickLine={false} axisLine={false} />
             <YAxis tick={AXIS} tickLine={false} axisLine={false} width={56} />
             <Tooltip cursor={{ fill: '#F1F5F9' }} contentStyle={TOOLTIP} itemStyle={{ color: '#334155' }} formatter={(value, name) => [money(value), name]} />
-            <Bar dataKey="amount" stackId="m" name={M.entered} fill={BLUE} maxBarSize={36} isAnimationActive={false} />
-            {withAds && <Bar dataKey="ads" stackId="m" name={M.ads} fill={LIGHT_BLUE} radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />}
+            <Bar dataKey="amount" name={name} fill={BLUE} radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
       </div>
-      {withAds && (
-        <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-inter text-xs text-slate-500">
-          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-sm" style={{ background: BLUE }} />{M.entered}</span>
-          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-sm" style={{ background: LIGHT_BLUE }} />{M.ads}</span>
-        </p>
-      )}
     </FoldCard>
   );
 }

@@ -104,6 +104,25 @@ describe('le garde-fou du prix', () => {
   });
 });
 
+describe('« تكاليف الإعلانات » : le coût des annonces saisi à la main', () => {
+  it('lit la période, ajoute (POST), corrige (PUT), supprime (DELETE)', async () => {
+    answer({
+      '/admin/book-ad-costs?all=1': ok({ costs: [] }),
+      '/admin/book-ad-costs': { ok: true, status: 201, data: { cost: { id: 3 } } },
+      '/admin/book-ad-costs/3': { ok: true, status: 204, data: null },
+    });
+    expect(await service.fetchBookAdCosts('tok', { all: 1 })).toEqual({ costs: [] });
+    const body = { date: '2026-12-08', usd: 50, rate: 245, note: null };
+    expect(await service.saveBookAdCost('tok', body)).toEqual({ cost: { id: 3 } });
+    await service.saveBookAdCost('tok', body, 3);
+    await service.deleteBookAdCost('tok', 3);
+    const [, post, put, del] = apiRequest.mock.calls;
+    expect([post[0], post[1].method, JSON.parse(post[1].body)]).toEqual(['/admin/book-ad-costs', 'POST', body]);
+    expect([put[0], put[1].method]).toEqual(['/admin/book-ad-costs/3', 'PUT']);
+    expect([del[0], del[1].method]).toEqual(['/admin/book-ad-costs/3', 'DELETE']);
+  });
+});
+
 describe('« المصاريف » : les dépenses du projet', () => {
   const auth = { Authorization: 'Bearer tok' };
 

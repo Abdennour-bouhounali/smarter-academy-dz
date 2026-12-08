@@ -11,10 +11,10 @@ import { field, fieldLabel } from './ExpenseSheet';
 const E = S.admin.expenses;
 const L = E.list;
 const CHIP = 'border-violet-200 bg-violet-50 text-violet-700';
-/** Les boutons d'une ligne : 44 px au moins, pour le pouce. */
+/** Les boutons d'une ligne : 44 px au moins, pour le pouce. Repris par la liste de « تكاليف الإعلانات ». */
 const rowButton = 'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 font-inter text-sm font-semibold';
-const editButton = `${rowButton} border-slate-300 bg-white text-slate-700 hover:bg-slate-50`;
-const removeButton = `${rowButton} border-rose-200 bg-white text-rose-700 hover:bg-rose-50`;
+export const editButton = `${rowButton} border-slate-300 bg-white text-slate-700 hover:bg-slate-50`;
+export const removeButton = `${rowButton} border-rose-200 bg-white text-rose-700 hover:bg-rose-50`;
 
 /** « 500 × 350 دج » d'une dépense à l'unité, sinon rien. */
 const unitLine = (e) => (e.kind === 'unit' && e.quantity !== null && e.quantity !== undefined

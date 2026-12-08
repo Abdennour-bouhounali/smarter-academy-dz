@@ -9,7 +9,10 @@ use App\Domain\Books\Carrier\CarrierPlaces;
 use App\Domain\Books\Carrier\CarrierSync;
 use App\Domain\Books\DeliveryFees;
 use App\Domain\Books\DeliveryPayment;
+use App\Domain\Books\OrderExport;
 use App\Domain\Books\OrderNumber;
+use App\Domain\Books\SalesAnalytics;
+use App\Domain\Push\AdminPush;
 use App\Http\Controllers\BookStoreController;
 use App\Http\Controllers\Controller;
 use App\Models\Book;
@@ -77,6 +80,12 @@ class AdminBookOrderController extends Controller
         if ($delivery = $request->query('deliveryStatus')) {
             $delivery === 'none' ? $query->whereNull('delivery_status') : $query->where('delivery_status', $delivery);
         }
+        // La page « المرتجعة » : quand chaque colis est devenu « Retour » (sa marque « جديد », BOOKS_STORE.md §6quater).
+        if ($delivery === BookOrder::RETURNED) {
+            $query->addSelect(['returned_at' => BookOrderEvent::select('created_at')
+                ->whereColumn('book_order_id', 'book_orders.id')->where('type', 'delivery_status')
+                ->where('to_value', BookOrder::RETURNED)->latest('id')->limit(1)]);
+        }
         if ($bookId = $request->query('bookId')) {
             $query->where('book_id', (int) $bookId);
         }
@@ -110,6 +119,29 @@ class AdminBookOrderController extends Controller
             'page' => $page->currentPage(),
             'lastPage' => $page->lastPage(),
         ]);
+    }
+
+    /**
+     * « تنزيل CSV » (BOOKS_STORE.md §2undecies) : toutes les lignes, commandes et incomplètes, de la plus ancienne à
+     * la plus récente — `from` / `to` (jours algériens) facultatifs. En FLUX ; les règles du fichier sont dans
+     * `OrderExport`. Journalisé : le fichier porte les noms et les téléphones des clients.
+     */
+    public function export(Request $request)
+    {
+        $data = $request->validate([
+            'from' => 'nullable|date_format:Y-m-d',
+            'to' => 'nullable|date_format:Y-m-d|after_or_equal:from',
+        ]);
+        $from = $data['from'] ?? null;
+        $to = $data['to'] ?? null;
+        $this->logger->log($request->user(), ActivityLogger::BOOK_ORDERS_EXPORTED, 'book_order', null, null,
+            ['from' => $from, 'to' => $to, 'rows' => OrderExport::query($from, $to)->count()]);
+
+        return response()->streamDownload(function () use ($from, $to) {
+            $out = fopen('php://output', 'w');
+            OrderExport::write($out, $from, $to);
+            fclose($out);
+        }, 'commandes-livres-'.now(SalesAnalytics::TZ)->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function stats(Request $request)
@@ -229,6 +261,10 @@ class AdminBookOrderController extends Controller
             DeliveryPayment::sync($order, $request->user());
         });
         $this->logger->log($request->user(), ActivityLogger::BOOK_ORDER_STATUS, 'book_order', $order->id, $before, ['callStatus' => $order->call_status, 'callAttempts' => $order->call_attempts, 'deliveryStatus' => $order->delivery_status]);
+        // Un colis qui DEVIENT « Retour » : notification après la réponse (BOOKS_STORE.md §6quater, 2026-12-08).
+        if ($before['deliveryStatus'] !== BookOrder::RETURNED && $order->delivery_status === BookOrder::RETURNED) {
+            AdminPush::later('book_returned', $order->id);
+        }
 
         return response()->json(['order' => $this->present($order)]);
     }

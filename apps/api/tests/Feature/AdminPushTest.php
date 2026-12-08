@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Books\Carrier\CarrierParcels;
 use App\Domain\Books\Carrier\CarrierPlaces;
+use App\Domain\Books\IncompleteNotifier;
 use App\Domain\Push\AdminPush;
 use App\Domain\Push\PushSender;
 use App\Models\Book;
@@ -11,6 +13,7 @@ use App\Models\PushSubscription;
 use App\Models\StudentReport;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\CarrierPlacesFixtures;
 use Tests\TestCase;
@@ -73,7 +76,7 @@ class AdminPushTest extends TestCase
     {
         [, $token] = $this->token(User::ROLE_BOOK_MANAGER);
         $this->as($token)->getJson('/api/v1/admin/push')
-            ->assertOk()->assertJson(['enabled' => true, 'publicKey' => 'PUBLIC', 'devices' => 0, 'topics' => ['book_order', 'book_message', 'book_delivery_fee'], 'device' => null]);
+            ->assertOk()->assertJson(['enabled' => true, 'publicKey' => 'PUBLIC', 'devices' => 0, 'topics' => ['book_order', 'book_message', 'book_delivery_fee', 'book_incomplete', 'book_returned'], 'device' => null]);
 
         $this->subscribe($token, 'https://fcm.googleapis.com/fcm/send/device-1');
         $this->subscribe($token, 'https://fcm.googleapis.com/fcm/send/device-1'); // même appareil : pas de doublon
@@ -147,6 +150,144 @@ class AdminPushTest extends TestCase
         $places->syncWilayas();
         $this->assertCount(2, $this->sender->sent);
         $this->assertSame('تغيّرت 3 أسعار عند شركة التوصيل.', $this->last()[1]['body']);
+    }
+
+    /** Une ligne de `book_orders` (Alger, 1 × 1400) : incomplète par défaut, sans numéro. */
+    private function line(array $over = []): BookOrder
+    {
+        $book = Book::firstOrCreate(['slug' => 'smart-protocol'], ['title' => 'SMART', 'price' => 1400, 'status' => 'published', 'content' => [], 'gallery' => []]);
+
+        return BookOrder::create($over + [
+            'reference' => 'DRAFT-'.uniqid(), 'kind' => BookOrder::KIND_INCOMPLETE, 'book_id' => $book->id,
+            'customer_name' => 'Samir Benali', 'phone' => '0555123456', 'wilaya' => 'Alger', 'quantity' => 1,
+            'unit_price' => 1400, 'call_status' => BookOrder::CALL_NEW,
+        ]);
+    }
+
+    public function test_une_ligne_encore_incomplete_apres_10_minutes_sonne_une_fois_sans_donnee_personnelle(): void
+    {
+        [, $token] = $this->token(User::ROLE_BOOK_MANAGER);
+        $this->subscribe($token, 'https://push.example/manager');
+        $notifier = app(IncompleteNotifier::class);
+
+        $stays = $this->line();
+        $converted = $this->line(['customer_name' => null, 'wilaya' => null, 'quantity' => 2]);
+        $cancelled = $this->line(['call_status' => BookOrder::CALL_CANCELLED]);
+        $this->travel(9)->minutes();
+        $this->assertSame(0, $notifier->run(), 'avant 10 minutes : le visiteur envoie peut-être le formulaire');
+        $this->assertSame([], $this->sender->sent);
+
+        // Entre-temps une ligne devient une commande (le visiteur a envoyé) : elle ne sonnera jamais.
+        $converted->update(['kind' => BookOrder::KIND_ORDER, 'reference' => 'A-001']);
+        $this->travel(2)->minutes();
+        $this->assertSame(1, $notifier->run());
+        [$endpoints, $payload] = $this->last();
+        $this->assertSame(['https://push.example/manager'], $endpoints);
+        $this->assertSame('book_incomplete', $payload['topic']);
+        $this->assertSame(259200, $payload['ttl']);
+        $this->assertSame('طلب غير مكتمل', $payload['title']);
+        $this->assertSame('Alger · نسخة واحدة · لم يُرسل الزبون النموذج', $payload['body']);
+        $this->assertSame('/admin/livres/commandes/'.$stays->id, $payload['url']);
+        $this->assertSame('book-incomplete-'.$stays->id, $payload['tag']);
+        $json = json_encode($payload, JSON_UNESCAPED_UNICODE);
+        foreach (['Samir', '0555', 'DRAFT'] as $private) {
+            $this->assertStringNotContainsString($private, $json);
+        }
+        // L'annulée est marquée sans sonner ; la commande n'est pas touchée.
+        $this->assertNotNull($cancelled->fresh()->incomplete_notified_at);
+        $this->assertNull($converted->fresh()->incomplete_notified_at);
+
+        // Une seule fois.
+        $this->travel(10)->minutes();
+        $this->assertSame(0, $notifier->run());
+        $this->assertCount(1, $this->sender->sent);
+
+        // Sans wilaya : la ligne commence par les exemplaires.
+        $this->line(['wilaya' => null, 'quantity' => 3]);
+        $this->travel(11)->minutes();
+        $this->artisan('books:incomplete-notify')->assertSuccessful()->run();
+        $this->assertSame('3 نسخ · لم يُرسل الزبون النموذج', $this->last()[1]['body']);
+    }
+
+    public function test_une_ligne_incomplete_de_plus_de_24_heures_est_marquee_sans_sonner(): void
+    {
+        [, $token] = $this->token(User::ROLE_ADMIN);
+        $this->subscribe($token, 'https://push.example/admin');
+        $old = $this->line();
+        $this->travel(25)->hours();
+
+        $this->assertSame(0, app(IncompleteNotifier::class)->run());
+        $this->assertSame([], $this->sender->sent);
+        $this->assertNotNull($old->fresh()->incomplete_notified_at);
+    }
+
+    public function test_un_retour_change_a_la_main_sonne_au_passage_seulement(): void
+    {
+        [, $managerToken] = $this->token(User::ROLE_BOOK_MANAGER);
+        $this->subscribe($managerToken, 'https://push.example/manager');
+        [, $adminToken] = $this->token(User::ROLE_ADMIN);
+        $order = $this->line(['kind' => BookOrder::KIND_ORDER, 'reference' => 'A-007', 'commune' => 'Bab Azzouar', 'quantity' => 2, 'delivery_status' => BookOrder::IN_TRANSIT]);
+
+        $this->as($adminToken)->patchJson("/api/v1/admin/book-orders/{$order->id}/status", ['deliveryStatus' => 'returned'])->assertOk();
+        [$endpoints, $payload] = $this->last();
+        $this->assertSame(['https://push.example/manager'], $endpoints);
+        $this->assertSame('book_returned', $payload['topic']);
+        $this->assertSame(259200, $payload['ttl']);
+        $this->assertSame('طلب مرتجع · A-007', $payload['title']);
+        $this->assertSame('Alger · 2 نسخ · 2800دج', $payload['body']);
+        $this->assertSame('/admin/livres/commandes/'.$order->id, $payload['url']);
+        $this->assertSame('book-returned-'.$order->id, $payload['tag']);
+        $this->assertStringNotContainsString('Samir', json_encode($payload, JSON_UNESCAPED_UNICODE));
+        $this->assertStringNotContainsString('0555', json_encode($payload));
+
+        // Déjà « Retour » : rien de plus ; un autre changement non plus. (Dans un test, l'application garde ses
+        // rappels « après la réponse » d'une requête à l'autre — en production un processus sert UNE requête : on les vide.)
+        (fn () => $this->terminatingCallbacks = [])->call($this->app);
+        $this->as($adminToken)->patchJson("/api/v1/admin/book-orders/{$order->id}/status", ['deliveryStatus' => 'returned'])->assertOk();
+        $this->as($adminToken)->patchJson("/api/v1/admin/book-orders/{$order->id}/status", ['callStatus' => 'confirmed'])->assertOk();
+        $this->assertCount(1, $this->sender->sent);
+    }
+
+    public function test_un_retour_lu_chez_le_transporteur_sonne_et_se_voit_depuis_la_derniere_visite(): void
+    {
+        config(['services.ecom_delivery.key' => 'KEY', 'services.ecom_delivery.token' => 'TOKEN', 'services.ecom_delivery.base_url' => 'https://ecom-dz.com/api_v2']);
+        Cache::flush();
+        $status = fn (int $id, string $label) => ['trackings' => [['tracking' => 'EC1', 'trouve' => true, 'id_situation' => $id, 'situation' => $label, 'id_etat_logistique' => 3, 'etat_logistique' => 'Au Bureau']], 'id_externes' => []];
+        Http::fake(['*/colis/statuts' => Http::sequence()->push($status(23, 'Retour de Dispatche'))->push($status(24, 'Retour Navette'))]);
+        [, $managerToken] = $this->token(User::ROLE_BOOK_MANAGER);
+        [, $adminToken] = $this->token(User::ROLE_ADMIN);
+        $this->subscribe($managerToken, 'https://push.example/manager');
+        // Chaque compte a regardé « المرتجعة » avant le retour.
+        $this->as($managerToken)->postJson('/api/v1/admin/book-alerts/seen', ['topic' => 'returned'])->assertOk();
+        $this->as($adminToken)->postJson('/api/v1/admin/book-alerts/seen', ['topic' => 'returned'])->assertOk();
+        $order = $this->line(['kind' => BookOrder::KIND_ORDER, 'reference' => 'A-002', 'commune' => 'Bab Azzouar', 'carrier_tracking' => 'EC1', 'carrier_sent_at' => now(), 'delivery_status' => BookOrder::SHIPPED]);
+        $this->travel(1)->minutes();
+
+        // La relecture (comme la commande planifiée) : envoi direct, l'événement sans auteur.
+        $this->assertTrue(app(CarrierParcels::class)->refresh($order));
+        $this->assertSame('returned', $order->fresh()->delivery_status);
+        $this->assertCount(1, $this->sender->sent);
+        $this->assertSame('طلب مرتجع · A-002', $this->last()[1]['title']);
+        // Encore un état de retour chez le transporteur : la commande l'était déjà, rien ne sonne.
+        $this->assertTrue(app(CarrierParcels::class)->refresh($order->fresh()));
+        $this->assertCount(1, $this->sender->sent);
+
+        $this->as($managerToken)->getJson('/api/v1/admin/book-alerts')->assertOk()->assertJsonPath('counts.returned', 1);
+        $this->as($adminToken)->getJson('/api/v1/admin/book-alerts')->assertOk()->assertJsonPath('counts.returned', 1);
+
+        // Un retour posé à la main par l'administrateur : compté pour le gestionnaire, pas pour lui.
+        $other = $this->line(['kind' => BookOrder::KIND_ORDER, 'reference' => 'A-003', 'commune' => 'Bab Azzouar', 'delivery_status' => BookOrder::IN_TRANSIT]);
+        $this->as($adminToken)->patchJson("/api/v1/admin/book-orders/{$other->id}/status", ['deliveryStatus' => 'returned'])->assertOk();
+        $this->as($managerToken)->getJson('/api/v1/admin/book-alerts')->assertOk()->assertJsonPath('counts.returned', 2);
+        $this->as($adminToken)->getJson('/api/v1/admin/book-alerts')->assertOk()->assertJsonPath('counts.returned', 1);
+
+        // La page ouverte : vu.
+        $this->travel(1)->minutes();
+        $this->as($managerToken)->postJson('/api/v1/admin/book-alerts/seen', ['topic' => 'returned'])->assertOk();
+        $this->as($managerToken)->getJson('/api/v1/admin/book-alerts')->assertOk()->assertJsonPath('counts.returned', 0);
+        // La page « المرتجعة » dit quand chaque colis est revenu (sa marque « جديد »).
+        $this->as($managerToken)->getJson('/api/v1/admin/book-orders?scope=ended&deliveryStatus=returned')->assertOk()
+            ->assertJsonCount(2, 'orders')->assertJsonPath('orders.0.returnedAt', fn ($at) => $at !== null);
     }
 
     public function test_un_message_de_contact_notifie_l_admin_sans_son_contenu(): void

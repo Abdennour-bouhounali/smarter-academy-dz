@@ -1,4 +1,4 @@
-import { apiRequest, ApiError, classifyStatus } from '../../services/apiClient';
+import { apiBlob, apiRequest, ApiError, classifyStatus } from '../../services/apiClient';
 import { call, get, send, query } from '../../services/admin/adminClient';
 
 const json = { 'Content-Type': 'application/json' };
@@ -150,6 +150,9 @@ export const changeAdminBookPrice = (token, id, body) => call(`/admin/books/${id
 export const fetchAdminBookPrices = (token, id) => call(`/admin/books/${id}/prices`, get(token), 'Impossible de charger l’historique du prix.');
 // `filters.scope` : `active` (défaut) | `ended` | `all` ; `filters.kind` : `order` | `incomplete` (dans la portée).
 export const fetchBookOrders = (token, filters) => call(`/admin/book-orders${query(filters)}`, get(token), 'Impossible de charger les commandes.');
+// « تنزيل CSV » : toutes les lignes (commandes et incomplètes) en un fichier ; `filters` : { from?, to? } (jours
+// algériens) — BOOKS_STORE.md §2undecies. Rend un Blob ; lève une ApiError si le serveur refuse.
+export const downloadBookOrders = (token, filters) => apiBlob(`/admin/book-orders/export${query(filters)}`, get(token));
 export const fetchBookOrderStats = (token, filters) => call(`/admin/book-orders/stats${query(filters)}`, get(token), 'Impossible de charger les statistiques.');
 // « تحليل المبيعات » : { bookId?, from?, to?, all? } — BOOKS_STORE.md §6quinquies.
 export const fetchBookAnalytics = (token, filters) => call(`/admin/book-analytics${query(filters)}`, get(token), 'Impossible de charger l’analyse.');
@@ -166,6 +169,10 @@ export const saveBookAdsRate = (token, body) => call('/admin/book-ads/rate', sen
 export const fetchBookExpenses = (token, filters) => call(`/admin/book-expenses${query(filters)}`, get(token), 'Impossible de charger les dépenses.');
 export const saveBookExpense = (token, body, id) => call(id ? `/admin/book-expenses/${id}` : '/admin/book-expenses', send(id ? 'PUT' : 'POST', token, body), 'Enregistrement impossible.');
 export const deleteBookExpense = (token, id) => call(`/admin/book-expenses/${id}`, send('DELETE', token), 'Suppression impossible.');
+// « تكاليف الإعلانات » : le coût des annonces saisi à la main (BOOKS_STORE.md §6duodecies).
+export const fetchBookAdCosts = (token, filters) => call(`/admin/book-ad-costs${query(filters)}`, get(token), 'Impossible de charger les coûts des annonces.');
+export const saveBookAdCost = (token, body, id) => call(id ? `/admin/book-ad-costs/${id}` : '/admin/book-ad-costs', send(id ? 'PUT' : 'POST', token, body), 'Enregistrement impossible.');
+export const deleteBookAdCost = (token, id) => call(`/admin/book-ad-costs/${id}`, send('DELETE', token), 'Suppression impossible.');
 // Les ventes HORS du site (BOOKS_STORE.md §6decies). `scope` choisit la PORTE : 'shared' — « البيع المباشر », vendu ensemble
 // (administrateur et gestionnaire) ; 'personal' — « مبيعاتي الخاصة », l'administrateur seul (403 pour le gestionnaire).
 // Corps : { date, bookId, quantity, unitPrice, channel, note } et, pour 'shared', { sellerPercent (null = la règle), collectedBy }.

@@ -158,7 +158,7 @@ describe('la porte du panneau d’administration', () => {
     const sections = adminNavSectionsFor('book_manager');
     expect(sections.map((s) => s.labelKey)).toEqual(['nav.books', 'nav.account']);
     const paths = sections.flatMap((s) => s.links.map((l) => l.path));
-    expect(paths).toEqual(['/admin/livres/commandes', '/admin/livres/terminees', '/admin/livres/livrees', '/admin/livres/annulees', '/admin/livres/retours', '/admin/livres/incompletes', '/admin/livres', '/admin/livres/analyse', '/admin/livres/publicites', '/admin/livres/depenses', '/admin/livres/tarifs', '/admin/livres/messages', '/admin/compte', '/admin/compte/securite']);
+    expect(paths).toEqual(['/admin/livres/commandes', '/admin/livres/terminees', '/admin/livres/livrees', '/admin/livres/annulees', '/admin/livres/retours', '/admin/livres/incompletes', '/admin/livres', '/admin/livres/analyse', '/admin/livres/publicites', '/admin/livres/cout-publicites', '/admin/livres/depenses', '/admin/livres/tarifs', '/admin/livres/messages', '/admin/compte', '/admin/compte/securite']);
     // « مبيعاتي الخاصة » (ce que l'administrateur vend seul, BOOKS_STORE.md §6decies) n'est JAMAIS dans son menu.
     expect(paths).not.toContain('/admin/livres/mes-ventes');
     // « البيع المباشر » et « الحساب بيننا » : à l'administrateur seul depuis le 2026-12-03.

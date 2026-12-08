@@ -5,11 +5,10 @@ namespace Tests\Feature;
 use App\Domain\Admin\ActivityLogger;
 use App\Models\AdminActivityLog;
 use App\Models\Book;
+use App\Models\BookAdCost;
 use App\Models\BookDirectSale;
 use App\Models\BookExpense;
 use App\Models\BookOrder;
-use App\Models\MetaAdInsight;
-use App\Models\MetaAdRate;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -255,12 +254,16 @@ class BookDirectSalesTest extends TestCase
         $this->assertContains(['category' => 'design', 'basis' => 'shared', 'amount' => 800], $all->json('perBook.0.lines'));
         $this->withHeaders($admin)->getJson('/api/v1/admin/book-expenses?all=1&scope=together')->assertOk()
             ->assertJsonPath('summary.deliveredCopies', 8)->assertJsonPath('summary.cost', 2400)->assertJsonPath('stock.0.used', 18);
-        // Seul : son capital est le stock de ses exemplaires — ni montant ni Meta.
+        // Seul : son capital est le stock de ses exemplaires — ni montant ni annonces.
         $mine = $this->withHeaders($admin)->getJson('/api/v1/admin/book-expenses?all=1&scope=mine')->assertOk()
             ->assertJsonPath('summary.deliveredCopies', 10)->assertJsonPath('summary.deliveredBooksRevenue', 15000)
             ->assertJsonPath('summary.cost', 2000)->assertJsonPath('summary.profit', 13000)->assertJsonPath('summary.spent', 20800)
             ->assertJsonPath('stock.0.used', 18);
         $this->assertSame([['category' => 'printing', 'basis' => 'copy', 'amount' => 2000]], $mine->json('perBook.0.lines'));
+        // Un paiement d'annonces (10 $ × 100) : compté ensemble, jamais sous `mine`.
+        $this->adCost('2026-11-07', 10, 100);
+        $this->withHeaders($admin)->getJson('/api/v1/admin/book-expenses?all=1&scope=together')->assertOk()->assertJsonPath('summary.cost', 3400);
+        $this->withHeaders($admin)->getJson('/api/v1/admin/book-expenses?all=1&scope=mine')->assertOk()->assertJsonPath('summary.cost', 2000);
         $this->assertSame(3, count($this->withHeaders($admin)->getJson('/api/v1/admin/book-analytics?all=1')->json('byType')));
     }
 
@@ -292,7 +295,7 @@ class BookDirectSalesTest extends TestCase
     /**
      * L'exemple montré au propriétaire (2026-12-03), au dinar près.
      * Capital : impression 211 × 350 = 73 850 (propriétaire) ; emballage 90 colis × 20 = 1 800 (vendeur) ; design 15 000
-     * (propriétaire) ; transport 8 000 (vendeur) ; Meta 314 USD × 100 = 31 400 (vendeur, la règle par défaut).
+     * (propriétaire) ; transport 8 000 (vendeur) ; annonces 314 USD × 100 = 31 400 (saisies à la main ; vendeur, la règle par défaut).
      * → 88 850 / 41 200, coût 130 050 ; valeur 172 800 + 130 000 + 16 000 + 9 000 = 327 800 ; bénéfice 197 750.
      * Capital 65 % = 128 538 → vendeur 40 721. Travail = 69 212 ; part du vendeur pondérée
      * (172 800 × 40 + 130 000 × 50 + 16 000 × 40 + 9 000 × 20) ÷ 327 800 = 43,417 % → 30 050.
@@ -303,9 +306,8 @@ class BookDirectSalesTest extends TestCase
         $this->expense(['category' => 'packaging', 'kind' => 'unit', 'unit_of' => 'parcel', 'unit_price' => 20, 'quantity' => 1000, 'amount' => 20000, 'paid_by' => $this->manager->id]);
         $this->expense(['category' => 'design', 'kind' => 'lump', 'amount' => 15000, 'paid_by' => $this->admin->id]);
         $this->expense(['category' => 'other', 'kind' => 'lump', 'amount' => 8000, 'paid_by' => $this->manager->id]);
-        MetaAdRate::create(['rate' => 100, 'effective_from' => '2026-11-01']);
-        $this->insight('2026-11-08', 157);
-        $this->insight('2026-11-12', 157);
+        $this->adCost('2026-11-08', 157, 100);
+        $this->adCost('2026-11-12', 157, 100);
         // 90 colis, 96 exemplaires livrés à 1 800 دج.
         foreach (range(1, 90) as $i) {
             $this->deliveredOrder($i <= 6 ? 2 : 1);
@@ -322,7 +324,7 @@ class BookDirectSalesTest extends TestCase
                 ->assertJsonPath('rule', ['capitalPercent' => 65, 'sellerPercent' => 40, 'wholesalePercent' => 50, 'wholesaleAbove' => 80, 'workPercent' => 35])
                 ->assertJsonPath('ruleChangedInPeriod', false)->assertJsonPath('shareRule.rules', [])
                 ->assertJsonPath('capital.owner', 88850)->assertJsonPath('capital.seller', 41200)->assertJsonPath('capital.sellerShare', 0.3168)
-                ->assertJsonPath('adPayer.sellerPercent', 100)->assertJsonPath('adPayer.rules', []);
+                ->assertJsonPath('adPayer.sellerPercent', 100)->assertJsonPath('adPayer.rules', [])->assertJsonPath('ads', ['hasCosts' => true]);
             $this->assertEqualsCanonicalizing([
                 ['category' => 'printing', 'owner' => 73850, 'seller' => 0],
                 ['category' => 'meta_ads', 'owner' => 0, 'seller' => 31400],
@@ -348,11 +350,12 @@ class BookDirectSalesTest extends TestCase
 
     public function test_qui_paie_les_annonces_et_une_perte(): void
     {
-        MetaAdRate::create(['rate' => 100, 'effective_from' => '2026-11-01']);
-        $this->insight('2026-11-08', 10);
-        $this->insight('2026-11-12', 30);
+        // Chaque paiement des annonces est partagé selon la règle de SON jour.
+        $this->adCost('2026-11-08', 10, 100);
+        $this->adCost('2026-11-12', 30, 100);
         $this->deliveredOrder(1, 1000);
         $admin = $this->as($this->admin);
+        $this->withHeaders($admin)->getJson('/api/v1/admin/book-account?from=2026-11-13&to=2026-11-15')->assertOk()->assertJsonPath('ads', ['hasCosts' => false]);
 
         // Le gestionnaire ne change pas la règle ; l'administrateur oui : à partir du 10, moitié-moitié.
         $this->withHeaders($this->as($this->manager))->postJson('/api/v1/admin/book-ad-payer', ['effectiveFrom' => '2026-11-10', 'sellerPercent' => 50])->assertForbidden();
@@ -362,7 +365,7 @@ class BookDirectSalesTest extends TestCase
         $this->withHeaders($admin)->postJson('/api/v1/admin/book-ad-payer', ['effectiveFrom' => '2026-11-10', 'sellerPercent' => 50])->assertOk();
         $this->assertSame(2, AdminActivityLog::where('action', ActivityLogger::BOOK_AD_PAYER_CHANGED)->count());
 
-        // Meta 1 000 (vendeur) + 3 000 (moitié-moitié) = 4 000 ; valeur 1 000 : une perte, aucune part.
+        // Annonces 1 000 (vendeur) + 3 000 (moitié-moitié) = 4 000 ; valeur 1 000 : une perte, aucune part.
         $r = $this->withHeaders($admin)->getJson('/api/v1/admin/book-account?from=2026-11-01&to=2026-11-15')->assertOk()
             ->assertJsonPath('capital.owner', 1500)->assertJsonPath('capital.seller', 2500)->assertJsonPath('cost', 4000)
             ->assertJsonPath('profit', -3000)->assertJsonPath('shares', null)->assertJsonPath('adPayer.sellerPercent', 50)
@@ -406,13 +409,9 @@ class BookDirectSalesTest extends TestCase
             ->assertJsonPath('shares.seller.work', 4200)->assertJsonPath('shares.capitalPart', 19500);
     }
 
-    private function insight(string $date, float $spend): void
+    /** Un paiement des annonces saisi sur « تكاليف الإعلانات » (§6duodecies). */
+    private function adCost(string $date, float $usd, float $rate): void
     {
-        MetaAdInsight::create([
-            'date' => $date, 'account_id' => '123', 'campaign_id' => '900', 'campaign_name' => 'C', 'adset_id' => '800',
-            'adset_name' => 'E', 'ad_id' => '111', 'ad_name' => 'A', 'spend' => $spend, 'currency' => 'USD',
-            'impressions' => 1000, 'link_clicks' => 20, 'landing_page_views' => 15, 'view_content' => 10, 'initiate_checkout' => 4,
-            'purchases' => 2, 'purchase_value' => 2000,
-        ]);
+        BookAdCost::create(['spent_on' => $date, 'usd' => $usd, 'rate' => $rate, 'amount' => BookAdCost::amountOf($usd, $rate)]);
     }
 }

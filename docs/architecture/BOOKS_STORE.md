@@ -145,7 +145,9 @@ Un visiteur qui remplit le formulaire SANS l'envoyer laisse une ligne `kind = in
   pot de miel que la commande). Corps : `draftToken` (requis, 16–64, `[A-Za-z0-9-]`), `phone`
   (requis, même règle `PHONE`), et facultatifs `customerName` (≤ 150, sans minimum), `wilaya` (de la
   liste), `commune`, `email`, `customerNote`, `quantity` (1–10, défaut 1), `deliveryMode`.
-  Réponse : `{ success: true }` seulement — jamais un numéro de commande. **Aucune notification.**
+  Réponse : `{ success: true }` seulement — jamais un numéro de commande. **Aucune notification à la création** ;
+  depuis le 2026-12-08, une ligne ENCORE incomplète 10 minutes après sa création sonne une fois sur les téléphones du
+  tableau de bord (sujet `book_incomplete`, `books:incomplete-notify` — §6quater).
 - Rien n'est enregistré si une commande `kind=order` de ce livre porte ce jeton, ou ce numéro
   depuis moins de 48 h. Sinon UNE ligne est créée ou mise à jour : trouvée par son jeton (un numéro
   corrigé reste la même ligne), sinon par livre + numéro ; créée avec une référence provisoire `DRAFT-…` (pas de numéro de commande, §2sexies), `call_status`
@@ -257,6 +259,46 @@ changes it to “Annulée” ».
     « Pas de réponse » ne compte pas un appel).
 - Rien ne touche le colis ni le transporteur : annuler l'appel d'une commande déjà expédiée ne supprime pas son colis
   (règle du §2septies, inchangée).
+
+## 2undecies. « تنزيل CSV » — les ventes du site dans un tableur (2026-12-08)
+
+Owner : « add in the book space the ability for the library manager to download the data of selling with ads: orders,
+number of books by order, date, all status … as csv ».
+
+- **API** `GET /admin/book-orders/export` (`can:books` : administrateur ET « مسؤول المبيعات » ; déclarée avant les routes
+  `{id}`) — `AdminBookOrderController::export`, mince ; les règles du fichier sont dans `App\Domain\Books\OrderExport`.
+  `from` / `to` facultatifs (`Y-m-d`, jours ALGÉRIENS sur `created_at`, la convention de `SalesAnalytics` ; `to` avant
+  `from` → 422) ; sans paramètre, tout l'historique. Réponse en FLUX (`streamDownload`) : `text/csv; charset=UTF-8`,
+  `attachment; filename=commandes-livres-AAAA-MM-JJ.csv` (le jour d'Alger).
+- **Le fichier** : UTF-8 AVEC BOM, séparateur `;` et fin de ligne CRLF (Excel sur un poste en français, le cas algérien,
+  l'ouvre tel quel), chaque valeur texte entre guillemets (guillemet doublé), les montants en entiers nus (ni « دج »,
+  ni séparateur : ils s'additionnent). Une valeur texte qui commence par `=`, `+`, `-`, `@`, une tabulation ou un retour
+  reçoit `'` devant (injection de formule : nom, commune… sont tapés par un visiteur).
+- **Le téléphone** s'écrit `0555 12 34 56` (4-2-2-2) : avec ses espaces Excel le garde en TEXTE (sans eux il en ferait
+  le nombre 555123456, le 0 perdu) ; aucun signe caché ni formule, tout autre outil le lit tel quel. Un numéro d'une
+  autre forme reste tel qu'enregistré.
+- **Les lignes** : TOUTE ligne de `book_orders` — commandes et incomplètes —, de la plus ancienne à la plus récente, lue
+  par paquets de 500 (`chunkById`, rien en mémoire) ; les noms d'annonce et de campagne par paquet
+  (`AdsAnalytics::adNames`, une requête). Une ligne par commande ; colonnes (en-têtes arabes) : رقم الطلب (une ligne
+  incomplète : « غير مكتمل », jamais son `DRAFT-…`), النوع (طلب / غير مكتمل), التاريخ et الساعة (Alger, `AAAA-MM-JJ` /
+  `HH:MM`), الكتاب, عدد النسخ, سعر النسخة, قيمة الكتب (prix × copies), سعر التوصيل, المجموع, حالة الاتصال, محاولات
+  الاتصال دون رد (`call_attempts`), حالة الطرد, مآل الطلب (`SalesAnalytics::outcome` ; vide pour une ligne incomplète),
+  حالة الدفع, المبلغ المحصَّل, الولاية, البلدية, طريقة الاستلام, مكتب الاستلام, رقم التتبّع, اسم الزبون, الهاتف, المصدر
+  (`BookOrder::adSource()`), الإعلان, الحملة, آخر تحديث.
+- **Les libellés des états sont ceux de l'écran** (`features/books/strings.js › admin` : l'appel et le colis en
+  français — « Confirmée », « Retour »… —, le paiement, la source et l'issue en arabe) : les cartes de `OrderExport` en
+  sont une COPIE ; un libellé changé à l'écran se change là aussi. « قيد المعالجة » (issue en cours) est le seul mot
+  propre au fichier.
+- **Journal** : chaque téléchargement (`ActivityLogger::BOOK_ORDERS_EXPORTED`, `book_orders.exported` : période et
+  nombre de lignes) — le fichier porte les noms et les téléphones des clients.
+- **L'écran** : « تنزيل CSV » (icône `Download`) à côté de « الأعمدة » sur « طلبات الكتب » (`OrderExportButton.jsx`,
+  logique pure dans `orderExport.js`), pour les deux rôles, avec un choix compact « كل الطلبات » (défaut) / « آخر 30
+  يومًا » / « آخر 90 يومًا ». Il ignore les filtres de la liste. Le fichier passe par le client authentifié (`apiBlob`,
+  `bookService.js › downloadBookOrders`) puis un lien `<a download>` temporaire ; « جارٍ التنزيل… » pendant, une ligne
+  d'erreur arabe si cela échoue. Sur téléphone le bouton passe à la ligne sous les filtres.
+- **Non vérifié** : l'ouverture réelle dans Excel (français ou arabe) et dans LibreOffice / Google Sheets — le fichier
+  est testé octet par octet (`BookOrderExportTest`), pas ouvert dans un tableur ; le bouton n'a pas été regardé à
+  l'écran.
 
 ## 2septies. Le transporteur : envoyer un colis en un clic, suivre son état (2026-11-30)
 
@@ -490,7 +532,7 @@ commune doit être une commune du transporteur dans cette wilaya.
 
 Admin (`can:books` — l'administrateur ET le gestionnaire `book_manager`, §6ter — `/admin/…`) : `books` (liste, création, mise à jour ;
 `GET …/{id}/prices`, `POST …/{id}/price` — §2ter),
-`book-orders` (liste `scope=active` (défaut : non terminées) `| ended` (terminées) `| all` (sans
+`book-orders` (`GET book-orders/export` — le fichier CSV, §2undecies ; liste `scope=active` (défaut : non terminées) `| ended` (terminées) `| all` (sans
 condition d'état : la page des lignes incomplètes) — les DEUX genres dans chaque portée depuis le
 2026-11-29 —, filtrable DANS la portée
 `kind|callStatus|deliveryStatus|bookId|wilaya|paymentStatus|search` (`kind` = `order` | `incomplete`),
@@ -508,7 +550,8 @@ libres — la commande présentée porte `callAttempts` et `previousCallStatus`,
 `DELETE` ; le colis chez le transporteur : `GET|POST|DELETE …/{id}/carrier`, `POST …/{id}/carrier/ready`,
 `POST …/{id}/carrier/sync`, `POST book-orders/carrier/sync` — §2septies ; `POST …/{id}/carrier/push` et `POST …/{id}/carrier/acknowledge`, et `carrierSync` dans la réponse de `PATCH book-orders/{id}` ; la commande présentée porte `carrier.sync` = `{ pending, covered, error, retryAt, claims }` — §2decies), `book-order-payments/{id}` (DELETE ; 422 pour la ligne automatique, §2quinquies), `book-messages` (liste, PATCH
 état/note), le message WhatsApp au client (`book-whatsapp-message`, `PATCH book-orders/{id}/whatsapp`, filtre
-`whatsappStatus` — §6octies), les dépenses (`book-expenses` — §6nonies). Les ventes hors du site
+`whatsappStatus` — §6octies), les dépenses (`book-expenses` — §6nonies), le coût des annonces saisi à la main
+(`book-ad-costs` — §6duodecies). Les ventes hors du site
 (`book-direct-sales`, `book-personal-sales`), « الحساب بيننا » (`book-account`), `book-ad-payer` et
 `book-share-rule` sont `can:admin` (§6decies). Gestes journalisés (`ActivityLogger::BOOK_*`). Les formes JSON
 sont dans `Domain/Books/BookPresenter.php` (camelCase).
@@ -932,7 +975,8 @@ Il vend les livres et ne fait RIEN d'autre sur la plateforme.
   API `can:admin` : `GET|POST /admin/book-managers`, `PATCH …/{id}/status` (`active|suspended`),
   `POST …/{id}/password` (`AdminBookManagerController`). Journal : `book_manager.*`, jamais le mot de passe.
 - **Ce qu'il ouvre : la porte `books`** (`Gate::define('books')` = admin ou book_manager) —
-  `books`, `book-orders`, `book-order-payments`, `book-messages`, `book-expenses` (§6nonies) et son propre compte
+  `books`, `book-orders` (dont le fichier CSV « تنزيل CSV », §2undecies), `book-order-payments`, `book-messages`,
+  `book-alerts`, `push`, `book-expenses` (§6nonies), `book-ad-costs` (§6duodecies) et son propre compte
   `/admin/account*`. Toute autre route `/admin/*` lui répond 403 (`AdminAuthorizationTest`
   balaie toutes les routes).
 - **Frontend :** il se connecte par la page de connexion normale et atterrit sur
@@ -952,6 +996,8 @@ de bord qui l'ont activée — même site fermé. Un événement = un **sujet** 
 |---|---|---|---|---|
 | `book_order` | `BookStoreController::order` | admin + « مسؤول المبيعات » | « طلب جديد · BK-… » — wilaya · copies · montant | la commande |
 | `book_message` | `BookStoreController::message` | admin + « مسؤول المبيعات » | le sujet du message | `/admin/livres/messages` |
+| `book_incomplete` (2026-12-08) | `books:incomplete-notify` (toutes les 5 min) : une ligne ENCORE incomplète 10 min après sa création (`IncompleteNotifier`) | admin + « مسؤول المبيعات » | « طلب غير مكتمل » — wilaya si connue · copies · « لم يُرسل الزبون النموذج » | sa fiche `/admin/livres/commandes/{id}` |
+| `book_returned` (2026-12-08) | un colis qui DEVIENT « Retour » : `AdminBookOrderController::updateStatus` (après la réponse) et la relecture du transporteur `CarrierParcels::apply` | admin + « مسؤول المبيعات » | « طلب مرتجع · A-… » — wilaya · copies · valeur des livres | la commande |
 | `book_delivery_fee` (2026-12-02) | `CarrierPlaces::syncWilayas` (un prix du transporteur a changé, §2octies) | admin + « مسؤول المبيعات » | « تغيّر سعر التوصيل » — un seul changement non lu : mode · wilaya · ancien ← nouveau prix ; plusieurs : leur nombre. Même `tag` : remplacée | `/admin/livres/tarifs` |
 | `new_student` / `new_teacher` | `AuthController::register`, `GoogleAccountLinker` (inscription Google) | admin | « تلميذ جديد » / « أستاذ جديد » + nombre d'inscriptions du jour (Alger) | la fiche |
 | `contact_message` | `ContactController::store` | admin | « رسالة جديدة » | `/admin/systeme/messages` |
@@ -971,7 +1017,7 @@ de bord qui l'ont activée — même site fermé. Un événement = un **sujet** 
   supprimé ; une autre erreur (panne passagère du service) le garde et se journalise ; rien n'est réessayé.
 - **Durée de garde (2026-11-29, défaut PROUVÉ)** : chaque message partait avec `TTL = 3600` (1 h) — un
   téléphone éteint ou hors réseau plus d'une heure ne recevait JAMAIS la commande, même rallumé. Désormais
-  `AdminPush::TTL` : commande et message de livre 3 jours, le reste 1 jour, urgence `high` (ces deux
+  `AdminPush::TTL` : commande, message de livre, ligne incomplète et retour 3 jours, le reste 1 jour, urgence `high` (ces deux
   réglages ne partent pas dans le contenu).
 - **Le service worker (2026-11-29)** : `push` montre TOUJOURS une notification (exigence d'iOS et de
   Chrome) et prévient l'onglet ouvert du tableau de bord (`postMessage({ type: 'sa-push', topic })`) ;
@@ -986,16 +1032,37 @@ de bord qui l'ont activée — même site fermé. Un événement = un **sujet** 
   connexion d'un compte du tableau de bord, un appareil qui a déjà la permission et garde son abonnement
   est rattaché automatiquement (`pages/admin/notifications/pushDevice.js`, chargé à la demande). Son choix
   de sujets repart alors de « tous ».
-- **Une commande INCOMPLÈTE ne notifie pas** (règle gardée) : la notification part quand elle devient une
-  vraie commande par l'envoi du visiteur — pas quand l'administration la complète (c'est elle qui agit).
+- **Une ligne INCOMPLÈTE notifie — 10 minutes plus tard (owner, 2026-12-08 : « enhance the notification to handle
+  also: order not complete, any order that returned »)**. La règle d'avant (« une commande incomplète ne notifie pas »)
+  est levée. Un visiteur qui tape son téléphone crée la ligne AUSSITÔT et la plupart envoient la vraie commande quelques
+  secondes après : sonner à la création sonnerait deux fois par commande. `App\Domain\Books\IncompleteNotifier`
+  (`DELAY_MINUTES = 10`, `MAX_AGE_HOURS = 24`), lancé par `books:incomplete-notify` (`routes/console.php`,
+  `everyFiveMinutes()->withoutOverlapping()` — une ligne sonne donc 10 à 15 min après la saisie) : chaque ligne
+  `kind = incomplete`, `book_orders.incomplete_notified_at` NULL, créée il y a plus de 10 min, est marquée (sous
+  condition, avant l'envoi : deux passages ne sonnent pas deux fois) puis notifiée — sauf si elle a plus de 24 h ou si
+  son appel est annulé (marquée sans sonner). Une ligne devenue commande entre-temps n'est jamais choisie (et le contenu
+  n'est construit que si la ligne est encore incomplète). Les lignes incomplètes déjà là au déploiement ont reçu `now()`
+  (migration `2026_12_08_000002`) : l'arriéré ne sonne pas. Une vraie commande notifie toujours par `book_order`
+  quand le visiteur l'envoie — pas quand l'administration la complète (c'est elle qui agit).
+- **Un colis RETOURNÉ notifie (2026-12-08)** au PASSAGE à `returned` seulement (déjà « Retour » : rien) : à la main
+  (`updateStatus`, `AdminPush::later`) et à la relecture du transporteur (`CarrierParcels::apply` → `AdminPush::soon` :
+  envoi DIRECT dans une commande artisan — `later()` y partirait aussi, à la fin du processus, par
+  `Kernel::terminate`, mais le direct ne dépend pas de cette fin et se teste —, après la réponse sous une requête ;
+  une panne est journalisée `webpush.console_failed`). Le contenu n'est construit que si la commande est encore
+  « Retour ».
 - **« منذ آخر زيارة » — ce qui est arrivé se VOIT, notification ou pas (2026-11-29)** : un « vu jusqu'à » par
-  COMPTE et par sujet, sur le serveur (`admin_seen_marks` : `book_order`, `incomplete`, `book_message`) —
+  COMPTE et par sujet, sur le serveur (`admin_seen_marks` : `book_order`, `incomplete`, `book_message`, et `returned`
+  depuis le 2026-12-08) —
   `GET /admin/book-alerts` (les nombres arrivés depuis ; jamais regardé : les dernières 24 h ; ce que le
   compte a fait lui-même n'est pas compté) et `POST /admin/book-alerts/seen {topic}` (rend le « vu »
   précédent). La barre latérale (et le bouton du menu sur téléphone) porte une pastille par lien
-  (`badge` dans `adminNavigation.js`, `useBookAlerts`) ; ouvrir « طلبات الكتب », « غير المكتملة » ou
+  (`badge` dans `adminNavigation.js`, `useBookAlerts`) ; ouvrir « طلبات الكتب », « غير المكتملة », « المرتجعة » ou
   « الرسائل » les marque vus. Dans la liste, chaque ligne arrivée depuis la visite précédente porte
-  « جديد », avec une ligne « n طلبات جديدة منذ آخر زيارتك ».
+  « جديد », avec une ligne « n طلبات جديدة منذ آخر زيارتك ». **`returned`** (2026-12-08) : les commandes devenues
+  « Retour » depuis (l'événement `delivery_status` → `returned`, écrit par le changement à la main ET par la relecture
+  du transporteur avec `user_id` NULL), encore « Retour », sauf ce que ce compte a fait lui-même ; sur la page
+  « المرتجعة » la liste porte `returnedAt` (quand le colis est revenu — sous-requête posée pour le filtre
+  `deliveryStatus=returned` seul) et « جديد » se lit sur cette date (« n طرود رجعت منذ آخر زيارتك »).
 - **La liste se met à jour seule (2026-11-29)** : les pages des commandes (en cours, terminées,
   incomplètes) relisent la liste et les chiffres toutes les 25 s tant que l'onglet est visible (en pause
   caché), dès qu'il redevient visible et dès que le service worker reçoit une notification
@@ -1011,7 +1078,9 @@ de bord qui l'ont activée — même site fermé. Un événement = un **sujet** 
   d'ici). iPhone : seulement depuis le site AJOUTÉ à l'écran d'accueil, iOS 16.4+.
 - **Choix par appareil** : `push_subscriptions.topics` (JSON, `NULL` = tous les sujets du rôle).
   Le panneau « الإشعارات على هاتفك » (`pages/admin/notifications/AdminNotifications.jsx`) montre une
-  case par sujet du rôle ; l'administrateur l'a sur l'accueil du tableau de bord, le gestionnaire
+  case par sujet du rôle (libellés : `pages/admin/notifications/strings.js › topics` — « طلبات غير مكتملة (بعد 10
+  دقائق) », « الطلبات المرتجعة » depuis le 2026-12-08 ; la liste se recharge à TOUTE notification, quel que soit son
+  sujet : `liveRefresh.js` ne filtre pas) ; l'administrateur l'a sur l'accueil du tableau de bord, le gestionnaire
   sur « طلبات الكتب ». Il propose aussi « أرسل إشعارًا تجريبيًا », « إيقاف على هذا الجهاز » et
   « أضف إلى الشاشة الرئيسية » (`beforeinstallprompt`, sinon la marche à suivre).
 - **Rester connecté dans l'application installée (2026-11-24 ; refait le 2026-11-29)** — owner : « il
@@ -1051,7 +1120,12 @@ de bord qui l'ont activée — même site fermé. Un événement = un **sujet** 
 - **Tableau de bord sur téléphone** : la grille des cartes « récentes » (`Dashboard.jsx`) a
   `[&>*]:min-w-0` — sans cela, un titre long élargissait la page de 21 px (décalage RTL invisible).
 - Tests : `AdminPushTest` (publics par sujet, choix par appareil, 422 pour un sujet hors rôle,
-  textes sans donnée personnelle, comptes suspendus exclus, désabonnement, expirés, sans clés).
+  textes sans donnée personnelle, comptes suspendus exclus, désabonnement, expirés, sans clés ; depuis le 2026-12-08 :
+  la ligne incomplète — rien avant 10 min, une seule fois, jamais une ligne devenue commande, l'annulée et celle de plus
+  de 24 h marquées sans sonner, la commande artisan —, le retour au passage seulement par les deux chemins, `returned`
+  de « منذ آخر زيارة » par compte et `returnedAt`). **Non vérifié** : la réception sur un vrai téléphone des deux
+  nouveaux sujets, et que le cron de production lance bien `schedule:run` (sans lui, ni `books:incomplete-notify` ni
+  la relecture planifiée des colis ne tournent ; un retour lu en ouvrant la liste sonne quand même).
   Vérifié le 2026-11-13 : un vrai envoi chiffré et signé reçu par un récepteur local (201).
 
 ## 6quinquies. « تحليل المبيعات » — la page d'analyse (2026-12-02)
@@ -1147,6 +1221,8 @@ et des actions de la Graph API ne sont prouvés que contre un Meta simulé (`Htt
   `meta_ad_rates` (`rate` = دج pour 1 unité de la devise du compte, `effective_from` jour, `changed_by`) — un
   historique, comme `book_prices` : un jour est converti au taux en vigueur ce jour-là ; les jours d'avant le premier
   taux prennent le premier. Sans aucun taux : les montants en دج sont `null` et la page demande le taux.
+  **Depuis le 2026-12-08 (§6duodecies), ce taux ne sert plus qu'à LIRE cette page** : le coût des annonces compté dans
+  « المصاريف » et « الحساب بيننا » est celui saisi à la main sur « تكاليف الإعلانات ».
 
 ### c. D'où vient une commande
 
@@ -1219,7 +1295,8 @@ une NOUVELLE base (barre pleine, son nombre et « عدّ جديد », pas de pou
 هاتفه » aussi tant que nos étapes ne couvrent pas toute la période (`adsInsights.js › adsFunnel`) ; sous l'entonnoir,
 trois chiffres à part (« نقر على «اطلب الآن» », « نقر على واتساب », « فتح الصفحة من فيسبوك وإنستغرام ») et la note des
 sources, plus, en ambre, le jour où notre comptage a commencé ou le fait qu'il n'a pas commencé ; le tableau des annonces (triable) ; le tableau des sources ; le taux de
-change et son historique ; la ligne « URL parameters » à copier.
+change et son historique — sous son explication, une ligne discrète (2026-12-08) : ce taux sert à lire cette page, le
+coût compté dans les comptes est celui de « تكاليف الإعلانات » (lien, §6duodecies) ; la ligne « URL parameters » à copier.
 
 ### f. Les commandes d'avant le suivi : une ESTIMATION par annonce (2026-12-02)
 
@@ -1288,7 +1365,9 @@ tableau des annonces tient dans sa carte. L'estimation n'a été essayée que su
 
 **Limites connues** : les commandes d'avant cette fonction n'ont pas de source (`unknown`) ; une annonce sans les
 « URL parameters » ne donne que `meta` ; le jour de Meta est celui du fuseau du compte ; les coûts de fabrication
-et la marge sont sur « المصاريف » (§6nonies), pas ici ; la Conversions API (l'achat renvoyé par le serveur) n'est PAS
+et la marge sont sur « المصاريف » (§6nonies), pas ici ; **la dépense lue chez Meta n'est plus un coût depuis le
+2026-12-08** : les chiffres de cette page (dépense convertie par `meta_ad_rates`, coût par commande…) restent l'ANALYSE
+des annonces, et peuvent différer de ce qui a été réellement payé et saisi sur « تكاليف الإعلانات » (§6duodecies) ; la Conversions API (l'achat renvoyé par le serveur) n'est PAS
 construite ; Meta ne sait ni les annulations ni les retours — ses « achats » sont des commandes acceptées.
 
 ## 6septies. Les étapes d'une visite, comptées par notre site (2026-12-02)
@@ -1368,7 +1447,9 @@ facultative), `kind`, `unit_of`, `unit_price` (2 décimales), `quantity`, `amoun
 
 **Les catégories sont ouvertes** : sept clés proposées (`printing`, `packaging`, `ads`, `delivery`, `design`, `tools`,
 `other` — `BookExpense::CATEGORIES`, traduites par la page), et tout autre texte tapé devient une catégorie, reproposée
-ensuite. `meta_ads` est réservée (refusée à la saisie).
+ensuite. `meta_ads` est réservée (refusée à la saisie). **Depuis le 2026-12-08, la puce `ads` n'est plus proposée à
+l'AJOUT** (les annonces ont leur page, §6duodecies — `expenseForm.js › categoryChoices`) ; le serveur l'accepte
+toujours, et une ancienne dépense `ads` s'affiche (« الإعلانات ») et se modifie avec sa puce.
 
 ### b. Les règles du coût — UNE source : `App\Domain\Books\ExpenseAnalytics` (la page ne recalcule rien)
 
@@ -1382,14 +1463,19 @@ l'issue `delivered` ; un colis « parti » = `delivery_status` non `NULL`.
 2. **Montant.** Un `lump` de la période est compté entier : à son livre (`direct`), ou, global, partagé entre les
    livres au prorata de leurs exemplaires livrés (`shared`). Aucun exemplaire livré : il ne va à aucun livre mais
    reste dans `summary.cost`.
-3. **La dépense Meta** de la période, en دج (chaque jour à SON taux, `AdsAnalytics::dzd`, §6sexies b), est un montant
-   global lu AUTOMATIQUEMENT (`meta_ads`, base `ads`) : jamais une ligne de `book_expenses`, et la page dit de ne pas
-   la saisir. Sans taux de change, elle n'est pas comptée (la page le dit et renvoie à « الإعلانات »).
+3. **Le coût des annonces** (depuis le 2026-12-08, §6duodecies) = Σ `amount` des `book_ad_costs` dont le jour est
+   dans la période — les paiements SAISIS À LA MAIN sur « تكاليف الإعلانات » (dollars × prix du dollar). Un montant
+   GLOBAL compté en entier dans la période de son jour, comme un `lump` global, partagé entre les livres au prorata des
+   exemplaires vendus ensemble (ligne `meta_ads`, base `ads` — la clé a gardé son nom) ; jamais une ligne de
+   `book_expenses`. La dépense LUE chez Meta (`meta_ad_insights` × `meta_ad_rates`) n'entre plus dans aucun coût.
 4. **Par livre** : `cost` = Σ lignes ; `costPerCopy` = ÷ exemplaires LIVRÉS ; `marginPerCopy` = prix de vente moyen −
    coût ; `profit` = valeur des livres livrés (sans livraison) − coût ; `missingCopyCost` quand des exemplaires sont
    livrés sans qu'aucun groupe `copy` s'applique (l'impression n'a jamais été saisie).
-5. **Résumé** : `spent` = l'argent sorti (les achats de stock EN ENTIER) ; `totalSpent` = + Meta ; `cost` = stock
-   utilisé + montants + Meta ; `stockValue` = Σ max(0, restant) × prix moyen.
+5. **Résumé** : `spent` = l'argent sorti en dépenses (les achats de stock EN ENTIER ; SANS les annonces) ; `cost` =
+   stock utilisé + montants + annonces ; `stockValue` = Σ max(0, restant) × prix moyen. `totalSpent` et `adsSpendDzd`
+   n'existent plus (2026-12-08). **Choix de Claude, à confirmer par l'owner** : `cost`, `costPerCopy`, `profit` et les
+   lignes par livre COMPTENT toujours les annonces (le coût d'un livre reste vrai) — un seul endroit le décide
+   (`ExpenseAnalytics::build`, `$chargedAds`), pour le retirer si l'owner le veut.
 6. **`stock`** (sur toutes les commandes jusqu'à `to`) : acheté, utilisé, en route (exemplaires des colis `shipped` /
    `in_transit`), restant = acheté − utilisé − en route. Un restant NÉGATIF est gardé tel quel : un achat n'a pas
    été saisi (la page le signale en ambre).
@@ -1401,9 +1487,10 @@ ce que le transporteur facture se saisit.
 ### c. API (`can:books`, `AdminBookExpenseController`)
 
 - `GET /admin/book-expenses` — `from?` / `to?` / `all?` (`SalesAnalytics::period`, 3660 jours au plus ; `all` part de la
-  première dépense, commande ou dépense Meta). Répond `from`, `to`, `days`, `books[]`, `categories[]`, `expenses[]`
-  (celles de la période, la plus récente d'abord), `ads { configured, hasRate, spend, currency, spendDzd }`,
-  `summary`, `byCategory[]` (avec la ligne `meta_ads`, `auto: true`), `byMonth[] { month, amount, ads }`,
+  première dépense, commande, vente ou coût d'annonces saisi). Répond `from`, `to`, `days`, `books[]`, `categories[]`,
+  `expenses[]` (celles de la période, la plus récente d'abord), `adCosts { count, usd, amount }` (les annonces saisies
+  de la période, §6duodecies), `summary`, `byCategory[] { category, amount, count }` (les dépenses saisies seules),
+  `byMonth[] { month, amount }`,
   `perBook[] { …, lines[] { category, basis: copy|parcel|direct|shared|ads, amount }, cost, costPerCopy,
   marginPerCopy, profit, missingCopyCost }`, `stock[]`.
 - `POST /admin/book-expenses` (201), `PUT …/{id}`, `DELETE …/{id}` (204) : `date` (pas après aujourd'hui), `category`,
@@ -1427,6 +1514,12 @@ ce que le transporteur facture se saisit.
   replie, choix gardé sur l'appareil — `localStorage` `sa.books.expensesHidden`) : « كيف تُحسب الأرقام », « الأرقام
   الرئيسية » (4 tuiles), « تكلفة كل كتاب » (une carte par livre, ses lignes), « حسب الفئة », « حسب الشهر » (à partir de
   deux mois), « المخزون ».
+- **Les annonces : UNE ligne** (depuis le 2026-12-08, §6duodecies), au-dessus de « كيف تُحسب الأرقام » : « تكاليف الإعلانات
+  في هذه الفترة: … — محسوبة في تكلفة كل كتاب. » (ou « لا تكاليف إعلانات مُدخَلة في هذه الفترة. ») et le lien « صفحة تكاليف
+  الإعلانات » ; absente sous « وحدي » (aucune annonce n'y est comptée). La page ne montre plus rien de la dépense Meta : ni
+  la note « لا تُدخله هنا », ni l'alerte « سعر الصرف », ni la ligne automatique de « حسب الفئة », ni la part des annonces de
+  « حسب الشهر » ; la tuile « مجموع المصاريف » est `summary.spent` (« دون الإعلانات: لها صفحتها »). Dans « تكلفة كل كتاب »,
+  la ligne `meta_ads` s'appelle « الإعلانات · حصّة من تكاليف الإعلانات ».
 - **La liste « سجلّ المصاريف »** : des CARTES au téléphone, un tableau de six colonnes dès `md` (la note sous le livre,
   l'auteur sous la date : à 1366 px il tient dans sa carte, boutons compris) ; filtres par catégorie et par livre
   (ce dernier dès deux livres) ; suppression confirmée.
@@ -1521,7 +1614,7 @@ toujours calculé sans elles. Un test cherche le mot `personal` dans ses répons
 
 - `GET /admin/book-expenses?scope=all|together|mine` (administrateur ; défaut `all`). Un exemplaire « vendu » = livré par
   le site, ou vendu hors du site : `deliveredCopies` et `deliveredBooksRevenue` gardent leur nom et comptent les ventes
-  du périmètre. **Les colis, les montants et Meta ne servent que les ventes ensemble** (owner : « when i sell alone i use
+  du périmètre. **Les colis, les montants et les annonces (saisies sur « تكاليف الإعلانات » depuis le 2026-12-08, §6duodecies) ne servent que les ventes ensemble** (owner : « when i sell alone i use
   only my own capital ») : sous `mine`, seul le stock par exemplaire est imputé ; un montant global se partage au
   prorata des exemplaires vendus ENSEMBLE. Le stock de l'administrateur compte toujours toutes les ventes, quel que
   soit `scope`. La liste des dépenses, `spent`, `byCategory`, `byMonth`, `byPayer` ne dépendent pas de `scope`.
@@ -1541,10 +1634,11 @@ gestionnaire, `owner` pour tout autre — et pour un payeur dont le compte a ét
 
 `GET /admin/book-account` (`can:admin` depuis le 2026-12-03, `from` / `to` / `all`), sur ce qui est vendu ENSEMBLE dans la période :
 
-1. `cost` = le stock utilisé + les montants de la période + Meta = le **capital utilisé**, par côté : un montant à qui
-   l'a payé ; le stock utilisé d'un groupe (§6nonies b.1) aux payeurs de ce groupe, au prorata de ce que chacun en a
-   payé (owner : l'impression est un coût ET le capital de qui l'a payée) ; Meta, jour par jour, selon la règle datée
-   `book_ad_payers` (`POST /admin/book-ad-payer`, `can:admin` : à partir d'un jour, le gestionnaire paie x %). Sans
+1. `cost` = le stock utilisé + les montants de la période + les annonces = le **capital utilisé**, par côté : un montant
+   à qui l'a payé ; le stock utilisé d'un groupe (§6nonies b.1) aux payeurs de ce groupe, au prorata de ce que chacun en
+   a payé (owner : l'impression est un coût ET le capital de qui l'a payée) ; les annonces — depuis le 2026-12-08 chaque
+   paiement saisi sur « تكاليف الإعلانات » (§6duodecies), à SON jour, et non plus la dépense lue chez Meta — selon la
+   règle datée `book_ad_payers` (`POST /admin/book-ad-payer`, `can:admin` : à partir d'un jour, le gestionnaire paie x %). Sans
    règle : **le gestionnaire paie tout** (owner : « the default is the manager… give us the ability to be flexible »).
 2. `profit` = valeur des livres vendus ensemble − `cost`. **≤ 0 : `shares` est `null`** — la page montre la perte et ne
    calcule aucune part (owner).
@@ -1564,7 +1658,8 @@ gestionnaire, `owner` pour tout autre — et pour un payeur dont le compte a ét
 
 **Exemple vérifié au dinar par `BookDirectSalesTest::test_la_part_de_chacun`** : valeur 327 800 دج (96 exemplaires du site,
 100 en gros, 10 en bibliothèque, 5 « بالمفاهمة » à 20 %) ; capital 88 850 (propriétaire : impression 211 × 350, design)
-et 41 200 (vendeur : emballage, transport, Meta) ; bénéfice 197 750 ; capital 128 538 → vendeur 40 721 ; travail 69 212,
+et 41 200 (vendeur : emballage, transport, annonces 31 400 — depuis le 2026-12-08 deux paiements saisis de 157 $ à
+100 دج, et non plus une dépense lue chez Meta : mêmes دج, mêmes chiffres) ; bénéfice 197 750 ; capital 128 538 → vendeur 40 721 ; travail 69 212,
 part pondérée du vendeur 43,42 % → 30 050 ; parts : 126 979 et 70 771.
 
 Les arrondis : la part du vendeur est arrondie, celle du propriétaire est le reste — les deux font le total.
@@ -1577,7 +1672,10 @@ Les arrondis : la part du vendeur est arrondie, celle du propriétaire est le re
   formulaire s'ouvre sur l'état « طلب » ; une commande porte la pastille « لم يُبَع بعد » et le bouton vert
   « تمّ البيع » (confirmation) ; un bandeau dit le montant qui attend.
 - « الحساب بيننا » `/admin/livres/compte-commun` (`BookAccount.jsx`, `AdminOnlyOutlet`) : les tuiles, le capital par côté, le partage, la
-  part du vendeur par manière de vendre, l'accord et la règle Meta (les deux formulaires pour l'administrateur seul).
+  part du vendeur par manière de vendre, l'accord et la règle « من يدفع الإعلانات؟ » (les deux formulaires pour
+  l'administrateur seul). La réponse porte `ads { hasCosts }` (depuis le 2026-12-08 ; avant `{ hasRate, hasSpend }`) :
+  aucun paiement d'annonces saisi dans la période → une ligne discrète et le lien « صفحة تكاليف الإعلانات » dans la carte
+  de la règle (l'alerte « سعر الصرف » n'existe plus).
 - « المصاريف » : « من دفع » dans la feuille, la liste (filtre) et la carte « حسب من دفع » ; « نوع البيع »
   (الكلّ · معًا · وحدي, administrateur seul) et la carte « حسب نوع البيع » (`SaleTypes.jsx`, aussi dans
   « تحليل المبيعات »).
@@ -1602,6 +1700,87 @@ access to the purchase page for the library manager, and for the admin all the v
   une vraie commande ; son `Purchase` Pixel ne part pas depuis un appareil marqué). La marque reste sur l'appareil ;
   pour la retirer : effacer les données du site dans le navigateur.
 
+## 6duodecies. « تكاليف الإعلانات » — le coût des annonces saisi à la main (2026-12-08)
+
+Owner (2026-12-08) : « separate the ads cost from المصاريف page → i will enter them manually specifying how much in
+dollars and the price of dollar in DA ».
+
+**Pourquoi (lecture de Claude, pas les mots de l'owner)** : jusque-là le coût des annonces de « المصاريف » et de
+« الحساب بيننا » était LU chez Meta (`meta_ad_insights`, chaque jour converti par la table datée `meta_ad_rates` —
+`ExpenseAnalytics` règle 3, `BookAccount` règle 2). L'owner achète ses dollars à un prix qui change à chaque achat : il
+écrit lui-même chaque paiement — tant de dollars, à tel prix du dollar — et c'est cela, le coût.
+
+### a. Un paiement — table `book_ad_costs` (migration `2026_12_08_000001`, modèle `BookAdCost`)
+
+`spent_on` (jour), `usd` (décimal 10,2, > 0), `rate` (décimal 8,2 : دج pour 1 $, > 0), `amount` (دج entiers =
+round(usd × rate), calculé par le SERVEUR — `BookAdCost::amountOf`, après arrondi de `usd` et `rate` à 2 décimales ;
+jamais reçu), `note` (255, facultative), `created_by` (`NULL` si le compte est supprimé), horodatage. **Pas de « من
+دفع »** : qui paie les annonces reste la règle datée `book_ad_payers` (§6decies e — sans règle, le gestionnaire paie
+tout), appliquée à chaque paiement selon SON jour.
+
+### b. Où il compte
+
+- **« المصاريف »** (`ExpenseAnalytics`, règle 3) : Σ `amount` des paiements de la période = un montant GLOBAL compté en
+  entier dans la période de son jour, partagé entre les livres au prorata des exemplaires vendus ensemble (ligne
+  `meta_ads`, base `ads`), jamais sous « وحدي » ; il entre dans `summary.cost`, `costPerCopy`, `profit` et les lignes par
+  livre. La page n'en montre qu'une ligne et le lien (§6nonies d) ; `adCosts { count, usd, amount }` dans la réponse.
+  `all` part aussi du premier paiement.
+- **« الحساب بيننا »** (`BookAccount`, règle 2) : la ligne de capital `meta_ads`, chaque paiement partagé par
+  `BookAdPayer::percentOn($rules, son jour)`.
+- **« الإعلانات »** (§6sexies) : RIEN ne change dans ses chiffres — elle compare toujours la dépense lue chez Meta
+  (convertie par `meta_ad_rates`) aux commandes, jour par jour et annonce par annonce ; c'est l'analyse, pas la
+  comptabilité. Une ligne discrète sous le taux de change renvoie à cette page. `meta_ad_rates` et sa route restent.
+- La dépense lue chez Meta, seule, n'est plus un coût nulle part (`BookExpensesTest::test_la_depense_meta_seule_n_est_plus_comptee`).
+
+### c. API (`can:books`, `AdminBookAdCostController` — l'administrateur ET le gestionnaire écrivent, modifient, suppriment)
+
+- `GET /admin/book-ad-costs` — `from?` / `to?` / `all?` (`SalesAnalytics::period`, 3660 jours au plus ; `all` part du
+  premier paiement). Répond `{ from, to, days, costs[] { id, date, usd, rate, amount, note, by, createdAt }` (la plus
+  récente d'abord), `summary { count, usd, amount, avgRate }` (`avgRate` = Σ دج ÷ Σ $, 2 décimales, `null` sans
+  paiement), `byMonth[] { month, usd, amount }` (les mois qui ont un paiement), `lastRate` (le prix du dernier paiement
+  saisi, toutes périodes — il préremplit le formulaire d'un ajout ; `null` s'il n'y en a aucun) `}`.
+- `POST /admin/book-ad-costs` (201, `{ cost }`), `PUT …/{id}` (`{ cost }`), `DELETE …/{id}` (204) : `date` (Y-m-d, pas
+  après aujourd'hui à Alger), `usd` (nombre > 0, 1 000 000 au plus), `rate` (nombre > 0, 100 000 au plus), `note?`.
+  Un nombre qui s'arrondit à 0 (0,001) est refusé comme 0. Journal : `ActivityLogger::BOOK_AD_COST_SAVED` (avant →
+  après) / `BOOK_AD_COST_DELETED`.
+
+### d. La page `/admin/livres/cout-publicites` (`pages/admin/books/BookAdCosts.jsx`, lien « تكاليف الإعلانات »)
+
+Administrateur ET « مسؤول المبيعات » (`roles: BOOKS_ROLES`, juste après « الإعلانات »). Faite sur le modèle de
+« المصاريف » et AVEC ses pièces (`usePeriod('all')` + `PeriodFilter`, `Tile`, `FoldCard`, `ByMonth` de `expenseFigures.jsx`
+— paramétré par `id` / `title` / `name` —, `field` / `fieldLabel` de `ExpenseSheet.jsx`, les boutons de ligne de
+`ExpenseList.jsx`, `formatDa`) ; téléphone d'abord :
+
+- une phrase : à quoi sert la page, et que ces montants entrent dans le coût de chaque livre et « الحساب بيننا » ;
+- la période (« منذ البداية » par défaut) ; trois tuiles (le total en دج et le nombre de paiements, le total en dollars,
+  le prix moyen du dollar réellement payé) ; « حسب الشهر » à partir de deux mois ; la liste « سجلّ الدفعات » — des
+  cartes au téléphone, un tableau dès `md` (date + auteur, dollars, prix du dollar, دج, note, modifier / supprimer avec
+  confirmation) ; « إضافة تكلفة » en barre fixe au téléphone ;
+- la feuille `AdCostSheet.jsx` (`Modal sheet`, pied fixe « حفظ », champs de 16 px / 48 px) : les dollars (clavier
+  décimal), le prix du dollar en دج (prérempli par `lastRate` à l'ajout, modifiable), le montant EN DIRECT sur une
+  ligne qui ne se coupe jamais (« 50 $ × 245 = 12,250 دج »), la date (aujourd'hui), la note. Chiffres arabes et virgule
+  décimale acceptés (`expenseForm.js › cleanNumber`, exporté pour elle). La logique pure : `adCostForm.js` (testée).
+- Les dollars s'écrivent à 2 décimales suivis de « $ » (`formatUsd`) ; les دج avec `formatDa`, comme toute la librairie.
+
+### e. Ce qui est un choix de Claude, pas de l'owner (à lui dire)
+
+1. Le coût de chaque livre (`cost`, `costPerCopy`, `profit`) et « الحساب بيننا » COMPTENT toujours les annonces,
+   désormais depuis les paiements saisis — un seul endroit pour le retirer (`ExpenseAnalytics::build`, `$chargedAds`).
+2. Qui a payé reste la règle datée `book_ad_payers` : un paiement n'a pas de « من دفع ».
+3. Un paiement compte EN ENTIER dans la période de son jour : une recharge payée le 1er qui nourrit dix jours d'annonces
+   est entièrement sur le 1er.
+4. La page « الإعلانات » garde les chiffres de Meta (dépense × `meta_ad_rates`) : elle peut donc dire un autre montant
+   que « تكاليف الإعلانات ».
+
+Aussi : la puce `ads` n'est plus proposée à l'ajout d'une dépense (§6nonies a) — une ancienne dépense `ads` reste
+comptée comme une dépense ordinaire, EN PLUS des paiements saisis ici : si l'owner en avait saisi, il faut la supprimer
+pour ne pas compter deux fois.
+
+**PAS regardé** (2026-12-08) : ni la nouvelle page ni « المصاريف » changée n'ont été vues à l'écran (aucun serveur de
+développement de ce dépôt ni API locale ne tournait). Ce qui a tourné : les tests PHP (`BookAdCostsTest`,
+`BookExpensesTest`, `BookDirectSalesTest`, `BookAdsTest`, `BookManagerTest`) et web (`adCostForm`, `expenseForm`,
+`bookService`, `adminServices`), ESLint, `check:unused`, `check:unreached`. À regarder à 390 px et à 1366 × 768.
+
 ## 7. Tests
 
 `apps/api/tests/Feature/BookStoreTest.php › test_pas_de_reponse_compte_les_appels_et_un_changement_se_reprend`
@@ -1609,6 +1788,12 @@ access to the purchase page for the library manager, and for the admin all the v
 dans la liste des annulées, la reprise remet état et nombre, un événement par changement du nombre) ; côté web
 `pages/admin/books/deskText.test.js` (`deskText`, `matchesFixed`) et `features/books/staffPreview.test.js`
 (`previewPath`, la garde du script du `<head>` avant `PageView`).
+
+`apps/api/tests/Feature/BookOrderExportTest.php` (§2undecies : gestionnaire et administrateur → 200, BOM, en-tête,
+une ligne par ligne de commande dans l'ordre, date et heure d'Alger, montants, libellés des états, téléphone
+`0555 12 34 56`, annonce et campagne, aucun `DRAFT-`, journal ; période en jours algériens et 422 ; formule neutralisée,
+guillemet doublé, CRLF ; enseignant et élève 403) ; le balayage `AdminAuthorizationTest` couvre la route par le préfixe
+`book-orders` ; côté web `pages/admin/books/orderExport.test.js` (jour d'Alger, période, nom du fichier, lien temporaire).
 
 `apps/api/tests/Feature/BookDirectSalesTest.php` (§6decies : une vente ensemble saisie, montant
 calculé, gros et part convenue, périmètre de la route ; les ventes personnelles fermées au gestionnaire — 403, 404 —
@@ -1619,11 +1804,23 @@ liste, résumé, stock, compte, `byType`, « تمّ البيع », 409, retour e
 
 `apps/api/tests/Feature/BookExpensesTest.php` (§6nonies : administrateur et gestionnaire lisent / créent / modifient /
 suppriment, élève et enseignant refusés, validation, montant d'une unité calculé par le serveur, les règles du coût
-sur de petits nombres — tirage, emballage global, montant direct et partagé entre deux livres, Meta avec taux, groupe
-du livre devant le global, stock restant, période qui exclut un vieux montant mais garde le prix d'un vieux tirage) ;
+sur de petits nombres — tirage, emballage global, montant direct et partagé entre deux livres, annonces saisies
+(`BookAdCost`, depuis le 2026-12-08 ; plus de ligne automatique dans `byCategory` / `byMonth`), groupe du livre devant le
+global, stock restant, période qui exclut un vieux montant mais garde le prix d'un vieux tirage ; la dépense Meta seule
+— insights + taux — n'est plus comptée, un paiement saisi l'est, `all` part du premier paiement) ;
 `AdminAuthorizationTest` : `book-expenses` dans les routes de la librairie ; côté web
 `pages/admin/books/expenseForm.test.js` (présélections, seul livre, validation, total en direct, corps envoyé,
 filtres, repli) et `features/books/bookService.test.js`.
+
+`apps/api/tests/Feature/BookAdCostsTest.php` (§6duodecies : administrateur et gestionnaire ajoutent / modifient /
+suppriment, montant calculé par le serveur et arrondi, enseignant / élève / anonyme refusés, date de demain à Alger,
+zéro, négatif, trop grand, arrondi à 0, résumé, prix moyen, `byMonth`, `lastRate`, période et `all`, journal avant →
+après) ; `BookDirectSalesTest` nourrit la part de chacun et la règle datée par des paiements saisis (mêmes دج, mêmes
+chiffres) et vérifie qu'ils ne comptent pas sous « وحدي » ; `AdminAuthorizationTest` : `book-ad-costs` ouvert au
+gestionnaire ; côté web `pages/admin/books/adCostForm.test.js` (prix prérempli, montant en direct, chiffres arabes et
+virgule, validation, corps sans montant, formats), `expenseForm.test.js` (la puce `ads` retirée à l'ajout, gardée pour
+une ancienne dépense), `features/books/bookService.test.js` et `services/admin/adminServices.test.js` (le lien dans
+le menu du gestionnaire).
 
 `apps/api/tests/Feature/BookWhatsappTest.php` (§6octies : texte par défaut puis enregistré, administrateur et
 gestionnaire admis, élève et anonyme refusés, texte vide refusé, les trois états, date d'envoi, événement, filtre) ;

@@ -74,6 +74,19 @@ Artisan::command('books:carrier-sync', function (\App\Domain\Books\Carrier\Carri
 \Illuminate\Support\Facades\Schedule::command('books:carrier-sync')->everyFifteenMinutes()->withoutOverlapping();
 
 /*
+| `books:incomplete-notify` : « طلب غير مكتمل » sur le téléphone pour chaque ligne ENCORE incomplète 10 minutes après
+| sa création (owner, 2026-12-08 — BOOKS_STORE.md §6quater ; la règle et ses bornes : Domain\Books\IncompleteNotifier).
+| Planifiée toutes les 5 minutes : une ligne sonne donc entre 10 et 15 minutes après la saisie du téléphone.
+*/
+Artisan::command('books:incomplete-notify', function (\App\Domain\Books\IncompleteNotifier $notifier) {
+    $this->line($notifier->run().' ligne(s) incomplète(s) notifiée(s).');
+
+    return 0;
+})->purpose('Notify the dashboard phones of the book order lines still incomplete after 10 minutes');
+
+\Illuminate\Support\Facades\Schedule::command('books:incomplete-notify')->everyFiveMinutes()->withoutOverlapping();
+
+/*
 | `books:carrier-places` : refait la copie des lieux et du tarif du transporteur (wilayas, modes
 | servis, prix, communes, bureaux — BOOKS_STORE.md §2octies). 118 appels, espacés pour rester sous
 | son quota de 50 par minute (≈ 3 minutes). Planifiée chaque nuit ; `--fees` ne relit que les

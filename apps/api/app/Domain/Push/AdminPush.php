@@ -33,6 +33,9 @@ class AdminPush
         'book_order' => [User::ROLE_ADMIN, User::ROLE_BOOK_MANAGER],
         'book_message' => [User::ROLE_ADMIN, User::ROLE_BOOK_MANAGER],
         'book_delivery_fee' => [User::ROLE_ADMIN, User::ROLE_BOOK_MANAGER],
+        // Une ligne encore incomplète 10 minutes après sa création (IncompleteNotifier) ; un colis revenu (2026-12-08).
+        'book_incomplete' => [User::ROLE_ADMIN, User::ROLE_BOOK_MANAGER],
+        'book_returned' => [User::ROLE_ADMIN, User::ROLE_BOOK_MANAGER],
         'new_student' => [User::ROLE_ADMIN],
         'new_teacher' => [User::ROLE_ADMIN],
         'contact_message' => [User::ROLE_ADMIN],
@@ -43,9 +46,10 @@ class AdminPush
     /**
      * Combien de temps le service de notifications du téléphone GARDE un message pour un appareil
      * éteint ou hors réseau (2026-11-29). C'était 1 h pour tout : un téléphone hors réseau plus
-     * d'une heure perdait la commande. Une commande ou un message : 3 jours ; le reste : 1 jour.
+     * d'une heure perdait la commande. Une commande, un message, une ligne incomplète, un retour : 3 jours ;
+     * le reste : 1 jour.
      */
-    public const TTL = ['book_order' => 259200, 'book_message' => 259200];
+    public const TTL = ['book_order' => 259200, 'book_message' => 259200, 'book_incomplete' => 259200, 'book_returned' => 259200];
 
     public const DEFAULT_TTL = 86400;
 
@@ -94,6 +98,25 @@ class AdminPush
         }
     }
 
+    /**
+     * Pour un chemin qui tourne AUSSI dans le planificateur (la relecture des colis, 2026-12-08) : dans une
+     * commande artisan, envoi direct (rien à attendre, et `afterResponse()` n'y part qu'à la toute fin du
+     * processus) ; sous une requête HTTP, après la réponse (`later()`). Ne lève jamais.
+     */
+    public static function soon(string $topic, int $id): void
+    {
+        if (! app()->runningInConsole()) {
+            self::later($topic, $id);
+
+            return;
+        }
+        try {
+            app(self::class)->send($topic, $id);
+        } catch (Throwable $e) {
+            Log::warning('webpush.console_failed', ['topic' => $topic, 'id' => $id, 'message' => $e->getMessage()]);
+        }
+    }
+
     public function send(string $topic, int $id): void
     {
         if (! isset(self::TOPICS[$topic]) || ! $this->sender->enabled()) {
@@ -117,6 +140,9 @@ class AdminPush
     {
         return match ($topic) {
             'book_order' => ($o = BookOrder::find($id)) ? self::orderPayload($o) : null,
+            // Devenue commande entre-temps, ou plus « Retour » : rien ne part.
+            'book_incomplete' => ($o = BookOrder::find($id)) && $o->isIncomplete() ? self::incompletePayload($o) : null,
+            'book_returned' => ($o = BookOrder::find($id)) && $o->delivery_status === BookOrder::RETURNED ? self::returnedPayload($o) : null,
             'book_message' => ($m = BookMessage::find($id)) ? [
                 'title' => 'رسالة جديدة عن الكتب',
                 'body' => 'الموضوع: '.(self::BOOK_SUBJECTS[$m->subject] ?? $m->subject),
@@ -150,19 +176,61 @@ class AdminPush
     /** @return array{title:string, body:string, url:string, tag:string} */
     public static function orderPayload(BookOrder $order): array
     {
-        // « الجزائر - Alger » → « الجزائر » (le libellé enregistré garde les deux noms).
         // Une ligne incomplète devenue commande a toujours sa wilaya ; « — » par prudence.
-        $wilaya = trim(explode(' - ', (string) $order->wilaya)[0]) ?: '—';
-        $copies = $order->quantity === 1 ? 'نسخة واحدة' : $order->quantity.' نسخ';
-        // Argent : « دج » collé, sans espace de milliers (règle de la plateforme).
-        $amount = ($order->unit_price * $order->quantity).'دج';
+        $wilaya = self::wilaya($order) ?? '—';
 
         return [
             'title' => 'طلب جديد · '.$order->reference,
-            'body' => "{$wilaya} · {$copies} · {$amount}",
+            'body' => $wilaya.' · '.self::copies($order).' · '.self::amount($order),
             'url' => '/admin/livres/commandes/'.$order->id,
             'tag' => 'book-order-'.$order->id,
         ];
+    }
+
+    /**
+     * Une ligne restée incomplète (jamais son numéro provisoire `DRAFT-…`, jamais le nom ni le téléphone) :
+     * la wilaya si le visiteur l'a choisie, les exemplaires. Ouvre sa fiche (elle s'ouvre comme une commande).
+     *
+     * @return array{title:string, body:string, url:string, tag:string}
+     */
+    public static function incompletePayload(BookOrder $order): array
+    {
+        $wilaya = self::wilaya($order);
+
+        return [
+            'title' => 'طلب غير مكتمل',
+            'body' => ($wilaya !== null ? $wilaya.' · ' : '').self::copies($order).' · لم يُرسل الزبون النموذج',
+            'url' => '/admin/livres/commandes/'.$order->id,
+            'tag' => 'book-incomplete-'.$order->id,
+        ];
+    }
+
+    /** Un colis revenu sans être livré : wilaya · exemplaires · valeur des livres. @return array{title:string, body:string, url:string, tag:string} */
+    public static function returnedPayload(BookOrder $order): array
+    {
+        return [
+            'title' => 'طلب مرتجع · '.$order->reference,
+            'body' => (self::wilaya($order) ?? '—').' · '.self::copies($order).' · '.self::amount($order),
+            'url' => '/admin/livres/commandes/'.$order->id,
+            'tag' => 'book-returned-'.$order->id,
+        ];
+    }
+
+    /** « الجزائر - Alger » → « الجزائر » (un ancien libellé gardait les deux noms) ; null si aucune wilaya. */
+    private static function wilaya(BookOrder $order): ?string
+    {
+        return trim(explode(' - ', (string) $order->wilaya)[0]) ?: null;
+    }
+
+    private static function copies(BookOrder $order): string
+    {
+        return $order->quantity === 1 ? 'نسخة واحدة' : $order->quantity.' نسخ';
+    }
+
+    /** Argent : « دج » collé, sans espace de milliers (règle de la plateforme) ; les livres seuls, sans livraison. */
+    private static function amount(BookOrder $order): string
+    {
+        return ($order->unit_price * $order->quantity).'دج';
     }
 
     /**

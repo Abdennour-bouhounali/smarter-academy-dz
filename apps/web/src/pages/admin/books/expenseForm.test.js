@@ -130,13 +130,20 @@ describe('les petites aides de la page', () => {
 
   it('nomme les catégories par défaut, garde le texte libre', () => {
     expect(categoryLabel('printing')).toBe('الطباعة');
-    expect(categoryLabel('meta_ads')).toBe('إعلانات Meta (تلقائي)');
+    expect(categoryLabel('meta_ads')).toBe('الإعلانات');
+    expect(categoryLabel('ads')).toBe('الإعلانات');
     expect(categoryLabel('تصوير')).toBe('تصوير');
   });
 
   it('propose la catégorie de la dépense modifiée même absente de la liste', () => {
     expect(categoryChoices(['printing'], 'تصوير')).toEqual(['printing', 'تصوير']);
     expect(categoryChoices(['printing'], 'printing')).toEqual(['printing']);
+  });
+
+  it("ne propose plus « الإعلانات » à l'ajout, mais la garde pour une ancienne dépense de cette catégorie", () => {
+    expect(categoryChoices(['printing', 'ads', 'design'], '')).toEqual(['printing', 'design']);
+    expect(categoryChoices(['printing', 'ads', 'design'], 'printing')).toEqual(['printing', 'design']);
+    expect(categoryChoices(['printing', 'ads', 'design'], 'ads')).toEqual(['printing', 'ads', 'design']);
   });
 
   it('le jour local', () => {

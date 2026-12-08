@@ -254,10 +254,18 @@ class ActivityLogger
     /** Le message WhatsApp envoyé à la main au client : ancien état → nouveau. */
     public const BOOK_ORDER_WHATSAPP = 'book_order.whatsapp';
 
+    /** « تنزيل CSV » : les commandes du site sorties dans un fichier (noms et téléphones des clients) — la période, le nombre. */
+    public const BOOK_ORDERS_EXPORTED = 'book_orders.exported';
+
     /** « المصاريف » : une dépense du projet des livres saisie, modifiée (avant → après) ou supprimée. */
     public const BOOK_EXPENSE_SAVED = 'book_expense.saved';
 
     public const BOOK_EXPENSE_DELETED = 'book_expense.deleted';
+
+    /** « تكاليف الإعلانات » : un paiement des annonces saisi, modifié (avant → après) ou supprimé. */
+    public const BOOK_AD_COST_SAVED = 'book_ad_cost.saved';
+
+    public const BOOK_AD_COST_DELETED = 'book_ad_cost.deleted';
 
     /** Une vente hors du site (ensemble ou personnelle) saisie, modifiée (avant → après) ou supprimée. */
     public const BOOK_DIRECT_SALE_SAVED = 'book_direct_sale.saved';

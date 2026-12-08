@@ -4,7 +4,7 @@ import { S } from '../../../features/books/strings';
 import { toggleHidden } from './expenseForm';
 
 const F = S.admin.expenses.fold;
-// Les parties de « المصاريف » que CE navigateur a repliées : `["kpi","stock",…]`.
+// Les parties de « المصاريف » (et de « تكاليف الإعلانات », ids `adCosts…`) que CE navigateur a repliées : `["kpi","stock",…]`.
 const KEY = 'sa.books.expensesHidden';
 
 function readHidden() {

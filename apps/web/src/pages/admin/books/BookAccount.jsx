@@ -315,16 +315,19 @@ function AdPayerForm({ current, onSaved }) {
   );
 }
 
-/** 7. « من يدفع إعلانات Meta؟ » : la part du « مسؤول المبيعات » (le reste est à l'administrateur), datée. */
+/**
+ * 7. « من يدفع الإعلانات؟ » : la part du « مسؤول المبيعات » (le reste est à l'administrateur), datée — appliquée à chaque
+ * paiement saisi sur « تكاليف الإعلانات », à SON jour (§6duodecies). Aucun paiement dans la période : une ligne discrète.
+ */
 function AdPayerCard({ adPayer, ads, isAdmin, onSaved }) {
   const P = A.adPayer;
   const rows = historyRows(adPayer.rules, { sellerPercent: 100 });
   return (
     <AdminCard title={P.title}>
-      {ads?.hasSpend && !ads.hasRate && (
-        <div className="mb-3">
-          <Warn>{P.noRate} <Link to="/admin/livres/publicites" className="font-semibold text-blue-700 underline">{P.noRateLink}</Link></Warn>
-        </div>
+      {ads && !ads.hasCosts && (
+        <p className="mb-3 font-inter text-sm text-slate-600">
+          {P.noCosts} <Link to="/admin/livres/cout-publicites" className="font-semibold text-nav-accent underline">{P.noCostsLink}</Link>
+        </p>
       )}
       <p className="font-inter text-sm text-slate-700">
         {P.today} {P.sellerPays} {percentText(adPayer.sellerPercent)} · {P.ownerPays} {percentText(100 - adPayer.sellerPercent)}

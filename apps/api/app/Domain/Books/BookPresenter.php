@@ -11,6 +11,7 @@ use App\Models\BookOrder;
 use App\Models\BookOrderEvent;
 use App\Models\BookOrderPayment;
 use App\Models\BookPrice;
+use Illuminate\Support\Carbon;
 
 /** La forme JSON des objets de la librairie — un seul endroit, public et admin. */
 final class BookPresenter
@@ -103,6 +104,10 @@ final class BookPresenter
             'createdAt' => $order->created_at,
             'updatedAt' => $order->updated_at,
         ];
+        // Quand le colis est devenu « Retour » : lu par la page « المرتجعة » seule (sa marque « جديد », §6quater).
+        if (array_key_exists('returned_at', $order->getAttributes())) {
+            $data['returnedAt'] = $order->returned_at === null ? null : Carbon::parse($order->returned_at);
+        }
 
         if ($detail) {
             $data += [

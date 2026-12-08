@@ -126,6 +126,8 @@ class BookOrder extends Model
             'carrier_retry_at' => 'datetime',
             'meta_click' => 'boolean',
             'whatsapp_sent_at' => 'datetime',
+            // Une ligne incomplète traitée par `IncompleteNotifier` (notifiée ou écartée), BOOKS_STORE.md §6quater.
+            'incomplete_notified_at' => 'datetime',
         ];
     }
 

@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\Admin\AdminActivationCodeController;
 use App\Http\Controllers\Admin\AdminActivityLogController;
 use App\Http\Controllers\Admin\AdminBookAccountController;
+use App\Http\Controllers\Admin\AdminBookAdCostController;
 use App\Http\Controllers\Admin\AdminBookAdsController;
 use App\Http\Controllers\Admin\AdminBookAlertsController;
 use App\Http\Controllers\Admin\AdminBookAnalyticsController;
@@ -752,6 +753,8 @@ Route::prefix('v1')->group(function () {
         Route::post('/books/{id}/price', [AdminBookController::class, 'changePrice'])->whereNumber('id');
         Route::get('/book-orders', [AdminBookOrderController::class, 'index']);
         Route::get('/book-orders/stats', [AdminBookOrderController::class, 'stats']);
+        // « تنزيل CSV » : toutes les lignes, en flux (BOOKS_STORE.md §2undecies) — avant les routes `{id}`.
+        Route::get('/book-orders/export', [AdminBookOrderController::class, 'export']);
         // « تحليل المبيعات » : par jour, par prix, par wilaya… (BOOKS_STORE.md §6quinquies).
         Route::get('/book-analytics', [AdminBookAnalyticsController::class, 'show']);
         // « الإعلانات » : la dépense Meta à côté des commandes (BOOKS_STORE.md §6sexies).
@@ -763,6 +766,11 @@ Route::prefix('v1')->group(function () {
         Route::post('/book-expenses', [AdminBookExpenseController::class, 'store']);
         Route::put('/book-expenses/{id}', [AdminBookExpenseController::class, 'update'])->whereNumber('id');
         Route::delete('/book-expenses/{id}', [AdminBookExpenseController::class, 'destroy'])->whereNumber('id');
+        // « تكاليف الإعلانات » : le coût des annonces saisi à la main, dollars × prix du dollar (BOOKS_STORE.md §6duodecies).
+        Route::get('/book-ad-costs', [AdminBookAdCostController::class, 'index']);
+        Route::post('/book-ad-costs', [AdminBookAdCostController::class, 'store']);
+        Route::put('/book-ad-costs/{id}', [AdminBookAdCostController::class, 'update'])->whereNumber('id');
+        Route::delete('/book-ad-costs/{id}', [AdminBookAdCostController::class, 'destroy'])->whereNumber('id');
         // « منذ آخر زيارة » : ce qui est arrivé depuis que ce compte a regardé (BOOKS_STORE.md §6quater).
         Route::get('/book-alerts', [AdminBookAlertsController::class, 'show']);
         Route::post('/book-alerts/seen', [AdminBookAlertsController::class, 'seen']);

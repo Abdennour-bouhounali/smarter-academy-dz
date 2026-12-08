@@ -20,6 +20,7 @@ import OrderDetailPanel from './OrderDetailPanel';
 import { CarrierLine, CarrierSendPanel } from './CarrierCard';
 import { announceBookAlerts, freshIds, useLiveRefresh } from './liveRefresh';
 import WhatsappMessageCard from './WhatsappMessageCard';
+import OrderExportButton from './OrderExportButton';
 import { whatsappLink } from './whatsappMessage';
 
 const A = S.admin;
@@ -157,8 +158,10 @@ export default function AdminBookOrders({ view = 'active' }) {
   const severalBooks = (booksData?.books?.length ?? 0) > 1;
 
   // « منذ آخر زيارة » : ce compte regarde ce sujet maintenant ; ce qui est arrivé depuis sa visite
-  // précédente est marqué « جديد » (BOOKS_STORE.md §6quater).
-  const seenTopic = kind === 'incomplete' ? 'incomplete' : (scope === 'active' ? 'book_order' : null);
+  // précédente est marqué « جديد » (BOOKS_STORE.md §6quater). La page « المرتجعة » : les colis revenus depuis
+  // (`returnedAt`, donné par le serveur sur cette page seule).
+  const returnsPage = v.fixed?.deliveryStatus === 'returned';
+  const seenTopic = kind === 'incomplete' ? 'incomplete' : scope === 'active' ? 'book_order' : returnsPage ? 'returned' : null;
   const [seenSince, setSeenSince] = useState(null);
   const markSeen = useCallback((keepSince = false) => {
     if (!seenTopic || !token) return;
@@ -206,7 +209,8 @@ export default function AdminBookOrders({ view = 'active' }) {
   }, [token, silentRefresh]);
   useEffect(() => { syncCarrier(); }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
   useLiveRefresh(syncCarrier, { interval: CARRIER_SYNC_MS });
-  const isNew = (o) => fresh.has(o.id) || (seenSince !== null && new Date(o.createdAt) > new Date(seenSince));
+  const arrivedAt = (o) => (returnsPage ? (o.returnedAt ?? o.createdAt) : o.createdAt);
+  const isNew = (o) => fresh.has(o.id) || (seenSince !== null && new Date(arrivedAt(o)) > new Date(seenSince));
   const newOnPage = (data?.orders ?? []).filter(isNew).length;
 
   const meta = data ? { current_page: data.page, last_page: data.lastPage, total: data.total, from: (data.page - 1) * 20 + 1, to: Math.min(data.page * 20, data.total) } : null;
@@ -492,10 +496,14 @@ export default function AdminBookOrders({ view = 'active' }) {
             />
             )}
           </FilterBar>
-          {/* Le choix des colonnes ne concerne que le tableau (tablette et ordinateur). */}
-          <div className="hidden md:block"><ColumnsMenu columns={allColumns} hidden={hidden} onToggle={toggleColumn} /></div>
+          <div className="flex items-start gap-2">
+            {/* « تنزيل CSV » : toutes les commandes du site, sur la page des commandes (BOOKS_STORE.md §2undecies). */}
+            {v.stats && <OrderExportButton token={token} />}
+            {/* Le choix des colonnes ne concerne que le tableau (tablette et ordinateur). */}
+            <div className="hidden md:block"><ColumnsMenu columns={allColumns} hidden={hidden} onToggle={toggleColumn} /></div>
+          </div>
         </div>
-        {newOnPage > 0 && <p role="status" className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 font-inter text-sm text-blue-800">{A.newSinceVisit(newOnPage)}</p>}
+        {newOnPage > 0 && <p role="status" className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 font-inter text-sm text-blue-800">{returnsPage ? A.newReturnsSinceVisit(newOnPage) : A.newSinceVisit(newOnPage)}</p>}
         {rowProblem && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 font-inter text-sm text-rose-700">{rowProblem}</p>}
 
         <DataTable

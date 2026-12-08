@@ -2,12 +2,12 @@
 
 namespace App\Domain\Books;
 
+use App\Models\BookAdCost;
 use App\Models\BookAdPayer;
 use App\Models\BookDirectSale;
 use App\Models\BookExpense;
 use App\Models\BookOrder;
 use App\Models\BookShareRule;
-use App\Models\MetaAdInsight;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -20,11 +20,11 @@ use Illuminate\Support\Collection;
  * Accord du propriétaire (2026-12-03) :
  * 1. Le périmètre : les commandes du site livrées + les ventes hors du site `shared` de la période
  *    (`ExpenseAnalytics`, périmètre `together`). Les ventes `personal` n'y entrent JAMAIS.
- * 2. `cost` = le stock utilisé (exemplaires, colis) + les montants de la période + Meta ; `profit` = valeur
+ * 2. `cost` = le stock utilisé (exemplaires, colis) + les montants de la période + les annonces ; `profit` = valeur
  *    des livres vendus − cost. C'est aussi le CAPITAL utilisé, par côté : un montant va à qui l'a payé
  *    (`paid_by` ; un compte supprimé = le propriétaire) ; le stock utilisé d'un groupe va aux payeurs de ce
- *    groupe au prorata de ce que chacun en a payé ; Meta, jour par jour, selon la règle datée `BookAdPayer`
- *    (sans règle : le vendeur paie tout).
+ *    groupe au prorata de ce que chacun en a payé ; les annonces — chaque paiement saisi sur « تكاليف الإعلانات »
+ *    (`BookAdCost`, §6duodecies), à SON jour — selon la règle datée `BookAdPayer` (sans règle : le vendeur paie tout).
  * 3. L'ACCORD est daté et modifiable (`BookShareRule`, owner : « the shares could be edited later after 1000
  *    sold copies ») ; au départ 65 / 40 / 50 / 80. profit > 0 : la part du CAPITAL (65 %) est partagée au
  *    prorata du capital de chaque côté ; la part du TRAVAIL (le reste) est répartie sur les ventes au prorata de
@@ -71,14 +71,12 @@ class BookAccount
             $add($e->category, $side === $owner ? (float) $e->amount : 0.0, $side === $seller ? (float) $e->amount : 0.0);
         }
         $rules = BookAdPayer::rules();
-        if ($g['dzd'] !== null) {
-            foreach ($g['insights'] as $insight) {
-                /** @var MetaAdInsight $insight */
-                $spend = (float) ($g['dzd'])($insight);
-                $ofSeller = $spend * BookAdPayer::percentOn($rules, $insight->date->toDateString()) / 100;
-                if ($spend > 0) {
-                    $add(BookExpense::META_ADS, $spend - $ofSeller, $ofSeller);
-                }
+        foreach ($g['adCosts'] as $adCost) {
+            /** @var BookAdCost $adCost */
+            $spend = (float) $adCost->amount;
+            $ofSeller = $spend * BookAdPayer::percentOn($rules, $adCost->spent_on->toDateString()) / 100;
+            if ($spend > 0) {
+                $add(BookExpense::META_ADS, $spend - $ofSeller, $ofSeller);
             }
         }
 
@@ -127,7 +125,8 @@ class BookAccount
             'ways' => $ways,
             'shares' => $profit > 0 ? self::shares($profit, $paid[$seller], $cost, $ways, $terms['capitalPercent']) : null,
             'collected' => self::collected($g['sales']),
-            'ads' => ['hasRate' => $g['rates']->isNotEmpty(), 'hasSpend' => $g['insights']->sum('spend') > 0],
+            // Aucun paiement d'annonces saisi dans la période : la page le dit en une ligne, vers « تكاليف الإعلانات ».
+            'ads' => ['hasCosts' => $g['adCosts']->isNotEmpty()],
             'adPayer' => [
                 'sellerPercent' => BookAdPayer::percentOn($rules, $today),
                 'rules' => $rules->sortByDesc(fn (BookAdPayer $r) => $r->effective_from->toDateString())->values()->map(fn (BookAdPayer $r) => [

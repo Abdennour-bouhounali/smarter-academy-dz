@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Domain\Admin\ActivityLogger;
-use App\Domain\Books\Ads\MetaAds;
 use App\Domain\Books\ExpenseAnalytics;
 use App\Domain\Books\SalesAnalytics;
 use App\Http\Controllers\Controller;
@@ -15,15 +14,15 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * « المصاريف » : les dépenses du projet des livres (impression, emballage, publicité…), saisies par
+ * « المصاريف » : les dépenses du projet des livres (impression, emballage, design…), saisies par
  * l'administrateur ou le gestionnaire de la librairie, et le coût de chaque livre qui en découle
- * (`ExpenseAnalytics`). La période se lit comme `book-analytics` (`from` / `to` / `all`). Pour un
+ * (`ExpenseAnalytics` — le coût des annonces y entre depuis « تكاليف الإعلانات », `AdminBookAdCostController`). La période se lit comme `book-analytics` (`from` / `to` / `all`). Pour un
  * achat à l'unité, le montant est calculé ICI (prix × quantité), jamais reçu du client. Chaque dépense dit
  * QUI l'a payée (`paidBy`, §6decies) ; `scope` (`all` | `together` | `mine`) choisit les ventes comptées.
  */
 class AdminBookExpenseController extends Controller
 {
-    public function __construct(private ActivityLogger $logger, private MetaAds $meta) {}
+    public function __construct(private ActivityLogger $logger) {}
 
     public function index(Request $request)
     {
@@ -39,7 +38,7 @@ class AdminBookExpenseController extends Controller
         $seesPersonal = (bool) $request->user()?->isAdmin();
         [$from, $to] = SalesAnalytics::period($data['from'] ?? null, $data['to'] ?? null, $all, $all ? ExpenseAnalytics::first($seesPersonal) : null, ExpenseAnalytics::MAX_DAYS);
 
-        return response()->json(ExpenseAnalytics::build($from, $to, $this->meta->configured(), $data['scope'] ?? ExpenseAnalytics::SCOPE_ALL, $seesPersonal));
+        return response()->json(ExpenseAnalytics::build($from, $to, $data['scope'] ?? ExpenseAnalytics::SCOPE_ALL, $seesPersonal));
     }
 
     public function store(Request $request)
@@ -84,7 +83,7 @@ class AdminBookExpenseController extends Controller
         $today = CarbonImmutable::now(SalesAnalytics::TZ)->toDateString();
         $data = $request->validate([
             'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$today],
-            // `meta_ads` est la ligne lue chez Meta : jamais une catégorie saisie.
+            // `meta_ads` est la ligne des annonces (« تكاليف الإعلانات ») : jamais une catégorie saisie.
             'category' => ['required', 'string', 'max:60', Rule::notIn([BookExpense::META_ADS])],
             'bookId' => 'nullable|integer|exists:books,id',
             'label' => 'nullable|string|max:255',

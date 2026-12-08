@@ -25,10 +25,16 @@ class BookExpense extends Model
 
     public const UNITS = [self::UNIT_COPY, self::UNIT_PARCEL];
 
-    /** Les catégories proposées, dans l'ordre de la page ; tout autre texte est une catégorie libre. */
+    /**
+     * Les catégories connues ; tout autre texte est une catégorie libre. `ads` n'est plus PROPOSÉE à l'ajout depuis le
+     * 2026-12-08 (les annonces ont leur page, `BookAdCost`) mais reste acceptée : les anciennes lignes s'affichent et se modifient.
+     */
     public const CATEGORIES = ['printing', 'packaging', 'ads', 'delivery', 'design', 'tools', 'other'];
 
-    /** La catégorie de la dépense Meta, lue automatiquement : jamais une ligne de cette table. */
+    /**
+     * La clé de la ligne « الإعلانات » du coût d'un livre : la somme des `BookAdCost` (saisis à la main, §6duodecies), jamais
+     * une ligne de cette table — refusée à la saisie. Le nom (`meta_ads`) est gardé pour la page et les tests.
+     */
     public const META_ADS = 'meta_ads';
 
     protected $fillable = [

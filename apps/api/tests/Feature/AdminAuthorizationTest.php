@@ -88,12 +88,13 @@ class AdminAuthorizationTest extends TestCase
 
         $open = 0;
         foreach ($this->adminRoutes() as [$method, $uri]) {
-            $allowed = (bool) preg_match('#^/api/v1/admin/(books|book-orders|book-order-payments|book-messages|book-whatsapp-message|book-alerts|book-analytics|book-ads|book-expenses|book-delivery-fees|account|push)(/|$)#', $uri);
+            $allowed = (bool) preg_match('#^/api/v1/admin/(books|book-orders|book-order-payments|book-messages|book-whatsapp-message|book-alerts|book-analytics|book-ads|book-ad-costs|book-expenses|book-delivery-fees|account|push)(/|$)#', $uri);
             $response = $this->withHeader('Authorization', "Bearer {$token}")->json($method, $uri);
 
             if ($allowed) {
                 $open++;
-                $this->assertNotSame(403, $response->status(), "{$method} {$uri} devrait être ouvert au gestionnaire");
+                // `getStatusCode()` : une réponse en flux (le CSV des commandes) n'a pas `status()`.
+                $this->assertNotSame(403, $response->getStatusCode(), "{$method} {$uri} devrait être ouvert au gestionnaire");
             } else {
                 $this->assertSame(403, $response->status(), "{$method} {$uri} devrait répondre 403 au gestionnaire, a répondu {$response->status()}");
             }

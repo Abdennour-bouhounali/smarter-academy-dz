@@ -369,6 +369,16 @@ export const S = {
     // « منذ آخر زيارة » et la liste qui se met à jour seule (2026-11-29).
     newMark: 'جديد',
     newSinceVisit: (n) => (n === 1 ? 'طلب جديد منذ آخر زيارتك.' : `${n} طلبات جديدة منذ آخر زيارتك.`),
+    // La page « المرتجعة » : les colis revenus depuis la visite précédente (2026-12-08).
+    newReturnsSinceVisit: (n) => (n === 1 ? 'طرد واحد رجع منذ آخر زيارتك.' : `${n} طرود رجعت منذ آخر زيارتك.`),
+    // « تنزيل CSV » : toutes les commandes du site dans un fichier (BOOKS_STORE.md §2undecies).
+    exportCsv: {
+      button: 'تنزيل CSV',
+      busy: 'جارٍ التنزيل…',
+      period: 'فترة الملف',
+      periods: { all: 'كل الطلبات', 30: 'آخر 30 يومًا', 90: 'آخر 90 يومًا' },
+      failed: 'تعذّر تنزيل الملف. تحقّق من الاتصال ثم أعد المحاولة.',
+    },
     // L'ancien numéro (BK-…) d'une commande renumérotée le 2026-11-29.
     legacyReference: 'الرقم القديم',
     // Une ligne incomplète (formulaire jamais envoyé) DANS la liste des commandes (2026-11-29).
@@ -621,6 +631,9 @@ export const S = {
         save: 'حفظ السعر',
         history: 'السجل',
         by: 'بواسطة',
+        // §6duodecies : ce taux ne sert qu'à lire cette page ; le coût compté est ailleurs.
+        accounts: 'هذا السعر لقراءة هذه الصفحة فقط. تكلفة الإعلانات المحسوبة في تكلفة كل كتاب و« الحساب بيننا » هي ما يُدخَل في',
+        accountsLink: 'صفحة تكاليف الإعلانات',
       },
       params: {
         title: 'معلمات عنوان URL',
@@ -641,6 +654,54 @@ export const S = {
       },
     },
     // « المصاريف » : les dépenses du projet et le coût de chaque livre (owner, 2026-12-03, téléphone d'abord).
+    // « تكاليف الإعلانات » (BOOKS_STORE.md §6duodecies) : chaque paiement des annonces, dollars × prix du dollar.
+    adCosts: {
+      title: 'تكاليف الإعلانات',
+      subtitle: 'كل دفعة للإعلانات: كم دولارًا، وبأيّ سعر للدولار.',
+      intro: 'سجّل هنا كل دفعة للإعلانات. هذه المبالغ تدخل في تكلفة كل كتاب (« المصاريف ») وفي « الحساب بيننا ».',
+      add: 'إضافة تكلفة',
+      kpi: {
+        title: 'الأرقام الرئيسية',
+        amount: 'المجموع بالدينار',
+        usd: 'المجموع بالدولار',
+        count: (n) => `${n} دفعة`,
+        avgRate: 'متوسط سعر الدولار',
+        avgRateHint: 'ما دُفع فعلًا: الدينار ÷ الدولار',
+      },
+      byMonth: 'حسب الشهر',
+      list: {
+        title: 'سجلّ الدفعات',
+        date: 'التاريخ',
+        usd: 'الدولار',
+        rate: 'سعر الدولار',
+        amount: 'بالدينار',
+        note: 'ملاحظة',
+        edit: 'تعديل',
+        remove: 'حذف',
+        confirmRemove: 'حذف هذه الدفعة؟ تتغيّر تكلفة كل كتاب.',
+        empty: 'لا تكلفة إعلانات في هذه الفترة.',
+        emptyHint: 'سجّل أول دفعة: كم دولارًا، وبأيّ سعر.',
+        by: 'بواسطة',
+      },
+      form: {
+        addTitle: 'تكلفة إعلانات جديدة',
+        editTitle: 'تعديل التكلفة',
+        usd: 'المبلغ بالدولار ($)',
+        rate: 'سعر الدولار (دج)',
+        rateHint: 'السعر الذي اشتريت به الدولار لهذه الدفعة.',
+        date: 'التاريخ',
+        note: 'ملاحظة (اختياري)',
+        save: 'حفظ',
+        saving: 'جارٍ الحفظ…',
+        cancel: 'إلغاء',
+        close: 'إغلاق',
+        errors: {
+          usd: 'مبلغ غير صحيح: أكبر من 0، ورقمان بعد الفاصلة على الأكثر.',
+          rate: 'سعر غير صحيح: أكبر من 0، ورقمان بعد الفاصلة على الأكثر.',
+          date: 'التاريخ لا يتجاوز اليوم.',
+        },
+      },
+    },
     expenses: {
       title: 'المصاريف',
       subtitle: 'ما يُنفَق على الكتب — الطباعة، التغليف، التصميم… — وتكلفة كل كتاب.',
@@ -650,16 +711,20 @@ export const S = {
         title: 'كيف تُحسب الأرقام',
         kinds: 'المصروف إمّا « مبلغ إجمالي » يُحسب كاملًا (أجرة مصمّم مثلًا)، وإمّا « سعر الوحدة × الكمية »: مخزون (طباعة 500 نسخة، 1000 ظرف) لا يدخل التكلفة منه إلا ما استُعمل — النسخ المسلَّمة أو الطرود المرسلة.',
         shared: 'مصروف « كل الكتب » يُقسَّم بين الكتب حسب النسخ المسلَّمة.',
-        ads: 'إنفاق إعلانات Meta يُقرأ تلقائيًا من صفحة « الإعلانات » (بالدينار حسب سعر الصرف المحفوظ): لا تُدخله هنا يدويًا.',
-        noRate: 'لم يُدخَل سعر الصرف في صفحة الإعلانات: إنفاق Meta غير محسوب في التكلفة حتى يُدخَل.',
-        noRateLink: 'إدخال سعر الصرف',
         direct: '« النسخ المسلَّمة » تشمل أيضًا النسخ المبيعة مباشرة (يدًا بيد، مكتبة، جملة) مع طلبات المتجر المسلَّمة.',
-        mine: 'وحدي: لا يُحسب إلا مخزون طباعة النسخ التي بعتُها وحدي — لا مصروف مشترك ولا إعلانات Meta.',
+        mine: 'وحدي: لا يُحسب إلا مخزون طباعة النسخ التي بعتُها وحدي — لا مصروف مشترك ولا إعلانات.',
+      },
+      // Les annonces ont leur page (§6duodecies) : « المصاريف » n'en dit qu'UNE ligne, avec le lien.
+      adCosts: {
+        countedLead: 'تكاليف الإعلانات في هذه الفترة:',
+        countedTail: '— محسوبة في تكلفة كل كتاب.',
+        none: 'لا تكاليف إعلانات مُدخَلة في هذه الفترة.',
+        link: 'صفحة تكاليف الإعلانات',
       },
       kpi: {
         title: 'الأرقام الرئيسية',
         spent: 'مجموع المصاريف',
-        spentHint: (entered, ads) => `${entered} مُدخَلة + ${ads} إعلانات Meta`,
+        spentHint: 'دون الإعلانات: لها صفحتها',
         costPerCopy: 'تكلفة النسخة المسلَّمة',
         costPerCopyHint: (n) => `على ${n} نسخة مسلَّمة`,
         profit: 'الربح',
@@ -675,14 +740,15 @@ export const S = {
         design: 'التصميم',
         tools: 'أدوات واشتراكات',
         other: 'أخرى',
-        meta_ads: 'إعلانات Meta (تلقائي)',
+        // La ligne des annonces dans le coût d'un livre (la somme de « تكاليف الإعلانات »).
+        meta_ads: 'الإعلانات',
       },
       bases: {
         copy: 'حسب النسخ المسلَّمة',
         parcel: 'حسب الطرود المرسلة',
         direct: 'خاص بالكتاب',
         shared: 'حصّة من المصاريف العامة',
-        ads: 'الإعلانات (Meta)',
+        ads: 'حصّة من تكاليف الإعلانات',
       },
       units: { copy: 'نسخة', parcel: 'طرد' },
       allBooks: 'كل الكتب',
@@ -699,7 +765,7 @@ export const S = {
       },
       byCategory: 'حسب الفئة',
       byPayer: { title: 'حسب من دفع', count: 'مصروف', unknown: 'غير محدّد' },
-      byMonth: { title: 'حسب الشهر', entered: 'المصاريف المُدخَلة', ads: 'إعلانات Meta' },
+      byMonth: { title: 'حسب الشهر', entered: 'المصاريف المُدخَلة' },
       stock: {
         title: 'المخزون',
         hint: 'ما اشتُري بسعر الوحدة: المستعمل دخل التكلفة، والمتبقّي ينتظر. « في الطريق »: أُرسل ولم يُسلَّم بعد.',
@@ -739,7 +805,6 @@ export const S = {
         category: 'الفئة',
         newCategory: 'فئة جديدة…',
         newCategoryName: 'اسم الفئة الجديدة',
-        adsHint: 'إعلانات Meta تُحسب تلقائيًا: سجّل هنا الإعلانات الأخرى فقط.',
         book: 'الكتاب',
         unitPrice: 'سعر الوحدة (دج)',
         quantity: 'الكمية',
@@ -931,7 +996,7 @@ export const S = {
         },
       },
       adPayer: {
-        title: 'من يدفع إعلانات Meta؟',
+        title: 'من يدفع الإعلانات؟',
         today: 'اليوم:',
         sellerPays: 'مسؤول المبيعات يدفع',
         ownerPays: 'المؤلف يدفع',
@@ -939,8 +1004,9 @@ export const S = {
         from: 'ابتداءً من',
         by: 'بواسطة',
         history: 'السجلّ',
-        noRate: 'إنفاق Meta غير محسوب في هذا الحساب حتى يُدخَل سعر الصرف.',
-        noRateLink: 'إدخال سعر الصرف',
+        // Aucun paiement d'annonces saisi dans la période (§6duodecies).
+        noCosts: 'لا تكاليف إعلانات مُدخَلة في هذه الفترة.',
+        noCostsLink: 'صفحة تكاليف الإعلانات',
         form: {
           title: 'تغيير ابتداءً من تاريخ',
           date: 'ابتداءً من',
