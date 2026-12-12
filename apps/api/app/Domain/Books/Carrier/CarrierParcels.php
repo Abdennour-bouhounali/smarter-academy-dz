@@ -79,6 +79,10 @@ class CarrierParcels
         if ($order->isIncomplete()) {
             throw new CarrierException('Une commande incomplète ne part pas : complétez-la d’abord.');
         }
+        // « أوصله أنا » (§2duodecies) : l'administrateur la porte lui-même — elle ne part pas chez le transporteur.
+        if ($order->isSelfDelivered()) {
+            throw new CarrierException('Cette commande est livrée par vous-même (« أوصله أنا ») : choisissez d’abord la société de livraison.');
+        }
         // L'appel est à NOUS seuls (owner, 2026-11-30) : l'envoi ne confirme rien, il l'exige.
         if ($order->call_status !== BookOrder::CALL_CONFIRMED) {
             throw new CarrierException('Confirmez d’abord la commande (appel « Confirmée ») : seule une commande confirmée part chez le transporteur.');
@@ -164,6 +168,9 @@ class CarrierParcels
         $tracking = strtoupper(trim($tracking));
         if ($order->isIncomplete()) {
             throw new CarrierException('Une commande incomplète n’a pas de colis : complétez-la d’abord.');
+        }
+        if ($order->isSelfDelivered()) {
+            throw new CarrierException('Cette commande est livrée par vous-même (« أوصله أنا ») : choisissez d’abord la société de livraison.');
         }
         if ($order->carrier_tracking) {
             throw new CarrierException('Cette commande a déjà un colis chez le transporteur ('.$order->carrier_tracking.').');

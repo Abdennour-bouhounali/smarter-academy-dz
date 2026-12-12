@@ -203,6 +203,19 @@ export const S = {
       // Les formulaires jamais envoyés encore à appeler : nouveaux ou sans réponse (annulés exclus).
       incomplete: 'Incomplètes à appeler',
       booksToShip: 'Livres à emporter :',
+      // Les colis séparés par qui les porte (owner, 2026-12-12 — BOOKS_STORE.md §2duodecies).
+      byCarrier: 'Société',
+      bySelf: 'Moi',
+      selfToDeliver: 'À livrer moi-même',
+    },
+    // Qui porte le colis (delivered_by) : la société de livraison, ou moi (« أوصله أنا », état posé à la main).
+    deliveredBy: {
+      label: 'من يوصله',
+      carrier: 'شركة التوصيل',
+      self: 'أوصله أنا',
+      filterAll: 'كل طرق التوصيل',
+      selfHint: 'أنت من يوصل هذا الطلب: اختر حالة التوصيل بنفسك. لا يُرسل إلى شركة التوصيل.',
+      carrierLocked: 'الطرد عند شركة التوصيل: احذفه منها أولًا لتوصله بنفسك.',
     },
     // Le genre d'une ligne (kind) — l'historique d'une commande incomplète devenue commande.
     orderKind: { order: 'Commande', incomplete: 'Incomplète' },
@@ -263,6 +276,7 @@ export const S = {
       carrier_ack: 'تصحيح يدوي عند شركة التوصيل',
       whatsapp_status: 'رسالة واتساب',
       call_attempts: 'عدد محاولات الاتصال',
+      delivered_by: 'من يوصله',
     },
     // Le message WhatsApp envoyé À LA MAIN aux clients des commandes terminées (2026-12-03). Les ÉTATS en
     // français comme les autres ; `S.admin.whatsapp` est déjà le numéro des commandes d'un livre.

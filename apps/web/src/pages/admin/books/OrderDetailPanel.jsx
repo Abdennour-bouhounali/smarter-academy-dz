@@ -11,7 +11,7 @@ import {
 } from '../../../features/books/bookService';
 import { S, formatDa } from '../../../features/books/strings';
 import { DELIVERY_MODES, deliveryFeeFor } from '../../../features/books/delivery';
-import { Pill, PAYMENT_TONES, CallControl, ChangeText, DeliveryPill, CopyPhone, deliveryKey, describeCallChange } from './orderUi';
+import { Pill, PAYMENT_TONES, CallControl, ChangeText, DeliveryControl, CopyPhone, deliveryKey, describeCallChange } from './orderUi';
 import { missingFields, shown } from './orderScope';
 import CustomerEditCard from './CustomerEditCard';
 import CarrierCard from './CarrierCard';
@@ -24,6 +24,7 @@ function eventValue(type, value) {
   if (type === 'call_status') return A.callStatus[value] ?? value;
   if (type === 'delivery_status') return A.deliveryStatus[deliveryKey(value)] ?? value;
   if (type === 'whatsapp_status') return A.customerWhatsapp.status[value] ?? value;
+  if (type === 'delivered_by') return A.deliveredBy[value] ?? value;
   // `kind` (incomplète → commande) et la création d'une ligne incomplète.
   if (type === 'kind' || value === 'incomplete') return A.orderKind[value] ?? value;
   // `status` et `created` d'avant le 2026-11-24 : l'ancien état unique.
@@ -187,11 +188,36 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
                 </button>
               </p>
             )}
+            {/* Qui porte le colis (BOOKS_STORE.md §2duodecies) : la société, ou moi — « أوصله أنا ». */}
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-inter text-xs font-semibold text-slate-500">{A.deliveredBy.label}</span>
+              <div role="radiogroup" aria-label={A.deliveredBy.label} className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-0.5">
+                {['carrier', 'self'].map((by) => {
+                  const on = (o.deliveredBy ?? 'carrier') === by;
+                  const locked = by === 'self' && Boolean(o.carrier);
+                  return (
+                    <button
+                      key={by}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      disabled={busy || locked}
+                      title={locked ? A.deliveredBy.carrierLocked : undefined}
+                      onClick={() => !on && run(() => updateBookOrderStatus(token, o.id, { deliveredBy: by }))}
+                      className={`rounded-full px-3 py-1 font-inter text-xs font-bold transition disabled:cursor-not-allowed ${on ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white disabled:opacity-50'}`}
+                    >
+                      {A.deliveredBy[by]}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <div className="flex items-center justify-between gap-3">
               <span className="font-inter text-xs font-semibold text-slate-500">{A.columns.delivery}</span>
-              {/* L'état du colis se LIT : il vient du transporteur, jamais d'un choix (owner, 2026-11-30). */}
-              <DeliveryPill status={o.deliveryStatus} />
+              {/* Le transporteur : l'état se LIT, il vient de lui (owner, 2026-11-30). Moi : je le choisis. */}
+              <DeliveryControl order={o} mark={false} disabled={busy} onChange={(deliveryStatus) => run(() => updateBookOrderStatus(token, o.id, { deliveryStatus }))} />
             </div>
+            {o.deliveredBy === 'self' && <p className="font-inter text-xs text-blue-700">{A.deliveredBy.selfHint}</p>}
             {/* Une ligne incomplète : le colis attend nom, wilaya et commune — la fiche le dit. */}
             {incomplete && missing.length > 0 && <p className="font-inter text-xs text-amber-700">{A.incomplete.noParcel}</p>}
             <div className="flex items-center justify-between gap-3">
@@ -206,7 +232,7 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
       <CustomerEditCard order={o} busy={busy} onSave={(patch) => run(() => updateBookOrder(token, o.id, patch))} />
 
       {/* 1ter. Le transporteur : envoyer la commande confirmée en un clic, puis suivre son colis. */}
-      <CarrierCard order={o} token={token} busy={busy} run={run} />
+      {o.deliveredBy !== 'self' && <CarrierCard order={o} token={token} busy={busy} run={run} />}
 
       {/* 2. Les montants. */}
       <div className="grid grid-cols-2 gap-3 text-center md:grid-cols-4">
@@ -300,6 +326,7 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
                   {e.type === 'kind' && <span dir="ltr" lang="fr">{eventValue(e.type, e.from)} → {eventValue(e.type, e.to)}</span>}
                   {['customer_name', 'phone', 'wilaya', 'commune', 'stopdesk', 'address', 'quantity'].includes(e.type) && <span><bdi>{shown(e.from)}</bdi> ← <bdi>{shown(e.to)}</bdi></span>}
                   {e.type === 'delivery_mode' && (A.deliveryModes[e.to] ?? '—')}
+                  {e.type === 'delivered_by' && <span><bdi>{eventValue(e.type, e.from)}</bdi> ← <bdi>{eventValue(e.type, e.to)}</bdi></span>}
                   {['payment', 'refund', 'delivery_fee'].includes(e.type) && (e.to ? formatDa(e.to) : A.deliveryUnset)}
                   {e.type === 'auto_payment' && formatDa(e.to)}
                   {e.type === 'auto_payment_removed' && formatDa(e.from)}

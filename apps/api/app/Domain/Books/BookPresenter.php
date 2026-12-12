@@ -85,6 +85,8 @@ final class BookPresenter
             'callAttempts' => (int) ($order->call_attempts ?? 0),
             'previousCallStatus' => self::previousCallStatus($order),
             'deliveryStatus' => $order->delivery_status,
+            // Qui porte le colis : `carrier` | `self` (« أوصله أنا », état posé à la main — §2duodecies).
+            'deliveredBy' => $order->delivered_by ?? BookOrder::BY_CARRIER,
             // Le message WhatsApp envoyé à la main : not_sent | sent | no_whatsapp.
             'whatsappStatus' => $order->whatsapp_status ?? BookOrder::WHATSAPP_NOT_SENT,
             'whatsappSentAt' => $order->whatsapp_sent_at,

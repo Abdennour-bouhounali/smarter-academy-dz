@@ -14,7 +14,7 @@ import { S, formatDa } from '../../../features/books/strings';
 import { storage } from '../../../utils/storage';
 import AdminNotifications from '../notifications/AdminNotifications';
 import { AuthContext } from '../../../context/AuthContext';
-import { CallControl, DeliveryPill, CopyPhone, Pill, UndoBar, WhatsappStatusSelect, describeCallChange } from './orderUi';
+import { CallControl, DeliveryControl, CopyPhone, Pill, UndoBar, WhatsappStatusSelect, describeCallChange } from './orderUi';
 import { matchesFixed, orderScope, shown } from './orderScope';
 import OrderDetailPanel from './OrderDetailPanel';
 import { CarrierLine, CarrierSendPanel } from './CarrierCard';
@@ -129,6 +129,8 @@ export default function AdminBookOrders({ view = 'active' }) {
   const callStatus = v.fixed?.callStatus ?? callFilter;
   const deliveryStatus = v.fixed?.deliveryStatus ?? deliveryFilter;
   const [paymentStatus, setPaymentStatus] = useState();
+  // « أوصله أنا » ou la société de livraison (§2duodecies).
+  const [deliveredBy, setDeliveredBy] = useState(() => fromUrl('deliveredBy', ['carrier', 'self']));
   const [whatsappFilter, setWhatsappStatus] = useState(() => fromUrl('whatsappStatus', Object.keys(W.status)));
   const whatsappStatus = v.whatsapp ? whatsappFilter : undefined;
   // Le texte écrit dans la carte « رسالة واتساب » (enregistré ou pas) : celui qu'ouvrent les boutons des lignes.
@@ -146,7 +148,7 @@ export default function AdminBookOrders({ view = 'active' }) {
   const [rowProblem, setRowProblem] = useState(null);
   const q = useDebounced(search, 300);
 
-  const params = useMemo(() => ({ scope, kind, search: q, callStatus, deliveryStatus, paymentStatus, whatsappStatus, bookId, page }), [scope, kind, q, callStatus, deliveryStatus, paymentStatus, whatsappStatus, bookId, page]);
+  const params = useMemo(() => ({ scope, kind, search: q, callStatus, deliveryStatus, deliveredBy, paymentStatus, whatsappStatus, bookId, page }), [scope, kind, q, callStatus, deliveryStatus, deliveredBy, paymentStatus, whatsappStatus, bookId, page]);
   const loader = useCallback((t) => fetchBookOrders(t, params), [params]);
   const { data, loading, error, reload, setData } = useAdminResource(loader, [loader]);
   // Les chiffres : sur la page des commandes seulement (ils comptent TOUTES les commandes).
@@ -229,7 +231,7 @@ export default function AdminBookOrders({ view = 'active' }) {
     reloadStats();
   }, [setData, reloadStats, scope, kind, v.fixed]);
 
-  // L'APPEL se change dans la liste. L'état du COLIS ne s'y choisit plus (owner, 2026-11-30) : il
+  // L'APPEL se change dans la liste. L'état du COLIS ne s'y choisit pas quand le transporteur le porte (owner, 2026-11-30) : il
   // vient du transporteur ; une commande pas encore envoyée porte le bouton qui ouvre l'envoi.
   // Chaque changement de l'appel (état, nombre d'appels) se REPREND : la barre « تراجع » garde le
   // dernier (owner, 2026-12-05 — BOOKS_STORE.md §2nonies).
@@ -333,8 +335,9 @@ export default function AdminBookOrders({ view = 'active' }) {
   const deliveryCell = (o) => (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-1.5">
-        <DeliveryPill status={o.deliveryStatus} />
-        {!o.carrier && o.kind !== 'incomplete' && o.callStatus === 'confirmed' && o.deliveryStatus === null && (
+        {/* « أوصله أنا » (§2duodecies) : l'état se choisit ici ; jamais de « إرسال » au transporteur. */}
+        <DeliveryControl order={o} onChange={(deliveryStatus) => changeStatus(o, { deliveryStatus })} />
+        {!o.carrier && o.deliveredBy !== 'self' && o.kind !== 'incomplete' && o.callStatus === 'confirmed' && o.deliveryStatus === null && (
           <button type="button" onClick={(e) => { e.stopPropagation(); setRowProblem(null); setSendFor(o); }} className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-violet-600 px-3 py-1.5 font-inter text-xs font-semibold text-white hover:bg-violet-700">
             <Truck size={13} />{A.carrier.sendShort}
           </button>
@@ -430,6 +433,11 @@ export default function AdminBookOrders({ view = 'active' }) {
   );
 
   const inTransit = stats ? (stats.byDelivery.shipped ?? 0) + (stats.byDelivery.in_transit ?? 0) : 0;
+  // Les colis SÉPARÉS : la société de livraison, puis moi (« أوصله أنا », BOOKS_STORE.md §2duodecies).
+  const split = (...keys) => {
+    const count = (by) => keys.reduce((sum, key) => sum + (stats?.byDeliverer?.[by]?.[key] ?? 0), 0);
+    return `${A.stats.byCarrier} ${count('carrier')} · ${A.stats.bySelf} ${count('self')}`;
+  };
   const closeModal = () => { setOpenId(null); setOpenRef(null); };
   const statCards = stats && (
     <>
@@ -438,9 +446,10 @@ export default function AdminBookOrders({ view = 'active' }) {
       <Stat label={A.stats.noAnswer} value={stats.byCall.no_answer ?? 0} tone="text-orange-600" />
       {/* Seulement ce qui reste à apporter au transporteur (ni parti, ni livré, ni retourné). */}
       <Stat label={A.stats.confirmed} value={stats.toShip?.orders ?? 0} tone="text-emerald-600" hint={`${A.stats.booksToShip} ${stats.toShip?.copies ?? 0}`} />
-      <Stat label={A.stats.inTransit} value={inTransit} tone="text-violet-600" />
-      <Stat label={A.stats.delivered} value={stats.byDelivery.delivered ?? 0} tone="text-emerald-600" />
-      <Stat label={A.stats.returned} value={stats.byDelivery.returned ?? 0} tone="text-rose-600" />
+      {(stats.toDeliverSelf?.orders ?? 0) > 0 && <Stat label={A.stats.selfToDeliver} value={stats.toDeliverSelf.orders} tone="text-blue-700" hint={`${A.stats.booksToShip} ${stats.toDeliverSelf.copies}`} />}
+      <Stat label={A.stats.inTransit} value={inTransit} tone="text-violet-600" hint={split('shipped', 'in_transit')} />
+      <Stat label={A.stats.delivered} value={stats.byDelivery.delivered ?? 0} tone="text-emerald-600" hint={split('delivered')} />
+      <Stat label={A.stats.returned} value={stats.byDelivery.returned ?? 0} tone="text-rose-600" hint={split('returned')} />
       <Stat label={A.stats.copies} value={stats.copiesDelivered} />
       <Stat label={A.stats.booksExpected} value={formatDa(stats.expectedBooksRevenue)} hint={`${A.stats.booksDelivered} ${formatDa(stats.deliveredBooksRevenue)}`} />
       <Stat label={A.stats.collected} value={formatDa(stats.collectedBooks)} tone="text-emerald-600" />
@@ -481,6 +490,7 @@ export default function AdminBookOrders({ view = 'active' }) {
             {severalBooks && <SelectFilter value={bookId} onChange={reset(setBookId)} label={A.columns.book} allLabel={A.allBooks} options={booksData.books.map((b) => ({ value: String(b.id), label: b.title }))} />}
             {!v.fixed?.callStatus && <SelectFilter value={callStatus} onChange={reset(setCallStatus)} label={A.columns.call} allLabel={A.allCallStatuses} options={pick(A.callStatus, v.calls)} />}
             {!v.fixed?.deliveryStatus && <SelectFilter value={deliveryStatus} onChange={reset(setDeliveryStatus)} label={A.columns.delivery} allLabel={A.allDeliveryStatuses} options={pick(A.deliveryStatus, v.deliveries)} />}
+            <SelectFilter value={deliveredBy} onChange={reset(setDeliveredBy)} label={A.deliveredBy.label} allLabel={A.deliveredBy.filterAll} options={pick(A.deliveredBy, ['carrier', 'self'])} />
             <SelectFilter value={paymentStatus} onChange={reset(setPaymentStatus)} label={A.columns.payment} allLabel={A.allPayments} options={pick(A.payment, Object.keys(A.payment))} />
             {v.whatsapp && <SelectFilter value={whatsappStatus} onChange={reset(setWhatsappStatus)} label={W.column} allLabel={W.allStatuses} options={pick(W.status, Object.keys(W.status))} />}
             {/* Les lignes incomplètes seules — leur nombre (chiffres de la page des commandes). */}

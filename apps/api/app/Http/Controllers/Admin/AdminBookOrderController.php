@@ -86,6 +86,10 @@ class AdminBookOrderController extends Controller
                 ->whereColumn('book_order_id', 'book_orders.id')->where('type', 'delivery_status')
                 ->where('to_value', BookOrder::RETURNED)->latest('id')->limit(1)]);
         }
+        // « أوصله أنا » ou le transporteur (§2duodecies).
+        if (in_array($by = $request->query('deliveredBy'), BookOrder::DELIVERERS, true)) {
+            $query->where('delivered_by', $by);
+        }
         if ($bookId = $request->query('bookId')) {
             $query->where('book_id', (int) $bookId);
         }
@@ -154,6 +158,8 @@ class AdminBookOrderController extends Controller
 
         $byCall = array_fill_keys(BookOrder::CALL_STATUSES, 0);
         $byDelivery = array_fill_keys(BookOrder::DELIVERY_STATUSES, 0);
+        // Les mêmes colis, SÉPARÉS par qui les porte (owner, 2026-12-12 — §2duodecies) : le transporteur, ou moi.
+        $byDeliverer = array_fill_keys(BookOrder::DELIVERERS, $byDelivery);
         $expected = 0;   // commandes vivantes (ni annulées ni retournées)
         $delivered = 0;  // valeur livrée
         $expectedBooks = 0;   // les mêmes, valeur des livres seule (sans livraison)
@@ -162,13 +168,18 @@ class AdminBookOrderController extends Controller
         $collectedBooks = 0;  // encaissé, part des livres seule (sans livraison)
         $copies = 0;
         // À APPORTER au transporteur : confirmées et pas encore envoyées — les lignes qui portent « إرسال ».
-        $toShip = $orders->filter(fn (BookOrder $o) => $o->call_status === BookOrder::CALL_CONFIRMED
+        $waiting = $orders->filter(fn (BookOrder $o) => $o->call_status === BookOrder::CALL_CONFIRMED
             && $o->delivery_status === null && blank($o->carrier_tracking));
+        $toShip = $waiting->reject(fn (BookOrder $o) => $o->isSelfDelivered());
+        // À porter MOI-MÊME (« أوصله أنا ») : confirmées, pas encore parties.
+        $toDeliverSelf = $waiting->filter(fn (BookOrder $o) => $o->isSelfDelivered());
 
         foreach ($orders as $o) {
             $byCall[$o->call_status] = ($byCall[$o->call_status] ?? 0) + 1;
             if ($o->delivery_status !== null) {
                 $byDelivery[$o->delivery_status] = ($byDelivery[$o->delivery_status] ?? 0) + 1;
+                $by = $o->isSelfDelivered() ? BookOrder::BY_SELF : BookOrder::BY_CARRIER;
+                $byDeliverer[$by][$o->delivery_status] = ($byDeliverer[$by][$o->delivery_status] ?? 0) + 1;
             }
             $paid = $o->paidAmount();
             $collected += $paid;
@@ -188,7 +199,9 @@ class AdminBookOrderController extends Controller
             'totalOrders' => $orders->count(),
             'byCall' => $byCall,
             'byDelivery' => $byDelivery,
+            'byDeliverer' => $byDeliverer,
             'toShip' => ['orders' => $toShip->count(), 'copies' => (int) $toShip->sum('quantity')],
+            'toDeliverSelf' => ['orders' => $toDeliverSelf->count(), 'copies' => (int) $toDeliverSelf->sum('quantity')],
             'expectedRevenue' => $expected,
             'deliveredRevenue' => $delivered,
             'expectedBooksRevenue' => $expectedBooks,
@@ -216,6 +229,10 @@ class AdminBookOrderController extends Controller
      * L'appel et le colis, chacun corrigé LIBREMENT (owner, 2026-11-24 : une erreur de clic
      * se reprend) — aucune transition imposée. `deliveryStatus: null` = pas encore expédiée.
      * Chaque changement laisse une ligne dans l'historique.
+     *
+     * `deliveredBy` (§2duodecies) : `self` — « أوصله أنا », l'administrateur porte le colis et pose son état à la
+     * main ; `carrier` — le transporteur. Une commande dont le colis est DÉJÀ chez le transporteur ne passe pas à
+     * `self` : on supprime d'abord ce colis (une même commande n'est jamais comptée des deux côtés).
      */
     public function updateStatus(Request $request, int $id)
     {
@@ -224,12 +241,16 @@ class AdminBookOrderController extends Controller
             // Le nombre d'appels sans réponse (BOOKS_STORE.md §2nonies) : posé tel quel (« +1 », « −1 », annulation).
             'callAttempts' => 'sometimes|required|integer|min:0|max:999',
             'deliveryStatus' => ['sometimes', 'nullable', Rule::in(BookOrder::DELIVERY_STATUSES)],
+            'deliveredBy' => ['sometimes', 'required', Rule::in(BookOrder::DELIVERERS)],
         ]);
         if ($data === []) {
             throw ValidationException::withMessages(['callStatus' => ['Aucun état à changer.']]);
         }
         $order = $this->find($id);
-        $before = ['callStatus' => $order->call_status, 'callAttempts' => $order->call_attempts, 'deliveryStatus' => $order->delivery_status];
+        $before = ['callStatus' => $order->call_status, 'callAttempts' => $order->call_attempts, 'deliveryStatus' => $order->delivery_status, 'deliveredBy' => $order->delivered_by];
+        if (($data['deliveredBy'] ?? null) === BookOrder::BY_SELF && filled($order->carrier_tracking)) {
+            throw ValidationException::withMessages(['deliveredBy' => ['Ce colis est déjà chez le transporteur ('.$order->carrier_tracking.') : supprimez-le d’abord pour le livrer vous-même.']]);
+        }
         // Un colis ne part pas sans nom, wilaya et commune ; avec eux, la ligne devient une commande.
         $ships = ($data['deliveryStatus'] ?? null) !== null;
         if ($ships && $order->isIncomplete() && ($missing = $this->missing($order)) !== []) {
@@ -254,6 +275,10 @@ class AdminBookOrderController extends Controller
                 $this->event($order, 'call_attempts', (string) $order->call_attempts, (string) $attempts, $request);
                 $order->call_attempts = $attempts;
             }
+            if (array_key_exists('deliveredBy', $data) && $data['deliveredBy'] !== $order->delivered_by) {
+                $this->event($order, 'delivered_by', $order->delivered_by, $data['deliveredBy'], $request);
+                $order->delivered_by = $data['deliveredBy'];
+            }
             if (array_key_exists('deliveryStatus', $data) && $data['deliveryStatus'] !== $order->delivery_status) {
                 $this->event($order, 'delivery_status', $order->delivery_status, $data['deliveryStatus'], $request);
                 $order->delivery_status = $data['deliveryStatus'];
@@ -264,7 +289,7 @@ class AdminBookOrderController extends Controller
             $order->save();
             DeliveryPayment::sync($order, $request->user());
         });
-        $this->logger->log($request->user(), ActivityLogger::BOOK_ORDER_STATUS, 'book_order', $order->id, $before, ['callStatus' => $order->call_status, 'callAttempts' => $order->call_attempts, 'deliveryStatus' => $order->delivery_status]);
+        $this->logger->log($request->user(), ActivityLogger::BOOK_ORDER_STATUS, 'book_order', $order->id, $before, ['callStatus' => $order->call_status, 'callAttempts' => $order->call_attempts, 'deliveryStatus' => $order->delivery_status, 'deliveredBy' => $order->delivered_by]);
         // Un colis qui DEVIENT « Retour » : notification après la réponse (BOOKS_STORE.md §6quater, 2026-12-08).
         if ($before['deliveryStatus'] !== BookOrder::RETURNED && $order->delivery_status === BookOrder::RETURNED) {
             AdminPush::later('book_returned', $order->id);

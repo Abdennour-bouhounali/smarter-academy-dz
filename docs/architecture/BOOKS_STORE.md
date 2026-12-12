@@ -370,8 +370,8 @@ Le transporteur est **E-com Delivery** (API v2, `https://ecom-dz.com/api_v2`).
     commande confirmée et pas encore envoyée porte le bouton « إرسال » : il ouvre l'envoi DANS UNE
     FENÊTRE de la liste, sans ouvrir la fiche (owner, 2026-11-30 : « outside, not in the sheet » —
     `CarrierCard.jsx › CarrierSendPanel`, le même formulaire que la carte de la fiche, qui reste). Une commande sans colis rattaché garde l'état qu'elle avait : pour qu'il bouge,
-    l'envoyer ou la rattacher. L'API `PATCH …/status` accepte encore `deliveryStatus` (aucun écran ne
-    l'envoie).
+    l'envoyer ou la rattacher. L'API `PATCH …/status` accepte encore `deliveryStatus` : seul l'écran d'une
+    commande « أوصله أنا » l'envoie (§2duodecies, 2026-12-12).
   - L'état de la commande ne suit que lorsque le transporteur CHANGE d'état. Chaque changement laisse `carrier_status` (et
     `delivery_status`, sans auteur) dans l'historique.
   - Une panne du transporteur ne casse jamais la liste (`changed: null`, `problem`).
@@ -430,6 +430,34 @@ tant qu'il est en préparation, ouvrir une réclamation ensuite**.
   écrit sur sa documentation et testé contre une API simulée ; les libellés et les `type_champ` RÉELS des motifs du compte,
   et le texte exact du refus « plus en préparation » (reconnu au mot « préparation »), restent à voir sur un vrai colis.
 - **Pas fait** : la quantité et le nom d'un colis prêt (aucun motif de réclamation ne les porte) ; les webhooks.
+
+## 2duodecies. « أوصله أنا » — une commande livrée par l'administrateur lui-même (2026-12-12)
+
+Owner, 2026-12-12 : « sometimes I deliver the book myself, not by the company … keep the counting of delivery
+separated between them ».
+
+- **La colonne** `book_orders.delivered_by` (migration `2026_12_12_000001`) : `carrier` (défaut — toutes les commandes
+  d'avant) ou `self`. `BookOrder::BY_CARRIER` / `BY_SELF` / `DELIVERERS`, `isSelfDelivered()`. Présentée `deliveredBy`.
+- **Le choix** se fait dans la fiche (fenêtre de la liste et page `/admin/livres/commandes/:id`), carte de l'état :
+  ligne « من يوصله », deux boutons « شركة التوصيل » / « أوصله أنا » → `PATCH …/status { deliveredBy }`, événement
+  `delivered_by` dans l'historique. Une commande dont le colis est DÉJÀ chez le transporteur (`carrier_tracking`) ne
+  passe pas à `self` : 422 sous `deliveredBy` (supprimer d'abord le colis) — une commande n'est jamais comptée des deux côtés.
+- **Une commande « أوصله أنا »** : son état du colis se CHOISIT à la main (`orderUi.jsx › DeliveryControl` →
+  `DeliveryStatusSelect`), dans la fiche ET dans la liste, avec la marque « أوصله أنا » ; c'est l'exception à « l'état
+  du colis ne se choisit pas » (§2septies), qui reste vraie pour le transporteur. La carte « شركة التوصيل » de la fiche
+  n'est pas montrée, la ligne ne porte pas « إرسال », et le serveur refuse l'envoi et le rattachement d'un colis
+  (`CarrierParcels::send` / `link`, 422). « Livrée » encaisse toute seule comme toute commande (§2quinquies) ; « Retour »
+  notifie comme toute commande (§6quater).
+- **Les chiffres séparés** (`GET …/stats`) : `byDeliverer { carrier: {shipped, in_transit, delivered, returned}, self: {…} }`
+  (`byDelivery` reste le total) ; `toShip` ne compte plus que ce qui va au transporteur ; `toDeliverSelf { orders, copies }`
+  = confirmées, `self`, pas encore parties. Les cartes « Expédiées / en livraison », « Livrées », « Retours » disent en
+  détail « Société n · Moi m » ; la carte « À livrer moi-même » n'apparaît que si `toDeliverSelf.orders > 0`.
+- **Filtre** `deliveredBy=carrier|self` de la liste (sélecteur « من يوصله »). **CSV** : colonne « التوصيل بواسطة »
+  (« شركة التوصيل » / « أوصله أنا »), après le numéro de suivi.
+- **Choix de Claude, à dire à l'owner** : les dépenses « par colis » (`unit_of = parcel`, l'emballage) comptent aussi
+  les commandes « أوصله أنا » — le livre est emballé quand même ; le frais de livraison de la commande n'est pas changé
+  par le choix (il se corrige à la main dans la fiche).
+- Tests : `apps/api/tests/Feature/BookSelfDeliveryTest.php`.
 
 ## 2octies. Les lieux et le tarif SONT ceux du transporteur (2026-12-02)
 
@@ -535,7 +563,7 @@ Admin (`can:books` — l'administrateur ET le gestionnaire `book_manager`, §6te
 `book-orders` (`GET book-orders/export` — le fichier CSV, §2undecies ; liste `scope=active` (défaut : non terminées) `| ended` (terminées) `| all` (sans
 condition d'état : la page des lignes incomplètes) — les DEUX genres dans chaque portée depuis le
 2026-11-29 —, filtrable DANS la portée
-`kind|callStatus|deliveryStatus|bookId|wilaya|paymentStatus|search` (`kind` = `order` | `incomplete`),
+`kind|callStatus|deliveryStatus|deliveredBy|bookId|wilaya|paymentStatus|search` (`kind` = `order` | `incomplete`),
 `deliveryStatus=none` = pas encore expédiée ; `stats` → `byCall`, `byDelivery` et les montants sur
 TOUTES les commandes `kind=order` (terminées comprises, incomplètes exclues), plus
 `toShip { orders, copies }` — ce qu'il reste à APPORTER au transporteur (owner, 2026-12-12) : appel `confirmed`, colis
@@ -549,7 +577,7 @@ min(encaissé, prix × quantité) par commande), `incompleteOrders` (le nombre d
 page n'affichent QUE des montants sans livraison (owner, 2026-12-06) : « CA attendu (livres) » (+ livrés), « Encaissé
 (livres) », plus de « CA attendu » ni de « Livré non encaissé » ; la carte « Incomplètes à appeler » = `incompleteToCall` ; `book-analytics` (§6quinquies) ;
 fiche (avec `kind`), `PATCH` livraison (frais, mode)/note (+ nom, téléphone, wilaya, commune, adresse, quantité de
-toute ligne), `PATCH …/status` (`{ callStatus?, callAttempts?, deliveryStatus? }`,
+toute ligne), `PATCH …/status` (`{ callStatus?, callAttempts?, deliveryStatus?, deliveredBy? }` — `deliveredBy` : §2duodecies,
 libres — la commande présentée porte `callAttempts` et `previousCallStatus`, §2nonies ; un colis refusé sur une ligne incomplète à qui il manque nom, wilaya ou commune), `POST …/payments`,
 `DELETE` ; le colis chez le transporteur : `GET|POST|DELETE …/{id}/carrier`, `POST …/{id}/carrier/ready`,
 `POST …/{id}/carrier/sync`, `POST book-orders/carrier/sync` — §2septies ; `POST …/{id}/carrier/push` et `POST …/{id}/carrier/acknowledge`, et `carrierSync` dans la réponse de `PATCH book-orders/{id}` ; la commande présentée porte `carrier.sync` = `{ pending, covered, error, retryAt, claims }` — §2decies), `book-order-payments/{id}` (DELETE ; 422 pour la ligne automatique, §2quinquies), `book-messages` (liste, PATCH
