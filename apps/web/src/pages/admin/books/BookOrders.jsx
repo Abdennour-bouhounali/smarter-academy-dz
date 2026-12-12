@@ -436,7 +436,8 @@ export default function AdminBookOrders({ view = 'active' }) {
       <Stat label={A.stats.total} value={stats.totalOrders} />
       <Stat label={A.stats.new} value={stats.byCall.new ?? 0} tone="text-amber-600" />
       <Stat label={A.stats.noAnswer} value={stats.byCall.no_answer ?? 0} tone="text-orange-600" />
-      <Stat label={A.stats.confirmed} value={stats.byCall.confirmed ?? 0} tone="text-emerald-600" />
+      {/* Seulement ce qui reste à apporter au transporteur (ni parti, ni livré, ni retourné). */}
+      <Stat label={A.stats.confirmed} value={stats.toShip?.orders ?? 0} tone="text-emerald-600" hint={`${A.stats.booksToShip} ${stats.toShip?.copies ?? 0}`} />
       <Stat label={A.stats.inTransit} value={inTransit} tone="text-violet-600" />
       <Stat label={A.stats.delivered} value={stats.byDelivery.delivered ?? 0} tone="text-emerald-600" />
       <Stat label={A.stats.returned} value={stats.byDelivery.returned ?? 0} tone="text-rose-600" />
@@ -462,7 +463,7 @@ export default function AdminBookOrders({ view = 'active' }) {
       {v.stats && stats && (
         <details className="group mb-4 rounded-2xl border border-slate-200 bg-white p-3 md:hidden">
           <summary dir="ltr" lang="fr" className="flex cursor-pointer list-none items-center justify-between gap-2 font-inter text-sm font-semibold text-slate-700">
-            <span>{A.stats.new} <span className="text-amber-600">{stats.byCall.new ?? 0}</span> · {A.stats.confirmed} <span className="text-emerald-600">{stats.byCall.confirmed ?? 0}</span> · {A.stats.inTransit} <span className="text-violet-600">{inTransit}</span></span>
+            <span>{A.stats.new} <span className="text-amber-600">{stats.byCall.new ?? 0}</span> · {A.stats.confirmed} <span className="text-emerald-600">{stats.toShip?.orders ?? 0}</span> · {A.stats.inTransit} <span className="text-violet-600">{inTransit}</span></span>
             <ChevronDown size={16} className="shrink-0 text-slate-400 transition group-open:rotate-180" />
           </summary>
           <div className="mt-3 grid grid-cols-2 gap-2">{statCards}</div>
@@ -506,6 +507,8 @@ export default function AdminBookOrders({ view = 'active' }) {
         {newOnPage > 0 && <p role="status" className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 font-inter text-sm text-blue-800">{returnsPage ? A.newReturnsSinceVisit(newOnPage) : A.newSinceVisit(newOnPage)}</p>}
         {rowProblem && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 font-inter text-sm text-rose-700">{rowProblem}</p>}
 
+        {/* La pagination est EN TÊTE du tableau (owner) : on change de page sans descendre. */}
+        <Pagination meta={meta} onPage={setPage} />
         <DataTable
           rows={data?.orders ?? []}
           loading={loading && !data}
@@ -516,7 +519,6 @@ export default function AdminBookOrders({ view = 'active' }) {
           columns={columns}
           renderCard={renderCard}
         />
-        <Pagination meta={meta} onPage={setPage} />
         <UndoBar change={lastChange} busy={undoing} onUndo={undoLast} onDismiss={() => setLastChange(null)} />
       </div>
 

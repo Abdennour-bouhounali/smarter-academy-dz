@@ -161,6 +161,9 @@ class AdminBookOrderController extends Controller
         $collected = 0;  // encaissé net
         $collectedBooks = 0;  // encaissé, part des livres seule (sans livraison)
         $copies = 0;
+        // À APPORTER au transporteur : confirmées et pas encore envoyées — les lignes qui portent « إرسال ».
+        $toShip = $orders->filter(fn (BookOrder $o) => $o->call_status === BookOrder::CALL_CONFIRMED
+            && $o->delivery_status === null && blank($o->carrier_tracking));
 
         foreach ($orders as $o) {
             $byCall[$o->call_status] = ($byCall[$o->call_status] ?? 0) + 1;
@@ -185,6 +188,7 @@ class AdminBookOrderController extends Controller
             'totalOrders' => $orders->count(),
             'byCall' => $byCall,
             'byDelivery' => $byDelivery,
+            'toShip' => ['orders' => $toShip->count(), 'copies' => (int) $toShip->sum('quantity')],
             'expectedRevenue' => $expected,
             'deliveredRevenue' => $delivered,
             'expectedBooksRevenue' => $expectedBooks,

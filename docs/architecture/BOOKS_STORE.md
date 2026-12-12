@@ -538,6 +538,10 @@ condition d'état : la page des lignes incomplètes) — les DEUX genres dans ch
 `kind|callStatus|deliveryStatus|bookId|wilaya|paymentStatus|search` (`kind` = `order` | `incomplete`),
 `deliveryStatus=none` = pas encore expédiée ; `stats` → `byCall`, `byDelivery` et les montants sur
 TOUTES les commandes `kind=order` (terminées comprises, incomplètes exclues), plus
+`toShip { orders, copies }` — ce qu'il reste à APPORTER au transporteur (owner, 2026-12-12) : appel `confirmed`, colis
+`NULL` et aucun numéro de suivi, donc les lignes qui portent « إرسال ». C'est la carte « Confirmées » (le nombre de
+commandes, et en détail « Livres à emporter : n ») ; `byCall.confirmed` reste le compte de l'appel. La pagination de
+la liste est AU-DESSUS du tableau (owner, 2026-12-12). Plus
 `expectedBooksRevenue` / `deliveredBooksRevenue` (prix × quantité, sans livraison, sur les mêmes
 commandes que `expectedRevenue` / `deliveredRevenue`), `collectedBooks` (l'encaissé, part des livres seule :
 min(encaissé, prix × quantité) par commande), `incompleteOrders` (le nombre de lignes incomplètes, à part) et

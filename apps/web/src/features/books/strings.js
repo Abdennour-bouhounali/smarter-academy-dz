@@ -202,6 +202,7 @@ export const S = {
       collected: 'Encaissé (livres)',
       // Les formulaires jamais envoyés encore à appeler : nouveaux ou sans réponse (annulés exclus).
       incomplete: 'Incomplètes à appeler',
+      booksToShip: 'Livres à emporter :',
     },
     // Le genre d'une ligne (kind) — l'historique d'une commande incomplète devenue commande.
     orderKind: { order: 'Commande', incomplete: 'Incomplète' },

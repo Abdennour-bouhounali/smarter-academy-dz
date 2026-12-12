@@ -373,6 +373,9 @@ class BookStoreTest extends TestCase
         $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id/status", [])->assertStatus(422);
         $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id/status", ['callStatus' => 'no_answer'])->assertOk()->assertJsonPath('order.callStatus', 'no_answer');
         $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id/status", ['callStatus' => 'confirmed'])->assertOk();
+        // Confirmée et pas encore partie : à apporter au transporteur.
+        $this->withHeaders($h)->getJson('/api/v1/admin/book-orders/stats')
+            ->assertJsonPath('toShip.orders', 1)->assertJsonPath('toShip.copies', BookOrder::findOrFail($id)->quantity);
         // Un clic erroné se corrige : « livrée » puis retour à « en livraison ».
         $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id/status", ['deliveryStatus' => 'delivered'])->assertOk();
         $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id/status", ['deliveryStatus' => 'in_transit'])->assertOk()
@@ -395,6 +398,8 @@ class BookStoreTest extends TestCase
 
         $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id/status", ['deliveryStatus' => 'delivered'])->assertOk();
         $stats = $this->withHeaders($h)->getJson('/api/v1/admin/book-orders/stats')->assertOk();
+        // Livrée : elle reste « confirmée » à l'appel, mais n'est plus à apporter au transporteur.
+        $stats->assertJsonPath('toShip.orders', 0)->assertJsonPath('toShip.copies', 0);
         $stats->assertJsonPath('byCall.confirmed', 1)->assertJsonPath('byDelivery.delivered', 1)
             ->assertJsonPath('collected', 3400)->assertJsonPath('deliveredRevenue', 3400)->assertJsonPath('collectedBooks', 2800)->assertJsonPath('copiesDelivered', 2);
 
