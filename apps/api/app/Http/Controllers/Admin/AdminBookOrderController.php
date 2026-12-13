@@ -19,6 +19,7 @@ use App\Models\Book;
 use App\Models\BookOrder;
 use App\Models\BookOrderEvent;
 use App\Models\BookOrderPayment;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -56,7 +57,10 @@ class AdminBookOrderController extends Controller
             // L'état d'appel d'AVANT le dernier changement : le bouton « استرجاع » d'une commande annulée (§2nonies).
             ->select('book_orders.*')->addSelect(['previous_call_status' => BookOrderEvent::select('from_value')
                 ->whereColumn('book_order_id', 'book_orders.id')->where('type', 'call_status')
-                ->latest('id')->limit(1)]);
+                ->latest('id')->limit(1)])
+            // Combien de lignes portent CE téléphone (elle comprise), toutes pages confondues : la marque « مكرّر ».
+            ->addSelect(['same_phone_count' => BookOrder::from('book_orders as twins')->selectRaw('count(*)')
+                ->whereColumn('twins.phone', 'book_orders.phone')]);
         // Les deux genres vivent dans la même liste (owner, 2026-11-29) : une ligne incomplète est
         // en cours ou terminée comme une commande. `kind` filtre DANS la portée.
         // `all` : sans condition d'état — la page des seules lignes incomplètes (avec `kind`).
@@ -96,6 +100,17 @@ class AdminBookOrderController extends Controller
         if ($wilaya = $request->query('wilaya')) {
             $query->where('wilaya', $wilaya);
         }
+        // La période (jours algériens, bornes comprises) : `from` / `to` en Y-m-d, l'un sans l'autre possible.
+        $period = $request->validate([
+            'from' => 'nullable|date_format:Y-m-d',
+            'to' => 'nullable|date_format:Y-m-d',
+        ]);
+        if (filled($period['from'] ?? null)) {
+            $query->where('book_orders.created_at', '>=', CarbonImmutable::createFromFormat('Y-m-d', $period['from'], SalesAnalytics::TZ)->startOfDay()->utc());
+        }
+        if (filled($period['to'] ?? null)) {
+            $query->where('book_orders.created_at', '<=', CarbonImmutable::createFromFormat('Y-m-d', $period['to'], SalesAnalytics::TZ)->endOfDay()->utc());
+        }
         if ($search = trim((string) $request->query('search'))) {
             $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $search).'%';
             // Le numéro actuel (A-001) OU l'ancien (BK-…, renuméroté le 2026-11-29).
@@ -103,6 +118,16 @@ class AdminBookOrderController extends Controller
                 ->orWhere('reference', 'like', $like)
                 ->orWhere('legacy_reference', 'like', $like)
                 ->orWhere('phone', 'like', $like));
+        }
+
+        // « مكرّر » (BOOKS_STORE.md §4) : les lignes dont le téléphone revient sur une AUTRE ligne (n'importe quelle
+        // page, incomplètes comprises). Leur nombre, pour les filtres posés, est rendu à part (`duplicates`) ;
+        // `duplicates=1` ne garde qu'elles, groupées par téléphone pour les voir côte à côte.
+        $twins = BookOrder::query()->select('phone')->whereNotNull('phone')->where('phone', '!=', '')
+            ->groupBy('phone')->havingRaw('count(*) > 1');
+        $duplicates = (clone $query)->whereIn('book_orders.phone', $twins)->count();
+        if ($request->boolean('duplicates')) {
+            $query->whereIn('book_orders.phone', $twins)->orderBy('book_orders.phone');
         }
 
         $page = $query->latest('id')->paginate(min((int) $request->query('perPage', 20), 100));
@@ -122,6 +147,7 @@ class AdminBookOrderController extends Controller
             'total' => $page->total(),
             'page' => $page->currentPage(),
             'lastPage' => $page->lastPage(),
+            'duplicates' => $duplicates,
         ]);
     }
 
@@ -501,10 +527,13 @@ class AdminBookOrderController extends Controller
     {
         $order = $this->find($id);
         if (! $order->isDeletable()) {
-            throw ValidationException::withMessages(['status' => ['Seule une commande annulée, retournée ou incomplète peut être supprimée.']]);
+            throw ValidationException::withMessages(['status' => ['Ce colis est encore chez le transporteur ('.$order->carrier_tracking.') : supprimez-le d’abord chez lui, puis la commande.']]);
         }
+        // Le journal garde la commande ENTIÈRE (client, montants, états, paiements) : une suppression par erreur se
+        // retrouve, même si elle ne se reprend pas d'un clic.
+        $snapshot = BookPresenter::order($order->load('payments'), false);
         $order->delete();
-        $this->logger->log($request->user(), ActivityLogger::BOOK_ORDER_DELETED, 'book_order', $id, ['reference' => $order->reference], null);
+        $this->logger->log($request->user(), ActivityLogger::BOOK_ORDER_DELETED, 'book_order', $id, $snapshot, null);
 
         return response()->json(['success' => true]);
     }

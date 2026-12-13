@@ -172,7 +172,7 @@ export function WhatsappStatusSelect({ status, onChange, disabled }) {
  * L'état du colis CHOISI À LA MAIN : seulement pour une commande que l'administrateur porte lui-même
  * (« أوصله أنا », BOOKS_STORE.md §2duodecies) — `none` part comme `null`.
  */
-export function DeliveryStatusSelect({ status, onChange, disabled }) {
+function DeliveryStatusSelect({ status, onChange, disabled }) {
   return (
     <StatusSelect
       ariaLabel={A.columns.delivery}
@@ -197,7 +197,7 @@ export function DeliveryControl({ order, onChange, disabled, mark = true }) {
 }
 
 /** La marque « أوصله أنا » d'une ligne. */
-export function SelfMark() {
+function SelfMark() {
   return <span className="whitespace-nowrap rounded-full bg-blue-50 px-2 py-0.5 font-inter text-[11px] font-bold text-blue-700">{A.deliveredBy.self}</span>;
 }
 
@@ -205,7 +205,7 @@ export function SelfMark() {
  * L'état du colis en LECTURE SEULE : il vient du transporteur (BOOKS_STORE.md §2septies), il ne
  * se choisit pas. Les libellés et les couleurs sont ceux du sélecteur.
  */
-export function DeliveryPill({ status }) {
+function DeliveryPill({ status }) {
   const key = deliveryKey(status);
   return <span dir="ltr" lang="fr" className="whitespace-nowrap"><Pill tone={DELIVERY_TONES[key]}>{A.deliveryStatus[key] ?? key}</Pill></span>;
 }

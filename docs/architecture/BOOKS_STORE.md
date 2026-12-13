@@ -52,8 +52,10 @@ Règles :
   **Puis (owner, 2026-11-24) `2026_11_24_000002` a remis les anciennes commandes au premier état** :
   `new` + non expédiée, sauf celles déjà traitées sous le nouveau système (au moins un événement
   `call_status` / `delivery_status`) — l'ancien état unique n'est donc plus lisible que dans l'historique.
-  Une commande est « vivante » sauf annulée ou retournée (`BookOrder::isLive`) ; seule une
-  commande annulée ou retournée — ou une ligne incomplète — peut être supprimée.
+  Une commande est « vivante » sauf annulée ou retournée (`BookOrder::isLive`). **Toute commande se supprime depuis sa
+  fiche (owner, 2026-12-13 ; avant : annulée, retournée ou incomplète seulement)**, sauf un colis encore chez le
+  transporteur (numéro de suivi, ni livré ni retourné → 422 : le supprimer d'abord chez lui) — `BookOrder::isDeletable`.
+  Le journal (`BOOK_ORDER_DELETED`) garde la commande entière telle que présentée (client, montants, états, paiements).
   Une commande est **TERMINÉE** (2026-11-28, `BookOrder::isEnded`, scope `ended` / `notEnded`) quand le
   colis est livré ou retourné, ou l'appel annulé : elle quitte la page des commandes pour celle des
   terminées (§4) ; rien n'est supprimé, et corriger l'état (libre) la ramène.
@@ -563,7 +565,11 @@ Admin (`can:books` — l'administrateur ET le gestionnaire `book_manager`, §6te
 `book-orders` (`GET book-orders/export` — le fichier CSV, §2undecies ; liste `scope=active` (défaut : non terminées) `| ended` (terminées) `| all` (sans
 condition d'état : la page des lignes incomplètes) — les DEUX genres dans chaque portée depuis le
 2026-11-29 —, filtrable DANS la portée
-`kind|callStatus|deliveryStatus|deliveredBy|bookId|wilaya|paymentStatus|search` (`kind` = `order` | `incomplete`),
+`kind|callStatus|deliveryStatus|deliveredBy|bookId|wilaya|paymentStatus|search|from|to|duplicates` (`kind` = `order` | `incomplete` ;
+`from` / `to` = jours algériens `Y-m-d`, bornes comprises, 422 sinon ; `duplicates=1` = seules les lignes dont le téléphone
+revient sur une AUTRE ligne, toutes pages et genres confondus, triées par téléphone — 2026-12-13). Chaque ligne porte
+`samePhoneCount` (les lignes de ce téléphone, elle comprise) et la réponse `duplicates` (les lignes « مكرّر » sous les
+filtres posés, avant `duplicates=1`),
 `deliveryStatus=none` = pas encore expédiée ; `stats` → `byCall`, `byDelivery` et les montants sur
 TOUTES les commandes `kind=order` (terminées comprises, incomplètes exclues), plus
 `toShip { orders, copies }` — ce qu'il reste à APPORTER au transporteur (owner, 2026-12-12) : appel `confirmed`, colis
@@ -615,6 +621,19 @@ Le même groupe `can:books` porte « حسابي » (`/admin/account*`). Les gest
   - colonne « الاتصال » : la pastille EST un sélecteur — l'état se lit et se change dans la liste,
     sans ouvrir la commande ; la ligne est remplacée sans recharger. Colonne « التوصيل » : en LECTURE
     seule depuis le 2026-11-30 — l'état vient du transporteur (§2septies) ;
+  - **les filtres (owner, 2026-12-13 — `OrderFilters.jsx`)**, en trois étages dans une carte : (1) la recherche, « مكرّر »
+    (les téléphones en double, avec leur nombre `duplicates`) et « فلاتر » (le nombre de listes posées) ; la période en
+    un clic — « كل التواريخ / اليوم / أمس / آخر 7 أيام / آخر 30 يومًا » (jours d'Alger) — ou « فترة محدّدة » (deux
+    dates) ; (2) le panneau des listes, chacune avec son libellé VISIBLE (le livre, l'appel, le colis, « من يوصله »,
+    le paiement, WhatsApp, « نوع الطلب » — seulement celles que la page propose) ; (3) les filtres posés en pastilles qui
+    se retirent d'un clic, et « مسح الكل ». Les filtres vivent dans l'ADRESSE (`?callStatus=…&from=…&duplicates=1`) :
+    une page rechargée ou un lien envoyé les garde ; une valeur que la page ne propose pas est ignorée (`readFilters`).
+    La recherche reste locale. Une ligne dont le téléphone revient ailleurs porte « مكرّر ×n » sous le numéro ; un clic
+    cherche ce numéro. Le sélecteur de période du bouton « تنزيل CSV » reste le sien (il ignore les filtres, §2undecies) ;
+  - **« حذف الطلب » en tête de la fiche (owner, 2026-12-13)**, pour toute commande ; désactivé (motif écrit) quand le
+    colis est chez le transporteur. L'avertissement dit QUELLE commande (numéro, client, téléphone, total, états), que
+    rien ne la ramène, ce qui part avec elle (les chiffres, les paiements saisis, l'historique ; le colis reste chez le
+    transporteur), et conseille « Annulée » quand le client s'est rétracté ;
   - plus de colonne « الدفع » (le filtre reste ; l'état du paiement est dans la fiche) ;
     la colonne et le filtre « الكتاب » n'apparaissent que s'il y a plus d'un livre ;
   - « الأعمدة » : une case par colonne, choix gardé sur l'appareil
@@ -1820,6 +1839,11 @@ développement de ce dépôt ni API locale ne tournait). Ce qui a tourné : les 
 dans la liste des annulées, la reprise remet état et nombre, un événement par changement du nombre) ; côté web
 `pages/admin/books/deskText.test.js` (`deskText`, `matchesFixed`) et `features/books/staffPreview.test.js`
 (`previewPath`, la garde du script du `<head>` avant `PageView`).
+
+`apps/api/tests/Feature/BookOrderFiltersTest.php` (§4 : la période en jours algériens — 23 h 30 et 00 h 30 à Alger —
+et 422 ; les téléphones en double comptés, marqués `samePhoneCount`, un double terminé compris, `duplicates=1` groupé par
+téléphone ; toute commande se supprime, livrée comprise, sauf un colis chez le transporteur) ; côté web
+`pages/admin/books/OrderFilters.test.js` (le jour d'Alger, les périodes en un clic, une période relue de l'adresse).
 
 `apps/api/tests/Feature/BookOrderExportTest.php` (§2undecies : gestionnaire et administrateur → 200, BOM, en-tête,
 une ligne par ligne de commande dans l'ordre, date et heure d'Alger, montants, libellés des états, téléphone

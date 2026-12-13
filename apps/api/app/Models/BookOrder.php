@@ -239,10 +239,13 @@ class BookOrder extends Model
         return $this->call_status !== self::CALL_CANCELLED && $this->delivery_status !== self::RETURNED;
     }
 
-    /** Seule une commande annulée ou retournée — ou une ligne incomplète — peut être supprimée. */
+    /**
+     * Toute commande se supprime depuis sa fiche (owner, 2026-12-13), après un avertissement — SAUF un colis encore
+     * chez le transporteur (envoyé, ni livré ni retourné) : il y serait orphelin ; on le supprime d'abord chez lui.
+     */
     public function isDeletable(): bool
     {
-        return $this->isIncomplete() || ! $this->isLive();
+        return blank($this->carrier_tracking) || in_array($this->delivery_status, [self::DELIVERED, self::RETURNED], true);
     }
 
     /**

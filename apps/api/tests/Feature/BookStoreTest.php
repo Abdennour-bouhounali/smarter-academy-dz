@@ -405,9 +405,7 @@ class BookStoreTest extends TestCase
 
         $detail = $this->withHeaders($h)->getJson("/api/v1/admin/book-orders/$id")->assertOk();
         $this->assertGreaterThanOrEqual(5, count($detail->json('order.events')));
-        // Une commande livrée ne se supprime pas ; retournée, si.
-        $this->withHeaders($h)->deleteJson("/api/v1/admin/book-orders/$id")->assertStatus(422);
-        $this->withHeaders($h)->patchJson("/api/v1/admin/book-orders/$id/status", ['deliveryStatus' => 'returned'])->assertOk();
+        // Toute commande se supprime depuis sa fiche (owner, 2026-12-13), livrée comprise — BookOrderFiltersTest.
         $this->withHeaders($h)->deleteJson("/api/v1/admin/book-orders/$id")->assertOk();
     }
 

@@ -106,6 +106,10 @@ final class BookPresenter
             'createdAt' => $order->created_at,
             'updatedAt' => $order->updated_at,
         ];
+        // Combien de lignes portent ce téléphone (la liste seule) : au-delà de 1, la marque « مكرّر » (§4).
+        if (array_key_exists('same_phone_count', $order->getAttributes())) {
+            $data['samePhoneCount'] = (int) $order->same_phone_count;
+        }
         // Quand le colis est devenu « Retour » : lu par la page « المرتجعة » seule (sa marque « جديد », §6quater).
         if (array_key_exists('returned_at', $order->getAttributes())) {
             $data['returnedAt'] = $order->returned_at === null ? null : Carbon::parse($order->returned_at);

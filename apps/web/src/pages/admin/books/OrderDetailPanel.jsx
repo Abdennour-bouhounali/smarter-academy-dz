@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
-import { Phone, Trash2, MapPin, ChevronDown, Undo2 } from 'lucide-react';
+import { AlertTriangle, Phone, Trash2, MapPin, ChevronDown, Undo2 } from 'lucide-react';
 import { AuthContext } from '../../../context/AuthContext';
 import { AdminCard, formatDate, Num, btnPrimary, btnDanger, input, label } from '../adminUi';
 import { ConfirmDialog } from '../../../components/admin/ui/Modal';
@@ -17,7 +17,46 @@ import CustomerEditCard from './CustomerEditCard';
 import CarrierCard from './CarrierCard';
 
 const A = S.admin;
-const isDeletable = (o) => o.kind === 'incomplete' || o.callStatus === 'cancelled' || o.deliveryStatus === 'returned';
+/**
+ * Toute commande se supprime depuis sa fiche (owner, 2026-12-13) — sauf un colis encore chez le transporteur
+ * (envoyé, ni livré ni retourné) : il y serait orphelin. Le serveur applique la même règle (`BookOrder::isDeletable`).
+ */
+const heldByCarrier = (o) => Boolean(o.carrier) && !['delivered', 'returned'].includes(o.deliveryStatus);
+
+/** L'avertissement de la suppression : QUELLE commande, ce qui disparaît avec elle, et que rien ne la ramène. */
+function DeleteWarning({ order: o }) {
+  const D = A.deleteWarning;
+  const incomplete = o.kind === 'incomplete';
+  const lost = [
+    !incomplete && D.lostStats,
+    o.paidAmount > 0 && D.lostPayments(formatDa(o.paidAmount)),
+    o.carrier && D.lostCarrier,
+    D.lostHistory,
+  ].filter(Boolean);
+  return (
+    <div className="space-y-3 font-inter text-sm text-slate-700">
+      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+        <p className="font-semibold text-slate-900">
+          {incomplete ? A.incomplete.mark : <span className="font-mono-jetbrains text-violet-700"><Num>{o.reference}</Num></span>}
+          {' · '}{shown(o.customerName)}
+        </p>
+        <p className="mt-0.5 text-xs text-slate-500">
+          <bdi dir="ltr">{o.phone}</bdi> · <Num>{formatDa(o.total)}</Num> · {A.callStatus[o.callStatus] ?? o.callStatus}
+          {o.deliveryStatus && <> · {A.deliveryStatus[deliveryKey(o.deliveryStatus)] ?? o.deliveryStatus}</>}
+        </p>
+      </div>
+      <div role="alert" className="flex gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-800">
+        <AlertTriangle size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
+        <div>
+          <p className="font-semibold">{D.irreversible}</p>
+          <ul className="mt-1 list-disc space-y-0.5 ps-4 text-xs">{lost.map((line) => <li key={line}>{line}</li>)}</ul>
+        </div>
+      </div>
+      {/* Une commande vivante : le motif le plus fréquent d'une erreur — la dire en clair. */}
+      {!incomplete && o.callStatus !== 'cancelled' && o.deliveryStatus !== 'returned' && <p className="text-xs text-slate-500">{D.preferCancel}</p>}
+    </div>
+  );
+}
 
 /** Le libellé d'une valeur d'événement de l'historique, selon son type. */
 function eventValue(type, value) {
@@ -132,6 +171,7 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
   const missing = missingFields(o);
   return (
     <div className="space-y-5">
+      <div className="flex items-start justify-between gap-3">
       <p className="font-inter text-xs text-slate-500">
         {o.book?.title ?? ''} · {formatDate(o.createdAt, { withTime: true })}
         {/* Renumérotée le 2026-11-29 : l'ancien numéro, celui que le client a reçu. */}
@@ -139,6 +179,14 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
         {/* D'où vient la commande (BOOKS_STORE.md §6sexies c) : rien quand elle est inconnue. */}
         {sourceText(o.source) && <> · {A.orderSource.label}: <bdi className="text-slate-700">{sourceText(o.source)}</bdi></>}
       </p>
+        {/* « حذف الطلب » en tête de la fiche, toujours visible ; un colis chez le transporteur le désactive (le motif au survol). */}
+        <span title={heldByCarrier(o) ? A.deleteWarning.blockedByCarrier : undefined} className="shrink-0">
+          <button type="button" disabled={busy || heldByCarrier(o)} onClick={() => setConfirmDelete(true)} className={`${btnDanger} disabled:cursor-not-allowed disabled:opacity-50`}>
+            <Trash2 size={14} />{A.deleteOrder}
+          </button>
+        </span>
+      </div>
+      {heldByCarrier(o) && <p className="-mt-3 text-end font-inter text-[11px] text-slate-400">{A.deleteWarning.blockedByCarrier}</p>}
       {problem && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 font-inter text-sm text-rose-700">{problem}</p>}
 
       {/* 1. Le client et les deux états : tout ce qu'il faut pour l'appel. */}
@@ -344,16 +392,12 @@ export default function OrderDetailPanel({ orderId, onLoaded, onChange, onDelete
         </ol>
       </details>
 
-      {isDeletable(o) && (
-        <button type="button" onClick={() => setConfirmDelete(true)} className={btnDanger}><Trash2 size={14} />{A.deleteOrder}</button>
-      )}
-
       <ConfirmDialog
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
-        title={A.deleteOrder}
-        message={A.confirmDelete}
-        confirmLabel={A.deleteOrder}
+        title={A.deleteWarning.title}
+        message={<DeleteWarning order={o} />}
+        confirmLabel={A.deleteWarning.confirm}
         tone="danger"
         busy={busy}
         onConfirm={async () => { if (await run(() => deleteBookOrder(token, o.id))) { setConfirmDelete(false); onDeleted?.(); } }}

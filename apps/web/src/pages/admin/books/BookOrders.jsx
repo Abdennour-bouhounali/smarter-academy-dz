@@ -1,11 +1,11 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ChevronDown, Columns3, ExternalLink, MessageCircle, PackageSearch, Phone, Trash2, Truck } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Columns3, Copy, ExternalLink, MessageCircle, PackageSearch, Phone, Trash2, Truck } from 'lucide-react';
 import { AdminPage, formatDate, Num, btnSecondary } from '../adminUi';
 import DataTable from '../../../components/admin/ui/DataTable';
 import Modal, { ConfirmDialog } from '../../../components/admin/ui/Modal';
 import { EmptyState } from '../../../components/admin/ui/states';
-import { FilterBar, SearchInput, SelectFilter, Pagination } from '../../../components/admin/ui/FilterBar';
+import { Pagination } from '../../../components/admin/ui/FilterBar';
 import { useAdminResource } from '../../../hooks/useAdminResource';
 import { useDebounced } from '../../../hooks/useDebounced';
 import { useDocumentMeta } from '../../../hooks/useDocumentMeta';
@@ -21,6 +21,7 @@ import { CarrierLine, CarrierSendPanel } from './CarrierCard';
 import { announceBookAlerts, freshIds, useLiveRefresh } from './liveRefresh';
 import WhatsappMessageCard from './WhatsappMessageCard';
 import OrderExportButton from './OrderExportButton';
+import OrderFilters from './OrderFilters';
 import { whatsappLink } from './whatsappMessage';
 
 const A = S.admin;
@@ -59,6 +60,30 @@ export const VIEWS = {
   incomplete: { scope: 'all', kind: 'incomplete', title: A.incompleteTitle, subtitle: A.incompleteSubtitle, calls: ALL_CALLS, deliveries: ALL_DELIVERIES },
 };
 const pick = (map, keys) => keys.map((value) => ({ value, label: map[value] }));
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Les filtres vivent dans l'ADRESSE (owner, 2026-12-13) : une page rechargée ou un lien envoyé les garde. Chacun est
+ * relu et vérifié ici — une valeur que la page ne propose pas est ignorée. `bookId` : un nombre ; `from` / `to` : des
+ * jours `YYYY-MM-DD` ; `duplicates` : `1`.
+ */
+function readFilters(params, v) {
+  const one = (key, allowed) => (allowed.includes(params.get(key)) ? params.get(key) : undefined);
+  const day = (key) => (DAY.test(params.get(key) ?? '') ? params.get(key) : undefined);
+  return {
+    callStatus: one('callStatus', v.calls),
+    deliveryStatus: one('deliveryStatus', v.deliveries),
+    deliveredBy: one('deliveredBy', ['carrier', 'self']),
+    paymentStatus: one('paymentStatus', Object.keys(A.payment)),
+    whatsappStatus: v.whatsapp ? one('whatsappStatus', Object.keys(W.status)) : undefined,
+    kind: v.kind ? undefined : one('kind', ['incomplete', 'order']),
+    bookId: /^\d+$/.test(params.get('bookId') ?? '') ? params.get('bookId') : undefined,
+    from: day('from'),
+    to: day('to'),
+    duplicates: params.get('duplicates') === '1' ? '1' : undefined,
+  };
+}
+const FILTER_KEYS = ['callStatus', 'deliveryStatus', 'deliveredBy', 'paymentStatus', 'whatsappStatus', 'kind', 'bookId', 'from', 'to', 'duplicates'];
 
 /** Une carte de chiffres : un libellé, une valeur, au plus une ligne de détail (une carte = 4 lignes au plus). */
 function Stat({ label, value, hint, tone = 'text-slate-900' }) {
@@ -120,35 +145,41 @@ export default function AdminBookOrders({ view = 'active' }) {
   const { scope } = v;
   useDocumentMeta(v.title);
   const { user, token } = useContext(AuthContext);
-  const [searchParams] = useSearchParams();
-  const fromUrl = (key, allowed) => (allowed?.includes(searchParams.get(key)) ? searchParams.get(key) : undefined);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const filters = useMemo(() => readFilters(searchParams, v), [searchParams, v]);
+  // Un changement de filtre remplace l'adresse (sans entrée d'historique) et revient à la première page.
+  const setFilters = useCallback((patch) => {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      Object.entries(patch).forEach(([key, value]) => (value ? next.set(key, value) : next.delete(key)));
+      return next;
+    }, { replace: true });
+    setPage(1);
+  }, [setSearchParams]);
+  const clearFilters = () => {
+    setSearch('');
+    setFilters(Object.fromEntries(FILTER_KEYS.map((key) => [key, undefined])));
+  };
   // Un filtre FIXE de la page (Livrée, Annulée, Retour) l'emporte et n'est pas proposé.
-  const [callFilter, setCallStatus] = useState(() => fromUrl('callStatus', v.calls));
-  const [deliveryFilter, setDeliveryStatus] = useState(() => fromUrl('deliveryStatus', v.deliveries));
-  const callStatus = v.fixed?.callStatus ?? callFilter;
-  const deliveryStatus = v.fixed?.deliveryStatus ?? deliveryFilter;
-  const [paymentStatus, setPaymentStatus] = useState();
+  const callStatus = v.fixed?.callStatus ?? filters.callStatus;
+  const deliveryStatus = v.fixed?.deliveryStatus ?? filters.deliveryStatus;
   // « أوصله أنا » ou la société de livraison (§2duodecies).
-  const [deliveredBy, setDeliveredBy] = useState(() => fromUrl('deliveredBy', ['carrier', 'self']));
-  const [whatsappFilter, setWhatsappStatus] = useState(() => fromUrl('whatsappStatus', Object.keys(W.status)));
-  const whatsappStatus = v.whatsapp ? whatsappFilter : undefined;
+  const { deliveredBy, paymentStatus, whatsappStatus, bookId, from, to, duplicates } = filters;
   // Le texte écrit dans la carte « رسالة واتساب » (enregistré ou pas) : celui qu'ouvrent les boutons des lignes.
   const [waText, setWaText] = useState('');
   // `incomplete` | `order` : les lignes incomplètes seules (ou les vraies commandes seules).
-  const [kindFilter, setKind] = useState(() => fromUrl('kind', ['incomplete', 'order']));
-  const kind = v.kind ?? kindFilter;
+  const kind = v.kind ?? filters.kind;
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
-  const [bookId, setBookId] = useState(searchParams.get('bookId') ?? undefined);
-  const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState(null);
   const [openRef, setOpenRef] = useState(null);
   const [hidden, setHidden] = useState(readHidden);
   const [rowProblem, setRowProblem] = useState(null);
   const q = useDebounced(search, 300);
 
-  const params = useMemo(() => ({ scope, kind, search: q, callStatus, deliveryStatus, deliveredBy, paymentStatus, whatsappStatus, bookId, page }), [scope, kind, q, callStatus, deliveryStatus, deliveredBy, paymentStatus, whatsappStatus, bookId, page]);
+  const params = useMemo(() => ({ scope, kind, search: q, callStatus, deliveryStatus, deliveredBy, paymentStatus, whatsappStatus, bookId, from, to, duplicates, page }), [scope, kind, q, callStatus, deliveryStatus, deliveredBy, paymentStatus, whatsappStatus, bookId, from, to, duplicates, page]);
   const loader = useCallback((t) => fetchBookOrders(t, params), [params]);
   const { data, loading, error, reload, setData } = useAdminResource(loader, [loader]);
   // Les chiffres : sur la page des commandes seulement (ils comptent TOUTES les commandes).
@@ -216,7 +247,18 @@ export default function AdminBookOrders({ view = 'active' }) {
   const newOnPage = (data?.orders ?? []).filter(isNew).length;
 
   const meta = data ? { current_page: data.page, last_page: data.lastPage, total: data.total, from: (data.page - 1) * 20 + 1, to: Math.min(data.page * 20, data.total) } : null;
-  const reset = (setter) => (value) => { setter(value); setPage(1); };
+  const searchFor = (value) => { setSearch(value); setPage(1); };
+  // « مكرّر ×2 » : le téléphone revient sur une autre ligne — un clic cherche ce numéro.
+  const duplicateMark = (o) => (o.samePhoneCount > 1 && (
+    <button
+      type="button"
+      title={A.duplicateMarkHint}
+      onClick={(e) => { e.stopPropagation(); searchFor(o.phone); }}
+      className="mt-0.5 inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 font-inter text-[11px] font-semibold text-amber-800 hover:bg-amber-100"
+    >
+      <Copy size={11} aria-hidden="true" />{A.duplicateMark(o.samePhoneCount)}
+    </button>
+  ));
 
   // Une ligne changée (ici ou dans la fenêtre) remplace la sienne sans recharger la liste — et
   // la QUITTE si elle n'appartient plus à cette page (terminée, rouverte, convertie) : rien
@@ -383,7 +425,7 @@ export default function AdminBookOrders({ view = 'active' }) {
         </div>
       ),
     },
-    { key: 'customer', label: A.columns.customer, render: (o) => (<div><span className="block font-semibold text-slate-900">{shown(o.customerName)}</span><CopyPhone phone={o.phone} className="text-xs text-slate-500" /></div>) },
+    { key: 'customer', label: A.columns.customer, render: (o) => (<div><span className="block font-semibold text-slate-900">{shown(o.customerName)}</span><CopyPhone phone={o.phone} className="text-xs text-slate-500" />{duplicateMark(o)}</div>) },
     { key: 'call', label: A.columns.call, render: (o) => <CallControl order={o} onPatch={(patch) => changeStatus(o, patch)} /> },
     { key: 'delivery', label: A.columns.delivery, render: deliveryCell },
     ...(v.whatsapp ? [{ key: 'whatsapp', label: W.column, render: whatsappCell }] : []),
@@ -417,6 +459,7 @@ export default function AdminBookOrders({ view = 'active' }) {
         <div className="min-w-0">
           <p className="truncate font-semibold text-slate-900">{shown(o.customerName)}</p>
           <CopyPhone phone={o.phone} className="text-slate-600" />
+          {duplicateMark(o)}
         </div>
         <a href={`tel:${o.phone}`} onClick={(e) => e.stopPropagation()} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-50 px-3.5 py-2.5 text-sm font-semibold text-emerald-700"><Phone size={16} />{A.call}</a>
       </div>
@@ -484,36 +527,40 @@ export default function AdminBookOrders({ view = 'active' }) {
       {v.whatsapp && <WhatsappMessageCard token={token} previewOrder={data?.orders?.[0]} onText={setWaText} />}
 
       <div className="space-y-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <FilterBar>
-            <SearchInput value={search} onChange={reset(setSearch)} placeholder={A.searchPlaceholder} />
-            {severalBooks && <SelectFilter value={bookId} onChange={reset(setBookId)} label={A.columns.book} allLabel={A.allBooks} options={booksData.books.map((b) => ({ value: String(b.id), label: b.title }))} />}
-            {!v.fixed?.callStatus && <SelectFilter value={callStatus} onChange={reset(setCallStatus)} label={A.columns.call} allLabel={A.allCallStatuses} options={pick(A.callStatus, v.calls)} />}
-            {!v.fixed?.deliveryStatus && <SelectFilter value={deliveryStatus} onChange={reset(setDeliveryStatus)} label={A.columns.delivery} allLabel={A.allDeliveryStatuses} options={pick(A.deliveryStatus, v.deliveries)} />}
-            <SelectFilter value={deliveredBy} onChange={reset(setDeliveredBy)} label={A.deliveredBy.label} allLabel={A.deliveredBy.filterAll} options={pick(A.deliveredBy, ['carrier', 'self'])} />
-            <SelectFilter value={paymentStatus} onChange={reset(setPaymentStatus)} label={A.columns.payment} allLabel={A.allPayments} options={pick(A.payment, Object.keys(A.payment))} />
-            {v.whatsapp && <SelectFilter value={whatsappStatus} onChange={reset(setWhatsappStatus)} label={W.column} allLabel={W.allStatuses} options={pick(W.status, Object.keys(W.status))} />}
-            {/* Les lignes incomplètes seules — leur nombre (chiffres de la page des commandes). */}
-            {!v.kind && (
-            <SelectFilter
-              value={kind}
-              onChange={reset(setKind)}
-              label={A.incomplete.filter}
-              allLabel={A.incomplete.filterAll}
-              options={[
+        <OrderFilters
+          search={search}
+          onSearch={searchFor}
+          values={filters}
+          onChange={setFilters}
+          onClear={clearFilters}
+          duplicates={data?.duplicates}
+          selects={[
+            ...(severalBooks ? [{ key: 'bookId', label: A.columns.book, allLabel: A.allBooks, options: booksData.books.map((b) => ({ value: String(b.id), label: b.title })) }] : []),
+            ...(!v.fixed?.callStatus ? [{ key: 'callStatus', label: A.columns.call, allLabel: A.allCallStatuses, options: pick(A.callStatus, v.calls) }] : []),
+            ...(!v.fixed?.deliveryStatus ? [{ key: 'deliveryStatus', label: A.columns.delivery, allLabel: A.allDeliveryStatuses, options: pick(A.deliveryStatus, v.deliveries) }] : []),
+            { key: 'deliveredBy', label: A.deliveredBy.label, allLabel: A.deliveredBy.filterAll, options: pick(A.deliveredBy, ['carrier', 'self']) },
+            { key: 'paymentStatus', label: A.columns.payment, allLabel: A.allPayments, options: pick(A.payment, Object.keys(A.payment)) },
+            ...(v.whatsapp ? [{ key: 'whatsappStatus', label: W.column, allLabel: W.allStatuses, options: pick(W.status, Object.keys(W.status)) }] : []),
+            // Les lignes incomplètes seules — leur nombre (chiffres de la page des commandes).
+            ...(!v.kind ? [{
+              key: 'kind',
+              label: A.filters.deliveryKind,
+              allLabel: A.incomplete.filterAll,
+              options: [
                 { value: 'incomplete', label: stats ? `${A.incomplete.filterOnly} (${stats.incompleteOrders ?? 0})` : A.incomplete.filterOnly },
                 { value: 'order', label: A.incomplete.filterOrders },
-              ]}
-            />
-            )}
-          </FilterBar>
-          <div className="flex items-start gap-2">
-            {/* « تنزيل CSV » : toutes les commandes du site, sur la page des commandes (BOOKS_STORE.md §2undecies). */}
-            {v.stats && <OrderExportButton token={token} />}
-            {/* Le choix des colonnes ne concerne que le tableau (tablette et ordinateur). */}
-            <div className="hidden md:block"><ColumnsMenu columns={allColumns} hidden={hidden} onToggle={toggleColumn} /></div>
-          </div>
-        </div>
+              ],
+            }] : []),
+          ]}
+          actions={(
+            <>
+              {/* « تنزيل CSV » : toutes les commandes du site, sur la page des commandes (BOOKS_STORE.md §2undecies). */}
+              {v.stats && <OrderExportButton token={token} />}
+              {/* Le choix des colonnes ne concerne que le tableau (tablette et ordinateur). */}
+              <div className="hidden md:block"><ColumnsMenu columns={allColumns} hidden={hidden} onToggle={toggleColumn} /></div>
+            </>
+          )}
+        />
         {newOnPage > 0 && <p role="status" className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 font-inter text-sm text-blue-800">{returnsPage ? A.newReturnsSinceVisit(newOnPage) : A.newSinceVisit(newOnPage)}</p>}
         {rowProblem && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 font-inter text-sm text-rose-700">{rowProblem}</p>}
 
